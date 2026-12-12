@@ -7,82 +7,14 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
+	"modavd/internal/adb"
 	"modavd/internal/jsonord"
 	"modavd/internal/logx"
 	"modavd/internal/root"
 	"modavd/internal/testutil"
 )
-
-// The reference strings below were printed by AUTO-MAS's own code (manager._shared_prefs_entry over
-// LIGHT_LAUNCHER_PRESET_PREFS, and the script _preset_light_launcher builds).
-var masPresetEntries = []string{
-	`<boolean name="internal.started_before" value="true" />`,
-	`<boolean name="functionality.search_auto_keyboard" value="false" />`,
-	`<string name="action.double_click">{&quot;type&quot;:&quot;action:launcher&quot;,&quot;value&quot;:&quot;nop&quot;}</string>`,
-}
-
-const masPresetScript = `sed -i -e "/name=\"internal.started_before\"/d" -e "/name=\"functionality.search_auto_keyboard\"/d" -e "/name=\"action.double_click\"/d" -e "s#</map>#<boolean name=\"internal.started_before\" value=\"true\" /><boolean name=\"functionality.search_auto_keyboard\" value=\"false\" /><string name=\"action.double_click\">{\&quot;type\&quot;:\&quot;action:launcher\&quot;,\&quot;value\&quot;:\&quot;nop\&quot;}</string></map>#" /data/data/de.jrpie.android.launcher/shared_prefs/de.jrpie.android.launcher_preferences.xml && chown $(stat -c %u:%g /data/data/de.jrpie.android.launcher/shared_prefs) /data/data/de.jrpie.android.launcher/shared_prefs/de.jrpie.android.launcher_preferences.xml && chmod 660 /data/data/de.jrpie.android.launcher/shared_prefs/de.jrpie.android.launcher_preferences.xml && restorecon /data/data/de.jrpie.android.launcher/shared_prefs/de.jrpie.android.launcher_preferences.xml && cat /data/data/de.jrpie.android.launcher/shared_prefs/de.jrpie.android.launcher_preferences.xml`
-
-func TestSharedPrefsEntry(t *testing.T) {
-	for k, p := range lightLauncherPresetPrefs {
-		got, err := sharedPrefsEntry(p.Key, p.Value)
-		if err != nil || got != masPresetEntries[k] {
-			t.Errorf("%s: got %q, %v; want %q", p.Key, got, err, masPresetEntries[k])
-		}
-	}
-	got, err := sharedPrefsEntry("k", `a&b<c>"d"`)
-	if err != nil || got != `<string name="k">a&amp;b&lt;c&gt;&quot;d&quot;</string>` {
-		t.Errorf("escaping: %q, %v", got, err)
-	}
-	// characters the single-quoted su script / the sed command would interpret are refused
-	for _, bad := range []string{"it's", "a#b", `back\slash`, "$HOME", "`id`", "two\nlines"} {
-		if _, err := sharedPrefsEntry("k", bad); err == nil {
-			t.Errorf("%q accepted", bad)
-		}
-	}
-	if _, err := sharedPrefsEntry("k", 3); err == nil {
-		t.Error("an int value was accepted")
-	}
-}
-
-func TestPresetPrefsScript(t *testing.T) {
-	got, err := presetPrefsScript(lightLauncherPrefsFile, lightLauncherPresetPrefs)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got != masPresetScript {
-		t.Errorf("preset script differs from AUTO-MAS:\n got %s\nwant %s", got, masPresetScript)
-	}
-	// it goes through su 0 sh -c '<script>', which cannot hold single quotes
-	if strings.Contains(got, "'") {
-		t.Error("preset script contains a single quote")
-	}
-	if _, err := presetPrefsScript(lightLauncherPrefsFile, []sharedPref{{"k", "a'b"}}); err == nil {
-		t.Error("bad value accepted")
-	}
-}
-
-func TestFirstBootConstants(t *testing.T) {
-	masDebloat := []string{
-		"com.google.android.googlequicksearchbox", "com.google.android.youtube", "com.google.android.apps.youtube.music",
-		"com.google.android.gm", "com.google.android.apps.messaging", "com.google.android.dialer",
-		"com.google.android.contacts", "com.google.android.apps.photos", "com.google.android.apps.maps",
-		"com.google.android.apps.docs", "com.google.android.calendar", "com.google.android.deskclock",
-		"com.google.android.apps.wellbeing", "com.google.android.as", "com.google.android.as.oss",
-		"com.google.android.projection.gearhead", "com.google.android.marvin.talkback",
-		"com.google.android.apps.restore", "com.google.android.feedback",
-		"com.google.android.printservice.recommendation", "com.google.android.markup",
-	}
-	if !reflect.DeepEqual(debloatPackages, masDebloat) {
-		t.Errorf("debloat list differs from AUTO-MAS DEBLOAT_PACKAGES: %q", debloatPackages)
-	}
-	if lightLauncherPrefsVersion != 101 || lightLauncherWakeReceiver != "de.jrpie.android.launcher/.actions.lock.LauncherDeviceAdmin" ||
-		lightLauncherHome != "de.jrpie.android.launcher/.ui.HomeActivity" || pixelLauncherPackage != "com.google.android.apps.nexuslauncher" ||
-		lightLauncherPrefsFile != "/data/data/de.jrpie.android.launcher/shared_prefs/de.jrpie.android.launcher_preferences.xml" {
-		t.Error("light launcher constants differ from AUTO-MAS constants.py")
-	}
-}
 
 func TestGlesRenderer(t *testing.T) {
 	out := "------------RE GLES------------\r\nGLES: Google (NVIDIA Corporation), Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 4080/PCIe/SSE2), OpenGL ES 3.0\r\n"
@@ -148,7 +80,7 @@ func TestWriteInitMeta(t *testing.T) {
 	}
 	meta := r.InstanceMeta(2)
 	wantKeys := []string{"memoryMb", "initialized", "createdAt", "initializedAt", "launcher", "renderer",
-		"softwareRenderer", "initErrors"}
+		"softwareRenderer", "initErrors", "launcherVersionCode"}
 	if got := meta.Keys(); !reflect.DeepEqual(got, wantKeys) {
 		t.Errorf("keys %q, want %q", got, wantKeys)
 	}
@@ -197,5 +129,170 @@ func TestJSONTruthy(t *testing.T) {
 	}
 	if jsonTruthy(nil) {
 		t.Error("a missing key is truthy")
+	}
+}
+
+// A missing APK or instance record must not even probe the guest.
+func TestEnsureListLauncherSkips(t *testing.T) {
+	r, err := root.New(testutil.TempDir(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	meta := `{"instances":{"2":{"initialized":true,"launcher":"` + legacyLauncherPackage + `"}}}`
+	writeTestFile(t, r.MetadataPath(), meta)
+	m := &Manager{Root: r, Log: logx.Nop()}
+	m.ensureListLauncher(2, setupLaunched, guestIO{})
+	writeTestFile(t, r.LauncherAPK(), "apk")
+	m.ensureListLauncher(3, setupLaunched, guestIO{})
+	if got, err := os.ReadFile(r.MetadataPath()); err != nil || string(got) != meta {
+		t.Fatalf("metadata changed: %s, %v", got, err)
+	}
+}
+
+func TestEnsureListLauncher(t *testing.T) {
+	r, err := root.New(testutil.TempDir(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeTestFile(t, r.LauncherAPK(), "apk")
+	m := &Manager{Root: r, Log: logx.Nop()}
+	type step struct {
+		command string
+		result  adb.Result
+	}
+	home := func(component string) step {
+		return step{resolveHome, adb.Result{Out: "priority=0\r\n" + component + "\r\n"}}
+	}
+	legacy := home(legacyLauncherPackage + "/.ui.HomeActivity")
+	pixel := home(pixelLauncherPackage + "/com.android.launcher3.uioverrides.QuickstepLauncher")
+	list := home(lightLauncherHome)
+	install := step{"install -r " + r.LauncherAPK(), adb.Result{Out: "Success\n"}}
+	set := step{"cmd package set-home-activity --user 0 " + lightLauncherHome, adb.Result{}}
+	uninstall := step{"pm uninstall --user 0 " + legacyLauncherPackage, adb.Result{Out: "Success\n"}}
+	listLegacy := "pm list packages --user 0 " + legacyLauncherPackage
+	show := step{"input keyevent KEYCODE_HOME", adb.Result{}}
+	version := func(line string) step {
+		return step{"pm list packages --show-versioncode --user 0 " + lightLauncherPackage, adb.Result{Out: line}}
+	}
+	v1 := version("package:" + lightLauncherPackage + " versionCode:1")
+	v2 := version("package:" + lightLauncherPackage + " versionCode:2")
+	for _, tc := range []struct {
+		name, recorded string
+		mode           bootSetup
+		steps          []step
+		switched       bool
+	}{
+		{"adopted", legacyLauncherPackage, setupAdopted, nil, false},
+		{"owed", legacyLauncherPackage, setupOwed, nil, false},
+		{"older list", lightLauncherPackage, setupLaunched, []step{v1, list, install}, true},
+		{"older list inactive", lightLauncherPackage, setupLaunched, []step{v1, pixel}, false},
+		{"older list install failed", lightLauncherPackage, setupLaunched, []step{v1, list, {install.command, adb.Result{Code: 1}}}, false},
+		{"same version", lightLauncherPackage, setupLaunched, []step{version("package:" + lightLauncherPackage + " versionCode:2")}, true},
+		{"newer version", lightLauncherPackage, setupLaunched, []step{version("package:" + lightLauncherPackage + " versionCode:3")}, false},
+		{"similar package", lightLauncherPackage, setupLaunched, []step{version("package:" + lightLauncherPackage + ".other versionCode:1")}, false},
+		{"unknown record", root.FossifyLauncherPackage, setupLaunched, nil, false},
+		{"legacy now Pixel", legacyLauncherPackage, setupLaunched, []step{pixel}, false},
+		{"Pixel now legacy", "pixel", setupLaunched, []step{legacy}, false},
+		{"third party", legacyLauncherPackage, setupLaunched, []step{home("other.home/.Home")}, false},
+		{"manual list selection", legacyLauncherPackage, setupLaunched, []step{list}, false},
+		{"resolver", "pixel", setupLaunched, []step{home("android/.ResolverActivity")}, false},
+		{"malformed", legacyLauncherPackage, setupLaunched, []step{home(legacyLauncherPackage + "/")}, false},
+		{"probe failed", legacyLauncherPackage, setupLaunched, []step{{resolveHome, adb.Result{Code: 1, Out: legacy.result.Out}}}, false},
+		{"install failed", "pixel", setupLaunched, []step{pixel, {install.command, adb.Result{Code: 1}}}, false},
+		{"set failed", legacyLauncherPackage, setupLaunched, []step{legacy, install, {set.command, adb.Result{Code: 1}}}, false},
+		{"switch not confirmed", legacyLauncherPackage, setupLaunched, []step{legacy, install, set, legacy}, false},
+		{"lost Pixel confirmation", "pixel", setupLaunched, []step{pixel, install, set, {resolveHome, adb.Result{Code: 1}}}, false},
+		{"uninstall failed", legacyLauncherPackage, setupLaunched, []step{legacy, install, set, list, {uninstall.command, adb.Result{Code: 1}}}, false},
+		{"legacy", legacyLauncherPackage, setupLaunched, []step{legacy, install, set, list, uninstall, show}, true},
+		{"Pixel", "pixel", setupLaunched, []step{pixel, install, set, list, show}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			before := `{"instances":{"1":{"initialized":true,"launcher":"` + tc.recorded + `"}}}`
+			writeTestFile(t, r.MetadataPath(), before)
+			steps := tc.steps
+			attempted := false
+			next := func(command string) adb.Result {
+				t.Helper()
+				if len(steps) == 0 || steps[0].command != command {
+					t.Fatalf("unexpected command %q, remaining steps: %v", command, steps)
+				}
+				if command == set.command {
+					attempted = true
+				}
+				res := steps[0].result
+				steps = steps[1:]
+				return res
+			}
+			g := guestIO{
+				shell: func(cmd string, _ time.Duration) adb.Result { return next(cmd) },
+				adb:   func(_ time.Duration, args ...string) adb.Result { return next(strings.Join(args, " ")) },
+			}
+			m.ensureListLauncher(1, tc.mode, g)
+			if len(steps) != 0 {
+				t.Fatalf("missing steps: %v", steps)
+			}
+			if !tc.switched && !attempted {
+				if got, err := os.ReadFile(r.MetadataPath()); err != nil || string(got) != before {
+					t.Fatalf("metadata changed: %s, %v", got, err)
+				}
+				return
+			}
+			if !tc.switched {
+				meta := r.InstanceMeta(1)
+				if got, _ := meta.Get("launcher").Str(); got != tc.recorded || !meta.Has("launcherMigrationFrom") {
+					t.Fatalf("pending migration lost or recorded as complete: %q", got)
+				}
+				// A pending switch still leaves a third-party HOME and a running instance alone.
+				m.ensureListLauncher(1, setupOwed, g)
+				steps = []step{home("other.home/.Home")}
+				m.ensureListLauncher(1, setupLaunched, g)
+				if len(steps) != 0 || !r.InstanceMeta(1).Has("launcherMigrationFrom") {
+					t.Fatal("expected only a HOME probe")
+				}
+				// Android switched, but we lost the confirmation or the final write. Never press HOME again.
+				steps = []step{list, v2}
+				if tc.recorded == legacyLauncherPackage {
+					if tc.name == "uninstall failed" {
+						steps = append(steps, step{listLegacy, adb.Result{Out: "package:" + legacyLauncherPackage + "\r\n"}}, uninstall)
+					} else {
+						steps = append(steps, step{listLegacy, adb.Result{Out: "package:" + legacyLauncherPackage + ".other"}})
+					}
+				}
+				m.ensureListLauncher(1, setupLaunched, g)
+				if len(steps) != 0 {
+					t.Fatalf("missing recovery steps: %v", steps)
+				}
+			}
+			if r.InstanceMeta(1).Has("launcherMigrationFrom") {
+				t.Fatal("completed migration still pending")
+			}
+			if got, _ := r.InstanceMeta(1).Get("launcher").Str(); got != lightLauncherPackage {
+				t.Fatalf("launcher = %q", got)
+			}
+			if code, _ := r.InstanceMeta(1).Get("launcherVersionCode").Int(); code != root.LauncherVersionCode {
+				t.Fatalf("launcherVersionCode = %d", code)
+			}
+			m.ensureListLauncher(1, setupLaunched, g) // no second migration
+		})
+	}
+}
+
+func TestFirstBootConstants(t *testing.T) {
+	masDebloat := []string{
+		"com.google.android.googlequicksearchbox", "com.google.android.youtube", "com.google.android.apps.youtube.music",
+		"com.google.android.gm", "com.google.android.apps.messaging", "com.google.android.dialer",
+		"com.google.android.contacts", "com.google.android.apps.photos", "com.google.android.apps.maps",
+		"com.google.android.apps.docs", "com.google.android.calendar", "com.google.android.deskclock",
+		"com.google.android.apps.wellbeing", "com.google.android.as", "com.google.android.as.oss",
+		"com.google.android.projection.gearhead", "com.google.android.marvin.talkback",
+		"com.google.android.apps.restore", "com.google.android.feedback",
+		"com.google.android.printservice.recommendation", "com.google.android.markup",
+	}
+	if !reflect.DeepEqual(debloatPackages, masDebloat) {
+		t.Errorf("debloat list differs from AUTO-MAS DEBLOAT_PACKAGES: %q", debloatPackages)
+	}
+	if lightLauncherHome != "com.modavd.applist/.MainActivity" || legacyLauncherPackage != "de.jrpie.android.launcher" ||
+		pixelLauncherPackage != "com.google.android.apps.nexuslauncher" {
+		t.Error("launcher constants changed")
 	}
 }

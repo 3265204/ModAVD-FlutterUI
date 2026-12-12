@@ -2,51 +2,25 @@ package emu
 
 import (
 	"context"
-	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
-	"modavd/internal/adb"
-	"modavd/internal/errs"
 	"modavd/internal/jsonord"
 	"modavd/internal/root"
 )
 
-// The light launcher shipped in <root>\components (AUTO-MAS constants LIGHT_LAUNCHER*): µLauncher 0.2.12, F-Droid
-// developer-signed, MIT. It shows in the display's natural orientation (ours is landscape). Pinned to 0.2.12: another
-// version needs the keys, files and version below checked against its source again.
+// The list-only HOME launcher shipped in <root>\components is a small MIT-licensed Android app. It shows every
+// launchable app directly, so HOME and wake-up never pass through a second clock-only page.
 const (
 	lightLauncherPackage = root.LauncherPackage
-	lightLauncherHome    = "de.jrpie.android.launcher/.ui.HomeActivity"
-	// its PreferenceManager.getDefaultSharedPreferences file
-	lightLauncherPrefsFile = "/data/data/de.jrpie.android.launcher/shared_prefs/de.jrpie.android.launcher_preferences.xml"
-	// the preference version it writes with its defaults on first start (Preferences.kt PREFERENCE_VERSION, not
-	// versionCode 57)
-	lightLauncherPrefsVersion = 101
-	// only to start its process in the background so it writes its default preferences: an empty broadcast to this
-	// receiver (which does not know it and does nothing)
-	lightLauncherWakeReceiver = "de.jrpie.android.launcher/.actions.lock.LauncherDeviceAdmin"
+	lightLauncherHome    = root.LauncherPackage + "/.MainActivity"
 	// the stock launcher the light one replaces
 	pixelLauncherPackage = "com.google.android.apps.nexuslauncher"
+	// the µLauncher package used by instances created before the list-only launcher was shipped
+	legacyLauncherPackage = root.LegacyLauncherPackage
 )
-
-// sharedPref is one preset preference: Value is a bool (<boolean>) or a string (<string>).
-type sharedPref struct {
-	Key   string
-	Value any
-}
-
-// lightLauncherPresetPrefs (AUTO-MAS LIGHT_LAUNCHER_PRESET_PREFS): key names are the string values of
-// res/values/donottranslate.xml. internal.started_before = onboarding done; functionality.search_auto_keyboard =
-// keyboard on opening the app list (in landscape the IME goes full screen and hides the whole list); a double tap on
-// the home screen locks by default, which needs device admin and pops "add device admin" without it, so it becomes
-// the built-in "do nothing" (deleting the key shows a "cannot open" toast instead).
-var lightLauncherPresetPrefs = []sharedPref{
-	{"internal.started_before", true},
-	{"functionality.search_auto_keyboard", false},
-	{"action.double_click", `{"type":"action:launcher","value":"nop"}`},
-}
 
 // debloatPackages are disabled after the first boot (`pm disable-user --user 0`, `pm enable` undoes it): about
 // 480 MB of guest RAM. Google services, WebView, Chrome, keyboards, the file picker, the installer, network and
@@ -147,138 +121,179 @@ func (m *Manager) writeInitMeta(i int, ok bool, launcher, renderer string, softw
 		meta.Set("renderer", jsonord.NewString(renderer))
 		meta.Set("softwareRenderer", jsonord.NewBool(software))
 		meta.Set("initErrors", jsonord.NewArray(errsList...))
+		if launcher == lightLauncherPackage {
+			meta.Set("launcherVersionCode", jsonord.NewInt(root.LauncherVersionCode))
+		}
 		return nil
 	})
 }
 
-// installLauncher installs the light launcher, presets it, makes it home and removes the stock launcher for user 0
-// (AUTO-MAS _install_launcher). Returns the launcher in use: its package, or "pixel" when the package has none or a
-// step failed.
-func (m *Manager) installLauncher(ctx context.Context, i int) string {
-	apkPath := m.Root.LauncherAPK()
-	if !regularFile(apkPath) {
-		return "pixel"
-	}
-	res := m.ADB.Run(ctx, adb.RunOptions{Serial: m.Root.Ports().Serial(i), Timeout: installLauncherTimeout, Reregister: true},
-		"install", "-r", apkPath)
+// A resolver, a failed query or a malformed component is never consent to replace a user's HOME.
+const resolveHome = "cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME"
+
+func isDefaultHome(g guestIO, pkg string) bool {
+	res := g.shell(resolveHome, 0)
+	_, ok := parseLauncherComponent(pkg, res.Out)
+	return res.Code == 0 && ok
+}
+
+func (m *Manager) installListAPK(i int, g guestIO) bool {
+	res := g.adb(installLauncherTimeout, "install", "-r", m.Root.LauncherAPK())
 	if res.Code != 0 || !strings.Contains(res.Out, "Success") {
 		m.Log.Warnf("实例 %d 安装轻量桌面失败: %s", i, res.Out)
+		return false
+	}
+	return true
+}
+
+func (m *Manager) setListHome(i int, g guestIO) bool {
+	// Verify the switch before uninstalling any launcher or recording success.
+	if res := g.shell("cmd package set-home-activity --user 0 "+lightLauncherHome, 0); res.Code != 0 || !isDefaultHome(g, lightLauncherPackage) {
+		m.Log.Warnf("实例 %d 设置轻量桌面失败: %s", i, res.Out)
+		return false
+	}
+	return true
+}
+
+func (m *Manager) showListHome(i int, g guestIO) {
+	if res := g.shell("input keyevent KEYCODE_HOME", 0); res.Code != 0 {
+		m.Log.Warnf("实例 %d 回到轻量桌面失败: %s", i, res.Out)
+	}
+}
+
+// installLauncher sets up a new instance. Only the stock launcher needs removing on a fresh image.
+func (m *Manager) installLauncher(ctx context.Context, i int) string {
+	g := m.guestIO(ctx, i)
+	if !regularFile(m.Root.LauncherAPK()) || !m.installListAPK(i, g) || !m.setListHome(i, g) {
 		return "pixel"
 	}
-	m.presetLightLauncher(ctx, i)
+
 	// The stock launcher is uninstalled for user 0 (the system partition keeps it; `cmd package install-existing`
 	// restores it), not disabled: disabling sends PACKAGE_CHANGED, SystemUI's OverviewProxyService then looks for
 	// the stock launcher's recents service and crashes on null, which breaks the home switch transition and leaves
 	// only the wallpaper on the first boot. Uninstalling sends PACKAGE_REMOVED, which it ignores (10-08). The removal
 	// is waited for until it is on disk (pixelLauncherRemoveScript); one that fails is retried at the next boot
 	// (ensurePixelLauncherRemoved), the light launcher is home all the same.
-	if res := m.shell(ctx, i, "cmd package set-home-activity "+lightLauncherHome, 0); res.Code != 0 {
-		m.Log.Warnf("实例 %d 设置轻量桌面失败: %s", i, res.Out)
-		return "pixel"
-	}
 	ok, saved, out := m.removePixelLauncher(ctx, i)
 	if r := pixelLauncherRemoveReport(i, "卸载原生 Pixel 桌面", ok, saved, out); r.warn {
 		m.logReport(r)
 	}
-	if res := m.shell(ctx, i, "input keyevent KEYCODE_HOME", 0); res.Code != 0 {
-		m.Log.Warnf("实例 %d 回到轻量桌面失败: %s", i, res.Out)
-	}
+	m.showListHome(i, g)
 	return lightLauncherPackage
 }
 
-// presetLightLauncher takes the onboarding pages and the notification permission prompt out of µLauncher's first
-// start (AUTO-MAS _preset_light_launcher):
-//  1. notifications denied and fixed (it asks on the last onboarding page);
-//  2. an empty broadcast as root only to start its process in the background: seeing no finished onboarding it
-//     writes its default preferences (clock, swipe up for the app list ...). `am broadcast` returns once the
-//     receiver ran, by then the applied preferences are on disk. A file with only our keys would not do: seeing
-//     "onboarding done" it would never write its defaults;
-//  3. stop it, add our keys, restore owner, mode and SELinux label.
-//
-// Failures are only warnings: at worst the onboarding shows once.
-func (m *Manager) presetLightLauncher(ctx context.Context, i int) {
-	const notification = "android.permission.POST_NOTIFICATIONS"
-	res := m.shell(ctx, i, "pm revoke "+lightLauncherPackage+" "+notification+" ; "+
-		"pm set-permission-flags "+lightLauncherPackage+" "+notification+" user-set user-fixed", 0)
+// Older managers did not record the version. Upgrade in place only while our launcher is still HOME.
+// A newer or unreadable version, or a signer mismatch, must never lead to an uninstall.
+func (m *Manager) updateListLauncher(i int, g guestIO) bool {
+	res := g.shell("pm list packages --show-versioncode --user 0 "+lightLauncherPackage, 0)
 	if res.Code != 0 {
-		m.Log.Warnf("实例 %d 轻量桌面通知权限没预设上: %s", i, tail(res.Out, 200))
+		return false
 	}
-
-	prefs := lightLauncherPrefsFile
-	// 0x20 = FLAG_INCLUDE_STOPPED_PACKAGES: a freshly installed app is stopped, the broadcast would not reach it
-	res = m.su(ctx, i, "am broadcast -f 0x20 -n "+lightLauncherWakeReceiver+" >/dev/null ; "+
-		"am force-stop "+lightLauncherPackage+" ; cat "+prefs, 0)
-	version := fmt.Sprintf(`name="internal.version_code" value="%d"`, lightLauncherPrefsVersion)
-	if !strings.Contains(res.Out, version) {
-		m.Log.Warnf("实例 %d 轻量桌面没写出默认偏好（或偏好版本不是 %d），跳过预置: %s", i, lightLauncherPrefsVersion,
-			tail(res.Out, 200))
-		return
-	}
-
-	script, err := presetPrefsScript(prefs, lightLauncherPresetPrefs)
-	if err != nil {
-		m.Log.Warnf("实例 %d 轻量桌面偏好没预置上: %v", i, err)
-		return
-	}
-	res = m.su(ctx, i, script, 0)
-	var missing []string
-	for _, p := range lightLauncherPresetPrefs {
-		if entry, err := sharedPrefsEntry(p.Key, p.Value); err != nil || !strings.Contains(res.Out, entry) {
-			missing = append(missing, p.Key)
+	for _, line := range outputLines(res.Out) {
+		v, ok := strings.CutPrefix(strings.TrimSpace(line), "package:"+lightLauncherPackage+" versionCode:")
+		if !ok {
+			continue
 		}
-	}
-	if res.Code != 0 || len(missing) > 0 {
-		what := strconv.Itoa(res.Code)
-		if len(missing) > 0 {
-			what = pyList(missing)
+		code, err := strconv.ParseUint(v, 10, 64)
+		if err != nil || code == 0 || code > root.LauncherVersionCode {
+			return false
 		}
-		m.Log.Warnf("实例 %d 轻量桌面偏好没预置上（%s）: %s", i, what, tail(res.Out, 200))
+		return code == root.LauncherVersionCode || (isDefaultHome(g, lightLauncherPackage) && m.installListAPK(i, g))
+	}
+	return false
+}
+
+// migrateListHome can lose adb or the final metadata write after Android has changed HOME. Save the
+// intent first so a later cold boot can finish our switch without claiming a user's manual selection.
+func (m *Manager) migrateListHome(i int, g guestIO, previous, pending string) bool {
+	res := g.shell(resolveHome, 0)
+	if res.Code != 0 {
+		return false
+	}
+	_, oldHome := parseLauncherComponent(previous, res.Out)
+	if oldHome {
+		if !m.installListAPK(i, g) {
+			return false
+		}
+		if err := m.Root.UpdateInstanceMeta(i, map[string]*jsonord.Value{
+			"launcherMigrationFrom": jsonord.NewString(previous),
+		}); err != nil {
+			m.Log.Warnf("实例 %d 桌面迁移记录写入失败，保留原桌面: %v", i, err)
+			return false
+		}
+		if !m.setListHome(i, g) {
+			return false
+		}
 	} else {
-		m.Log.Infof("实例 %d 轻量桌面已预置: 跳过引导、应用列表不弹键盘、双击桌面不锁屏、不申请通知权限", i)
-	}
-}
-
-// presetPrefsScript is the root script that replaces the preset keys in the preferences file and fixes owner, mode
-// and label. The script goes inside single quotes (su), the sed arguments inside double quotes: double quotes are
-// escaped, and so is '&' (the matched text in a sed replacement).
-func presetPrefsScript(prefs string, presets []sharedPref) (string, error) {
-	deletes := make([]string, len(presets))
-	var inserts strings.Builder
-	for k, p := range presets {
-		deletes[k] = `-e "/name=\"` + p.Key + `\"/d"`
-		entry, err := sharedPrefsEntry(p.Key, p.Value)
-		if err != nil {
-			return "", err
+		home := lastNonEmptyLine(res.Out)
+		if pending != previous || (home != lightLauncherHome && home != lightLauncherPackage+"/"+lightLauncherPackage+".MainActivity") {
+			return false
 		}
-		inserts.WriteString(entry)
+		if !m.updateListLauncher(i, g) {
+			return false
+		}
 	}
-	ins := strings.ReplaceAll(inserts.String(), `"`, `\"`)
-	ins = strings.ReplaceAll(ins, "&", `\&`)
-	dir := "" // Python rpartition("/")[0]
-	if k := strings.LastIndex(prefs, "/"); k >= 0 {
-		dir = prefs[:k]
+	// A previous attempt may already have removed µLauncher. Pixel has its own check after this step.
+	if previous == legacyLauncherPackage {
+		if !oldHome {
+			listed := g.shell("pm list packages --user 0 "+legacyLauncherPackage, 0)
+			if listed.Code != 0 {
+				return false
+			}
+			if !slices.Contains(outputLines(listed.Out), "package:"+legacyLauncherPackage) {
+				return true
+			}
+		}
+		removed := g.shell("pm uninstall --user 0 "+legacyLauncherPackage, 0)
+		if removed.Code != 0 || lastNonEmptyLine(removed.Out) != "Success" {
+			m.Log.Warnf("实例 %d 卸载旧桌面失败，下次开机再试: %s", i, removed.Out)
+			return false
+		}
 	}
-	return fmt.Sprintf(`sed -i %s -e "s#</map>#%s</map>#" %s && `+
-		`chown $(stat -c %%u:%%g %s) %s && chmod 660 %s && `+
-		`restorecon %s && cat %s`,
-		strings.Join(deletes, " "), ins, prefs, dir, prefs, prefs, prefs, prefs), nil
+	if oldHome {
+		m.showListHome(i, g)
+	}
+	return true
 }
 
-// sharedPrefsEntry is one SharedPreferences XML element as Android writes it ('"' in strings as &quot;). It goes
-// verbatim into the double quotes of a guest sed command, so characters the shell or sed would interpret are refused.
-func sharedPrefsEntry(key string, value any) (string, error) {
-	var text string
-	switch v := value.(type) {
-	case bool:
-		text = fmt.Sprintf(`<boolean name="%s" value="%t" />`, key, v)
-	case string:
-		esc := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;").Replace(v)
-		text = `<string name="` + key + `">` + esc + `</string>`
+// ensureListLauncher only migrates an initialized instance on a fresh launch. The previous start may have
+// been interrupted while the emulator kept running, so even setupOwed can have a user app in front.
+func (m *Manager) ensureListLauncher(i int, mode bootSetup, g guestIO) {
+	if mode != setupLaunched || !regularFile(m.Root.LauncherAPK()) {
+		return
+	}
+	meta := m.Root.InstanceMeta(i)
+	if meta == nil {
+		return
+	}
+	// The record says what we installed, not what the user has since selected in Settings.
+	previous, _ := meta.Get("launcher").Str()
+	switch previous {
+	case lightLauncherPackage:
+		if code, _ := meta.Get("launcherVersionCode").Int(); code >= root.LauncherVersionCode || !m.updateListLauncher(i, g) {
+			return
+		}
+	case legacyLauncherPackage, "pixel":
+		if previous == "pixel" {
+			previous = pixelLauncherPackage
+		}
+		pending, _ := meta.Get("launcherMigrationFrom").Str()
+		if !m.migrateListHome(i, g, previous, pending) {
+			return
+		}
 	default:
-		return "", errs.Newf(errs.Internal, "偏好 %s 的值类型不支持", key)
+		return
 	}
-	if strings.ContainsAny(text, "'#\\$`\n") {
-		return "", errs.Newf(errs.Internal, "偏好 %s 里有客体命令放不下的字符", key)
+	if err := m.Root.EditInstanceMeta(i, func(meta *jsonord.Obj) error {
+		meta.Set("launcher", jsonord.NewString(lightLauncherPackage))
+		meta.Set("launcherVersionCode", jsonord.NewInt(root.LauncherVersionCode))
+		meta.Delete("launcherMigrationFrom")
+		return nil
+	}); err != nil {
+		m.Log.Warnf("实例 %d 已切换应用列表桌面，但初始化记录没更新: %v", i, err)
+		return
 	}
-	return text, nil
+	if previous != lightLauncherPackage {
+		m.Log.Infof("实例 %d 桌面已换成应用列表", i)
+	}
 }
