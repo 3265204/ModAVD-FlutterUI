@@ -217,6 +217,13 @@ func (m *Manager) playStoreCheck(i int, action string) (*avd.Instance, error) {
 	if err != nil {
 		return nil, err
 	}
+	spec, err := strictEngine(in)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireEngineFeature(spec, spec.Features.PlayStore, "Google Play 商店"); err != nil {
+		return nil, err
+	}
 	if err := m.notCreated(i, "不能装卸 Google Play 商店"); err != nil {
 		return nil, err
 	}

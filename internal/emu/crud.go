@@ -15,6 +15,7 @@ import (
 	"modavd/internal/avd"
 	"modavd/internal/bosskey"
 	"modavd/internal/diagnostics"
+	"modavd/internal/engine"
 	"modavd/internal/errs"
 	"modavd/internal/host"
 	"modavd/internal/instsettings"
@@ -50,7 +51,11 @@ func (m *Manager) Create(ctx context.Context, req CreateRequest) (_ *InstanceInf
 	}
 	// no size given: 自动扩盘 (autogrow.go)
 	manualDisk := req.DataPartitionGB != nil
-	memory, cpu, dataGB, err := avd.ValidateOptions(req.MemoryMB, req.CPU, req.DataPartitionGB)
+	spec, err := avd.EngineSpec(req.Engine)
+	if err != nil {
+		return nil, err
+	}
+	memory, cpu, dataGB, err := avd.ValidateOptionsFor(spec.Kind, req.MemoryMB, req.CPU, req.DataPartitionGB)
 	if err != nil {
 		return nil, err
 	}
@@ -124,6 +129,7 @@ func (m *Manager) Create(ctx context.Context, req CreateRequest) (_ *InstanceInf
 		return nil, err
 	}
 	in, err := avd.Create(m.Root, i, avd.CreateOptions{
+		Engine:         spec.Kind,
 		StockInstaller: req.StockInstaller,
 		Title:          req.Title, MemoryMB: memory, CPU: cpu, DataPartitionGB: dataGB, DataDiskManual: manualDisk, FPS: fps, Resolution: resolution,
 		DPI: dpi, Orientation: orientation,
@@ -135,8 +141,11 @@ func (m *Manager) Create(ctx context.Context, req CreateRequest) (_ *InstanceInf
 		return nil, err
 	}
 	disk := "自动扩盘"
-	if manualDisk {
+	if manualDisk || spec.Kind != engine.Classic {
 		disk = fmt.Sprintf("%d GB", dataGB)
+		if spec.Kind != engine.Classic {
+			disk += "（固定）"
+		}
 	}
 	if fpsAdjusted {
 		// ModAVD/ModAVD#286: not an error, so a tool that still writes another frame rate keeps creating instances
@@ -147,6 +156,18 @@ func (m *Manager) Create(ctx context.Context, req CreateRequest) (_ *InstanceInf
 	// it as well when it is missing, so a failure here costs nothing
 	if _, err := instsettings.EnsureTemplate(in.Dir); err != nil {
 		m.Log.Warnf("实例 %d 没能写设置文件模板 %s，开机时再补: %v", i, instsettings.Path(in.Dir), err)
+	}
+	if spec.Kind != engine.Classic {
+		// B2 stops at the files: the setup boot (and with it the bridge and first-boot init)
+		// is the classic flow; a next instance is left in the state of a classic create that
+		// was interrupted, "not created yet (waiting for init)", not as a normal stopped
+		// instance. create --resume refuses it until B5 connects the new engine's boot.
+		if !req.filesOnly {
+			m.recordCreationFailure(i, errs.New(errs.Unsupported, "这个版本还不能初始化新引擎的实例"), "")
+		}
+		lock.Unlock()
+		info := m.instanceInfo(ctx, in, nil, nil)
+		return &info, nil
 	}
 	if req.NoBridge {
 		// recorded, so no start installs it (bridge.go)
@@ -261,6 +282,16 @@ func (m *Manager) resumeCreate(ctx context.Context, req CreateRequest) (*Instanc
 	in, err := m.instance(i)
 	if err != nil {
 		return nil, err
+	}
+	// B2 leaves a next instance waiting for its init (creationState failed); the
+	// setup boot is the classic flow until B5 connects the new engine's boot.
+	// strictEngine refuses an unknown or unclear engine before anything runs.
+	spec, err := strictEngine(in)
+	if err != nil {
+		return nil, err
+	}
+	if spec.Kind != engine.Classic {
+		return nil, errs.New(errs.Unsupported, "这个版本还不能初始化新引擎的实例")
 	}
 	if err := m.overlayPendingError(i); err != nil {
 		return nil, err
