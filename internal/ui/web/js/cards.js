@@ -252,7 +252,7 @@ function updateCard(c, inst) {
   const name = label(inst);
   c.el.dataset.status = v.key;
   setText(c.title, name);
-  // The engine mark, only with the preview switch on: N for the new engine, the question mark for a value this
+  // The engine mark, only when an engine beyond classic is offered: N for the new engine, the question mark for a value this
   // version does not know (engine.Unknown included). A classic instance has no engine key and no mark.
   const engineMark = previewEngines() ? (inst.engine === 'next' ? 'next' : inst.engine ? 'unclear' : '') : '';
   c.nmark.hidden = engineMark !== 'next';

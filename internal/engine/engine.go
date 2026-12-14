@@ -32,9 +32,11 @@ const (
 	Unknown Kind = "unknown"
 )
 
-// PreviewEnv turns the new engine's entry points on when it is set to anything
-// but empty, "0", "false", "off" or "no" (ENGINE-DESIGN §7.8). The server checks
-// it on every entry (CLI, HTTP, MCP), not only the UI.
+// PreviewEnv turns the entry points of engines marked PreviewOnly on when it is
+// set to anything but empty, "0", "false", "off" or "no" (ENGINE-DESIGN §7.8).
+// The server checks it on every entry (CLI, HTTP, MCP), not only the UI. No
+// engine is behind it in this version (the new engine is open); it stays for
+// the ones that will be.
 const PreviewEnv = "MODAVD_PREVIEW_ENGINES"
 
 // PreviewEnabled reports whether the preview switch is on.
@@ -44,6 +46,13 @@ func PreviewEnabled() bool {
 		return false
 	}
 	return true
+}
+
+// Offered reports whether an engine's entry points are open: every engine
+// except one still marked PreviewOnly, whose entry points need the preview
+// switch. The host check (For's ok) is separate.
+func Offered(spec Spec) bool {
+	return !spec.Features.PreviewOnly || PreviewEnabled()
 }
 
 // Parse reads an engine name from a user (a command-line flag, an HTTP body or
@@ -204,7 +213,7 @@ type Features struct {
 	// GLES32: the reported OpenGL ES version can be switched (it needs the
 	// execution bridge's writable system image).
 	GLES32      bool
-	PreviewOnly bool // the entry is hidden behind the preview switch
+	PreviewOnly bool // the entry is hidden behind the preview switch (none in this version)
 }
 
 // RequireFeature refuses a feature the engine does not have, before any file,
@@ -264,9 +273,9 @@ func classic() Spec {
 	}
 }
 
-// next is the new engine (ENGINE-DESIGN §2.4). The entry points are behind the
-// preview switch; the manager's data disk tools, bridge, Play Store and
-// KernelSU are not supported in the first version.
+// next is the new engine (ENGINE-DESIGN §2.4). Its entry points are open on
+// hosts that can run it (Windows); the manager's data disk tools, bridge, Play
+// Store and KernelSU are not supported in the first version.
 func next() Spec {
 	return Spec{
 		Kind:     Next,
@@ -305,6 +314,6 @@ func next() Spec {
 		LowRAMBelow:     4096,
 		Window:          WindowManager,
 		Screenshot:      ScreenshotSharedMemory,
-		Features:        Features{Clone: true, PreviewOnly: true},
+		Features:        Features{Clone: true},
 	}
 }

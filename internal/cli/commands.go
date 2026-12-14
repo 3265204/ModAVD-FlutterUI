@@ -90,9 +90,10 @@ func dataGBOpt(inv *invocation) (gb *int, auto bool, err error) {
 
 var (
 	optIndex         = flagSpec{"index", kindString, "N", "实例编号（不给就取最小的空闲编号，端口也要空着）"}
+	optImportTarget  = flagSpec{"target", kindString, "N", "要导入到的新引擎实例；本机 ModAVD 源必须给，目标不是新引擎实例就不会启动源"}
 	optTitle         = flagSpec{"title", kindString, "T", "显示名称"}
 	optMemory        = flagSpec{"memory", kindString, "M", "内存：3072 / 4096 / 5120 / 6144 / 8192 MB，也可写 6G"}
-	optEngine        = flagSpec{"engine", kindString, "classic|next", "引擎：classic 经典（默认），next 新引擎（预览功能，要先用 " + engine.PreviewEnv + " 打开）"}
+	optEngine        = flagSpec{"engine", kindString, "classic|next", "引擎：classic 经典（默认），next 新引擎（预览，只支持 Windows）"}
 	optCPU           = flagSpec{"cpu", kindInt, "N", "核数：2 / 4 / 6"}
 	optDataGB        = flagSpec{"data-gb", kindString, "auto|N", "数据盘：auto 自动扩盘（默认），或指定大小 16–512 GB"}
 	optResolution    = flagSpec{"resolution", kindInt, "", "分辨率：1080 / 720，DPI 随档位切换；新建默认 1080"}
@@ -195,8 +196,9 @@ func init() {
 	}
 	createArgs := "[--index N | --count N] [--title T] [--memory 6G] [--cpu N] [--data-gb auto|N] [--fps 15|30|60] [--resolution 1080|720] [--dpi auto|N] [--orientation landscape|portrait] [--language host|preserve|语言] [--timezone host|preserve|IANA] [--no-bridge] [--timeout 1200] | --resume N"
 	componentsArgs := "[status] | source [auto|googledownloads_cn|tencent|google] | fetch [--kernelsu] [--accept-license] [--mirror ID] [--mirror-url URL] [--keep-downloads] [--play-store] | import-playstore <文件或文件夹>… | import-ksu <文件或文件夹>… [--lkm-sha256 SHA256]"
-	if engine.PreviewEnabled() {
-		// The new engine is a preview: its option is not shown in help while the switch is off (ENGINE-DESIGN §7.8).
+	if _, ok := engine.For(engine.Next); ok {
+		// The new engine runs on this host: its option is part of the help (the
+		// preview mechanism only hides engines still marked PreviewOnly).
 		createArgs = strings.Replace(createArgs, "[--no-bridge]", "[--no-bridge] [--engine classic|next]", 1)
 		optMemory.help = "内存：经典引擎 3072 / 4096 / 5120 / 6144 / 8192 MB，新引擎 3072 / 4096 / 6144 MB，也可写 6G"
 		componentsArgs = strings.Replace(componentsArgs, "[status]", "[status [--engine classic|next]]", 1)
@@ -262,9 +264,9 @@ func init() {
 			run: runRegional, human: humanOf(formatRegional),
 		},
 		proxyCommand(),
-		{name: "game-sources", summary: "列出本机 MuMu、雷电实例（预览开关打开时还有本机 ModAVD 实例）", run: runGameImport, human: humanGameImport},
-		{name: "game-apps", args: "<mumu|ldplayer|modavd> <source>", summary: "启动所选源实例并列出第三方应用", minPos: 2, maxPos: 2, run: runGameImport, human: humanGameImport},
-		{name: "game-files", args: "<mumu|ldplayer|modavd> <source> <package> [path]", summary: "查看游戏公开数据目录中的文件", minPos: 3, maxPos: 4, run: runGameImport, human: humanGameImport},
+		{name: "game-sources", summary: "列出本机 MuMu、雷电实例；用 --target 指定新引擎实例时，还列出本机的经典 ModAVD 实例", flags: []flagSpec{optImportTarget}, run: runGameImport, human: humanGameImport},
+		{name: "game-apps", args: "<mumu|ldplayer|modavd> <source>", summary: "启动所选源实例并列出第三方应用", minPos: 2, maxPos: 2, flags: []flagSpec{optImportTarget}, run: runGameImport, human: humanGameImport},
+		{name: "game-files", args: "<mumu|ldplayer|modavd> <source> <package> [path]", summary: "查看游戏公开数据目录中的文件", minPos: 3, maxPos: 4, flags: []flagSpec{optImportTarget}, run: runGameImport, human: humanGameImport},
 		{name: "import-game", args: "<mumu|ldplayer|modavd> <source> <target> <package> [--data PATH] [--overwrite]", summary: "从源模拟器或本机经典实例导入 APK、OBB 和资源", minPos: 4, maxPos: 4, flags: []flagSpec{{"data", kindStrings, "PATH", "Android/data/包名 下要复制的资源路径，可重复指定（ModAVD 源会搬整个目录，不适用）"}, {"overwrite", kindBool, "", "更新已安装的游戏并覆盖导入范围内的同名资源"}}, final: true, partial: true, run: runGameImport, human: humanGameImport},
 		{
 			name: "delete", args: "<i> [<j> …] --yes", summary: "删除已关机的实例（连同游戏数据）",
@@ -1604,8 +1606,7 @@ func componentsSourceResult(s components.SourceSettings) *ComponentsSourceResult
 }
 
 // engineOption reads --engine for components status and fetch: the classic
-// default, or the new engine when the preview switch is on and this host can
-// run it.
+// default, or an engine this host can run (the same check as create).
 func engineOption(inv *invocation) (engine.Kind, error) {
 	if !inv.isSet("engine") {
 		return engine.Classic, nil
@@ -1614,14 +1615,9 @@ func engineOption(inv *invocation) (engine.Kind, error) {
 	if !ok {
 		return "", errs.Newf(errs.InvalidArgument, "未知引擎 %q（只能是 classic 或 next）", inv.strOpt("engine"))
 	}
-	if kind == engine.Next {
-		spec, hostOK := engine.For(kind)
-		if spec.Features.PreviewOnly && !engine.PreviewEnabled() {
-			return "", errs.New(errs.Unsupported, "新引擎还是预览功能，还没有打开").
-				WithAdvice("设置环境变量 " + engine.PreviewEnv + "=1 后再试")
-		}
-		if !hostOK {
-			return "", errs.New(errs.Unsupported, "这台电脑上跑不了新引擎（新引擎第一版只支持 Windows）")
+	if kind != engine.Classic {
+		if _, err := avd.EngineSpec(kind); err != nil {
+			return "", err
 		}
 	}
 	return kind, nil
@@ -2251,8 +2247,10 @@ const globalUsage = "modavd [--root <目录>] [--json] [--quiet] [--verbose] <�
 func entryOf(c *command) HelpEntry {
 	e := HelpEntry{Name: c.name, Usage: c.usage(), Summary: c.summary, Details: c.details, Options: []HelpOption{}}
 	for _, f := range c.flags {
-		if f.name == optEngine.name && !engine.PreviewEnabled() {
-			continue // a preview option stays out of help while the switch is off
+		if f.name == optEngine.name {
+			if _, ok := engine.For(engine.Next); !ok {
+				continue // the new engine cannot run here: its option stays out of help
+			}
 		}
 		flag := "--" + f.name
 		if f.arg != "" {
