@@ -723,7 +723,6 @@
   "实例 %d 装 arm64 执行桥（第 %d 轮）": "Instance %d installing the arm64 execution bridge (round %d)",
   "实例 %d 装执行桥时关机再开机失败: %v": "Instance %d: shutting down and starting again while installing the execution bridge failed: %v",
   "实例 %d 装着（或者装了一部分）Google Play 商店，它离不开执行桥带来的可写系统镜像": "Instance %d has Google Play Store installed (or partly installed), which needs the writable system image from the execution bridge",
-  "实例 %d 覆盖层里的旧版客体库补丁（%s）换不了新版，已删掉，下次开机按原版重新挂: %s": "Instance %d: the older guest library patches in the overlay (%s) cannot be replaced by the new version; deleted, the next start mounts them again from the originals: %s",
   "实例 %d 解析 KernelSU 模块列表失败": "Failed to parse KernelSU module list on instance %d",
   "实例 %d 记不下 Google Play 商店只装了一部分：%s": "Instance %d: could not record that Google Play Store is only partly installed: %s",
   "实例 %d 记不下「调优做完」（%v）：状态直接按做完处理": "Instance %d: could not record that the post-boot tuning is done (%v); status now reads it as done",
@@ -1441,6 +1440,9 @@
   "；最近读取失败：%v": "; latest read failure: %v",
   "；没有成功样本": "; no successful samples",
   "；电脑：物理内存可用 %d / %d MB，提交 %d / %d MB": "; computer: available physical memory %d / %d MB, committed %d / %d MB",
+  "实例 %d 覆盖层里的旧版客体库补丁（%s）换不了新版，已删掉，下次开机按原版重新挂": "Instance %d could not update the old guest library patch (%s) and removed it from the overlay. The next boot will mount the patch using the original library.",
+  "实例 %d 没能从覆盖层删掉旧版客体库补丁（%s），下次开机再试": "Instance %d could not remove the old guest library patch (%s) from the overlay. It will retry on the next boot.",
+  "实例 %d 未收到旧版客体库补丁（%s）的有效撤回结果，下次开机再试（%s）": "Instance %d could not confirm removal of the old guest library patch (%s). It will retry on the next boot (%s).",
   "在管理器里补全新引擎的 Google Play 商店服务，或运行 modavd components fetch --engine next --play-store": "Fetch Google Play Store services for the new engine in the manager or run modavd components fetch --engine next --play-store",
   "新引擎的 Google Play 商店组件缺失或已损坏（%s）": "The new engine's Google Play Store component is missing or damaged (%s)"
 }
