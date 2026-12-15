@@ -157,6 +157,25 @@ func (m *Manager) afterBootNext(ctx context.Context, inst *avd.Instance, mode bo
 	return m.afterBootNextHostIme(ctx, i, prog, r)
 }
 
+// nextKernelConsoleQuiet lowers the guest console log level to 3 once Android is up: the engine runs with
+// -show-kernel (launch_next.go), so everything the console prints lands in the emulator log. Up to here that is
+// the boot, which is what a guest dying before adb leaves; after it the API 37 image keeps printing (servicemanager
+// asks for a UWB service about once a second, about 0.8 KB/s, measured 12-15). Level 3 keeps only critical and
+// worse (a panic, an oops) and stopped the growth on a real instance.
+// nextKernelConsoleTimeout bounds quietNextKernelConsole (the command returns at once on a booted guest).
+var nextKernelConsoleTimeout = 5 * time.Second
+
+const nextKernelConsoleQuiet = `su 0 sh -c 'echo 3 > /proc/sys/kernel/printk'`
+
+// quietNextKernelConsole runs nextKernelConsoleQuiet on every boot (the setting does not survive a reboot), after the
+// required setup and with its own short limit: it only saves log size, so it never spends a create's time budget. A
+// failure or timeout is logged and the boot goes on.
+func (m *Manager) quietNextKernelConsole(ctx context.Context, i int) {
+	if res := m.shell(ctx, i, nextKernelConsoleQuiet, nextKernelConsoleTimeout); res.Code != 0 {
+		m.Log.Warnf("实例 %d 没能调低客体内核控制台的日志级别，模拟器日志会一直变大: %s", i, orText(tail(res.Out, 200), "无输出"))
+	}
+}
+
 // afterBootNextHostIme checks the host IME on every boot, a take-over included, as
 // on classic. It is optional, so it runs after the required setup and checks: a
 // slow install can never use up a create's time budget before the first-boot
@@ -166,6 +185,7 @@ func (m *Manager) afterBootNextHostIme(ctx context.Context, i int, prog *progres
 	if err := ctxErr(ctx); err != nil {
 		return r, err
 	}
+	m.quietNextKernelConsole(ctx, i)
 	r.HostIME = m.setupNextHostIme(ctx, i, prog)
 	prog.readyStep(readyStepTune)
 	return r, ctxErr(ctx)
