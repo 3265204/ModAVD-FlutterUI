@@ -145,7 +145,7 @@ func TestForKinds(t *testing.T) {
 	if d := s.Disk; d != (engine.DiskOps{Prefetch: true}) {
 		t.Errorf("next disk ops = %+v, want only prefetch", d)
 	}
-	if f := s.Features; f.Bridge || f.PlayStore || f.KernelSU || !f.Clone || f.GuestLibPatches || f.AppProxy ||
+	if f := s.Features; f.Bridge || !f.PlayStore || f.KernelSU || !f.Clone || f.GuestLibPatches || f.AppProxy ||
 		f.AppKeepalive || f.Diagnostics || f.GLES32 || f.PreviewOnly {
 		t.Errorf("next features = %+v", f)
 	}

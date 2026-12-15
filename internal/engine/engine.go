@@ -271,8 +271,8 @@ func classic() Spec {
 }
 
 // next is the new engine (ENGINE-DESIGN §2.4). Its entry points are open on
-// hosts that can run it (Windows); disk tools except prefetch, bridge, Play
-// Store and KernelSU are not supported in the first version.
+// hosts that can run it (Windows); disk tools except prefetch, bridge and
+// KernelSU are not supported in the first version.
 func next() Spec {
 	return Spec{
 		Kind:     Next,
@@ -312,6 +312,6 @@ func next() Spec {
 		Window:          WindowManager,
 		Screenshot:      ScreenshotSharedMemory,
 		Disk:            DiskOps{Prefetch: true},
-		Features:        Features{Clone: true},
+		Features:        Features{Clone: true, PlayStore: true},
 	}
 }
