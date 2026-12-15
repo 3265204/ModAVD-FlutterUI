@@ -53,7 +53,7 @@ var (
 	nextDebloatMaxRounds = 3
 )
 
-// afterBootNext is afterBoot for the new engine: on the first boot it disables
+// afterBootNext checks the host IME on every boot. On the first boot it disables
 // Bluetooth (its stack otherwise keeps a core busy), disables the preinstalled
 // apps the image has, installs the list launcher, records the renderer, locks
 // the orientation and applies a pending language/time zone, then records the
@@ -61,7 +61,7 @@ var (
 // orientation policy, finish a pending language/time zone and catch up the
 // preinstalled-app manifest (nextDebloatCatchUp). It never runs the
 // classic steps: no guest library patches, execution bridge, Play Store,
-// KernelSU, disk work, host input method or tuning.
+// KernelSU, disk work or tuning.
 func (m *Manager) afterBootNext(ctx context.Context, inst *avd.Instance, mode bootSetup, orientation, logPath string, prog *progressor) (afterBootResult, error) {
 	var r afterBootResult
 	i := inst.Index
@@ -88,7 +88,7 @@ func (m *Manager) afterBootNext(ctx context.Context, inst *avd.Instance, mode bo
 	}
 	if m.initialized(i) {
 		m.afterBootNextChecks(ctx, inst, mode, orientation)
-		return r, nil
+		return m.afterBootNextHostIme(ctx, i, prog, r)
 	}
 	prog.needReady()
 	prog.emit("first_boot", fmt.Sprintf("实例 %d：新引擎首次开机，关蓝牙", i), progressFirstBoot)
@@ -149,13 +149,26 @@ func (m *Manager) afterBootNext(ctx context.Context, inst *avd.Instance, mode bo
 		m.recordNextDebloatVersion(i)
 	}
 	r.FirstBoot = true
-	prog.readyStep(readyStepTune)
 	if len(failures) > 0 {
 		m.Log.Warnf("ModAVD 实例 %d 初始化有失败项，下次开机重试: %s", i, pyList(failures))
 	} else {
 		m.Log.Infof("ModAVD 实例 %d 初始化完成（新引擎，日志 %s）", i, logPath)
 	}
-	return r, nil
+	return m.afterBootNextHostIme(ctx, i, prog, r)
+}
+
+// afterBootNextHostIme checks the host IME on every boot, a take-over included, as
+// on classic. It is optional, so it runs after the required setup and checks: a
+// slow install can never use up a create's time budget before the first-boot
+// record is written. Its result describes the default keyboard only and never
+// decides whether initialization succeeded; a cancellation is still passed on.
+func (m *Manager) afterBootNextHostIme(ctx context.Context, i int, prog *progressor, r afterBootResult) (afterBootResult, error) {
+	if err := ctxErr(ctx); err != nil {
+		return r, err
+	}
+	r.HostIME = m.setupNextHostIme(ctx, i, prog)
+	prog.readyStep(readyStepTune)
+	return r, ctxErr(ctx)
 }
 
 // afterBootNextChecks runs on every boot of an initialized next instance. The
