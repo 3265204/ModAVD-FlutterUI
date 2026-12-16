@@ -43,6 +43,8 @@ import 'features/instances/instance_visuals.dart';
 import 'features/instances/instance_table.dart';
 import 'features/instances/instance_information.dart';
 import 'features/instances/instance_logs.dart';
+import 'features/instances/log_viewer.dart';
+import 'domain/log_buffer.dart';
 import 'features/instances/proxy_report.dart';
 import 'features/tools/diagnostic_change.dart';
 import 'features/instances/instance_sort.dart';

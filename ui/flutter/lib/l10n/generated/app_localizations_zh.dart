@@ -574,6 +574,36 @@ class AppLocalizationsZh extends AppLocalizations {
   String get packageActivity => '包名或包名/Activity';
 
   @override
+  String get logLevel => '日志级别';
+
+  @override
+  String get logVerbose => '详细';
+
+  @override
+  String get logDebug => '调试';
+
+  @override
+  String get logInformation => '信息';
+
+  @override
+  String get logWarning => '警告';
+
+  @override
+  String get logError => '错误';
+
+  @override
+  String get logFatal => '致命';
+
+  @override
+  String get logIsEmpty => '日志为空。';
+
+  @override
+  String get logNoMatchingLines => '没有此级别的日志。';
+
+  @override
+  String get copyFullLog => '复制完整日志';
+
+  @override
   String logTitle(String kind) {
     return '日志 · $kind';
   }

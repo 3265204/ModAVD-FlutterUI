@@ -666,11 +666,15 @@ extension Tools on ShellState {
           !identical(page, _paneAbort)) {
         return;
       }
-      await showRecentDiagnostics(
-        context,
-        recentDiagnosticIds(result),
-        m.instances,
-      );
+      final ids = recentDiagnosticIds(result);
+      final id = await showRecentDiagnostics(context, ids, m.instances);
+      if (id != null &&
+          ids.contains(id) &&
+          mounted &&
+          actions.current &&
+          identical(page, _paneAbort)) {
+        await logs('/instances/$id', LogKind.emulator);
+      }
     }, key: 'recent-logs');
   }
 

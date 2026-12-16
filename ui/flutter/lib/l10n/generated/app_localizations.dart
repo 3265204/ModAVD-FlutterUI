@@ -1139,6 +1139,66 @@ abstract class AppLocalizations {
   /// **'Package name / Activity'**
   String get packageActivity;
 
+  /// No description provided for @logLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Severity'**
+  String get logLevel;
+
+  /// No description provided for @logVerbose.
+  ///
+  /// In en, this message translates to:
+  /// **'Verbose'**
+  String get logVerbose;
+
+  /// No description provided for @logDebug.
+  ///
+  /// In en, this message translates to:
+  /// **'Debug'**
+  String get logDebug;
+
+  /// No description provided for @logInformation.
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get logInformation;
+
+  /// No description provided for @logWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get logWarning;
+
+  /// No description provided for @logError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get logError;
+
+  /// No description provided for @logFatal.
+  ///
+  /// In en, this message translates to:
+  /// **'Fatal'**
+  String get logFatal;
+
+  /// No description provided for @logIsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The log is empty.'**
+  String get logIsEmpty;
+
+  /// No description provided for @logNoMatchingLines.
+  ///
+  /// In en, this message translates to:
+  /// **'No lines match this severity.'**
+  String get logNoMatchingLines;
+
+  /// No description provided for @copyFullLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy full log'**
+  String get copyFullLog;
+
   /// No description provided for @logTitle.
   ///
   /// In en, this message translates to:

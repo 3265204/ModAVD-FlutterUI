@@ -120,7 +120,7 @@ class DiagnosticsOverview extends StatelessWidget {
   }
 }
 
-Future<void> showRecentDiagnostics(
+Future<int?> showRecentDiagnostics(
   BuildContext context,
   List<int> ids,
   List<Json> instances,
@@ -130,7 +130,7 @@ Future<void> showRecentDiagnostics(
       if (row['index'] case final int index)
         index: context.strings.instanceLabel(row),
   };
-  return showManagerDialog<void>(
+  return showManagerDialog<int>(
     context: context,
     builder: (dialog) {
       final strings = dialog.strings;
@@ -149,9 +149,15 @@ Future<void> showRecentDiagnostics(
               ),
               for (final id in ids)
                 Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: line(
+                    FluentIcons.command_prompt,
                     '#$id   ${labels[id] ?? strings.instanceNotFound}',
+                    '',
+                    action: button(
+                      strings.view,
+                      () => Navigator.of(dialog).pop(id),
+                    ),
                   ),
                 ),
             ],

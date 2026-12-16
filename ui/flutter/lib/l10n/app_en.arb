@@ -333,6 +333,16 @@
   "clone": "Clone",
   "launchApp": "Launch an Android app",
   "packageActivity": "Package name / Activity",
+  "logLevel": "Severity",
+  "logVerbose": "Verbose",
+  "logDebug": "Debug",
+  "logInformation": "Info",
+  "logWarning": "Warning",
+  "logError": "Error",
+  "logFatal": "Fatal",
+  "logIsEmpty": "The log is empty.",
+  "logNoMatchingLines": "No lines match this severity.",
+  "copyFullLog": "Copy full log",
   "logTitle": "Log · {kind}",
   "@logTitle": {
     "placeholders": {

@@ -638,6 +638,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get packageActivity => 'Package name / Activity';
 
   @override
+  String get logLevel => 'Severity';
+
+  @override
+  String get logVerbose => 'Verbose';
+
+  @override
+  String get logDebug => 'Debug';
+
+  @override
+  String get logInformation => 'Info';
+
+  @override
+  String get logWarning => 'Warning';
+
+  @override
+  String get logError => 'Error';
+
+  @override
+  String get logFatal => 'Fatal';
+
+  @override
+  String get logIsEmpty => 'The log is empty.';
+
+  @override
+  String get logNoMatchingLines => 'No lines match this severity.';
+
+  @override
+  String get copyFullLog => 'Copy full log';
+
+  @override
   String logTitle(String kind) {
     return 'Log · $kind';
   }

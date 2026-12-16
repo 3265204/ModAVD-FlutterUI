@@ -107,8 +107,8 @@ extension Device on ShellState {
             DeviceTab.keyMappings => keymaps(x, route),
             DeviceTab.logs => [
               InstanceLogs(
-                onEmulator: () => logs(route, 'emulator'),
-                onAndroid: () => logs(route, 'logcat'),
+                onEmulator: () => logs(route, LogKind.emulator),
+                onAndroid: () => logs(route, LogKind.logcat),
                 onFolder: () => mutate('/open', body: {'what': 'logs'}),
                 diagnosticsAvailable: allowed(x, 'diagnostics'),
                 diagnosticsEnabled: x['diagnostics'] is bool
@@ -359,12 +359,24 @@ extension Device on ShellState {
     if (values != null) await mutate('$route/start', body: values);
   }
 
-  Future<void> logs(String route, String kind) => view(
-    strings.logTitle(kind),
-    '$route/log',
-    query: {'kind': kind, 'lines': '300'},
-    plain: true,
-  );
+  Future<void> logs(String route, LogKind kind) => run(() async {
+    final session = m.sessionKey;
+    final result = await m.api.request(
+      'GET',
+      '$route/log',
+      query: {'kind': kind.name, 'lines': '300'},
+      plain: true,
+    );
+    if (!mounted || !identical(m.sessionKey, session)) return;
+    await showInstanceLog(
+      context,
+      title: kind == LogKind.emulator
+          ? strings.emulatorLog
+          : strings.androidLog,
+      text: result is String ? result : '',
+      kind: kind,
+    );
+  }, key: 'instance-log:$route:${kind.name}');
   Future<void> diagnose(Json instance) async {
     final page = _paneAbort;
     final session = m.sessionKey;
