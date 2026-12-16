@@ -777,30 +777,32 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
     final max = cmd == 'maximize';
     return Tooltip(
       message: name,
-      child: HoverButton(
-        onPressed: () => window(cmd),
-        builder: (context, states) {
-          final active = states.isHovered || max && maxHover;
-          final down = states.isPressed || max && maxPressed;
-          final close = cmd == 'close' && (active || down);
-          return Container(
-            width: 46,
-            height: 48,
-            alignment: Alignment.center,
-            color: close
-                ? const Color(0xffc42b1c)
-                : down
-                ? (dark ? const Color(0x20ffffff) : const Color(0x22000000))
-                : active
-                ? (dark ? const Color(0x18ffffff) : const Color(0x0e000000))
-                : Colors.transparent,
-            child: WindowsIcon(
-              glyph,
-              size: 10,
-              color: close ? Colors.white : null,
-            ),
-          );
-        },
+      child: _ShellHover(
+        nativeHover: max && maxHover,
+        builder: (active) => HoverButton(
+          onPressed: () => window(cmd),
+          builder: (context, states) {
+            final down = states.isPressed || max && maxPressed;
+            final close = cmd == 'close' && (active || down);
+            return Container(
+              width: 46,
+              height: 48,
+              alignment: Alignment.center,
+              color: close
+                  ? const Color(0xffc42b1c)
+                  : down
+                  ? (dark ? const Color(0x20ffffff) : const Color(0x22000000))
+                  : active
+                  ? (dark ? const Color(0x18ffffff) : const Color(0x0e000000))
+                  : Colors.transparent,
+              child: WindowsIcon(
+                glyph,
+                size: 10,
+                color: close ? Colors.white : null,
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -1211,46 +1213,49 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Button(
-                style: subtleCommand(context, selected: selected),
-                autofocus: _overlayRail && _navKeyboard && selected,
-                onPressed: () {
-                  closeOverlayRail();
-                  go(i);
-                },
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 20,
-                      child: Center(child: WindowsIcon(entry.$2, size: 16)),
-                    ),
-                    if (labels)
-                      Expanded(
-                        child: ClipRect(
-                          child: OverflowBox(
-                            alignment: AlignmentDirectional.centerStart,
-                            minWidth: 156,
-                            maxWidth: 156,
-                            child: Opacity(
-                              opacity: const Interval(
-                                .1,
-                                .82,
-                                curve: Curves.easeOut,
-                              ).transform(expansion),
-                              child: Padding(
-                                padding: const EdgeInsetsDirectional.only(
-                                  start: 11,
-                                ),
-                                child: Align(
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: text,
+              child: _ShellHover(
+                radius: const BorderRadius.all(Radius.circular(4)),
+                builder: (hovered) => Button(
+                  style: subtleCommand(context, selected: selected || hovered),
+                  autofocus: _overlayRail && _navKeyboard && selected,
+                  onPressed: () {
+                    closeOverlayRail();
+                    go(i);
+                  },
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 20,
+                        child: Center(child: WindowsIcon(entry.$2, size: 16)),
+                      ),
+                      if (labels)
+                        Expanded(
+                          child: ClipRect(
+                            child: OverflowBox(
+                              alignment: AlignmentDirectional.centerStart,
+                              minWidth: 156,
+                              maxWidth: 156,
+                              child: Opacity(
+                                opacity: const Interval(
+                                  .1,
+                                  .82,
+                                  curve: Curves.easeOut,
+                                ).transform(expansion),
+                                child: Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                    start: 11,
+                                  ),
+                                  child: Align(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: text,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1403,4 +1408,51 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
         ),
     ],
   );
+}
+
+/// FocusableActionDetector suppresses both hover and focus highlights in
+/// ManagerFocusMode's pointer mode. Track mouse entry independently so
+/// hovering never has to enable a keyboard focus ring.
+class _ShellHover extends StatefulWidget {
+  const _ShellHover({
+    required this.builder,
+    this.nativeHover = false,
+    this.radius = BorderRadius.zero,
+  });
+
+  final Widget Function(bool hovered) builder;
+  final bool nativeHover;
+  final BorderRadius radius;
+
+  @override
+  State<_ShellHover> createState() => _ShellHoverState();
+}
+
+class _ShellHoverState extends State<_ShellHover> {
+  bool _inside = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final hovered = _inside || widget.nativeHover;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _inside = true),
+      onExit: (_) => setState(() => _inside = false),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: widget.radius,
+          boxShadow: hovered
+              ? const [
+                  BoxShadow(
+                    color: Color(0x30000000),
+                    offset: Offset(0, 1),
+                    blurRadius: 3,
+                    blurStyle: BlurStyle.outer,
+                  ),
+                ]
+              : null,
+        ),
+        child: widget.builder(hovered),
+      ),
+    );
+  }
 }

@@ -915,6 +915,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get state => '状态';
 
   @override
+  String get vCpu => 'vCPU';
+
+  @override
   String get frameRate => '帧率';
 
   @override

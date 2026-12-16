@@ -1022,6 +1022,58 @@ void main() {
     );
   });
 
+  testWidgets('caption and rail hover without enabling keyboard rings', (
+    t,
+  ) async {
+    final manager = _MotionFixture();
+    addTearDown(manager.reads.close);
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(1144, 702);
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(Launcher(manager: manager));
+    await t.pumpAndSettle();
+
+    final mouse = await t.createGesture(kind: ui.PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(400, 400));
+    final shadow = find.byWidgetPredicate(
+      (widget) =>
+          widget is DecoratedBox &&
+          widget.decoration is BoxDecoration &&
+          ((widget.decoration as BoxDecoration).boxShadow?.isNotEmpty ?? false),
+    );
+    Finder caption(String name) =>
+        find.byWidgetPredicate((w) => w is Tooltip && w.message == name);
+    final rail = find.byKey(const ValueKey('navigation-expanded'));
+    final targets = [
+      for (final name in ['最小化', '最大化', '关闭']) caption(name),
+      for (final name in ['模拟器', '引擎组件', '应用设置'])
+        find.descendant(of: rail, matching: find.text(name)),
+    ];
+    for (final target in targets) {
+      await mouse.moveTo(t.getCenter(target));
+      await t.pump();
+      final point = t.getCenter(target);
+      expect(
+        shadow.evaluate().where(
+          (e) => t.getRect(find.byWidget(e.widget)).contains(point),
+        ),
+        hasLength(1),
+      );
+      expect(FocusManager.instance.highlightMode, FocusHighlightMode.touch);
+      await mouse.moveTo(const Offset(400, 400));
+      await t.pump();
+      expect(
+        shadow.evaluate().where(
+          (e) => t.getRect(find.byWidget(e.widget)).contains(point),
+        ),
+        isEmpty,
+      );
+    }
+    await mouse.removePointer();
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets(
     'rail focus follows real keyboard, then hover and wheel without losing selection',
     (t) async {

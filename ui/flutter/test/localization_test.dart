@@ -120,6 +120,49 @@ void main() {
     expect(en.launchServiceWarning(r'D:\关闭\应用设置'), endsWith(r'D:\关闭\应用设置'));
   });
 
+  testWidgets('vCPU uses instance cores and fits the responsive table', (
+    t,
+  ) async {
+    final manager = _Connected()..choose('zh-CN');
+    manager.instances = [
+      ...manager.instances,
+      {
+        'index': 3,
+        'status': 'offline',
+        'name': 'unknown',
+        'config': {
+          'cpu': 0,
+          'width': 1280,
+          'height': 720,
+          'memory_mb': 2048,
+          'fps': 30,
+        },
+      },
+    ];
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(1144, 702);
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(Launcher(manager: manager));
+    await t.pumpAndSettle();
+
+    final header = find.text('vCPU');
+    final column = t.getTopLeft(header).dx;
+    expect(column, greaterThan(t.getTopLeft(find.text(zh.resolution)).dx));
+    expect(column, lessThan(t.getTopLeft(find.text(zh.memory)).dx));
+    expect(t.getTopLeft(find.text('2 核')).dx, closeTo(column, 1));
+    expect(t.getTopLeft(find.text('—')).dx, closeTo(column, 1));
+    manager.choose('en');
+    await t.pumpAndSettle();
+    expect(find.text('2 cores'), findsOneWidget);
+    expect(find.text('0 cores'), findsNothing);
+    t.view.physicalSize = const Size(720, 702);
+    await t.pumpAndSettle();
+    expect(header, findsNothing);
+    expect(find.text('2 cores'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets(
     'Launcher changes locale without translating a title or losing selection',
     (t) async {

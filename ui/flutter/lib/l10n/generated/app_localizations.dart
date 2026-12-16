@@ -1793,6 +1793,12 @@ abstract class AppLocalizations {
   /// **'Status'**
   String get state;
 
+  /// No description provided for @vCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'vCPU'**
+  String get vCpu;
+
   /// No description provided for @frameRate.
   ///
   /// In en, this message translates to:

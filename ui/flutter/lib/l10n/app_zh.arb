@@ -283,6 +283,7 @@
   "clearFilters": "清除筛选",
   "instanceId": "编号",
   "state": "状态",
+  "vCpu": "vCPU",
   "frameRate": "帧率",
   "instanceAccessibility": "实例 {id} {instanceName}",
   "manageInstance": "管理实例",

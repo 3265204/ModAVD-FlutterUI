@@ -130,6 +130,7 @@ class InstanceTableHeader extends StatelessWidget {
             ),
           if (w >= 630)
             layout.column(630, cell(strings.resolution, null, width: 124)),
+          if (w >= 850) layout.column(850, cell(strings.vCpu, null, width: 78)),
           if (w >= 770)
             layout.column(770, cell(strings.memory, null, width: 92)),
           if (w >= 910)
@@ -271,6 +272,17 @@ class InstanceTableRow extends StatelessWidget {
                     124,
                     Text(switch ((config['width'], config['height'])) {
                       (int w, int h) when w > 0 && h > 0 => '$w × $h',
+                      _ => '—',
+                    }, style: const TextStyle(fontSize: 13)),
+                  ),
+                ),
+              if (w >= 850)
+                layout.column(
+                  850,
+                  col(
+                    78,
+                    Text(switch (config['cpu']) {
+                      int cores when cores > 0 => strings.coreCount(cores),
                       _ => '—',
                     }, style: const TextStyle(fontSize: 13)),
                   ),

@@ -500,6 +500,7 @@
   "clearFilters": "Clear filters",
   "instanceId": "ID",
   "state": "Status",
+  "vCpu": "vCPU",
   "frameRate": "Frame rate",
   "instanceAccessibility": "Instance {id} {instanceName}",
   "@instanceAccessibility": {

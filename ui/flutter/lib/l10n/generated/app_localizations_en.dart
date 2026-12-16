@@ -1016,6 +1016,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get state => 'Status';
 
   @override
+  String get vCpu => 'vCPU';
+
+  @override
   String get frameRate => 'Frame rate';
 
   @override
