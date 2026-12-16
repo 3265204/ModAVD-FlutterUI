@@ -1,0 +1,68 @@
+name: FlutterUI Windows preview
+on:
+  push:
+    branches: [flutterui-integration]
+  pull_request:
+    branches: [flutterui-integration]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutterui-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      GOTOOLCHAIN: local
+      FLUTTER_REVISION: 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: go
+        name: Read the upstream Go toolchain
+        shell: pwsh
+        run: |
+          $version = (Select-String -LiteralPath go.mod -Pattern '^toolchain\s+go(\S+)$').Matches.Groups[1].Value
+          if (-not $version) { throw 'go.mod has no Go toolchain version.' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.go.outputs.version }}
+      - name: Install pinned Flutter SDK
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP 'flutter-sdk'
+          git init $sdk
+          if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the Flutter SDK directory.' }
+          git -C $sdk fetch --depth=1 https://github.com/flutter/flutter.git $env:FLUTTER_REVISION
+          if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the pinned Flutter SDK.' }
+          git -C $sdk checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0 -or (git -C $sdk rev-parse HEAD) -ne $env:FLUTTER_REVISION) {
+            throw 'Flutter SDK revision mismatch.'
+          }
+          (Join-Path $sdk 'bin') >> $env:GITHUB_PATH
+      - name: Check Dart and launcher configuration
+        working-directory: ui/flutter
+        shell: pwsh
+        run: |
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter dependency restore failed.' }
+          flutter analyze --no-pub
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter analysis failed.' }
+          flutter test --no-pub test/manager_launch_test.dart
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter launcher test failed.' }
+      - name: Build Windows Go manager, CLI and Flutter
+        shell: pwsh
+        run: ./build-flutterui.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ModAVD-FlutterUI-windows-x64
+          path: out/flutterui
+          if-no-files-found: error
+          retention-days: 7
