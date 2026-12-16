@@ -18,6 +18,18 @@ if ((Test-Path -LiteralPath $outParent) -and ((Get-Item -LiteralPath $outParent)
     throw "Output parent cannot be a reparse point: $outParent."
 }
 
+# Keep the native and Dart icons byte-for-byte aligned with the upstream manager.
+$icons = @(
+    @('internal/ui/web/assets/icon-32.png', 'ui/flutter/assets/modavd-icon-32.png'),
+    @('internal/ui/web/assets/icon-256.png', 'ui/flutter/assets/modavd-icon-256.png'),
+    @('cmd/modavd-gui/modavd.ico', 'ui/flutter/windows/runner/resources/app_icon.ico')
+)
+foreach ($pair in $icons) {
+    $expected = (Get-FileHash -LiteralPath (Join-Path $root $pair[0])).Hash
+    $actual = (Get-FileHash -LiteralPath (Join-Path $root $pair[1])).Hash
+    if ($actual -ne $expected) { throw "Flutter icon differs from the manager icon: $($pair[1])" }
+}
+
 Push-Location $frontend
 try {
     flutter pub get --enforce-lockfile
