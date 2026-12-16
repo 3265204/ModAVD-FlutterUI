@@ -1,9 +1,9 @@
 name: FlutterUI Windows preview
 on:
   push:
-    branches: [flutterui-integration]
+    branches: [main, flutterui-integration]
   pull_request:
-    branches: [flutterui-integration]
+    branches: [main, flutterui-integration]
   workflow_dispatch:
 
 permissions:
