@@ -1062,14 +1062,15 @@ void main() {
         final hit = t.getRect(target);
         final plate = t.getRect(find.byWidget(hovered.single.widget));
         expect(hit.size, const Size(46, 48));
-        expect(plate.size, const Size(44, 38));
-        expect(plate.topLeft - hit.topLeft, const Offset(1, 5));
-        expect(plate.center, hit.center);
+        expect(plate.size, const Size(46, 42));
+        expect(plate.topLeft, hit.topLeft);
+        expect(plate.right, hit.right);
+        expect(hit.center - plate.center, const Offset(0, 3));
         final glyph = find.descendant(
           of: target,
           matching: find.byType(WindowsIcon),
         );
-        expect(t.getCenter(glyph), plate.center);
+        expect(t.getCenter(glyph), hit.center);
       }
       expect(FocusManager.instance.highlightMode, FocusHighlightMode.touch);
       await mouse.moveTo(const Offset(400, 400));
@@ -1114,13 +1115,19 @@ void main() {
       const away = Offset(400, 400);
       await mouse.addPointer(location: away);
       for (final label in ['最小化', '最大化', '关闭']) {
+        final caption = find.byWidgetPredicate(
+          (w) => w is Tooltip && w.message == label,
+        );
         final icon = find.descendant(
-          of: find.byWidgetPredicate((w) => w is Tooltip && w.message == label),
+          of: caption,
           matching: find.byType(WindowsIcon),
         );
         BoxDecoration plate() {
           final paint = t.widget<DecoratedBox>(
-            find.ancestor(of: icon, matching: find.byType(DecoratedBox)).first,
+            find.descendant(
+              of: caption,
+              matching: find.byKey(const ValueKey('caption-plate')),
+            ),
           );
           return paint.decoration as BoxDecoration;
         }

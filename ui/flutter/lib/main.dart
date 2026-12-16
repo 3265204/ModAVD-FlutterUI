@@ -788,23 +788,29 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
                 : active
                 ? (dark ? const Color(0x18ffffff) : const Color(0x0e000000))
                 : Colors.transparent;
-            // Inset the paint, not the native hit zones, and keep the glyph centered.
+            // Top-align the paint while leaving the glyph on the title-bar centerline.
             return SizedBox(
               width: 46,
               height: 48,
-              child: Center(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: fill,
-                    borderRadius: const BorderRadius.all(Radius.circular(4)),
-                    boxShadow: active ? _ShellHover.shadow : null,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Align(
+                    alignment: Alignment.topCenter,
+                    child: DecoratedBox(
+                      key: const ValueKey('caption-plate'),
+                      decoration: BoxDecoration(
+                        color: fill,
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(4),
+                        ),
+                        boxShadow: active ? _ShellHover.shadow : null,
+                      ),
+                      child: const SizedBox(width: 46, height: 42),
+                    ),
                   ),
-                  child: SizedBox(
-                    width: 44,
-                    height: 38,
-                    child: Center(child: WindowsIcon(glyph, size: 10)),
-                  ),
-                ),
+                  Center(child: WindowsIcon(glyph, size: 10)),
+                ],
               ),
             );
           },
