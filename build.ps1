@@ -19,7 +19,8 @@ param(
     [string]$Out,
     # go.exe to use; default $env:MODAVD_GO, then go on PATH
     [string]$Go,
-    [switch]$Test
+    [switch]$Test,
+    [switch]$FlutterUI
 )
 
 $ErrorActionPreference = 'Stop'
@@ -92,7 +93,8 @@ try {
         # version information in the .syso files (cmd/modavd-gui/winres) is there for the same reason.
         & $Go build -trimpath -buildvcs=false -o (Join-Path $Out 'tools\modavd.exe') .
         if ($LASTEXITCODE) { throw "go build modavd.exe failed ($LASTEXITCODE)" }
-        & $Go build -trimpath -buildvcs=false '-ldflags=-H=windowsgui' -o (Join-Path $Out 'ModAVD.exe') ./cmd/modavd-gui
+        $guiTags = if ($FlutterUI) { @('-tags', 'modavd_flutter') } else { @() }
+        & $Go build @guiTags -trimpath -buildvcs=false '-ldflags=-H=windowsgui' -o (Join-Path $Out 'ModAVD.exe') ./cmd/modavd-gui
         if ($LASTEXITCODE) { throw "go build ModAVD.exe failed ($LASTEXITCODE)" }
     } finally { Pop-Location }
 } finally {
