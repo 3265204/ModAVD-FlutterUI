@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: flutterui-windows-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 30
     env:
       GOTOOLCHAIN: local
+      FLUTTER_SDK_PATH: ${{ runner.temp }}/flutter-sdk
+      PUB_CACHE: ${{ runner.temp }}/flutter-pub-cache
       FLUTTER_REVISION: 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,16 +36,33 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ steps.go.outputs.version }}
-      - name: Install pinned Flutter SDK
+        cache-dependency-path: |
+          go.mod
+          go.sum
+      - name: Cache Flutter SDK and engine
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ env.FLUTTER_SDK_PATH }}
+          key: flutter-sdk-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.FLUTTER_REVISION }}
+      - name: Cache Dart packages
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ env.PUB_CACHE }}
+          key: flutter-pub-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.FLUTTER_REVISION }}-${{ hashFiles('ui/flutter/pubspec.lock') }}
+      - name: Restore or install pinned Flutter SDK
         shell: pwsh
         run: |
-          $sdk = Join-Path $env:RUNNER_TEMP 'flutter-sdk'
-          git init $sdk
-          if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the Flutter SDK directory.' }
-          git -C $sdk fetch --depth=1 https://github.com/flutter/flutter.git refs/tags/3.50.2:refs/tags/3.50.2
-          if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the pinned Flutter SDK.' }
-          git -C $sdk checkout --detach FETCH_HEAD
-          if ($LASTEXITCODE -ne 0 -or (git -C $sdk rev-parse HEAD) -ne $env:FLUTTER_REVISION) {
+          $sdk = $env:FLUTTER_SDK_PATH
+          if (-not (Test-Path -LiteralPath (Join-Path $sdk '.git') -PathType Container)) {
+            git init $sdk
+            if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the Flutter SDK directory.' }
+            git -C $sdk fetch --depth=1 https://github.com/flutter/flutter.git refs/tags/3.50.2:refs/tags/3.50.2
+            if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the pinned Flutter SDK.' }
+            git -C $sdk checkout --detach FETCH_HEAD
+            if ($LASTEXITCODE -ne 0) { throw 'Could not check out the pinned Flutter SDK.' }
+          }
+          $revision = git -C $sdk rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $revision -ne $env:FLUTTER_REVISION) {
             throw 'Flutter SDK revision mismatch.'
           }
           (Join-Path $sdk 'bin') >> $env:GITHUB_PATH
