@@ -71,10 +71,11 @@ type InstanceInfo struct {
 	// EngineCaps: what that engine can do, so the page hides what cannot work
 	// instead of offering it and failing. Omitted for classic on established
 	// platforms; the stock Linux emulator has a more limited set of features.
-	EngineCaps *EngineCaps `json:"engine_caps,omitempty"`
-	Status     Status      `json:"status"`
-	Running    bool        `json:"running"` // qemu process exists (MuMuManager is_process_started)
-	Booted     bool        `json:"booted"`  // Android finished booting (MuMuManager is_android_started)
+	EngineCaps      *EngineCaps `json:"engine_caps,omitempty"`
+	LegacyNextImage bool        `json:"legacy_next_image,omitempty"`
+	Status          Status      `json:"status"`
+	Running         bool        `json:"running"` // qemu process exists (MuMuManager is_process_started)
+	Booted          bool        `json:"booted"`  // Android finished booting (MuMuManager is_android_started)
 	// Window: it runs with a window (started with --window or attached later); false when headless or not running.
 	// For the new engine the window belongs to the manager's window program (WindowPID), not to qemu. The way it
 	// runs cannot change until it is shut down (StartOptions.Window).
@@ -99,8 +100,8 @@ type InstanceInfo struct {
 	Bridge         string `json:"bridge"`
 	BridgeRecovery bool   `json:"bridge_recovery,omitempty"`
 	BridgeRetry    bool   `json:"bridge_retry,omitempty"`
-	// PlayStore: the Google Play Store was put in (mas-avd.json instances.<i>.playStore, set by `playstore <i>
-	// install`, cleared by uninstall; playstore.go). Read from that record only; `playstore <i> status` asks the guest.
+	// PlayStore: built in on a Play image or installed separately (mas-avd.json instances.<i>.playStore, set by `playstore <i>
+	// install`, cleared by uninstall; playstore.go). Native status also works offline.
 	PlayStore bool `json:"play_store"`
 	// PlayStorePartial: an install failed and could not take back all it put in (the record is "partial"); uninstall
 	// removes what is there, another install completes it.
@@ -202,7 +203,9 @@ type EngineCaps struct {
 	// Disk says which data disk tools the engine supports.
 	Disk EngineDiskCaps `json:"disk"`
 	// Keymap: this version's key mapping works with the engine (it targets the
-	// emulator's own window).
+	// emulator's own window). False for the new engine, whose window is the
+	// manager's window program: it stays false until that program supports key
+	// mapping (E20), then open it by what the window program reports.
 	Keymap bool `json:"keymap"`
 	// MemoryChoices and DefaultMemoryMB are the engine's memory steps.
 	MemoryChoices   []int `json:"memory_choices,omitempty"`
@@ -384,6 +387,7 @@ type StartOptions struct {
 	installerXStockRecovery bool
 	// kernelSURamdisk is a private trial boot override used during KernelSU installation.
 	kernelSURamdisk string
+	nextRestarted   bool // one cold restart at most for first Play setup
 	// creating: create's own first boot (crud.go), which may boot an instance whose metadata says creating.
 	creating bool
 	// bridgeMarker: Start wants the execution bridge on this instance, so a launch places its boot marker first.
@@ -454,6 +458,7 @@ type StartResult struct {
 	// installed (bridgePrepLaunch); its last boot gets the window.
 	launchWindow   bool
 	bridgeSnapshot *bridgeSnapshot
+	nextRestart    bool
 	qemu           host.Process // the boot this result belongs to, including across a bridge restart
 	launcher       host.Process // the emulator.exe this call started, named until qemu registers
 }
