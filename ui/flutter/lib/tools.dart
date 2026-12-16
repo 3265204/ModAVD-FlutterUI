@@ -1,0 +1,811 @@
+part of 'main.dart';
+
+extension Tools on ShellState {
+  Map<String, String> get sources => {
+    'auto': strings.autoSelect,
+    'google': 'Google',
+    'googledownloads_cn': strings.googleChinaMirror,
+    'tencent': strings.tencentMirror,
+    'custom': strings.customMirror,
+  };
+  String _componentName(String engine, Json item) => switch (item['id']) {
+    'emulator' => strings.componentEmulator,
+    'next-emulator' => strings.componentNextEmulator,
+    'system-image' =>
+      engine == 'next' ? strings.android17Image : strings.componentAndroidImage,
+    'platform-tools' => strings.componentPlatformTools,
+    _ => val(item['name'], val(item['id'])),
+  };
+
+  bool apkReady(Json x) => m.live && !m.expired && canInstallApk(x);
+
+  TargetedActions _toolsForPage() {
+    final page = _paneAbort;
+    return TargetedActions(
+      m.actions,
+      () => mounted && identical(page, _paneAbort),
+    );
+  }
+
+  void _toolReceipt(ActionReceipt? receipt) {
+    if (!mounted || receipt == null) return;
+    if (receipt.tasks.length == 1) {
+      _notifyTask(receipt.tasks.single, receipt.source);
+    } else {
+      notice(strings.taskNotAcknowledged, failure: true);
+    }
+  }
+
+  Future<void> installApk(Json row) async {
+    if (!apkReady(row)) return;
+    final target = InstanceTarget.capture(m.sessionKey, row);
+    final tools = _toolsForPage();
+    await run(() async {
+      final file = await pickApk(
+        strings,
+        strings.instanceLabel(row),
+        target.index,
+      );
+      if (file == null || !tools.current) return;
+      _toolReceipt(await tools.install(target, file));
+    }, key: 'install-picker:${target.index}');
+  }
+
+  Future<void> upload(
+    String title,
+    String route, {
+    List<String> formats = const [],
+  }) async {
+    if (!m.live || m.expired) return;
+    final lease = m.actions;
+    final page = _paneAbort;
+    bool current() => mounted && lease.writable && identical(page, _paneAbort);
+    final files = await openFiles(
+      acceptedTypeGroups: formats.isEmpty
+          ? const []
+          : [XTypeGroup(label: title, extensions: formats)],
+    );
+    if (files.isEmpty || !current()) return;
+    if (!await confirm(
+      title,
+      strings.trustedFilesWarning(files.map((f) => f.name).join('\n')),
+      ok: strings.continueAction,
+    )) {
+      return;
+    }
+    if (!current()) return;
+    await mutate(route, files: files.map((f) => f.path).toList());
+  }
+
+  List<Widget> components() {
+    final history = m.jobs
+        .where(
+          (j) =>
+              const {
+                'components',
+                'playstore-import',
+                'ksu-import',
+              }.contains(j['kind']) &&
+              !_jobActive(j),
+        )
+        .take(4)
+        .map((j) => j['id'].toString())
+        .join(',');
+    final cacheKey = 'components:$platform:$history';
+    cache.removeWhere(
+      (key, _) => key.startsWith('components:$platform:') && key != cacheKey,
+    );
+    return [
+      heading(
+        strings.engineComponents,
+        right: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            button(
+              strings.downloadSource,
+              openComponentSource,
+              symbol: WindowsIcons.globe,
+            ),
+            space8,
+            icon(
+              strings.refreshComponents,
+              WindowsIcons.refresh,
+              () => redraw(() => cache.remove(cacheKey)),
+            ),
+          ],
+        ),
+      ),
+      if (m.next) ...[
+        tabs(
+          ['classic', 'next'],
+          platform,
+          (id) => id == 'next' ? 'Next' : strings.classic,
+          (next) {
+            if (next != platform) redraw(() => platform = next);
+          },
+        ),
+        gap12,
+      ],
+      MotionRegion(
+        key: const ValueKey('engine-tab-content'),
+        route: platform == 'next' ? 1 : 0,
+        role: MotionRole.tab,
+        child: remote(
+          cacheKey,
+          () => m.api.get('/components', {'engine': platform}),
+          (result) {
+            final all = rows(result['components']);
+            final required = all.where((c) => c['optional'] != true);
+            final bundled = all.where(
+              (c) => const {'launcher', 'ime', 'installer'}.contains(c['id']),
+            );
+            bool launcher(Json c) =>
+                CreationRequirements.bundled.contains(c['id']);
+            final requirements = CreationRequirements.read(platform, result);
+            if (requirements == null) {
+              return muted(strings.requirementsUnavailable);
+            }
+            final missingApp = requirements.requiresPackage;
+            final need = requirements.missing.any((c) => !launcher(c));
+            final requiredJob = _componentJob('$platform:required');
+            final playJob = _componentJob('$platform:play');
+            final play = obj(result['play_store']),
+                ksu = obj(result['kernelsu']);
+            final playSummary = all
+                .where(
+                  (c) =>
+                      c['optional'] == true &&
+                      val(c['id']).contains('play-store'),
+                )
+                .firstOrNull;
+            final playReady =
+                play['ready'] == true || playSummary?['installed'] == true;
+            final requiredBusy =
+                _jobActive(requiredJob) ||
+                busy.contains('$platform:required') ||
+                busy.contains('license:$platform:required');
+            final action = missingApp
+                ? button(
+                    strings.getFullPackage,
+                    _openOfficialInstall,
+                    primary: true,
+                  )
+                : need || requiredBusy
+                ? button(
+                    requiredBusy
+                        ? strings.downloading
+                        : _jobFailed(requiredJob)
+                        ? strings.retryDownload
+                        : platform == 'next' &&
+                              required
+                                  .where((r) => r['installed'] != true)
+                                  .every((r) => r['id'] == 'system-image')
+                        ? strings.downloadAndroid17
+                        : strings.downloadMissing,
+                    m.live && !requiredBusy && !_jobActive(playJob)
+                        ? () => download(false)
+                        : null,
+                    primary: true,
+                    symbol: WindowsIcons.download,
+                  )
+                : platform == 'next' && m.next && activeCreateDraft == null
+                ? button(
+                    strings.createNext,
+                    canCreate ? createNextInstance : null,
+                    primary: true,
+                    symbol: WindowsIcons.add,
+                  )
+                : null;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                heading(strings.requiredComponents, right: action),
+                if (activeCreateDraft case final draft?
+                    when draft.engine == platform)
+                  _createDraftLine(draft),
+                if (missingApp) ...[
+                  line(
+                    WindowsIcons.package,
+                    platform == 'next'
+                        ? strings.missingNextProgram
+                        : strings.missingClassicProgram,
+                    strings.programNotDownloadable,
+                  ),
+                  gap8,
+                ],
+                _componentProgress(requiredJob),
+                for (final item in required)
+                  line(
+                    item['installed'] == true
+                        ? WindowsIcons.check_mark
+                        : WindowsIcons.package,
+                    _componentName(platform, item),
+                    val(item['version']),
+                    color: item['installed'] == true ? good : minor,
+                    action: muted(
+                      item['installed'] == true
+                          ? strings.ready
+                          : strings.missing,
+                    ),
+                  ),
+                if (bundled.isNotEmpty) ...[
+                  gap12,
+                  Expander(
+                    animationDuration: motion(MotionSpec.disclosure),
+                    animationCurve: MotionSpec.unfold,
+                    header: Text(strings.bundledComponents),
+                    content: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final item in bundled)
+                          line(
+                            WindowsIcons.package,
+                            _componentName(platform, item),
+                            val(item['version']),
+                            reserveDescription: true,
+                            action: muted(
+                              item['installed'] == true
+                                  ? strings.ready
+                                  : strings.notBundled,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                title(strings.optionalComponents),
+                _optionalComponent(
+                  name: strings.playStore,
+                  glyph: WindowsIcons.shopping_cart,
+                  installed: playReady,
+                  slot: '$platform:play',
+                  summary: playReady
+                      ? strings.installInInstance
+                      : missingApp
+                      ? strings.installProgramFirst
+                      : need
+                      ? strings.downloadRequiredHint
+                      : strings.optionalInstallHint,
+                  details: play,
+                  download: () => download(true),
+                  sharedBusy: requiredBusy || missingApp,
+                  localImport: platform == 'classic'
+                      ? () => upload(
+                          strings.importPlayFiles,
+                          '/components/import-playstore',
+                        )
+                      : null,
+                ),
+                if (platform == 'classic' && result['kernelsu'] != null)
+                  _optionalComponent(
+                    name: 'KernelSU',
+                    glyph: WindowsIcons.developer_tools,
+                    installed: ksu['ready'] == true,
+                    slot: 'classic:ksu',
+                    summary: ksu['ready'] == true
+                        ? strings.availableOnSupported
+                        : strings.verifyOnlyHint,
+                    details: ksu,
+                    download: () => mutate(
+                      '/components/fetch-ksu',
+                      busyKey: 'classic:ksu',
+                      after: (job) => _trackComponent('classic:ksu', job),
+                    ),
+                    localImport: () => upload(
+                      strings.importKernelSuFiles,
+                      '/components/import-ksu',
+                    ),
+                  ),
+              ],
+            );
+          },
+          pendingHeight: 212,
+          pendingLabel: strings.reading,
+        ),
+      ),
+    ];
+  }
+
+  Future<void> openComponentSource() async {
+    if (!m.live || m.expired) return;
+    final tools = _toolsForPage();
+    Json state = {};
+    if (await run(() async {
+          state = await m.api.get('/components/source');
+        }, key: 'component-source') &&
+        tools.current) {
+      await source(state);
+    }
+  }
+
+  Json _componentJob(String slot) {
+    final id = _componentJobIds[slot];
+    return id == null
+        ? {}
+        : m.jobs.where((j) => j['id'] == id).firstOrNull ?? {};
+  }
+
+  bool _jobActive(Json j) => JobSnapshot(j).active;
+  bool _jobFailed(Json j) =>
+      const {'failed', 'canceled', 'error'}.contains(j['state']);
+  void _trackComponent(String slot, Json result) {
+    final id = val(result['id']);
+    if (id.isNotEmpty) redraw(() => _componentJobIds[slot] = id);
+  }
+
+  Widget _componentProgress(Json j) {
+    final data = obj(j['progress']);
+    final total = (data['total'] as num?) ?? 0;
+    final done = (data['done'] as num?) ?? 0;
+    final text = _jobFailed(j)
+        ? val(
+            obj(j['error'])['message'],
+            j['state'] == 'canceled'
+                ? strings.downloadCanceled
+                : strings.downloadFailed,
+          )
+        : val(data['message'], strings.preparingDownload);
+    return MotionPresence(
+      child: !_jobActive(j) && !_jobFailed(j)
+          ? null
+          : MotionRegion(
+              route: (j['id'], j['state']),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(13, 2, 13, 9),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      safe(text),
+                      style: TextStyle(
+                        color: _jobFailed(j) ? bad : minor,
+                        fontSize: 12,
+                      ),
+                    ),
+                    if (_jobActive(j)) ...[
+                      gap8,
+                      _readProgress(
+                        context,
+                        value: total > 0
+                            ? (100 * done / total).clamp(0.0, 100.0).toDouble()
+                            : null,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+
+  Widget _optionalComponent({
+    required String name,
+    required IconData glyph,
+    required bool installed,
+    required String slot,
+    required String summary,
+    required Json details,
+    required VoidCallback download,
+    VoidCallback? localImport,
+    bool sharedBusy = false,
+  }) {
+    final job = _componentJob(slot);
+    final active =
+        _jobActive(job) ||
+        busy.contains('license:$slot') ||
+        busy.contains(slot);
+    final failed = _jobFailed(job);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        line(
+          installed ? WindowsIcons.check_mark : glyph,
+          name,
+          summary,
+          color: installed ? good : minor,
+          action: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!installed || active || failed)
+                button(
+                  active
+                      ? strings.downloading
+                      : failed
+                      ? strings.retry
+                      : strings.download,
+                  !m.live || active || sharedBusy ? null : download,
+                  symbol: active ? null : WindowsIcons.download,
+                ),
+              if (installed && !active && !failed) muted(strings.ready),
+              space8,
+              managerCommandMenu(
+                context,
+                strings.moreOptions,
+                WindowsIcons.more,
+                [
+                  MenuFlyoutItem(
+                    text: Text(strings.viewFiles),
+                    onPressed: () => inspect(name, details),
+                  ),
+                  if (localImport != null)
+                    MenuFlyoutItem(
+                      text: Text(strings.importLocal),
+                      onPressed: active || sharedBusy ? null : localImport,
+                    ),
+                ],
+                compact: true,
+              ),
+            ],
+          ),
+        ),
+        _componentProgress(job),
+      ],
+    );
+  }
+
+  Future<void> source(Json data) async {
+    if (!m.live || m.expired) return;
+    final lease = m.actions;
+    final page = _paneAbort;
+    final values = await form(
+      strings.componentSource,
+      [
+        Field(
+          'source',
+          strings.mirror,
+          initial: val(data['source'], 'auto'),
+          choices: sources,
+        ),
+        Field(
+          'mirror_urls',
+          strings.customUrls,
+          visibleWhen: (v) => v['source'] == 'custom',
+          lines: 3,
+          initial: ((data['mirror_urls'] ?? []) as List).join('\n'),
+        ),
+      ],
+      validate: (v) {
+        if (v['source'] == 'custom' && val(v['mirror_urls']).isEmpty) {
+          return strings.enterMirror;
+        }
+        return null;
+      },
+    );
+    if (values == null ||
+        !mounted ||
+        !lease.writable ||
+        !identical(page, _paneAbort)) {
+      return;
+    }
+    final urls = val(
+      values['mirror_urls'],
+    ).split('\n').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+    await mutate(
+      '/components/source',
+      method: WriteMethod.put,
+      body: {
+        'source': values['source'],
+        'mirror_urls': values['source'] == 'custom' ? urls : <String>[],
+      },
+    );
+  }
+
+  Future<void> download(
+    bool play, {
+    String? forEngine,
+    bool visitComponents = false,
+    String? intro,
+    Future<void> Function()? useClassic,
+    void Function(Json)? afterAccepted,
+  }) async {
+    if (!m.live || m.expired) return;
+    final lease = m.actions;
+    final originalPage = _paneAbort;
+    final backend = m.api;
+    final engine = forEngine ?? platform;
+    final slot = play ? '$engine:play' : '$engine:required';
+    bool current() =>
+        mounted && lease.writable && identical(originalPage, _paneAbort);
+    ComponentPlan? review;
+    if (!await run(() async {
+      try {
+        review = await ComponentPlan.review(
+          backend,
+          engine: engine,
+          play: play,
+          current: current,
+        );
+      } catch (_) {
+        if (current()) rethrow;
+        return;
+      }
+      if (current() && review == null) throw Problem(strings.licenseMissing);
+    }, key: 'license:$slot')) {
+      return;
+    }
+    final plan = review;
+    if (!mounted || !current() || plan == null) return;
+    final choice = await reviewComponentLicense(
+      context,
+      plan,
+      intro: intro,
+      offerClassic: useClassic != null,
+    );
+    if (!current()) return;
+    if (choice == ComponentChoice.classic && useClassic != null) {
+      await useClassic();
+      return;
+    }
+    if (choice != ComponentChoice.download) return;
+    if (visitComponents) {
+      platform = engine;
+      go(1);
+    }
+    await mutate(
+      '/components/fetch',
+      busyKey: slot,
+      after: (job) {
+        _trackComponent(slot, job);
+        afterAccepted?.call(job);
+      },
+      body: plan.acceptedBody(),
+    );
+  }
+
+  List<Widget> storage() => [
+    heading(
+      strings.storage,
+      sub: strings.storageUsageHint,
+      right: button(strings.scanAgain, refreshAll, symbol: FluentIcons.refresh),
+    ),
+    remote(
+      'storage',
+      () => m.api.get('/usage'),
+      (usage) => StorageOverview(
+        report: StorageReport.read(usage),
+        canManage: {
+          for (final item in m.instances)
+            if (item['index'] case final int id) id,
+        },
+        onManage: openInstance,
+      ),
+    ),
+  ];
+
+  List<Widget> tasks() => [
+    heading(
+      strings.tasks,
+      sub: strings.runningTasks(m.pending),
+      right: icon(strings.refreshTasks, FluentIcons.refresh, refreshAll),
+    ),
+    if (m.jobs.isEmpty)
+      empty(FluentIcons.task_list, strings.noTasks, strings.taskHint),
+    for (final job in m.jobs)
+      MotionRegion(
+        key: job['id'] == null ? null : ValueKey(job['id']),
+        route: (job['id'], job['state']),
+        child: jobRow(job),
+      ),
+    title(strings.sessionMessages),
+    SessionMessages(manager: m),
+  ];
+  Widget jobRow(Json row) {
+    final job = JobSnapshot(row);
+    return JobCard(
+      job: job,
+      reducedMotion: _reducedMotion(context),
+      onCancel: () => postAsk(
+        '/jobs/${job.id}/cancel',
+        strings.cancelTaskTitle(job.id),
+        job.kind == 'start' ? strings.cancelWaitHint : strings.cancelTaskHint,
+        source: JobSource.cancellation,
+      ),
+      onOpenDirectory: () =>
+          mutate('/open', body: {'what': 'collect-info', 'job': job.id}),
+      onDetails: () => _jobDetails(job),
+    );
+  }
+
+  Future<void> _jobDetails(JobSnapshot job) => run(() async {
+    final lease = m.actions;
+    final page = _paneAbort;
+    final latest = await lease.preflight('/jobs/${job.id}');
+    if (!mounted || !lease.current || !identical(page, _paneAbort)) return;
+    if (latest != null &&
+        (latest['id'] != job.id || latest['kind'] != job.kind)) {
+      throw const Problem.local(ManagerFault.invalidJsonResponse);
+    }
+    final cached =
+        m.jobs.where((row) => row['id'] == job.id).firstOrNull ?? job.raw;
+    // A late detail response cannot undo a terminal SSE event in the dialog.
+    final effective = JobSnapshot(cached);
+    await showJobDetails(
+      context,
+      effective.terminal || latest == null ? effective : JobSnapshot(latest),
+    );
+  }, key: 'details:${job.id}');
+
+  List<Widget> diagnostics() => [
+    heading(strings.diagnosticsAndLogs),
+    DiagnosticCommands(
+      onCopy: m.live && !busy.contains('copy-feedback') ? _copyFeedback : null,
+      onExport: collect,
+      onOpenLogs: () => mutate('/open', body: {'what': 'logs'}),
+      onCheck: () => redraw(() {
+        cache.remove('check');
+        recheck = true;
+      }),
+      onRecent: recentDiagnostics,
+    ),
+    gap12,
+    remote(
+      'check',
+      () async {
+        final q = recheck ? {'refresh': '1'} : null;
+        recheck = false;
+        return m.api.get('/check', q);
+      },
+      (result) => DiagnosticsOverview(
+        report: DiagnosticReport.read(result),
+        onComponents: (kind) {
+          platform = kind;
+          go(1);
+        },
+      ),
+    ),
+  ];
+
+  Future<void> recentDiagnostics() async {
+    final page = _paneAbort;
+    await run(() async {
+      final actions = m.actions;
+      final result = await actions.preflight('/diag/recent-instances');
+      if (!mounted ||
+          result == null ||
+          !actions.current ||
+          !identical(page, _paneAbort)) {
+        return;
+      }
+      await showRecentDiagnostics(
+        context,
+        recentDiagnosticIds(result),
+        m.instances,
+      );
+    }, key: 'recent-logs');
+  }
+
+  Future<void> _copyFeedback() async {
+    final session = m.sessionKey;
+    await run(() async {
+      final data = await m.api.get('/diag/report-config');
+      final text = val(data['text']).trim();
+      if (text.isEmpty) throw Problem(strings.feedbackFailed);
+      if (!mounted || !m.live || m.expired || m.sessionKey != session) return;
+      await Clipboard.setData(ClipboardData(text: safe(text)));
+      if (mounted) notice(strings.feedbackCopied);
+    }, key: 'copy-feedback');
+  }
+
+  Future<void> collect() async {
+    if (!m.live || m.expired) return;
+    final tools = _toolsForPage();
+    await run(() async {
+      final selection = await chooseDiagnosticTargets(
+        context,
+        m.sessionKey,
+        m.instances,
+      );
+      if (selection == null || !tools.current) return;
+      final dir = await getDirectoryPath(confirmButtonText: strings.exportHere);
+      if (dir == null || !tools.current) return;
+      _toolReceipt(await tools.export(selection, dir));
+    }, key: 'export-diagnostics');
+  }
+
+  List<Widget> settings() => [
+    heading(
+      strings.appSettings,
+      sub: 'ModAVD    ·    ${ModAvdBrand.version}',
+      right: m.entry.permitsManualConnection
+          ? button(strings.disconnectService, busy.isEmpty ? disconnect : null)
+          : null,
+    ),
+    line(
+      FluentIcons.devices3,
+      strings.managerVersion(val(m.info['version'])),
+      strings.managerProtocol(val(m.root['root']), val(m.info['protocol'])),
+      action: button(
+        strings.openDirectory,
+        () => mutate('/open', body: {'what': 'root'}),
+      ),
+    ),
+    title(strings.appearanceLanguage),
+    ValueListenableBuilder<UiPreferences>(
+      valueListenable: m.uiPreferences,
+      builder: (_, preferences, _) {
+        final themeChoices = {
+          'system': strings.followSystem,
+          'light': strings.light,
+          'dark': strings.dark,
+        };
+        final languages = {
+          'auto': strings.followSystem,
+          'zh-CN': strings.simplifiedChinese,
+          'en': 'English',
+        };
+        final setting = preferences.languageChoice;
+        final unsupported = setting != null && !languages.containsKey(setting);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            line(
+              FluentIcons.color,
+              strings.theme,
+              strings.themeHint,
+              action: choice(
+                themeChoices,
+                preferences.theme ?? '',
+                (value) {
+                  if (value == preferences.theme) return;
+                  unawaited(
+                    run(() => m.writeTheme(value), key: 'shared-theme'),
+                  );
+                },
+                width: 164,
+                enabled: m.live && !busy.contains('shared-theme'),
+              ),
+            ),
+            line(
+              FluentIcons.globe,
+              strings.language,
+              strings.activeLanguage +
+                  (preferences.language == 'zh-CN'
+                      ? strings.simplifiedChinese
+                      : preferences.language == null
+                      ? strings.reading
+                      : 'English') +
+                  (unsupported ? strings.languageFallback : ''),
+              action: choice(
+                {...languages, if (unsupported) setting: strings.otherLanguage},
+                setting ?? '',
+                (value) {
+                  if (value == setting || !languages.containsKey(value)) return;
+                  unawaited(
+                    run(() => m.writeLanguage(value), key: 'shared-language'),
+                  );
+                },
+                width: 164,
+                enabled: m.live && !busy.contains('shared-language'),
+              ),
+            ),
+          ],
+        );
+      },
+    ),
+    title(strings.managerUpdate),
+    remote('update', () => m.api.get('/update'), _updateSection),
+    title(strings.shortcuts),
+    surface(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            strings.checkShortcut,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontVariations: ManagerTypography.semibold,
+            ),
+          ),
+          gap8,
+          ShortcutCheck(
+            check: (key) => m.api.post('/boss-keys/check', {'key': key}),
+          ),
+        ],
+      ),
+    ),
+    HyperlinkButton(
+      onPressed: () => view(strings.shortcutSupport, '/boss-keys'),
+      child: Text(strings.showReservedKeys),
+    ),
+  ];
+}

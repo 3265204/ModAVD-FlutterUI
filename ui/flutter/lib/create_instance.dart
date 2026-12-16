@@ -1,0 +1,720 @@
+part of 'main.dart';
+
+const _creationRequest = 'create-instance';
+
+extension CreateInstance on ShellState {
+  bool get _createBusy =>
+      busy.contains(_creationRequest) ||
+      m.jobs.any((j) => j['kind'] == 'create' && _jobActive(j));
+
+  int get _createCapacity =>
+      CreationSlots.available(m.instances, m.jobs).length;
+
+  bool get canCreate => m.live && !m.expired && !_createBusy;
+
+  List<String> get _createEngines {
+    final kinds = rows(m.root['engines']).map((e) => e['kind']).toSet();
+    return [
+      'classic', // root.engines contains only engines beyond Classic
+      if (kinds.contains('next')) 'next',
+    ];
+  }
+
+  Future<CreationRequirements> _createRequirements(String engine) async {
+    final result = await CreationGateway(m.api).check(engine);
+    if (result == null) throw Problem(strings.requirementsUnavailable);
+    return result;
+  }
+
+  Future<void> createNextInstance() async {
+    if (!canCreate || !m.next) return;
+    go(0);
+    await _submitCreate(engine: 'next', promptMissing: true);
+  }
+
+  Future<void> createInstance() async {
+    if (!canCreate) return;
+    await _submitCreate(promptMissing: true);
+  }
+
+  Future<void> _submitCreate({
+    String? engine,
+    bool promptMissing = false,
+    int count = 1,
+    PerformancePlan? plan,
+    int? resolution,
+    int? dpi,
+    String? orientation,
+    int? disk,
+    bool batch = false,
+    CreationDraft? resume,
+  }) async {
+    if (!canCreate ||
+        (resume != null && !identical(resume.session, m.sessionKey))) {
+      return;
+    }
+    MissingProgramChoice? action;
+    CreationRequirements? pendingDownload;
+    CreationDraft? request;
+    Object? session;
+    final offerClassic = engine == null && resume == null && m.next;
+    final quantity = resume?.count ?? count;
+    final origin = _paneAbort;
+    await run(() async {
+      if (!m.live || m.expired) throw Problem(strings.waitForConnection);
+      if (_createCapacity < quantity) throw Problem(strings.insufficientSlots);
+      final backend = m.api;
+      final key = m.sessionKey;
+      session = key;
+      bool sameSession() =>
+          mounted && identical(m.sessionKey, key) && m.api == backend;
+      bool stillHere() =>
+          sameSession() &&
+          m.live &&
+          !m.expired &&
+          identical(origin, _paneAbort);
+      createRequirements = null;
+      final title = resume == null && !batch
+          ? await chooseInstanceName(
+              context,
+              nextFree: CreationSlots.available(
+                m.instances,
+                m.jobs,
+              ).firstOrNull,
+            )
+          : null;
+      if ((resume == null && !batch && title == null) || !stillHere()) return;
+      final fields =
+          resume?.body ??
+          <String, dynamic>{
+            if (title != null && title.isNotEmpty) 'title': title,
+            if (quantity > 1) 'count': quantity,
+            if (plan != null) 'cpu': plan.cpu,
+            if (plan != null) 'memory_mb': plan.ram,
+            if (plan != null) 'fps': plan.fps,
+            'resolution': ?resolution,
+            'dpi': ?dpi,
+            'orientation': ?orientation,
+            'data_partition_gb': ?disk,
+          };
+      var requirements = await _createRequirements(
+        resume?.engine ?? engine ?? (m.next ? 'next' : 'classic'),
+      );
+      if (!mounted || !stillHere()) return;
+      if (promptMissing && requirements.requiresPackage) {
+        final choice = await chooseMissingProgram(
+          context,
+          requirements,
+          offerClassic: offerClassic,
+        );
+        if (!stillHere()) return;
+        if (choice != MissingProgramChoice.classic) {
+          redraw(() {
+            createDraft = CreationDraft(
+              key,
+              requirements.engine,
+              quantity,
+              fields,
+            );
+            createRequirements = requirements;
+          });
+          action = choice;
+          return;
+        }
+        requirements = await _createRequirements('classic');
+        if (!stillHere()) return;
+      }
+      final draft = CreationDraft(key, requirements.engine, quantity, fields);
+      request = draft;
+      void preserve(CreationRequirements absent) {
+        if (!sameSession()) return;
+        redraw(() {
+          createDraft = draft;
+          createRequirements = absent.requiresPackage ? absent : null;
+        });
+        if (!absent.requiresPackage && stillHere()) pendingDownload = absent;
+      }
+
+      if (requirements.missing.isNotEmpty) {
+        preserve(requirements);
+        return;
+      }
+      if (!stillHere()) return;
+      if (_createCapacity < quantity) throw Problem(strings.insufficientSlots);
+      final result = await CreationGateway(backend).submit(draft);
+      if (!sameSession()) return;
+      if (result case ComponentsChanged(:final requirements)) {
+        preserve(requirements);
+        if (requirements.requiresPackage) {
+          notice(
+            requirements.engine == 'next'
+                ? strings.missingNextProgram
+                : strings.missingClassicProgram,
+            failure: true,
+          );
+        }
+        return;
+      }
+      final accepted = (result as CreationReceipt).jobs;
+      if (accepted.isNotEmpty &&
+          resume != null &&
+          identical(createDraft, resume)) {
+        redraw(() => createDraft = null);
+      }
+      if (accepted.isEmpty) {
+        notice(strings.createNotAcknowledged, failure: true);
+      }
+      for (final job in accepted) {
+        m.saveJob(job);
+      }
+      if (accepted.length < quantity && accepted.isNotEmpty) {
+        notice(strings.partialCreate(accepted.length, quantity), failure: true);
+      }
+      if (accepted.isNotEmpty && stillHere()) {
+        filter.clear();
+        redraw(() {
+          search = '';
+          group = InstanceFilter.all;
+          selection = accepted.first['index'] as int;
+        });
+      }
+      try {
+        await m.refresh();
+      } catch (_) {
+        if (sameSession()) notice(strings.refreshIncomplete, failure: true);
+      }
+    }, key: _creationRequest);
+    if (!mounted ||
+        !m.live ||
+        m.expired ||
+        session != m.sessionKey ||
+        !identical(origin, _paneAbort)) {
+      return;
+    }
+    if (action == MissingProgramChoice.official) {
+      await _openOfficialInstall();
+    } else if (pendingDownload case final requirements?) {
+      final draft = request!;
+      final names = requirements.missing
+          .map((entry) => _componentName(requirements.engine, entry))
+          .where((name) => name.isNotEmpty)
+          .join(' · ');
+      await download(
+        false,
+        forEngine: requirements.engine,
+        visitComponents: true,
+        intro: strings.downloadRequired(names),
+        afterAccepted: (job) {
+          final id = val(job['id']);
+          if (id.isEmpty || m.sessionKey != draft.session) return;
+          if (identical(createDraft, draft)) {
+            redraw(() => createDraft = draft.waitingFor(id));
+          }
+        },
+        useClassic: offerClassic && requirements.engine == 'next'
+            ? () async {
+                final alternate = CreationDraft(
+                  draft.session,
+                  'classic',
+                  draft.count,
+                  draft.body,
+                );
+                redraw(() => createDraft = alternate);
+                await _submitCreate(
+                  engine: 'classic',
+                  promptMissing: true,
+                  resume: alternate,
+                );
+              }
+            : null,
+      );
+    }
+  }
+
+  CreationDraft? get activeCreateDraft {
+    final draft = createDraft;
+    return draft?.session == m.sessionKey ? draft : null;
+  }
+
+  Widget _createDraftLine(CreationDraft draft) {
+    final job = m.jobs
+        .where((row) => row['id'] == draft.componentJob)
+        .firstOrNull;
+    final working = job != null && _jobActive(job);
+    final error = job?['state'] == 'failed' || job?['state'] == 'canceled';
+    return line(
+      WindowsIcons.add,
+      draft.count == 1
+          ? strings.pendingEmulator
+          : strings.pendingEmulators(draft.count),
+      working
+          ? strings.createAfterDownload
+          : error
+          ? strings.createDraftRetained
+          : '',
+      action: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          button(
+            strings.discardCreation,
+            () => redraw(() {
+              createDraft = null;
+              createRequirements = null;
+            }),
+          ),
+          button(
+            working ? strings.waitingForDownload : strings.continueCreation,
+            working || !canCreate
+                ? null
+                : () {
+                    go(0);
+                    unawaited(
+                      _submitCreate(promptMissing: true, resume: draft),
+                    );
+                  },
+            primary: !working,
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Json> get pendingCreationRows {
+    final real = m.instances.map((item) => item['index']).toSet();
+    return m.jobs
+        .where((job) {
+          if (job['kind'] != 'create' || real.contains(job['index'])) {
+            return false;
+          }
+          final id = val(job['id']);
+          return id.isNotEmpty && _jobActive(job);
+        })
+        .toList(growable: false);
+  }
+
+  Widget creationNotices(List<Json> awaiting) {
+    final blocked = createRequirements;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (activeCreateDraft case final draft?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+            child: _createDraftLine(draft),
+          ),
+        if (blocked != null) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+            child: _missingCreateLine(blocked),
+          ),
+        ],
+        if (awaiting.isNotEmpty)
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 160),
+            child: ListView.builder(
+              shrinkWrap: true,
+              primary: false,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              itemCount: awaiting.length,
+              itemBuilder: (context, i) {
+                final job = awaiting[i];
+                final progress = obj(job['progress']),
+                    error = obj(job['error']);
+                final message = val(
+                  error['message'],
+                  val(progress['message'], strings.jobStatus(job)),
+                );
+                return line(
+                  _jobActive(job) ? WindowsIcons.sync : WindowsIcons.info,
+                  strings.creatingEmulator(val(job['index'])),
+                  _jobActive(job)
+                      ? strings.stageLabel(
+                              InstanceStage.parse(progress['step']),
+                            ) ??
+                            safe(message)
+                      : safe(message),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _missingCreateLine(
+    CreationRequirements requirements, {
+    VoidCallback? open,
+  }) {
+    final detail = requirements.missing
+        .map((item) => _componentName(requirements.engine, item))
+        .where((name) => name.isNotEmpty)
+        .join(' · ');
+    final packagedProgramNeeded = requirements.requiresPackage;
+    return line(
+      WindowsIcons.package,
+      packagedProgramNeeded
+          ? (requirements.engine == 'next'
+                ? strings.missingNextProgram
+                : strings.missingClassicProgram)
+          : strings.componentsMissing,
+      packagedProgramNeeded ? strings.programNotDownloadable : detail,
+      action: button(
+        packagedProgramNeeded
+            ? strings.getFullPackage
+            : strings.downloadMissing,
+        packagedProgramNeeded
+            ? _openOfficialInstall
+            : !m.live
+            ? null
+            : open ??
+                  () {
+                    platform = requirements.engine;
+                    go(1);
+                    if (!packagedProgramNeeded) unawaited(download(false));
+                  },
+        symbol: packagedProgramNeeded ? null : WindowsIcons.download,
+      ),
+    );
+  }
+
+  Future<void> createBatch() async {
+    if (!canCreate) return;
+    if (_createCapacity < 1) {
+      notice(strings.insufficientSlots, failure: true);
+      return;
+    }
+    final session = m.sessionKey;
+    final engines = _createEngines;
+    if (engines.isEmpty) {
+      notice(strings.noEngine, failure: true);
+      return;
+    }
+    final initialCount = _createCapacity >= 2 ? 2 : 1;
+    final defaultEngine = m.next ? 'next' : 'classic';
+    var engine = defaultEngine,
+        mode = PerformanceMode.recommended,
+        count = initialCount;
+    var tuned = performancePreset(EngineMemory.read(m.info, engine), false);
+    var advanced = false;
+    int? resolution, dpi, disk;
+    String? orientation;
+    Future<({CreationRequirements? requirements, String? error})> check(
+      String selected,
+    ) async {
+      try {
+        return (requirements: await _createRequirements(selected), error: null);
+      } catch (e) {
+        return (requirements: null, error: strings.errorText(e));
+      }
+    }
+
+    var requirements = check(engine);
+    final values = await _openEditor(
+      (dialog, finish) => StatefulBuilder(
+        builder: (context, redrawBatch) {
+          final cap = _createCapacity;
+          final memory = EngineMemory.read(m.info, engine);
+          final selected = switch (mode) {
+            PerformanceMode.light => performancePreset(memory, true),
+            PerformanceMode.custom => tuned,
+            _ => performancePreset(memory, false),
+          };
+          return FutureBuilder(
+            future: requirements,
+            builder: (context, loading) {
+              // FutureBuilder retains the previous engine's snapshot while
+              // rebinding. Never let it render an actionable old requirement.
+              final readySnapshot =
+                  loading.connectionState == ConnectionState.done;
+              final data = readySnapshot ? loading.data : null;
+              final reported = data?.requirements;
+              final blocked = reported?.engine == engine ? reported : null;
+              final missing = blocked?.missing.isNotEmpty == true;
+              final ready =
+                  canCreate &&
+                  count <= cap &&
+                  loading.connectionState == ConnectionState.done &&
+                  blocked != null &&
+                  !missing;
+              Json values() => {
+                'engine': engine,
+                'count': count,
+                if (mode != PerformanceMode.recommended) 'plan': selected,
+                'resolution': ?resolution,
+                'orientation': ?orientation,
+                'dpi': ?dpi,
+                'disk': ?disk,
+              };
+              return EditorFrame(
+                strings.bulkCreate,
+                SizedBox(
+                  width: 500,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ...[
+                          surface(
+                            Row(
+                              children: [
+                                Expanded(child: Text(strings.createCount)),
+                                icon(
+                                  strings.decreaseCreateCount,
+                                  WindowsIcons.remove,
+                                  count > 1
+                                      ? () => redrawBatch(() => count--)
+                                      : null,
+                                ),
+                                SizedBox(
+                                  width: 42,
+                                  child: Text(
+                                    '$count',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                                icon(
+                                  strings.increaseCreateCount,
+                                  WindowsIcons.add,
+                                  count < cap
+                                      ? () => redrawBatch(() => count++)
+                                      : null,
+                                ),
+                              ],
+                            ),
+                          ),
+                          gap8,
+                          muted(strings.batchCapacity(count, cap)),
+                        ],
+                        if (engines.length > 1) ...[
+                          gap12,
+                          InfoLabel(
+                            label: strings.engine,
+                            child: RadioGroup<String>(
+                              groupValue: engine,
+                              onChanged: (value) {
+                                if (value == null || value == engine) return;
+                                redrawBatch(() {
+                                  engine = value;
+                                  mode = PerformanceMode.recommended;
+                                  tuned = performancePreset(
+                                    EngineMemory.read(m.info, value),
+                                    false,
+                                  );
+                                  requirements = check(value);
+                                });
+                              },
+                              child: Wrap(
+                                spacing: 14,
+                                runSpacing: 6,
+                                children: [
+                                  for (final value in engines)
+                                    RadioButton<String>(
+                                      value: value,
+                                      content: Text(
+                                        value == 'next'
+                                            ? 'Next · Android 17'
+                                            : strings.classicAndroid14,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                        gap12,
+                        PerformancePicker(
+                          mode: mode,
+                          selected: selected,
+                          memory: memory.choices,
+                          onMode: (value) => redrawBatch(() {
+                            if (value == PerformanceMode.custom) {
+                              tuned = selected;
+                            }
+                            mode = value;
+                          }),
+                          onTune: (value) => redrawBatch(() => tuned = value),
+                        ),
+                        gap12,
+                        Semantics(
+                          expanded: advanced,
+                          child: Expander(
+                            header: Text(strings.displayAndStorage),
+                            animationDuration: motion(MotionSpec.disclosure),
+                            animationCurve: MotionSpec.unfold,
+                            onStateChanged: (value) =>
+                                redrawBatch(() => advanced = value),
+                            content: ExcludeSemantics(
+                              excluding: !advanced,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Wrap(
+                                    spacing: 12,
+                                    runSpacing: 8,
+                                    children: [
+                                      InfoLabel(
+                                        label: strings.resolution,
+                                        child: choice(
+                                          {
+                                            '': strings.defaultOption,
+                                            '720': '1280 × 720',
+                                            '1080': '1920 × 1080',
+                                          },
+                                          resolution?.toString() ?? '',
+                                          (v) => redrawBatch(
+                                            () => resolution = int.tryParse(v),
+                                          ),
+                                          width: 150,
+                                        ),
+                                      ),
+                                      InfoLabel(
+                                        label: strings.orientation,
+                                        child: choice(
+                                          {
+                                            '': strings.defaultOption,
+                                            'landscape': strings.landscape,
+                                            'portrait': strings.portrait,
+                                          },
+                                          orientation ?? '',
+                                          (v) => redrawBatch(
+                                            () => orientation = v.isEmpty
+                                                ? null
+                                                : v,
+                                          ),
+                                          width: 118,
+                                        ),
+                                      ),
+                                      InfoLabel(
+                                        label: strings.density,
+                                        child: choice(
+                                          {
+                                            '': strings.defaultOption,
+                                            '160': '160 DPI',
+                                            '240': '240 DPI',
+                                            '280': '280 DPI',
+                                            '320': '320 DPI',
+                                            '400': '400 DPI',
+                                            '480': '480 DPI',
+                                          },
+                                          dpi?.toString() ?? '',
+                                          (v) => redrawBatch(
+                                            () => dpi = int.tryParse(v),
+                                          ),
+                                          width: 125,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  gap12,
+                                  QuietSlider(
+                                    key: const ValueKey('configured-data-disk'),
+                                    label: strings.dataDisk,
+                                    value: (disk ?? 64).toDouble(),
+                                    min: 16,
+                                    max: 512,
+                                    divisions: 496,
+                                    lowLabel: '16 GB',
+                                    highLabel: '512 GB',
+                                    readout: (value, adjusting) =>
+                                        disk == null && !adjusting
+                                        ? strings.defaultOption
+                                        : '${value.round()} GB',
+                                    onCommit: (value) =>
+                                        redrawBatch(() => disk = value.round()),
+                                    restore: disk == null
+                                        ? null
+                                        : HyperlinkButton(
+                                            onPressed: () =>
+                                                redrawBatch(() => disk = null),
+                                            child: Text(strings.useDefault),
+                                          ),
+                                  ),
+                                  if (engine == 'next')
+                                    muted(strings.nextDiskAtCreation),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (!readySnapshot) ...[
+                          gap12,
+                          SizedBox(
+                            height: 44,
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: _readProgress(context, ring: true),
+                                ),
+                                space12,
+                                Text(strings.reading),
+                              ],
+                            ),
+                          ),
+                        ],
+                        if (missing && blocked != null) ...[
+                          gap12,
+                          _missingCreateLine(
+                            blocked,
+                            open: () => finish(values()),
+                          ),
+                        ],
+                        if (data?.error case final String reason) ...[
+                          gap12,
+                          strip(
+                            reason,
+                            bad,
+                            action: strings.retry,
+                            onTap: () =>
+                                redrawBatch(() => requirements = check(engine)),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                [
+                  Button(
+                    onPressed: () => finish(null),
+                    child: Text(strings.cancel),
+                  ),
+                  FilledButton(
+                    key: const ValueKey('create-batch-submit'),
+                    onPressed: !ready ? null : () => finish(values()),
+                    child: Text(strings.createEmulators(count)),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      ),
+      dirty: () =>
+          engine != defaultEngine ||
+          mode != PerformanceMode.recommended ||
+          count != initialCount ||
+          resolution != null ||
+          orientation != null ||
+          dpi != null ||
+          disk != null,
+    );
+    if (values == null || !mounted) return;
+    if (!identical(session, m.sessionKey)) {
+      notice(strings.differentSession, failure: true);
+      return;
+    }
+    await _submitCreate(
+      engine: values['engine'] as String,
+      batch: true,
+      promptMissing: true,
+      count: values['count'] as int,
+      plan: values['plan'] as PerformancePlan?,
+      resolution: values['resolution'] as int?,
+      orientation: values['orientation'] as String?,
+      dpi: values['dpi'] as int?,
+      disk: values['disk'] as int?,
+    );
+  }
+}

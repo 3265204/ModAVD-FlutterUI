@@ -1,0 +1,1235 @@
+{
+  "@@locale": "en",
+  "captureUnavailable": "Preview does not support manual capture for this instance.",
+  "captureNotVerified": "Could not verify the instance's dedicated ADB connection. No screen was captured.",
+  "adbOwnerMissing": "No loopback ADB service was found for this installation.",
+  "captureOwnerChanged": "The manager or ADB service changed. Capture stopped.",
+  "captureInstanceChanged": "The instance changed while preparing the capture. No screenshot was shown.",
+  "captureTimeout": "Manual capture timed out.",
+  "adbStatusInvalid": "Unexpected ADB device status response.",
+  "adbInstanceAmbiguous": "The dedicated ADB service did not report one unique online instance.",
+  "adbTransportAmbiguous": "This ADB device does not have a unique transport ID.",
+  "adbImageInvalid": "ADB did not return a valid PNG image.",
+  "adbIncomplete": "The data returned by ADB is incomplete.",
+  "adbCaptureRejected": "The dedicated ADB service rejected the read-only capture.",
+  "adbImageTooLarge": "The ADB screenshot exceeds the read limit.",
+  "sessionRootMismatch": "The session does not match the selected installation. Reopen the manager and try again.",
+  "packageEntryOnly": "Double-click ModAVD.exe in this installation folder. It opens the manager directly, without an advanced connection.",
+  "sessionInvalid": "The bundled session is invalid. Double-click ModAVD.exe in the installation folder.",
+  "windowsRequired": "The local manager launch requires Windows.",
+  "selectLocalDrive": "Select a ModAVD installation folder on a local drive.",
+  "incompleteInstall": "Select a folder containing both ModAVD.exe and the SDK.",
+  "appDataNotFound": "Could not find the current Windows user's configuration folder.",
+  "sessionFileInvalid": "The session file is invalid.",
+  "serviceMissing": "No manager is running from ModAVD.exe in this folder. Open it first or choose Start and connect.",
+  "serviceStartTimeout": "Timed out waiting for a connection. Check that ModAVD in the selected folder can start on its own.",
+  "routeUnsupported": "Unsupported manager path.",
+  "responseTooLarge": "This data is too large. Browse the original file in its local folder.",
+  "managerChanged": "The manager exited or the port owner changed. Reconnect to continue.",
+  "sessionExpired": "The manager session expired. Disconnect and reconnect.",
+  "targetUnavailable": "The current backend does not support this action or the target no longer exists.",
+  "managerRequestFailed": "Manager request failed (HTTP {statusCode}).",
+  "@managerRequestFailed": {
+    "placeholders": {
+      "statusCode": {
+        "type": "int"
+      }
+    }
+  },
+  "invalidJsonResponse": "The manager did not return valid JSON.",
+  "frameUnchanged": "No new frame is available.",
+  "invalidInstanceId": "Invalid instance number.",
+  "invalidSnapshot": "No valid emulator snapshot was received.",
+  "oversizedSnapshot": "The emulator snapshot is too large.",
+  "unsupportedSnapshot": "Unsupported emulator snapshot format.",
+  "protocolMismatch": "The ModAVD version or installation folder does not match. Open ModAVD from the correct installation folder. If the problem persists, reinstall ModAVD.",
+  "streamUnavailable": "Status cannot update in real time.",
+  "projectLogo": "ModAVD project logo",
+  "close": "Close",
+  "emulators": "Emulators",
+  "requestInProgress": "Wait for the previous request to finish.",
+  "waitForConnection": "Wait for the local service to reconnect.",
+  "shortcutConflictSaved": "Settings saved, but the boss key is already in use. Choose a different shortcut.",
+  "backgroundTask": "Background task",
+  "taskQueued": "{task} queued",
+  "@taskQueued": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksQueued": "Queued {count} {count, plural, one{task} other{tasks}}",
+  "@tasksQueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "refreshIncomplete": "Request submitted, but the status could not be refreshed. Do not submit it again.",
+  "confirm": "Confirm",
+  "cancel": "Cancel",
+  "unavailable": "Unable to load",
+  "retry": "Retry",
+  "save": "Save",
+  "fieldRequired": "Enter a value for “{fieldName}”.",
+  "@fieldRequired": {
+    "placeholders": {
+      "fieldName": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldInteger": "“{fieldName}” must be a whole number.",
+  "@fieldInteger": {
+    "placeholders": {
+      "fieldName": {
+        "type": "String"
+      }
+    }
+  },
+  "advanced": "Advanced",
+  "requirementsUnavailable": "Could not read the required components.",
+  "nextNotReady": "The Next emulator program is not ready",
+  "missingClassicProgram": "The Classic emulator program is missing",
+  "nextPackageRequired": "Get the full package that includes Next, or use Classic for now.",
+  "programNotDownloadable": "Downloading components cannot restore the emulator program.",
+  "useClassic": "Use Classic for now",
+  "getFullPackage": "Get the full package",
+  "createEmulator": "New emulator",
+  "name": "Name",
+  "automaticName": "Name automatically",
+  "create": "Create",
+  "insufficientSlots": "There are not enough free instance slots.",
+  "createNotAcknowledged": "The request was sent, but no tasks were returned. Refresh before trying again.",
+  "partialCreate": "Only {received} of {expected} creation tasks were returned.",
+  "@partialCreate": {
+    "placeholders": {
+      "received": {
+        "type": "int"
+      },
+      "expected": {
+        "type": "int"
+      }
+    }
+  },
+  "all": "All",
+  "downloadRequired": "Download required: {components}",
+  "@downloadRequired": {
+    "placeholders": {
+      "components": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingEmulator": "Simulator ready to create",
+  "pendingEmulators": "{count} {count, plural, one{simulator} other{simulators}} ready to create",
+  "@pendingEmulators": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "createAfterDownload": "Continue creating after the download",
+  "createDraftRetained": "Download incomplete. Your settings are retained.",
+  "discardCreation": "Discard creation",
+  "waitingForDownload": "Waiting for download",
+  "continueCreation": "Continue creating",
+  "creatingEmulator": "Creating emulator #{index}",
+  "@creatingEmulator": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "missingNextProgram": "The Next emulator program is missing",
+  "componentsMissing": "Components required",
+  "downloadMissing": "Download missing components",
+  "noEngine": "No emulator engine is available.",
+  "bulkCreate": "Create in bulk",
+  "createCount": "Number of instances",
+  "decreaseCreateCount": "Decrease instance count",
+  "increaseCreateCount": "Increase instance count",
+  "batchCapacity": "{count} in this batch · Up to {available} free slots based on the list",
+  "@batchCapacity": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "available": {
+        "type": "int"
+      }
+    }
+  },
+  "engine": "Engine",
+  "classicAndroid14": "Classic · Android 14",
+  "displayAndStorage": "Display and storage",
+  "resolution": "Resolution",
+  "defaultOption": "Default",
+  "orientation": "Orientation",
+  "landscape": "Landscape",
+  "portrait": "Portrait",
+  "density": "Display density",
+  "dataDisk": "Data disk",
+  "useDefault": "Use default",
+  "nextDiskAtCreation": "Next storage size can only be set when creating the emulator.",
+  "reading": "Loading…",
+  "createEmulators": "Create {count} {count, plural, one{emulator} other{emulators}}",
+  "@createEmulators": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "instanceNotFound": "Instance not found",
+  "instanceRemoved": "The instance was removed or the connection just changed.",
+  "overview": "Overview",
+  "configuration": "Configuration",
+  "apps": "Apps",
+  "screen": "Screen",
+  "system": "System",
+  "keyMappings": "Key mapping",
+  "logs": "Logs",
+  "instanceEngine": "#{index}    ·    {engineName} engine",
+  "@instanceEngine": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      },
+      "engineName": {
+        "type": "String"
+      }
+    }
+  },
+  "shutDown": "Shut down",
+  "start": "Start",
+  "emulatorLog": "Emulator log",
+  "lastLogLines": "Shows the last 300 lines.",
+  "view": "View",
+  "androidLog": "Android log",
+  "recentLogcat": "Shows recent Logcat output.",
+  "logsDirectory": "Log folder",
+  "openInExplorer": "Opens in File Explorer.",
+  "open": "Open",
+  "instanceDiagnostics": "Instance diagnostics",
+  "diagnosticsCleanupHint": "Checks which files will be removed before turning off diagnostics.",
+  "disableDiagnostics": "Turn off diagnostics",
+  "enableDiagnostics": "Turn on diagnostics",
+  "instanceActions": "Instance actions",
+  "openInstanceFolder": "Open emulator folder",
+  "launchAppMenu": "Start and open an app…",
+  "cloneMenu": "Clone…",
+  "compactDisk": "Compact disk",
+  "compactDiskTitle": "Compact the data disk for “{instanceName}”?",
+  "@compactDiskTitle": {
+    "placeholders": {
+      "instanceName": {
+        "type": "String"
+      }
+    }
+  },
+  "compactDiskWarning": "Compacts powered-off instances only. Do not start the emulator or shut down the computer during compaction. Compaction is skipped if the expected savings are too small.",
+  "restoreBridge": "Restore translation bridge",
+  "restoreBridgeTitle": "Restore the translation bridge from backup?",
+  "restoreBridgeWarning": "This replaces the translation bridge in this instance. Back it up first.",
+  "forceShutdownMenu": "Force stop…",
+  "forceShutdownTitle": "Force stop the instance?",
+  "forceShutdownWarning": "This skips normal shutdown and may corrupt data.",
+  "cancelCreationMenu": "Cancel initialization",
+  "cancelCreationTitle": "Cancel initialization?",
+  "cancelCreationWarning": "Initialization will be interrupted.",
+  "removeInstance": "Remove instance",
+  "deleteInstanceMenu": "Delete “{instanceName}”…",
+  "@deleteInstanceMenu": {
+    "placeholders": {
+      "instanceName": {
+        "type": "String"
+      }
+    }
+  },
+  "backupBeforeDelete": "This removes apps, accounts, and local data. Shut down the instance and back up first.",
+  "deleteMenu": "Delete…",
+  "loadConfiguration": "Load settings",
+  "configuredCapacity": "Configured capacity: {capacity} GB",
+  "@configuredCapacity": {
+    "placeholders": {
+      "capacity": {
+        "type": "String"
+      }
+    }
+  },
+  "storageUsed": "PC storage used: {size}",
+  "@storageUsed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "androidFreeSpace": "Android free space at last check: {size}",
+  "@androidFreeSpace": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "processor": "Processor",
+  "coreCount": "{count} {count, plural, one{core} other{cores}}",
+  "@coreCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memory": "Memory",
+  "displaySettings": "Display settings",
+  "playStore": "Google Play Store",
+  "bridge": "Device bridge",
+  "installedComponents": "Installed components",
+  "adbConnection": "ADB connection",
+  "noConnectionAddress": "This emulator has not reported a connection address.",
+  "startToCopy": "Start the emulator to copy its connection address.",
+  "copyAddress": "Copy connection address",
+  "addressCopied": "Connection address copied",
+  "permanentDeleteTitle": "Permanently delete {id} {instanceName}?",
+  "@permanentDeleteTitle": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "instanceName": {
+        "type": "String"
+      }
+    }
+  },
+  "permanentDeleteWarning": "Apps, game progress, and saved data in this instance cannot be recovered.",
+  "deletePermanently": "Permanently delete",
+  "instanceChanged": "The instance state changed. Refresh and check again.",
+  "instanceDeleted": "Deleted {id}.",
+  "@instanceDeleted": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "cloneInstanceTitle": "Clone “{instanceName}”…",
+  "@cloneInstanceTitle": {
+    "placeholders": {
+      "instanceName": {
+        "type": "String"
+      }
+    }
+  },
+  "newName": "New name",
+  "autoNameHint": "Generate a name automatically",
+  "cloneWarning": "Copies apps, accounts, and data from the original instance. Make sure there is enough disk space.",
+  "clone": "Clone",
+  "launchApp": "Launch an Android app",
+  "packageActivity": "Package name / Activity",
+  "logTitle": "Log · {kind}",
+  "@logTitle": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "diagnosticsPrivacy": "Collects debugging information. Logs may contain private information.",
+  "diagnosticsPoolNotice": "Older logs from other instances in this installation may also be removed to stay within the shared 1 GB limit.",
+  "diagnosticsCleaned": "Diagnostics off. Removed {count} {count, plural, one{file} other{files}} ({size}).",
+  "@diagnosticsCleaned": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "diagnosticsEnabled": "Instance diagnostics are on.",
+  "diagnosticsOffUncounted": "Diagnostics are off. The service did not report how many files were removed.",
+  "diagnosticsCleanup": "About {count} {count, plural, one{diagnostic file} other{diagnostic files}} ({size} total) will be removed. Turn off diagnostics?",
+  "@diagnosticsCleanup": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "disableDiagnosticsTitle": "Turn off instance diagnostics?",
+  "enableDiagnosticsTitle": "Turn on instance diagnostics?",
+  "installApk": "Install APK",
+  "chooseApkHint": "Select an Android installer from this computer.",
+  "startToInstall": "Start the simulator to install an APK",
+  "chooseFile": "Select file…",
+  "importGameFromEmulator": "Import a game from another emulator",
+  "gameSourceHint": "Browse supported instances from MuMu, LDPlayer, and other emulators.",
+  "chooseSource": "Choose a source…",
+  "appProxy": "App proxy",
+  "proxyEnabled": "Proxy on",
+  "proxyDisabled": "Proxy off",
+  "selectedApps": "Selected {count} {count, plural, one{app} other{apps}}. {error}",
+  "@selectedApps": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "configureMenu": "Configure…",
+  "readSystemProxy": "Read system proxy",
+  "systemProxySuggestion": "System proxy recommendation",
+  "testAddress": "Test address…",
+  "proxyDetails": "Proxy details",
+  "installedApps": "Installed apps",
+  "appList": "App list",
+  "readAppsHint": "Reads package names, app names, and UIDs only on request.",
+  "startAndroidFirst": "Start Android first.",
+  "installedAppCount": "Installed apps ({count})",
+  "@installedAppCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unnamed": "Unnamed",
+  "enable": "Enable",
+  "proxyServer": "Proxy server",
+  "proxyServerHint": "auto or host:port",
+  "packageList": "One app package name per line",
+  "proxyWarning": "Applies immediately to running instances. Use only trusted proxies without usernames or passwords.",
+  "noProxyCredentials": "Enter a server address without credentials.",
+  "testProxy": "Test proxy",
+  "managedProxyAddress": "Proxy address to test",
+  "proxyTestHint": "The backend will connect to this address to test connectivity and DNS.",
+  "testAction": "Test",
+  "proxyHostAddress": "Address on this computer",
+  "proxyProtocol": "Detected protocol",
+  "proxyProbeScope": "Tested from this computer. This does not confirm that Android apps are using the proxy.",
+  "proxyTest": "Proxy test result",
+  "viewScreen": "View screen",
+  "screenControlHint": "Click the screen to interact with the emulator.",
+  "saveScreenshot": "Save screenshot…",
+  "screenshotSaved": "Screenshot saved.",
+  "applying": "Applying…",
+  "bridgeRequired": "Install the translation bridge first",
+  "experimentalGles": "Report GLES 3.2 (experimental)",
+  "changeUnconfirmed": "The change could not be confirmed.",
+  "applyFailed": "Could not apply",
+  "restartToApply": "Restart the emulator to apply this change?",
+  "restartWarning": "The emulator will restart once. Save your game progress first.",
+  "restartAndApply": "Restart and apply",
+  "componentsWarning": "System features may require an Android restart. Back up before making changes.",
+  "incompleteInstallStatus": "Installation incomplete",
+  "installed": "Installed",
+  "notInstalled": "Not installed",
+  "removeMenu": "Remove…",
+  "installMenu": "Install…",
+  "remove": "Remove",
+  "install": "Install",
+  "playRemovalWarning": "Removes the Store and its updates. On Next, this also removes services from the overlay.",
+  "playInstallWarning": "Uses Google components from the installation folder. The instance may restart.",
+  "viewGsfId": "View GSF ID for registration",
+  "gsfPrivacy": "GSF ID · Do not post publicly",
+  "graphicsCompatibility": "Graphics compatibility",
+  "graphicsHint": "Overrides the reported version; it does not add hardware capabilities.",
+  "rootWarning": "Not installed. Enabling it changes Android's permission boundaries.",
+  "uninstallMenu": "Uninstall…",
+  "removeKernelSuTitle": "Uninstall KernelSU?",
+  "installKernelSuTitle": "Install KernelSU?",
+  "kernelSuRemovalHint": "This uninstalls KernelSU and keeps module data.",
+  "kernelSuInstallWarning": "Use only trusted components on your own test instances. This changes the boot image and may affect app compatibility.",
+  "moduleList": "Modules",
+  "installModuleMenu": "Install module…",
+  "installTrustedModule": "Install a trusted module (root)",
+  "removeModuleMenu": "Remove module…",
+  "noSystemComponents": "The current backend does not expose a supported system capability.",
+  "removeModule": "Remove module",
+  "moduleId": "Module ID",
+  "continueAction": "Continue",
+  "removeModuleTitle": "Remove this module?",
+  "moduleIdValue": "Module ID: {id}",
+  "@moduleIdValue": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "discardChangesTitle": "Discard changes?",
+  "discardChangesWarning": "Unsaved changes will be lost.",
+  "discard": "Discard",
+  "onLabel": "On",
+  "online": "Running",
+  "offline": "Powered off",
+  "newEmulator": "New",
+  "manage": "Manage",
+  "hideInspector": "Hide details pane",
+  "showInspector": "Show details pane",
+  "arrangeWindows": "Arrange emulator windows",
+  "windowsArranged": "Arranged available emulator windows",
+  "openInstallFolder": "Open installation folder",
+  "refresh": "Refresh",
+  "selectEmulator": "Select a simulator first",
+  "installOn": "Install on “{instanceName}”",
+  "@installOn": {
+    "placeholders": {
+      "instanceName": {
+        "type": "String"
+      }
+    }
+  },
+  "emptyInstances": "No emulators yet",
+  "noMatches": "No matching instances",
+  "creating": "Creating",
+  "clearFilters": "Clear filters",
+  "instanceId": "ID",
+  "state": "Status",
+  "frameRate": "Frame rate",
+  "instanceAccessibility": "Instance {id} {instanceName}",
+  "@instanceAccessibility": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "instanceName": {
+        "type": "String"
+      }
+    }
+  },
+  "manageInstance": "Manage instance",
+  "emulatorNumber": "Emulator  #{id}",
+  "@emulatorNumber": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "reinitializeTitle": "Reinitialize “{instanceName}”?",
+  "@reinitializeTitle": {
+    "placeholders": {
+      "instanceName": {
+        "type": "String"
+      }
+    }
+  },
+  "reinitializeHint": "Setup will resume for the failed instance. It will shut down when setup finishes.",
+  "shutdownTitle": "Shut down “{instanceName}”?",
+  "@shutdownTitle": {
+    "placeholders": {
+      "instanceName": {
+        "type": "String"
+      }
+    }
+  },
+  "unsavedAppData": "Unsaved app data may be lost.",
+  "instanceSettingsTitle": "Settings · {instanceName}",
+  "@instanceSettingsTitle": {
+    "placeholders": {
+      "instanceName": {
+        "type": "String"
+      }
+    }
+  },
+  "instanceName": "Instance name",
+  "automatic": "Automatic",
+  "diskGb": "Data disk (GB)",
+  "leaveUnchanged": "Leave blank to keep the current value",
+  "autoGrow": "Enable auto-expansion",
+  "audio": "Audio",
+  "windowOnly": "Windowed mode only",
+  "alwaysOn": "Always on",
+  "keepAlive": "Keep background apps alive",
+  "bossKey": "Boss key",
+  "androidLanguage": "Android language",
+  "androidLanguageHint": "Default, e.g. zh-CN",
+  "androidTimezone": "Android time zone",
+  "androidTimezoneHint": "Default, e.g. Asia/Shanghai",
+  "reconnectToChange": "Reconnect to change settings.",
+  "instanceSaved": "Instance settings saved",
+  "incompatibleDiskOptions": "You cannot resize the disk and enable auto-expansion at the same time.",
+  "initializingEmulator": "Initializing the simulator",
+  "startingAndroid": "Starting Android",
+  "captureRetry": "Could not get a frame. Retrying shortly.",
+  "loadingScreen": "Loading preview",
+  "screenAfterBoot": "The screen will appear after startup",
+  "back": "Back",
+  "home": "Home",
+  "recentApps": "Recent apps",
+  "targetFps": "Target: {fps} fps",
+  "@targetFps": {
+    "placeholders": {
+      "fps": {
+        "type": "int"
+      }
+    }
+  },
+  "bootstrapMissing": "No local manager session was received. Close this window and double-click ModAVD.exe in the same installation.",
+  "engineComponents": "Engine components",
+  "componentEmulator": "Emulator",
+  "componentNextEmulator": "Next emulator",
+  "componentAndroidImage": "Android system image",
+  "componentPlatformTools": "Platform tools",
+  "storageSpace": "Storage",
+  "taskCenter": "Tasks",
+  "diagnosticsAndLogs": "Diagnostics & logs",
+  "appSettings": "App settings",
+  "officialPackages": "Official packages",
+  "launchServiceTitle": "Start the local manager?",
+  "launchServiceWarning": "This runs ModAVD.exe (--no-window) from the selected folder. Only choose a trusted installation. Closing this window will not stop the original manager or running instances.\n\n{directory}",
+  "@launchServiceWarning": {
+    "placeholders": {
+      "directory": {
+        "type": "String"
+      }
+    }
+  },
+  "launchAndConnect": "Start and connect",
+  "openingModAvd": "Opening ModAVD",
+  "launchModAvd": "Start ModAVD",
+  "loadingInstances": "Reading emulator instances from this installation…",
+  "startupHint": "For normal use, double-click ModAVD.exe in the full installation folder. Use Advanced connection only to troubleshoot a separately running manager.",
+  "advancedConnection": "Advanced connection",
+  "selectInstallHint": "For diagnostics only. Select an installation that provides a local session file. For a bundled Flutter installation, open ModAVD.exe instead.",
+  "installDirectory": "Installation folder",
+  "installExample": "For example, D:\\ModAVD",
+  "chooseInstallation": "Select installation folder",
+  "browse": "Browse…",
+  "connectExisting": "Connect to running service",
+  "localSessionHint": "Connects only to a local protocol 2 service. Session credentials are not saved after disconnecting.",
+  "collapseSidebar": "Collapse sidebar",
+  "expandSidebar": "Expand sidebar",
+  "searchEmulator": "Search emulators",
+  "minimize": "Minimize",
+  "restore": "Restore",
+  "maximize": "Maximize",
+  "clearText": "Clear",
+  "errorDetails": "View error details",
+  "requestIncomplete": "Request failed",
+  "dismissNotice": "Dismiss notification",
+  "disconnect": "Disconnect",
+  "notRunning": "Not running",
+  "noGameSource": "No readable sources found.",
+  "importFromEmulator": "Import from an emulator",
+  "source": "Source",
+  "browseSourceWarning": "The next step may start the selected source instance and read its app list. Import only your own apps and resources.",
+  "readApps": "Read apps",
+  "noImportableApps": "The source instance has no third-party apps to import.",
+  "selectApps": "Choose an app",
+  "importAction": "Import",
+  "skip": "Skip",
+  "overwriteApps": "Overwrite matching apps and resources",
+  "allowReplace": "Replace on conflict",
+  "keepExisting": "Keep existing data",
+  "localImportHint": "Migrates Android/data and OBB resources. You may need to sign in again.",
+  "externalImportHint": "Imports the installer and OBB by default. Enable this to include more resources.",
+  "estimateSize": "Estimate size",
+  "selectAtLeastOne": "Choose an app first.",
+  "publicData": "{packageName} · Public data",
+  "@publicData": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      }
+    }
+  },
+  "include": "Include",
+  "wholeDirectoryHint": "Selecting an entire folder also includes its contents.",
+  "gameImportTitle": "Import into #{index} {instanceName}?",
+  "@gameImportTitle": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "instanceName": {
+        "type": "String"
+      }
+    }
+  },
+  "gameImportEstimate": "Estimated {size}, about {seconds} seconds. {overwrite}\n\n{packages}",
+  "@gameImportEstimate": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      },
+      "overwrite": {
+        "type": "String"
+      },
+      "packages": {
+        "type": "String"
+      }
+    }
+  },
+  "importWillOverwrite": "Apps and resources with matching names will be overwritten.",
+  "importKeepExisting": "Existing apps will not be overwritten.",
+  "startImport": "Start import",
+  "connectionChanged": "The connection changed.",
+  "browseCloseFailed": "Could not confirm that browsing ended. Check whether the source emulator is still running.",
+  "mappingRevision": "{count} {count, plural, one{mapping} other{mappings}}    ·    Revision {revision}",
+  "@mappingRevision": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "revision": {
+        "type": "String"
+      }
+    }
+  },
+  "mappingEnabled": "The mapping is enabled. The emulator window determines the current state.",
+  "mappingDisabled": "Key mapping is not enabled.",
+  "exportMenu": "Export…",
+  "editDocument": "Edit document",
+  "importCopyMenu": "Import copy…",
+  "exportAll": "Export all…",
+  "exportDraft": "Export draft…",
+  "supportedActions": "Supported actions",
+  "noReportedMappingActions": "None reported",
+  "mappingFromRunningEmulator": "Reported by the running emulator.",
+  "mappingFromSavedCapabilities": "Based on saved capabilities. Actual support may change when the emulator starts.",
+  "mappingCapabilitiesUnsupportedProtocol": "These details use an unknown protocol. Live support could not be confirmed.",
+  "mappingExecuteActions": "Supported in the emulator",
+  "mappingEditActions": "Available in the editor",
+  "mappingGuestKeys": "Android keys",
+  "mappingEscapeRequiresSupport": "Using Escape in an import requires support from both the emulator and the editor.",
+  "mappingReviewExpired": "The key mapping changed. Review your file again before importing.",
+  "keySupport": "Key support",
+  "otherEmulatorProfiles": "Import emulator key mapping",
+  "keymapCompatibility": "Each action is checked against the target instance before import. Incompatible actions will not be enabled silently.",
+  "previewAndImport": "Preview and import…",
+  "genericPreviewMenu": "Compatibility preview",
+  "rewriteSaveAs": "Edit and save as…",
+  "findLocalSources": "Find local sources",
+  "localProfileSources": "Emulator source",
+  "ldPlayer": "LDPlayer",
+  "installationId": "Installation ID",
+  "listInstallationsHint": "Leave blank to list installations",
+  "sourceIndex": "Source instance number",
+  "listInstancesHint": "Leave blank to list instances",
+  "listAction": "List",
+  "profileExported": "File exported to {filename}.",
+  "@profileExported": {
+    "placeholders": {
+      "filename": {
+        "type": "String"
+      }
+    }
+  },
+  "saveDraft": "Save a draft",
+  "editMapping": "Edit mapping document",
+  "saveAs": "Save as…",
+  "exportDraftHint": "Validate and save as a local file without changing the instance.",
+  "editMappingHint": "Edit the mapping document. Keep its revision and export a draft if versions conflict.",
+  "retainRevision": "Keep the original document revision.",
+  "invalidJson": "Enter valid JSON.",
+  "saveKeymapTitle": "Save the key mapping?",
+  "saveKeymapWarning": "Replaces the instance's current mapping in full. Changes made in parallel will not be overwritten.",
+  "profileTooLarge": "The mapping file is too large.",
+  "nativeFormatRequired": "Select a native mapping exchange file.",
+  "importProfileTitle": "Import a copy of the mapping?",
+  "vendorPreview": "Preview a third-party key map",
+  "fileFormat": "Format",
+  "sourceRotation": "Source rotation",
+  "sourceWidth": "Source width",
+  "sourceHeight": "Source height",
+  "ldPlayerHint": "Leave both empty to read the LDPlayer file dimensions. Use US QWERTY.",
+  "genericPreviewScope": "This checks common actions, not a specific emulator. No mappings are changed.",
+  "previewCompatible": "Recognized in this preview",
+  "previewActionCounts": "Recognized: {supported} · Unsupported: {unsupported} · Not checked: {unchecked}",
+  "@previewActionCounts": {
+    "placeholders": {
+      "supported": {
+        "type": "int"
+      },
+      "unsupported": {
+        "type": "int"
+      },
+      "unchecked": {
+        "type": "int"
+      }
+    }
+  },
+  "previewCandidatePartial": "The preview skips actions it cannot convert.",
+  "previewNoActions": "No mapping actions were reported.",
+  "previewNeedsRuntime": "This action requires support from the running emulator.",
+  "genericPreview": "Compatibility preview",
+  "importable": "Ready to import",
+  "unsupported": "Not supported",
+  "noRewrites": "The preview has no editable parameters.",
+  "chooseRewrites": "Choose actions to edit",
+  "rewrite": "Edit",
+  "rewriteHint": "The edited mapping may behave differently. The result is saved only as a separate file.",
+  "nextStep": "Next",
+  "noRewriteSelected": "No editable actions selected.",
+  "omitRemainingTitle": "Skip the remaining actions?",
+  "noCandidate": "No valid import candidate was produced.",
+  "skipActionsTitle": "Skip {count} {count, plural, one{incompatible action} other{incompatible actions}}?",
+  "@skipActionsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importMappingTitle": "Import this mapping?",
+  "allowPartialImport": "Allow partial import",
+  "importCopy": "Import a copy",
+  "operationTimeout": "The operation timed out. Check the task and instance before submitting it again.",
+  "fallbackInstanceName": "Instance {index}",
+  "@fallbackInstanceName": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "creatingStatus": "Creating",
+  "initializationFailed": "Initialization failed",
+  "startingStatus": "Starting",
+  "stoppingStatus": "Shutting down",
+  "installingBridge": "Installing execution bridge",
+  "runningTask": "In progress",
+  "completed": "Completed",
+  "failed": "Failed",
+  "canceled": "Canceled",
+  "unknown": "Unknown",
+  "classic": "Classic",
+  "notRead": "Not loaded",
+  "starting": "Starting",
+  "stopping": "Shutting down",
+  "startFailed": "Startup failed",
+  "initializationCanceled": "Setup canceled",
+  "unknownState": "Status unknown",
+  "connectFirst": "Connect to the manager first.",
+  "initializationCanceledHint": "Setup canceled. You can run setup again.",
+  "tryAgain": "Could not complete. Please retry.",
+  "waitingForAndroid": "Waiting for Android to start",
+  "stoppingAndroid": "Shutting down Android",
+  "preparingAndroid": "Setting up Android",
+  "invalidInstanceList": "Incompatible instance list format.",
+  "reconnectAfter": "Connection lost. The list may be out of date. Reconnecting in {seconds} {seconds, plural, one{second} other{seconds}}…",
+  "@reconnectAfter": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "performanceSummary": "{cores} {cores, plural, one{core} other{cores}}   ·   {memory} GB   ·   {fps} FPS",
+  "@performanceSummary": {
+    "placeholders": {
+      "cores": {
+        "type": "int"
+      },
+      "memory": {
+        "type": "String"
+      },
+      "fps": {
+        "type": "int"
+      }
+    }
+  },
+  "performance": "Performance",
+  "saveResources": "Low resource use",
+  "custom": "Custom",
+  "coresUnit": "cores",
+  "shortcutUnavailable": "This key combination is unavailable. Try another one.",
+  "shortcutModifierHint": "Hold Ctrl, Alt, or Shift and press another key.",
+  "recordedShortcut": "Recorded: {keys}",
+  "@recordedShortcut": {
+    "placeholders": {
+      "keys": {
+        "type": "String"
+      }
+    }
+  },
+  "recording": "Recording…",
+  "recordAgain": "Record again",
+  "recordShortcut": "Record shortcut",
+  "clearShortcut": "Clear",
+  "recordHint": "Press the key combination now. Esc cancels.",
+  "shortcutTaken": "Already in use",
+  "shortcutAvailable": "No conflict detected",
+  "checking": "Checking…",
+  "missingSharedScreen": "The screen capture component is missing.",
+  "retryInitialization": "Retry initialization",
+  "shutdownInstance": "Shut down instance",
+  "startInstance": "Start instance",
+  "refreshScreen": "Refresh preview",
+  "manualScreenshot": "Manual screenshot",
+  "openInitializationLogs": "Open details to view initialization logs",
+  "canReinitialize": "Run setup again",
+  "openStartupLogs": "Open details to view startup logs",
+  "waitingForFirstFrame": "Waiting for Android’s first frame",
+  "awaitingSharedFrame": "Shared preview is not available yet",
+  "frameReadFailed": "Could not load the preview",
+  "previewUnsupported": "This instance does not support screen previews",
+  "awaitingScreen": "Waiting for the emulator screen",
+  "viewEngineComponents": "View engine components",
+  "retryCapture": "Retry preview",
+  "capturing": "Taking a screenshot…",
+  "tileAccessibility": "Instance #{index} {instanceName}, {status}",
+  "@tileAccessibility": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "instanceName": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "manualNotLive": "Manual screenshot, not live",
+  "emulatorSnapshot": "Emulator screenshot",
+  "frameDecodeFailed": "Unable to decode screenshot",
+  "lastFrameStale": "Last frame · refresh failed",
+  "manualSnapshotTime": "Manual screenshot · {time} · Not live",
+  "@manualSnapshotTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "moreActions": "More actions",
+  "tileView": "Tile view",
+  "listView": "List view",
+  "listLabel": "List",
+  "tileLabel": "Tiles",
+  "sort": "Sort",
+  "filter": "Filter",
+  "allInstances": "All instances",
+  "errors": "Issues",
+  "startupOrSetupFailed": "Startup or initialization failed",
+  "autoSelect": "Auto-select",
+  "googleChinaMirror": "Google mirror (China)",
+  "tencentMirror": "Tencent Cloud mirror",
+  "customMirror": "Custom mirror",
+  "createInstance": "Create instance",
+  "downloadComponents": "Download components",
+  "prepareKernelSu": "Prepare KernelSU",
+  "importPlay": "Import Google Play",
+  "exportDiagnostics": "Export diagnostics",
+  "compactStorage": "Compact disk",
+  "cloneInstance": "Clone instance",
+  "installPlay": "Install Play Store",
+  "removePlay": "Remove Play Store",
+  "importGame": "Import game",
+  "managerUpdate": "Update manager",
+  "android17Image": "Android 17 system image",
+  "chooseSingleApk": "Select one APK file.",
+  "apkQueued": "APK installation is queued.",
+  "taskNotAcknowledged": "Request sent, but no task was returned. Refresh before retrying.",
+  "trustedFilesWarning": "Use only trusted files. Installing will change the selected instance or components.\n\n{filenames}",
+  "@trustedFilesWarning": {
+    "placeholders": {
+      "filenames": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadSource": "Download source",
+  "refreshComponents": "Refresh components",
+  "downloading": "Downloading",
+  "retryDownload": "Retry download",
+  "downloadAndroid17": "Download the Android 17 image",
+  "createNext": "Create a Next emulator",
+  "requiredComponents": "Required components",
+  "ready": "Ready",
+  "missing": "Missing",
+  "bundledComponents": "Included components",
+  "notBundled": "Not included in this package",
+  "optionalComponents": "Optional components",
+  "installInInstance": "Available to install in an instance.",
+  "installProgramFirst": "Install the complete simulator package first.",
+  "downloadRequiredHint": "Also downloads any missing required components.",
+  "optionalInstallHint": "Download now, then install in an instance when needed.",
+  "importPlayFiles": "Import Google Play files",
+  "availableOnSupported": "Available to enable in supported instances.",
+  "verifyOnlyHint": "Downloads and verifies files without installing them into an instance.",
+  "importKernelSuFiles": "Import KernelSU files",
+  "downloadCanceled": "Download canceled.",
+  "downloadFailed": "Could not finish. Try again.",
+  "preparingDownload": "Preparing download…",
+  "download": "Download",
+  "moreOptions": "More options",
+  "viewFiles": "View files",
+  "importLocal": "Import local files…",
+  "componentSource": "Component download source",
+  "mirror": "Mirror",
+  "customUrls": "Custom addresses (one per line)",
+  "enterMirror": "Enter a mirror address.",
+  "licenseMissing": "Download stopped because the full license could not be retrieved.",
+  "licenseTitle": "License agreement · {engineName}{suffix}",
+  "@licenseTitle": {
+    "placeholders": {
+      "engineName": {
+        "type": "String"
+      },
+      "suffix": {
+        "type": "String"
+      }
+    }
+  },
+  "licenseMessage": "Mirror: {source}. The download may require several GB of space.\n\n{license}",
+  "@licenseMessage": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "license": {
+        "type": "String"
+      }
+    }
+  },
+  "acceptAndDownload": "Accept and download",
+  "storage": "Storage",
+  "storageUsageHint": "Shows actual space used, not the capacity of sparse disks.",
+  "scanAgain": "Rescan",
+  "instance": "Instances",
+  "components": "Components",
+  "cache": "Cache",
+  "other": "Other",
+  "usedSpace": "Used: {size}",
+  "@usedSpace": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "availableSpace": "Available on this drive: {space}",
+  "@availableSpace": {
+    "placeholders": {
+      "space": {
+        "type": "String"
+      }
+    }
+  },
+  "usageByInstance": "Usage by instance",
+  "diskUsage": "Data disk: {disk}    ·    Overlay: {overlay}",
+  "@diskUsage": {
+    "placeholders": {
+      "disk": {
+        "type": "String"
+      },
+      "overlay": {
+        "type": "String"
+      }
+    }
+  },
+  "scanSkipped": "Skipped {links} {links, plural, one{link} other{links}} and could not read {entries} {entries, plural, one{entry} other{entries}}.",
+  "@scanSkipped": {
+    "placeholders": {
+      "entries": {
+        "type": "int"
+      },
+      "links": {
+        "type": "int"
+      }
+    }
+  },
+  "tasks": "Tasks",
+  "runningTasks": "{count} active    ·    Up to 50 recent tasks, plus any still active",
+  "@runningTasks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "refreshTasks": "Refresh list",
+  "noTasks": "No tasks",
+  "taskHint": "Creation, startup, and installation tasks update here.",
+  "sessionMessages": "Messages from this connection",
+  "noMessages": "No messages yet.",
+  "waitingCanceled": "Stopped waiting without shutting down the simulator.",
+  "appLaunchFailed": "The simulator started, but the app could not be opened.",
+  "cancelTaskTitle": "Cancel task {id}?",
+  "@cancelTaskTitle": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelWaitHint": "Stop waiting, without shutting down the simulator.",
+  "cancelTaskHint": "ModAVD will try to cancel the task safely. Completed steps will not be undone automatically.",
+  "openDirectory": "Open folder",
+  "details": "Details",
+  "taskCreatedAt": "Created",
+  "taskFinishedAt": "Finished",
+  "taskTechnicalDetails": "Technical details",
+  "taskProgress": "Progress",
+  "taskTitle": "Task {id}",
+  "@taskTitle": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "copyFeedback": "Copy feedback details",
+  "exportDiagnosticsMenu": "Export diagnostics…",
+  "openLogs": "Open logs folder",
+  "more": "More",
+  "checkAgain": "Recheck",
+  "noRecentDiagnostics": "No startup logs or failure reports in the past seven days.",
+  "recentLogs": "Recent instance logs",
+  "lastSevenDays": "Past seven days",
+  "engineReady": "Ready",
+  "engineNotReady": "Not ready",
+  "classicEngine": "Classic engine",
+  "engineStatus": "{engineName} engine · {status}",
+  "@engineStatus": {
+    "placeholders": {
+      "engineName": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "viewComponents": "View components",
+  "environmentCheck": "Environment checks",
+  "passed": "Pass",
+  "notPassed": "Fail",
+  "notChecked": "Not checked",
+  "feedbackFailed": "Could not generate feedback details.",
+  "feedbackCopied": "Feedback details copied",
+  "diagnosticsPrivacyHint": "With no simulators selected, only host information is collected. The archive may contain paths, app names and logs, and is saved locally.",
+  "selectAllInstances": "Select all simulators",
+  "selectDirectory": "Select folder",
+  "exportHere": "Choose an export folder",
+  "disconnectService": "Disconnect",
+  "managerVersion": "Local manager {version}",
+  "@managerVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "managerProtocol": "{root}    ·    Protocol {protocol}",
+  "@managerProtocol": {
+    "placeholders": {
+      "root": {
+        "type": "String"
+      },
+      "protocol": {
+        "type": "String"
+      }
+    }
+  },
+  "appearanceLanguage": "Appearance and language",
+  "followSystem": "Follow system",
+  "light": "Light",
+  "dark": "Dark",
+  "simplifiedChinese": "Simplified Chinese",
+  "theme": "Theme",
+  "themeHint": "Shared with the emulator. Running emulators pick up changes after restart.",
+  "language": "Language",
+  "activeLanguage": "Current language:",
+  "languageFallback": " (English is used here for the currently selected language)",
+  "otherLanguage": "Other language selected in ModAVD",
+  "shortcuts": "Shortcuts",
+  "checkShortcut": "Check shortcut",
+  "shortcutSupport": "Shortcut support",
+  "showReservedKeys": "View shortcuts in use",
+  "updateReviewExpired": "The update or running emulators changed. Check the current list before trying again.",
+  "updateUnsupported": "This build cannot install updates.",
+  "shutdownUpdateTitle": "Shut down and update?",
+  "shutdownUpdateWarning": "The update will be downloaded and verified before these emulators shut down: {instances}. Save your progress first.",
+  "@shutdownUpdateWarning": {
+    "placeholders": {
+      "instances": {
+        "type": "String"
+      }
+    }
+  },
+  "shutdownAndUpdate": "Shut down and update",
+  "mirrorChyanCdk": "MirrorChyan CDK",
+  "githubToken": "GitHub access token",
+  "updating": "Updating…",
+  "updateDownloaded": "Downloaded. Ready to install.",
+  "updateUnchecked": "No update check yet",
+  "checkComplete": "Check complete",
+  "currentVersion": "Current version: {version}{suffix}",
+  "@currentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "suffix": {
+        "type": "String"
+      }
+    }
+  },
+  "latestVersion": "    ·    Latest: {version}",
+  "@latestVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "checkUpdates": "Check for updates",
+  "updateSource": "Update source",
+  "mirrorChyan": "MirrorChyan",
+  "downloadCredential": "Download credentials",
+  "saved": "Saved",
+  "notSet": "Not set",
+  "installDownloaded": "Install downloaded update",
+  "downloadInstall": "Download and install",
+  "checkOnlyBuild": "This build can check for updates but cannot install them.",
+  "projectHome": "Project homepage",
+  "saveCredentialFailed": "Could not save update credentials. Try again.",
+  "replaceCredentialHint": "Enter a new credential to replace the saved one.",
+  "enterCredentialHint": "Enter a credential to save it.",
+  "clearCredential": "Clear saved credential",
+  "jobCancelRequested": "Cancellation requested. Waiting for the task to finish.",
+  "jobStoppedDuringStart": "A shutdown interrupted startup. Check the emulator status.",
+  "jobQueued": "Queued",
+  "jobAccepted": "Request accepted. Track progress in Tasks.",
+  "jobMixed": "Some tasks need attention. Check Tasks for details.",
+  "proxyConfigured": "Proxy configured. Waiting for confirmation from Android.",
+  "proxyApplied": "Proxy active",
+  "proxyFailure": "Proxy failed to apply",
+  "proxyWarningStatus": "Check the proxy connection",
+  "proxyBooting": "Proxy will apply when startup finishes",
+  "proxyNextBoot": "Proxy will apply on the next boot",
+  "proxyNoApps": "No apps selected for this proxy",
+  "savedNextBoot": "Settings saved. Changes apply on the next boot.",
+  "differentSession": "The manager session changed. Reopen the page and try again.",
+  "mappingConflict": "The mappings changed elsewhere. Your draft is still here. Save a copy before reloading.",
+  "settingsConflict": "These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.",
+  "stageLaunch": "Launching the emulator",
+  "stageTune": "Applying Android settings",
+  "stageIme": "Setting up the keyboard",
+  "stageGraphics": "Adjusting graphics compatibility",
+  "stageSetup": "Finishing Android setup",
+  "stageShutdown": "Setup complete. Shutting down the emulator"
+}

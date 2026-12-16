@@ -1,0 +1,40 @@
+name: modavd_fluent
+description: Fluent Windows frontend for the ModAVD manager.
+publish_to: none
+version: 0.1.29+29
+environment:
+  sdk: ">=3.10.0 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  fluent_ui: ^4.18.1
+  material_ui: ^1.14.0
+  cupertino_ui: ^1.1.8
+  file_selector: ^1.1.0
+  crypto: ^3.0.6
+  intl: ^0.20.3
+  http: ^1.5.0
+  path: ^1.9.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  generate: true
+  uses-material-design: true
+  assets:
+    - assets/modavd-icon-32.png
+    - assets/modavd-icon-256.png
+    # Unmodified upstream font license notices, shipped with the fonts below.
+    - assets/fonts/googlesans-OFL.txt
+    - assets/fonts/jetbrainsmono-OFL.txt
+  # https://github.com/google/fonts/tree/214da10a99e5a6d390cb7465c4bd217f4d3f41ce/ofl
+  fonts:
+    - family: Google Sans
+      fonts:
+        - asset: assets/fonts/GoogleSans.ttf
+    - family: JetBrains Mono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono.ttf

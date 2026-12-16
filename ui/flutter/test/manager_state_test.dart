@@ -1,0 +1,757 @@
+import 'dart:async';
+import 'dart:ui' show AppExitResponse;
+
+import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:modavd_fluent/backend.dart';
+import 'package:modavd_fluent/main.dart';
+import 'package:modavd_fluent/live_viewer.dart';
+import 'package:modavd_fluent/domain/instance_target.dart';
+import 'package:modavd_fluent/presentation/editor_session.dart';
+import 'package:modavd_fluent/presentation/navigation.dart';
+import 'package:modavd_fluent/model.dart';
+
+Json task(int id, String state, {String kind = 'start', int index = 2}) => {
+  'id': 'j$id',
+  'state': state,
+  'kind': kind,
+  'index': index,
+  'created_at': '2026-12-16T10:00:00+08:00',
+};
+
+class _Session extends Manager {
+  _Session() {
+    live = true;
+    instances = [
+      {'name': 'Demo', 'index': 2, 'status': 'offline', 'running': false},
+    ];
+    uiPreferences.value = (
+      theme: 'light',
+      language: 'en',
+      languageChoice: 'en',
+      systemLanguage: 'en',
+    );
+  }
+  @override
+  bool get connected => true;
+  void replaceRow(Json row) {
+    instances = [row];
+    notifyListeners();
+  }
+
+  @override
+  final _Loopback api = _Loopback();
+  @override
+  Future<void> refresh() async {}
+}
+
+class _Loopback extends Backend {
+  _Loopback()
+    : super.forLoopback(
+        Session.parse(r'D:\offline-state-test', {
+          'root': r'D:\offline-state-test',
+          'pid': 1,
+          'port': 1,
+          'url': 'http://127.0.0.1:1/',
+          'token': List.filled(64, '0').join(),
+        }),
+        () async => true,
+      );
+  Json current = {
+    'name': 'Demo',
+    'index': 2,
+    'status': 'offline',
+    'running': false,
+  };
+  final writes = <(String, Object?, Json?)>[];
+  Completer<Json> response = Completer<Json>();
+  @override
+  Future<dynamic> request(
+    String method,
+    String route, {
+    Object? body,
+    Map<String, dynamic>? query,
+    List<String>? files,
+    String field = 'file',
+    dynamic raw,
+    bool binary = false,
+    bool plain = false,
+  }) {
+    if (method == 'GET' && route == '/instances/2') {
+      return Future.value(current);
+    }
+    if (method == 'PUT' && route == '/instances/2/keymap') {
+      writes.add((method, body, query));
+      return Future.error(const Problem('conflict', 409));
+    }
+    if (method == 'PATCH' && route == '/instances/2') {
+      writes.add((method, body, query));
+      return Future.value(<String, dynamic>{});
+    }
+    if (method != 'POST' ||
+        !{'/instances/2/start', '/jobs/j7/cancel'}.contains(route)) {
+      throw StateError(route);
+    }
+    return response.future;
+  }
+}
+
+class _Events extends _Loopback {
+  int starts = 0, stops = 0, listReads = 0;
+  final snapshot = <Json>[];
+  @override
+  Future<Json> get(String route, [Json? q]) async {
+    switch (route) {
+      case '/info':
+        return {
+          'protocol': 2,
+          'root': {'root': session.root},
+        };
+      case '/instances':
+        listReads++;
+        return {
+          'instances': [current],
+        };
+      case '/jobs':
+        return {'jobs': snapshot};
+      case '/theme':
+        return {'preference': 'light'};
+      case '/locale':
+        return {'preference': 'en', 'language': 'en', 'system': 'en'};
+      default:
+        throw StateError(route);
+    }
+  }
+
+  @override
+  Stream<Event> events({Future<void>? abort}) async* {
+    starts++;
+    yield (name: 'connected', data: <String, dynamic>{});
+    await abort!;
+    stops++;
+  }
+}
+
+void main() {
+  test('running HTTP 202 cannot replace progress or terminal SSE state', () {
+    final manager = Manager();
+    for (final end in ['done', 'failed', 'canceled']) {
+      manager.jobs = [];
+      final pending = task(9, 'running');
+      manager.saveJob({
+        ...pending,
+        'progress': {'step': 'boot', 'done': 6, 'total': 10},
+      }, source: JobSource.event);
+      manager.saveJob(pending);
+      expect(manager.jobs.single['progress']['done'], 6);
+      final terminal = task(9, end);
+      manager.saveJob(terminal, source: JobSource.event);
+      expect(manager.saveJob(pending).raw, terminal);
+      expect(manager.pending, 0);
+      expect(
+        JobLedger.merge(manager.jobs, [pending], JobSource.snapshot).single,
+        terminal,
+      );
+    }
+    manager.disconnect();
+    manager.saveJob(task(9, 'running'));
+    expect(manager.pending, 1);
+    manager.dispose();
+  });
+
+  test(
+    'history retention never evicts running tasks; same-second order is numerical',
+    () {
+      final many = [
+        for (int i = 1; i <= 120; i++) task(i, i < 54 ? 'running' : 'done'),
+      ];
+      final list = JobLedger.merge([], many, JobSource.snapshot);
+      expect(list.length, 53);
+      expect(list.every((j) => JobSnapshot(j).active), isTrue);
+      final mix = JobLedger.merge([], [
+        task(1, 'running'),
+        for (int i = 2; i < 75; i++) task(i, 'done'),
+      ], JobSource.snapshot);
+      expect(mix.length, 50);
+      expect(mix.last['id'], 'j1');
+      final both = [task(9, 'failed'), task(10, 'running')];
+      final row = <String, dynamic>{'index': 2, 'status': 'offline'};
+      final power = powerState(row, both);
+      expect(power.phase, PowerPhase.starting);
+      expect(activityForInstance(row, power, both)?.taskId, 'j10');
+    },
+  );
+
+  test(
+    'cancellation acknowledgement is neither new work nor a shutdown guarantee',
+    () {
+      expect(
+        feedbackFor(JobSnapshot(task(1, 'running')), JobSource.cancellation),
+        JobFeedback.cancelRequested,
+      );
+      final canceled = task(1, 'canceled');
+      expect(
+        feedbackFor(JobSnapshot(canceled), JobSource.cancellation),
+        JobFeedback.canceled,
+      );
+      final stopped = {
+        ...canceled,
+        'error': {
+          'details': {'reason': 'stopped'},
+        },
+      };
+      expect(
+        feedbackFor(JobSnapshot(stopped), JobSource.cancellation),
+        JobFeedback.interrupted,
+      );
+      final queued = {
+        ...task(3, 'running', kind: 'create'),
+        'progress': {'step': 'queued'},
+      };
+      expect(
+        feedbackFor(JobSnapshot(queued), JobSource.acceptance),
+        JobFeedback.queued,
+      );
+      final launch = {
+        ...task(4, 'done'),
+        'result': {
+          'app': {'ok': false},
+        },
+      };
+      expect(
+        feedbackFor(JobSnapshot(launch), JobSource.acceptance),
+        JobFeedback.launchFailed,
+      );
+    },
+  );
+
+  test(
+    'proxy configured, saved, currently effective and degraded are different',
+    () {
+      final view = <String, dynamic>{
+        'index': 2,
+        'enabled': true,
+        'apps': ['app.example'],
+        'applied': '',
+      };
+      expect(
+        ProxyState.read(view, online: true).status,
+        ProxyStatus.configured,
+      );
+      expect(ProxyState.read(view, online: false).status, ProxyStatus.nextBoot);
+      for (final entry in {
+        'failed': ProxyStatus.failed,
+        'off': ProxyStatus.disabled,
+        'booting': ProxyStatus.booting,
+        'now': ProxyStatus.verified,
+        'next_boot': ProxyStatus.nextBoot,
+      }.entries) {
+        expect(
+          ProxyState.read({...view, 'applied': entry.key}, online: true).status,
+          entry.value,
+        );
+      }
+      const marks = {
+        'marks': [
+          {'index': 1, 'tone': 'ok'},
+          {'index': 2, 'tone': 'err', 'text': 'unreachable'},
+        ],
+      };
+      final status = ProxyState.read(view, online: true, event: marks);
+      expect(status.enabled, true);
+      expect(status.status, ProxyStatus.failed);
+      expect(status.detail, 'unreachable');
+      expect(
+        ProxyState.read({
+          ...view,
+          'mark': {'tone': 'warn'},
+        }, online: true).status,
+        ProxyStatus.warning,
+      );
+      expect(
+        ProxyState.read(
+          {
+            ...view,
+            'mark': {'tone': 'ok'},
+          },
+          online: true,
+          event: {'marks': []},
+        ).status,
+        ProxyStatus.configured,
+      );
+    },
+  );
+
+  test(
+    'Go embeds engine choices, including a single choice and a nonstandard default',
+    () {
+      final info = <String, dynamic>{
+        'root': {
+          'engines': [
+            {
+              'kind': 'next',
+              'memory_choices': [7168, 2048, 2048, 4096],
+              'default_memory_mb': 4096,
+            },
+          ],
+        },
+      };
+      final memory = EngineMemory.read(info, 'next');
+      expect(memory.choices, [2048, 4096, 7168]);
+      expect(memory.defaultMb, 4096);
+      expect(
+        EngineMemory.read(
+          info,
+          'next',
+          instance: {
+            'engine_caps': {
+              'memory_choices': [2048],
+            },
+          },
+        ).choices,
+        [2048],
+      );
+      final problem = Problem.remote(
+        'not ready',
+        422,
+        code: 'not_ready',
+        details: {'missing_components': 'system-image, emulator'},
+      );
+      expect(problem.missingComponents, {'system-image', 'emulator'});
+    },
+  );
+
+  testWidgets(
+    'Launcher presents the reconciled outcome and never queues a cancel response',
+    (t) async {
+      final manager = _Session();
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      final first = shell.mutate('/instances/2/start');
+      manager.saveJob(task(7, 'failed'), source: JobSource.event);
+      manager.api.response.complete(task(7, 'running'));
+      await first;
+      await t.pumpAndSettle();
+      expect(manager.pending, 0);
+      expect(shell.error, contains('Failed'));
+      manager.api.response = Completer<Json>();
+      final second = shell.mutate(
+        '/jobs/j7/cancel',
+        source: JobSource.cancellation,
+      );
+      manager.api.response.complete(task(7, 'running'));
+      await second;
+      await t.pumpAndSettle();
+      expect(shell.error, isNot(contains('queued')));
+      expect(manager.jobs.single['state'], 'failed');
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  test(
+    'instance identity includes the session, reused index and boot for live actions',
+    () {
+      final session = Object();
+      final row = <String, dynamic>{
+        'index': 2,
+        'pid': 17,
+        'started_at_ms': 130,
+        'path': 'a',
+        'title': 'item',
+        'engine': 'next',
+      };
+      final target = InstanceTarget.capture(session, row);
+      expect(target.matches(session, {...row}), isTrue);
+      expect(target.matches(Object(), row), isFalse);
+      expect(target.matches(session, null), isFalse);
+      for (final key in ['index', 'path', 'engine', 'title', 'name']) {
+        expect(target.matches(session, {...row, key: 'other'}), isFalse);
+      }
+      for (final key in ['pid', 'started_at_ms']) {
+        final next = {...row, key: 99};
+        expect(target.matches(session, next), isTrue);
+        expect(target.matches(session, next, sameProcess: true), isFalse);
+      }
+    },
+  );
+
+  test(
+    'settings compare only touched Go fields, including asymmetric PATCH names',
+    () {
+      final a = <String, dynamic>{
+        'config': {'cpu': 4, 'dpi_setting': 0, 'data_disk_mode': 'auto'},
+        'regional': {'language': 'en'},
+      };
+      final b = <String, dynamic>{
+        'config': {'cpu': 4, 'dpi_setting': 240, 'data_disk_mode': 'manual'},
+        'regional': {'language': 'zh-CN'},
+      };
+      expect(settingsConflict(a, b, ['cpu']), isFalse);
+      for (final name in [
+        'dpi',
+        'data_partition_gb',
+        'data_disk_auto',
+        'language',
+      ]) {
+        expect(settingsConflict(a, b, [name]), isTrue);
+      }
+    },
+  );
+
+  test(
+    'discard is single-flight, cannot interrupt a write and completes once',
+    () async {
+      final ask = Completer<bool>();
+      var writing = false;
+      final session = EditorSession(
+        build: (_, _) => const SizedBox(),
+        inline: true,
+        dirty: () => true,
+        isWriting: () => writing,
+      );
+      final first = session.canDismiss(() => ask.future);
+      expect(
+        await session.canDismiss(() => throw StateError('two dialogs')),
+        isFalse,
+      );
+      writing = true;
+      ask.complete(true);
+      expect(await first, isFalse);
+      expect(
+        await session.canDismiss(() => throw StateError('writing')),
+        isFalse,
+      );
+      writing = false;
+      expect(await session.canDismiss(() async => true), isTrue);
+      session.finish(null);
+      session.finish({'late': true});
+      expect(await session.result, isNull);
+    },
+  );
+
+  testWidgets(
+    'Launcher retains the edited document after 409 and refuses a canceled window exit',
+    (t) async {
+      final manager = _Session();
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      shell.openInstance(2);
+      await t.pumpAndSettle();
+      final operation = shell.editMap(
+        manager.instances.single,
+        '/instances/2/keymap',
+        {'revision': 1, 'profiles': []},
+        false,
+      );
+      await t.pumpAndSettle();
+      final editor = find.byKey(const ValueKey('keymap-document'));
+      const draft = '{"revision":1,"profiles":[],"draft":"keep"}';
+      await t.enterText(editor, draft);
+      await t.pump();
+      final en = shell.strings;
+      await t.tap(find.text(en.save));
+      await t.pumpAndSettle();
+      expect(await shell.requestEditorExit(), AppExitResponse.cancel);
+      await t.tap(find.text(en.confirm));
+      await t.pumpAndSettle();
+      expect(manager.api.writes.single.$3, {'revision': '1'});
+      expect(obj(manager.api.writes.single.$2)['draft'], 'keep');
+      expect(find.text(en.mappingConflict), findsOneWidget);
+      expect(find.text(en.saveAs), findsOneWidget);
+      expect(find.text(en.save), findsNothing);
+      final exit = shell.requestEditorExit();
+      await t.pumpAndSettle();
+      await t.tap(
+        find.descendant(
+          of: find.byType(ContentDialog),
+          matching: find.text(en.cancel),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(await exit, AppExitResponse.cancel);
+      expect(t.widget<TextBox>(editor).controller!.text, draft);
+      await t.tap(find.text(en.cancel));
+      await t.pumpAndSettle();
+      await t.tap(find.text(en.discard));
+      await t.pumpAndSettle();
+      await operation;
+      expect(editor, findsNothing);
+      expect(await shell.requestEditorExit(), AppExitResponse.exit);
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'inline settings refuse conflicting PATCH and retain the typed value',
+    (t) async {
+      final manager = _Session();
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      shell.openInstance(2);
+      await t.pumpAndSettle();
+      shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+      final operation = shell.editInstance(manager.instances.single);
+      await t.pumpAndSettle();
+      final title = find.byWidgetPredicate(
+        (w) => w is TextBox && w.placeholder == shell.strings.instanceName,
+      );
+      await t.ensureVisible(title);
+      await t.enterText(title, 'Retained');
+      await t.pump();
+      manager.api.current = {
+        ...manager.api.current,
+        'title': 'Edited elsewhere',
+      };
+      final save = find.text(shell.strings.save);
+      await t.ensureVisible(save);
+      await t.pumpAndSettle();
+      await t.tap(save);
+      await t.pumpAndSettle();
+      expect(manager.api.writes, isEmpty);
+      expect(t.widget<TextBox>(title).controller!.text, 'Retained');
+      expect(shell.error, shell.strings.instanceChanged);
+      shell.go(0);
+      await t.pumpAndSettle();
+      await t.tap(find.text(shell.strings.discard));
+      await t.pumpAndSettle();
+      await operation;
+      expect(shell.chosen, isNull);
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'inline region editor rejects a concurrent language update but accepts unrelated config changes',
+    (t) async {
+      final manager = _Session();
+      manager.info = {
+        'root': {'regional_supported': true},
+      };
+      manager.api.current = {
+        ...manager.api.current,
+        'regional': {'language': 'en'},
+      };
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      shell.openInstance(2);
+      await t.pumpAndSettle();
+      shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+      final operation = shell.editInstance(manager.instances.single);
+      await t.pumpAndSettle();
+      final advanced = find.text(shell.strings.advanced);
+      await t.ensureVisible(advanced);
+      await t.tap(advanced);
+      await t.pumpAndSettle();
+      final input = find.byWidgetPredicate(
+        (w) =>
+            w is TextBox && w.placeholder == shell.strings.androidLanguageHint,
+      );
+      await t.ensureVisible(input);
+      await t.enterText(input, 'zh-CN');
+      await t.pump();
+      expect(t.widget<TextBox>(input).controller!.text, 'zh-CN');
+      final original = manager.api.current;
+      manager.api.current = {
+        ...original,
+        'regional': {'language': 'ja'},
+      };
+      final save = find.text(shell.strings.save);
+      await t.ensureVisible(save);
+      await t.pumpAndSettle();
+      await t.tap(save);
+      await t.pumpAndSettle();
+      expect(manager.api.writes, isEmpty);
+      expect(shell.error, shell.strings.settingsConflict);
+      expect(t.widget<TextBox>(input).controller!.text, 'zh-CN');
+      manager.api.current = {
+        ...original,
+        'config': {'fps': 30},
+      };
+      await t.ensureVisible(save);
+      await t.pumpAndSettle();
+      await t.tap(save);
+      await t.pumpAndSettle();
+      expect(manager.api.writes.single.$1, 'PATCH');
+      expect(manager.api.writes.single.$2, {'language': 'zh-CN'});
+      shell.go(0);
+      await t.pumpAndSettle();
+      await operation;
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'a late command keeps its receipt but never navigates or cancels a different visit',
+    (t) async {
+      final manager = _Session();
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      shell.openInstance(2);
+      await t.pumpAndSettle();
+      bool receipt = false, navigated = false;
+      final pending = shell.mutate(
+        '/instances/2/start',
+        after: (_) => receipt = true,
+        onCurrentPage: (_) => navigated = true,
+      );
+      shell.go(0);
+      shell.openInstance(2);
+      final read = Future.value(<String, dynamic>{});
+      shell.cache['same-page-new-visit'] = read;
+      manager.api.response.complete(task(1, 'running'));
+      await pending;
+      // The live progress ring deliberately never settles until the SSE.
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(receipt, isTrue);
+      expect(navigated, isFalse);
+      expect(manager.pending, 1);
+      expect(shell.cache['same-page-new-visit'], same(read));
+      manager.saveJob(task(1, 'done'), source: JobSource.event);
+      await t.pumpAndSettle();
+      expect(manager.pending, 0);
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'viewer target invalidates on replacement, even without a change in power phase',
+    (t) async {
+      final manager = _Session();
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      final view = shell.openLiveViewer(2);
+      await t.pumpAndSettle();
+      final dialog = find.byType(LiveViewer);
+      expect(
+        find.descendant(of: dialog, matching: find.text(shell.strings.start)),
+        findsOneWidget,
+      );
+      manager.replaceRow({...manager.instances.single, 'path': 'different'});
+      await t.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: dialog,
+          matching: find.text(shell.strings.instanceChanged),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: dialog, matching: find.text(shell.strings.start)),
+        findsNothing,
+      );
+      await t.tap(
+        find.descendant(of: dialog, matching: find.text(shell.strings.close)),
+      );
+      await t.pumpAndSettle();
+      await view;
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'hidden pauses an idle feed, pending work drains, and restore resynchronizes once',
+    (t) async {
+      final events = _Events();
+      final manager = Manager.withTransport((_) => events);
+      addTearDown(manager.dispose);
+      void state(AppLifecycleState state) =>
+          t.binding.handleAppLifecycleStateChanged(state);
+      state(AppLifecycleState.resumed);
+      addTearDown(() => state(AppLifecycleState.resumed));
+      await manager.connectManaged(() async => events.session);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      expect(manager.live, isTrue);
+      expect(events.starts, 1);
+      state(AppLifecycleState.inactive);
+      await t.pump();
+      expect(manager.viewSuspended.value, isFalse);
+      expect(events.stops, 0);
+      state(AppLifecycleState.hidden);
+      await t.pump();
+      expect(manager.viewSuspended.value, isTrue);
+      expect(events.stops, 1);
+      expect(manager.live, isFalse);
+      final reads = events.listReads;
+      state(AppLifecycleState.inactive);
+      state(AppLifecycleState.resumed);
+      await t.pumpAndSettle();
+      expect(events.starts, 2);
+      expect(events.listReads, reads + 1);
+      expect(manager.live, isTrue);
+      manager.saveJob(task(12, 'running'));
+      state(AppLifecycleState.inactive);
+      state(AppLifecycleState.hidden);
+      await t.pump();
+      expect(events.stops, 1);
+      manager.saveJob(task(12, 'done'), source: JobSource.event);
+      await t.pump();
+      expect(events.stops, 2);
+      expect(manager.live, isFalse);
+      events.snapshot.add(task(12, 'done'));
+      state(AppLifecycleState.inactive);
+      state(AppLifecycleState.resumed);
+      await t.pumpAndSettle();
+      expect(events.starts, 3);
+      expect(manager.live, isTrue);
+      expect(manager.pending, 0);
+      expect(manager.jobs.single['state'], 'done');
+      state(AppLifecycleState.inactive);
+      state(AppLifecycleState.hidden);
+      await t.pump();
+      expect(events.stops, 3);
+      events.snapshot.add(task(13, 'running'));
+      manager.saveJob(task(13, 'running'));
+      await t.pump();
+      expect(events.starts, 4);
+      expect(manager.pending, 1);
+      manager.saveJob(task(13, 'done'), source: JobSource.event);
+      await t.pump();
+      expect(events.stops, 4);
+      expect(manager.pending, 0);
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  test(
+    'late errors and successes after session replacement are both ignored',
+    () async {
+      for (final fails in [false, true]) {
+        final manager = _Session();
+        final lease = manager.actions;
+        final pending = lease.submit('/instances/2/start');
+        manager.disconnect();
+        if (fails) {
+          manager.api.response.completeError(const Problem('old session'));
+        } else {
+          manager.api.response.complete(task(1, 'running'));
+        }
+        expect(await pending, isNull);
+        expect(lease.current, isFalse);
+        expect(manager.jobs, isEmpty);
+        manager.api.close();
+        manager.dispose();
+      }
+    },
+  );
+}

@@ -1,0 +1,176 @@
+import 'dart:async';
+
+import 'package:fluent_ui/fluent_ui.dart';
+
+import 'pane_motion.dart';
+
+/// Results are available on pop. Editable controls must outlive the exit
+/// frames, so their owner can dispose them separately in [onClosed].
+Future<T?> showManagerDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  VoidCallback? onClosed,
+}) {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final route = _ManagerDialogRoute<T>(
+    context: context,
+    builder: builder,
+    themes: InheritedTheme.capture(from: context, to: navigator.context),
+    transitionDuration: MotionSpec.time(context, MotionSpec.overlay),
+    exit: MotionSpec.time(context, MotionSpec.dismiss),
+  );
+  if (onClosed != null) {
+    unawaited(route.completed.then<void>((_) => onClosed()));
+  }
+  return navigator.push<T>(route);
+}
+
+// Retain Fluent's barrier, SafeArea, keyboard dismissal, and focus scope.
+class _ManagerDialogRoute<T> extends FluentDialogRoute<T> {
+  _ManagerDialogRoute({
+    required super.context,
+    required super.builder,
+    required super.themes,
+    required super.transitionDuration,
+    required this.exit,
+  }) : super(barrierDismissible: false, transitionBuilder: _dialogTransition);
+
+  final Duration exit;
+
+  @override
+  Duration get reverseTransitionDuration => exit;
+}
+
+Widget _dialogTransition(
+  BuildContext context,
+  Animation<double> animation,
+  Animation<double> secondary,
+  Widget child,
+) => _OverlaySurface(animation: animation, child: child);
+
+ShapeBorder managerMenuShape(BuildContext context) {
+  final theme = FluentTheme.of(context);
+  final highContrast = MediaQuery.highContrastOf(context);
+  return RoundedRectangleBorder(
+    borderRadius: const BorderRadius.all(Radius.circular(8)),
+    side: BorderSide(
+      color: highContrast
+          ? theme.resources.textFillColorPrimary
+          : theme.resources.surfaceStrokeColorFlyout,
+      width: highContrast ? 2 : 1,
+    ),
+  );
+}
+
+/// Placement is resolved by Fluent, including flips near a screen edge.
+/// Fluent fades the flyout itself; this builder only moves its contents.
+Widget managerFlyoutTransition(
+  BuildContext context,
+  Animation<double> animation,
+  FlyoutPlacementMode placement,
+  Widget child,
+) => _OverlaySurface(animation: animation, placement: placement, child: child);
+
+class _OverlaySurface extends StatefulWidget {
+  const _OverlaySurface({
+    required this.animation,
+    this.placement,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final FlyoutPlacementMode? placement;
+  final Widget child;
+
+  @override
+  State<_OverlaySurface> createState() => _OverlaySurfaceState();
+}
+
+class _OverlaySurfaceState extends State<_OverlaySurface> {
+  // Keep the curve object for the lifetime of the route. Closing before
+  // entry completes then reverses from exactly the last painted sample.
+  late CurvedAnimation _travel = _curve();
+  // For a modal the contrast lands first; its position still glides.
+  late CurvedAnimation _effect = _effectCurve();
+
+  CurvedAnimation _effectCurve() => CurvedAnimation(
+    parent: widget.animation,
+    curve: MotionSpec.revealEffect,
+    reverseCurve: Curves.easeOutQuad.flipped,
+  );
+
+  CurvedAnimation _curve() => CurvedAnimation(
+    parent: widget.animation,
+    curve: widget.placement == null ? MotionSpec.modalIn : MotionSpec.popover,
+    reverseCurve: MotionSpec.retreat.flipped,
+  );
+
+  @override
+  void didUpdateWidget(_OverlaySurface oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation) {
+      _travel.dispose();
+      _effect.dispose();
+      _travel = _curve();
+      _effect = _effectCurve();
+    }
+  }
+
+  @override
+  void dispose() {
+    _travel.dispose();
+    _effect.dispose();
+    super.dispose();
+  }
+
+  Offset get _origin => switch (widget.placement) {
+    null => const Offset(0, 9),
+    FlyoutPlacementMode.rightTop ||
+    FlyoutPlacementMode.rightCenter ||
+    FlyoutPlacementMode.rightBottom => const Offset(-6, 0),
+    FlyoutPlacementMode.leftTop ||
+    FlyoutPlacementMode.leftCenter ||
+    FlyoutPlacementMode.leftBottom => const Offset(6, 0),
+    FlyoutPlacementMode.topLeft ||
+    FlyoutPlacementMode.topCenter ||
+    FlyoutPlacementMode.topRight => const Offset(0, 6),
+    _ => const Offset(0, -6),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = MotionSpec.reduced(context);
+    final modal = widget.placement == null;
+    return AnimatedBuilder(
+      animation: _travel,
+      child: widget.child,
+      builder: (context, child) {
+        final leaving =
+            _travel.status == AnimationStatus.reverse ||
+            _travel.status == AnimationStatus.dismissed;
+        final t = reduced ? 1.0 : _travel.value;
+        return IgnorePointer(
+          ignoring: leaving,
+          child: ExcludeFocus(
+            excluding: leaving,
+            child: ExcludeSemantics(
+              excluding: leaving,
+              child: Transform.translate(
+                offset: _origin * (1 - t),
+                child: modal
+                    ? Opacity(
+                        opacity: reduced ? 1.0 : _effect.value,
+                        child: Transform.scale(
+                          scale: .977 + .023 * t,
+                          child: child,
+                        ),
+                      )
+                    : child,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

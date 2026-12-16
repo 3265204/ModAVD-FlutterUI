@@ -1,0 +1,507 @@
+import 'dart:async';
+import 'dart:collection';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+
+import 'backend.dart';
+import 'features/instances/gallery_source.dart';
+import 'application/manager_actions.dart';
+export 'application/manager_actions.dart';
+
+import 'domain/manager_launch.dart';
+import 'domain/manager_update.dart';
+import 'domain/instance_state.dart';
+import 'domain/jobs.dart';
+export 'domain/engine_memory.dart';
+export 'domain/jobs.dart';
+export 'domain/proxy_state.dart';
+export 'domain/instance_state.dart';
+
+/// Read-only snapshot of the existing Go per-user preferences. No frontend
+/// theme or language setting is stored on disk.
+typedef UiPreferences = ({
+  String? theme,
+  String? languageChoice,
+  String? language,
+  String? systemLanguage,
+});
+const UiPreferences emptyUiPreferences = (
+  theme: null,
+  languageChoice: null,
+  language: null,
+  systemLanguage: null,
+);
+
+class Manager extends ChangeNotifier implements GallerySource {
+  Manager({bool managed = false})
+    : this.forLaunch(
+        managed ? ManagerLaunch.managed : ManagerLaunch.diagnostics,
+      );
+  Manager.forLaunch(this.entry) : _openBackend = Backend.new;
+  @visibleForTesting
+  Manager.withTransport(this._openBackend) : entry = ManagerLaunch.diagnostics;
+
+  final Backend Function(Session) _openBackend;
+  final ManagerLaunch entry;
+  bool get managed => entry == ManagerLaunch.managed;
+  Backend? _api;
+  Backend get api =>
+      _api ?? (throw const Problem.local(ManagerFault.connectFirst));
+  @override
+  Object get sessionKey => _api ?? this;
+
+  ManagerActions get actions {
+    final epoch = _epoch;
+    final owner = sessionKey;
+    return ManagerActions(
+      owner: owner,
+      backend: api,
+      ownsSession: () => epoch == _epoch && identical(owner, sessionKey),
+      ready: () => live && !expired,
+      reconcile: (job, source) => saveJob(job, source: source),
+    );
+  }
+
+  Future<Uint8List> preview(int index, Future<void> canceled) =>
+      api.thumbnail(index, canceled);
+  @override
+  Future<PreviewFrame> galleryFrame(
+    int index,
+    Future<void> canceled, {
+    String? after,
+  }) => api.galleryFrame(index, canceled, after: after);
+  @override
+  Future<Uint8List> captureManually(int index) => api.captureManually(index);
+  @override
+  InstancePower power(Json row) => powerState(row, jobs);
+
+  @override
+  InstanceActivity? activityFor(Json row, InstancePower value) =>
+      activityForInstance(row, value, jobs);
+
+  Json info = {}, proxy = {};
+  UpdateStatus? update;
+  Json get root => obj(info['root']);
+  @override
+  String get installationRoot => val(root['root']);
+  bool get connected => _api != null;
+  bool connecting = false, expired = false;
+  @override
+  bool live = false;
+  Object? issue;
+  List<Json> instances = [], jobs = [];
+  final uiPreferences = ValueNotifier<UiPreferences>(emptyUiPreferences);
+  int _themeRevision = 0, _languageRevision = 0;
+  final logRevision = ValueNotifier<int>(0);
+  final _explorerRevision = ValueNotifier<int>(0);
+
+  /// The explorer consumes lifecycle, instance and creation state, but not
+  /// download byte counts, proxy marks or updater metadata. Other listeners
+  /// still receive the full feed, including while the explorer is visible.
+  Listenable get explorerChanges => _explorerRevision;
+
+  @override
+  @protected
+  void notifyListeners({bool explorer = true}) {
+    if (explorer) _explorerRevision.value++;
+    super.notifyListeners();
+  }
+
+  @override
+  final ValueNotifier<bool> viewSuspended = ValueNotifier<bool>(false);
+  final _logs = ListQueue<List<int>>(80);
+  int _logBytes = 0;
+  Iterable<String> get logs =>
+      _logs.map((line) => utf8.decode(line, allowMalformed: true));
+  int _epoch = 0, _listSeq = 0, _jobsSeq = 0, _feedEpoch = 0;
+  Completer<void>? _abortFeed;
+  bool _viewSuspended = false;
+  int get running => instances
+      .where(
+        (e) =>
+            e['running'] == true &&
+            e['status'] == 'online' &&
+            e['booted'] == true,
+      )
+      .length;
+  int get pending => jobs.where((e) => JobSnapshot(e).active).length;
+  bool get next => rows(root['engines']).any((x) => x['kind'] == 'next');
+  static UiPreferences _appearanceValues(
+    UiPreferences old, {
+    Json? theme,
+    Json? locale,
+  }) {
+    final t = theme?['preference'], preferred = locale?['preference'];
+    final active = locale?['language'], system = locale?['system'];
+    return (
+      theme: const {'system', 'light', 'dark'}.contains(t)
+          ? t as String
+          : old.theme,
+      languageChoice: preferred is String && preferred.isNotEmpty
+          ? preferred
+          : old.languageChoice,
+      language: active is String && active.isNotEmpty ? active : old.language,
+      systemLanguage: system is String && system.isNotEmpty
+          ? system
+          : old.systemLanguage,
+    );
+  }
+
+  Future<void> refreshUiPreferences() async {
+    final b = _api;
+    if (b == null || expired) return;
+    final tr = ++_themeRevision, lr = ++_languageRevision;
+    Future<Json?> read(String route) async {
+      try {
+        return await b.get(route);
+      } on Object {
+        return null;
+      }
+    }
+
+    final results = await Future.wait([read('/theme'), read('/locale')]);
+    if (b != _api || expired) return;
+    uiPreferences.value = _appearanceValues(
+      uiPreferences.value,
+      theme: tr == _themeRevision ? results[0] : null,
+      locale: lr == _languageRevision ? results[1] : null,
+    );
+  }
+
+  Future<void> writeTheme(String value) async {
+    if (!const {'system', 'light', 'dark'}.contains(value)) return;
+    if (!live || expired) {
+      throw const Problem.local(ManagerFault.reconnectToChange);
+    }
+    final b = api;
+    final r = ++_themeRevision;
+    final result = obj(
+      await b.request('PUT', '/theme', body: {'preference': value}),
+    );
+    if (b != _api || r != _themeRevision) return;
+    uiPreferences.value = _appearanceValues(uiPreferences.value, theme: result);
+  }
+
+  Future<void> writeLanguage(String value) async {
+    if (!const {'auto', 'zh-CN', 'en'}.contains(value)) return;
+    if (!live || expired) {
+      throw const Problem.local(ManagerFault.reconnectToChange);
+    }
+    final b = api;
+    final r = ++_languageRevision;
+    final result = obj(
+      await b.request('PUT', '/locale', body: {'preference': value}),
+    );
+    if (b != _api || r != _languageRevision) return;
+    uiPreferences.value = _appearanceValues(
+      uiPreferences.value,
+      locale: result,
+    );
+  }
+
+  // Runtime cache and event-feed management are separate from the authenticated
+  // session. Commands/jobs stay on the same backend and never get replayed.
+  void setViewSuspended(bool paused) {
+    if (_viewSuspended == paused) return;
+    _viewSuspended = paused;
+    viewSuspended.value = paused;
+    _syncFeed();
+    if (!paused) {
+      // Surface changes accumulated while a pending job kept the feed alive.
+      notifyListeners();
+    }
+  }
+
+  void _syncFeed() {
+    final backend = _api;
+    if (backend == null || connecting || expired) return;
+    if (_viewSuspended && pending == 0) {
+      if (_abortFeed != null) _stopFeed();
+      live = false;
+    } else if (_abortFeed == null) {
+      // The HTTP receipt may have arrived after the window was minimized.
+      // Drain only this session's work, then suspend the idle feed again.
+      _startFeed(backend, _epoch);
+    }
+  }
+
+  void _stopFeed() {
+    _feedEpoch++;
+    _abortFeed?.complete();
+    _abortFeed = null;
+  }
+
+  void _startFeed(Backend b, int epoch) {
+    final id = ++_feedEpoch;
+    final abort = _abortFeed = Completer<void>();
+    unawaited(_stream(b, epoch, id, abort.future));
+  }
+
+  void _addLog(Json event) {
+    final text = safe(
+      "${val(event['time'])}   ${val(event['job_id'])}   ${val(event['msg'])}",
+    );
+    // Keep the useful tail of the session without retaining arbitrary backend
+    // JSON graphs or a constantly rebuilt visible text block off the task page.
+    final runes = text.runes.take(2048);
+    final bytes = utf8.encode(String.fromCharCodes(runes));
+    while (_logs.isNotEmpty &&
+        (_logs.length >= 80 || _logBytes + bytes.length > 65536)) {
+      _logBytes -= _logs.removeLast().length;
+    }
+    _logs.addFirst(bytes);
+    _logBytes += bytes.length;
+    logRevision.value++;
+  }
+
+  static bool _sameJson(Object? a, Object? b) {
+    if (identical(a, b) || a == b) return true;
+    if (a is List && b is List && a.length == b.length) {
+      for (var i = 0; i < a.length; i++) {
+        if (!_sameJson(a[i], b[i])) return false;
+      }
+      return true;
+    }
+    if (a is Map && b is Map && a.length == b.length) {
+      for (final key in a.keys) {
+        if (!b.containsKey(key) || !_sameJson(a[key], b[key])) return false;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  void disconnect() {
+    _epoch++;
+    _stopFeed();
+    _api?.close();
+    _api = null;
+    live = expired = connecting = false;
+    issue = null;
+    info = {};
+    update = null;
+    proxy = {};
+    instances = [];
+    jobs = [];
+    _logs.clear();
+    _logBytes = 0;
+    logRevision.value++;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _epoch++;
+    _stopFeed();
+    uiPreferences.dispose();
+    logRevision.dispose();
+    _explorerRevision.dispose();
+    viewSuspended.dispose();
+    _api?.close();
+    _api = null;
+    super.dispose();
+  }
+
+  // An invalid transport payload is not an empty list. Retain the last good
+  // rows and wait for the authenticated stream to resynchronize.
+  static List<Json> _snapshot(Json response, String key) {
+    final value = response[key];
+    if (response.containsKey(key) && value == null) return [];
+    if (value is! List ||
+        value.any(
+          (row) =>
+              row is! Json ||
+              (key == 'instances'
+                  ? row['index'] is! int
+                  : row['id'] is! String || row['state'] is! String),
+        )) {
+      throw Problem.local(
+        key == 'instances'
+            ? ManagerFault.invalidInstanceList
+            : ManagerFault.invalidJsonResponse,
+      );
+    }
+    return rows(value);
+  }
+
+  Future<void> connect(String path, {bool launch = false}) async {
+    if (!entry.permitsManualConnection) {
+      throw const Problem.local(ManagerFault.packageEntryOnly);
+    }
+    await _connect(() => Session.open(path, launch: launch));
+  }
+
+  Future<void> connectManaged(Future<Session> Function() open) =>
+      _connect(open);
+
+  Future<void> _connect(Future<Session> Function() open) async {
+    disconnect();
+    final epoch = _epoch;
+    connecting = true;
+    notifyListeners();
+    Backend? b;
+    try {
+      b = _openBackend(await open());
+      final header = await b.handshake();
+      final list = await b.get('/instances');
+      final task = await b.get('/jobs');
+      if (epoch != _epoch) {
+        b.close();
+        return;
+      }
+      final initialInstances = _snapshot(list, 'instances');
+      final initialJobs = _snapshot(task, 'jobs');
+      _api = b;
+      await refreshUiPreferences();
+      if (epoch != _epoch || _api != b) return;
+      info = header;
+      instances = initialInstances;
+      jobs = JobLedger.merge([], initialJobs, JobSource.snapshot);
+      if (!_viewSuspended || pending != 0) _startFeed(b, epoch);
+    } catch (e) {
+      b?.close();
+      if (epoch == _epoch) issue = e;
+      rethrow;
+    } finally {
+      if (epoch == _epoch) {
+        connecting = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> refresh() => _refresh();
+
+  Future<void> _refresh({bool publish = true}) async {
+    final b = api;
+    final ls = ++_listSeq, js = ++_jobsSeq;
+    final result = await Future.wait([b.get('/instances'), b.get('/jobs')]);
+    if (b != _api) return;
+    final incoming = ls == _listSeq ? _snapshot(result[0], 'instances') : null;
+    final history = js == _jobsSeq ? _snapshot(result[1], 'jobs') : null;
+    var changed = false;
+    if (incoming != null && !_sameJson(instances, incoming)) {
+      instances = incoming;
+      changed = true;
+    }
+    if (history != null) {
+      final merged = JobLedger.merge(jobs, history, JobSource.snapshot);
+      if (!_sameJson(jobs, merged)) {
+        jobs = merged;
+        changed = true;
+      }
+    }
+    _syncFeed();
+    if (changed && publish && !_viewSuspended) notifyListeners();
+  }
+
+  JobSnapshot saveJob(Json job, {JobSource source = JobSource.acceptance}) {
+    if (source == JobSource.event) {
+      final slot = JobLedger.progressSlot(jobs, job);
+      if (slot >= 0) {
+        if (_sameJson(jobs[slot], job)) return JobSnapshot(jobs[slot]);
+        _jobsSeq++;
+        jobs = List<Json>.of(jobs)..[slot] = job;
+        // Still active: the feed's suspension decision cannot have changed.
+        if (!_viewSuspended) {
+          notifyListeners(
+            explorer: !const {
+              'components',
+              'update',
+              'playstore-import',
+              'ksu-import',
+            }.contains(job['kind']),
+          );
+        }
+        return JobSnapshot(job);
+      }
+    }
+    final next = JobLedger.merge(jobs, [job], source);
+    final effective = JobSnapshot(
+      next.where((row) => row['id'] == job['id']).firstOrNull ?? job,
+    );
+    if (_sameJson(next, jobs)) return effective;
+    _jobsSeq++;
+    jobs = next;
+    _syncFeed();
+    if (!_viewSuspended) notifyListeners();
+    return effective;
+  }
+
+  Future<void> _stream(Backend b, int epoch, int id, Future<void> abort) async {
+    var delay = 1;
+    bool current() => epoch == _epoch && id == _feedEpoch;
+    while (current()) {
+      try {
+        await for (final e in b.events(abort: abort)) {
+          if (!current()) return;
+          switch (e.name) {
+            case 'connected':
+              delay = 1;
+              // Resynchronize after hibernation or any transport gap before
+              // re-enabling actions backed by the live rows.
+              await Future.wait([
+                _refresh(publish: false),
+                refreshUiPreferences(),
+              ]);
+              if (!current()) return;
+              live = true;
+              issue = null;
+            case 'instances':
+              _listSeq++;
+              delay = 1;
+              final incoming = _snapshot(e.data, 'instances');
+              if (_sameJson(instances, incoming)) continue;
+              instances = incoming;
+            case 'job':
+              saveJob(e.data, source: JobSource.event);
+              continue;
+            case 'log':
+              _addLog(e.data);
+              continue;
+            case 'proxy':
+              if (_sameJson(proxy, e.data)) continue;
+              proxy = e.data;
+              if (!_viewSuspended) notifyListeners(explorer: false);
+              continue;
+            case 'update':
+              final next = readUpdateStatus(e.data);
+              if (update == next) continue;
+              update = next;
+              if (!_viewSuspended) notifyListeners(explorer: false);
+              continue;
+            case 'ping':
+              delay = 1;
+              continue;
+            default:
+              continue;
+          }
+          if (!_viewSuspended) notifyListeners();
+        }
+      } catch (e) {
+        if (!current()) return;
+        if (e is Problem && [401, 403].contains(e.status)) {
+          _abortFeed = null;
+          live = false;
+          expired = true;
+          issue = e;
+          if (!_viewSuspended) notifyListeners();
+          return;
+        }
+      }
+      if (!current()) return;
+      live = false;
+      issue = Problem.reconnecting(delay);
+      if (!_viewSuspended) notifyListeners();
+      await Future.any([abort, Future<void>.delayed(Duration(seconds: delay))]);
+      if (!current()) return;
+      // Support old servers without events, never replay mutations.
+      try {
+        await refresh();
+      } catch (_) {}
+      delay = min(delay * 2, 20);
+    }
+  }
+}
