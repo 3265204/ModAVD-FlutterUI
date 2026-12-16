@@ -922,5 +922,14 @@
   "系统镜像 Android 17 Google Play x86_64（新引擎预览）": "Android 17 Google Play x86_64 system image (next engine preview)",
   "约 2.2 GB": "About 2.2 GB",
   "要先下载 API 37 Google Play 系统镜像（约 2.2 GB）": "Download the API 37 Google Play image first (about 2.2 GB)",
-  "这次下载 API 37 Google Play 系统镜像（约 2.2 GB），自带商店。KernelSU 随 ModAVD 整包提供。": "This downloads the API 37 Google Play system image (about 2.2 GB) with the Store built in. KernelSU ships with ModAVD."
+  "这次下载 API 37 Google Play 系统镜像（约 2.2 GB），自带商店。KernelSU 随 ModAVD 整包提供。": "This downloads the API 37 Google Play system image (about 2.2 GB) with the Store built in. KernelSU ships with ModAVD.",
+  "后备盘": "Backing disk",
+  "否": "No",
+  "宿主占用": "Host usage",
+  "是": "Yes",
+  "稀疏文件": "Sparse file",
+  "详情": "Details",
+  "读不到数据盘的信息，请稍后重试": "Could not read the data disk information; try again later",
+  "读取中…": "Reading…",
+  "逻辑大小": "Logical size"
 }

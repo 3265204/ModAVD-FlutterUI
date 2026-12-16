@@ -142,6 +142,24 @@ type Spec struct {
 	Features   Features
 }
 
+// DataDiskBacking is the raw image under the data disk's qcow2 layer: the
+// first file in DataDisk. "" when the spec names none.
+func (s Spec) DataDiskBacking() string {
+	if len(s.DataDisk) > 0 {
+		return s.DataDisk[0]
+	}
+	return ""
+}
+
+// DataDiskOverlay is the data disk's qcow2 layer: the last file in DataDisk
+// (the backing image comes first). "" when the spec names none.
+func (s Spec) DataDiskOverlay() string {
+	if n := len(s.DataDisk); n > 0 {
+		return s.DataDisk[n-1]
+	}
+	return ""
+}
+
 // SharedOverlay is a qcow2 overlay whose backing is the root's read-only
 // system image (a file under ImageSysdir).
 type SharedOverlay struct {
@@ -318,7 +336,9 @@ func next() Spec {
 		LowRAMBelow:     4096,
 		Window:          WindowManager,
 		Screenshot:      ScreenshotSharedMemory,
-		Disk:            DiskOps{Prefetch: true},
-		Features:        Features{Clone: true, PlayStore: true},
+		// Disk info reads the engine's own files and never writes them (E1); prefetch is on (E11);
+		// compact, trim, download disk and growing stay off.
+		Disk:     DiskOps{Info: true, Prefetch: true},
+		Features: Features{Clone: true, PlayStore: true},
 	}
 }
