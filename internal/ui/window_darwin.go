@@ -10,6 +10,7 @@ import (
 )
 
 type Window struct {
+	Native bool // packaged native child (rather than Wails)
 	// Edge is the historical name of the owned app-window flag; macOS uses Chrome.
 	Edge    bool
 	Wails   bool

@@ -159,7 +159,7 @@ func run(args []string) (code int) {
 	if !ok {
 		return exitCode
 	}
-	r, err := root.Resolve(a.root)
+	r, err := frontendRoot(a.root)
 	if err != nil {
 		fatalErr("找不到 ModAVD 根目录", err)
 		return errs.ExitCode(err)
@@ -196,6 +196,9 @@ func run(args []string) (code int) {
 		return 1
 	}
 	if inst == nil {
+		if flutterDistribution {
+			return reopenFrontend(r, a, log)
+		}
 		return reopen(r, a.noWindow, a.chromeWindow, log, a.handoffID, a.start)
 	}
 	defer inst.release()
@@ -230,6 +233,13 @@ func run(args []string) (code int) {
 	}
 	opt.Start = a.start
 	opt.Reopen = reopenArgs(r, a.port, a.noWindow, a.dev, log)
+	configureCleanup, frontendErr := configureFrontend(r, log, &opt)
+	if frontendErr != nil {
+		inst.release()
+		fatalErr("无法打开 ModAVD 管理器", frontendErr)
+		return 1
+	}
+	defer configureCleanup()
 	err = ui.Run(ctx, opt)
 	if readyErr != nil {
 		err = readyErr

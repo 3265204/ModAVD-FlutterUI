@@ -25,6 +25,7 @@ import (
 
 // Window is the manager window that LaunchWindow opened.
 type Window struct {
+	Native bool // packaged native child (rather than Wails)
 	// Edge is an Edge app window. Wails is the native child process. Both have
 	// Done and PID when applicable. A default browser has neither.
 	Edge    bool

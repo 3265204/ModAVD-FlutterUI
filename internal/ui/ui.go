@@ -53,6 +53,14 @@ type StartRefusedError struct {
 func (e *StartRefusedError) Error() string { return e.Err.Error() }
 func (e *StartRefusedError) Unwrap() error { return e.Err }
 
+// NativeWindowOptions lets the Windows distribution supply a separate frontend
+// without changing HTTP authentication, tray ownership or the default window.
+type NativeWindowOptions struct {
+	Open   func(baseURL, token string) (*Window, error)
+	Change func(pid uint32, toggle bool) (bool, error)
+	Close  func(pid uint32) error
+}
+
 // Options of Run.
 type Options struct {
 	Root *root.Root
@@ -63,6 +71,9 @@ type Options struct {
 	// OpenWindow opens the page after listening: Edge app mode on Windows, the
 	// default browser on macOS, or Chrome app mode when ChromeWindow is set.
 	OpenWindow bool
+	// NativeWindow is optional. A native child receives credentials out-of-band
+	// and is the only window that this frontend may show, hide or close.
+	NativeWindow *NativeWindowOptions
 	// ChromeWindow uses Chrome's app mode on macOS instead of its default browser.
 	ChromeWindow bool
 	// Dev also serves web/dev/ (the page's mock backend).
@@ -276,12 +287,23 @@ func newServer(opt Options) (*server, error) {
 			s.launch = LaunchChromeWindow
 		}
 	}
+	if opt.NativeWindow != nil {
+		s.launch = func(string) (*Window, error) { return opt.NativeWindow.Open(s.base, s.token) }
+		s.removeOld = func(*logx.Logger) {} // no browser profile belongs to this variant
+	}
 	s.managerWindows = func(toggle bool) (bool, error) {
 		s.windowMu.Lock()
 		pid := s.windowPID
 		s.windowMu.Unlock()
 		if pid != 0 {
+			if opt.NativeWindow != nil {
+				found, err := opt.NativeWindow.Change(pid, toggle)
+				return found || s.managerWindowDone() != nil, err
+			}
 			return changeWailsWindows(pid, toggle)
+		}
+		if opt.NativeWindow != nil {
+			return false, nil
 		}
 		return changeManagerWindows(opt.Root.Dir, toggle)
 	}
@@ -290,7 +312,13 @@ func newServer(opt Options) (*server, error) {
 		pid := s.windowPID
 		s.windowMu.Unlock()
 		if pid != 0 {
+			if opt.NativeWindow != nil {
+				return opt.NativeWindow.Close(pid)
+			}
 			return closeWailsWindows(pid)
+		}
+		if opt.NativeWindow != nil {
+			return nil
 		}
 		return closeManagerWindows(opt.Root.Dir)
 	}
@@ -386,7 +414,7 @@ func Run(ctx context.Context, opt Options) error {
 
 	base := s.base
 	s.log.Infof("管理器已启动: %s（根目录 %s）", base, s.root.Dir)
-	if opt.Ready != nil {
+	if opt.Ready != nil && opt.NativeWindow == nil {
 		opt.Ready(base, s.token)
 	}
 	var startErr error
@@ -401,12 +429,18 @@ func Run(ctx context.Context, opt Options) error {
 		}
 	}
 	var w *Window
+	var windowErr error
 	if opt.OpenWindow && startErr == nil {
 		if w, err = s.openManagerWindow(base + "?t=" + s.token); err != nil {
 			s.log.Errorf("打不开管理器窗口: %v", err)
+			if opt.NativeWindow != nil {
+				windowErr = err
+			}
+		} else if w != nil && w.Native {
+			s.log.Infof("已打开同包 Flutter 管理器窗口 (PID %d)", w.PID)
 		} else if w != nil && w.Edge {
 			s.log.Infof("已用 %s 应用窗口打开管理器", appBrowserName())
-		} else if w != nil && w.Wails {
+		} else if w != nil && (w.Wails || w.Native) {
 			s.log.Infof("已用 Wails 原生窗口打开管理器")
 		} else {
 			if runtime.GOOS == "darwin" {
@@ -419,7 +453,10 @@ func Run(ctx context.Context, opt Options) error {
 		go s.removeOld(s.log)
 	}
 
-	if startErr == nil {
+	if startErr == nil && windowErr == nil {
+		if opt.Ready != nil && opt.NativeWindow != nil {
+			opt.Ready(base, s.token)
+		}
 		s.waitForExit(ctx, w)
 	}
 	s.closeManagerWindowForExit()
@@ -434,7 +471,7 @@ func Run(ctx context.Context, opt Options) error {
 		srv.Close()
 	}
 	<-served
-	return startErr
+	return errors.Join(startErr, windowErr)
 }
 
 func (s *server) openManagerWindow(pageURL string) (*Window, error) {
@@ -452,7 +489,7 @@ func (s *server) openManagerWindow(pageURL string) (*Window, error) {
 func (s *server) rememberWindow(w *Window) {
 	var pid uint32
 	var done <-chan struct{}
-	if w != nil && w.Wails {
+	if w != nil && (w.Wails || w.Native) {
 		pid, done = w.PID, w.Done
 	}
 	s.windowMu.Lock()
@@ -511,7 +548,7 @@ func (s *server) closeManagerWindowForExit() {
 // icon's menu, which then ends it once no job runs, whether or not a page is still open.
 func (s *server) waitForExit(ctx context.Context, w *Window) {
 	var edgeDone <-chan struct{}
-	if w != nil && (w.Edge || w.Wails) {
+	if w != nil && (w.Edge || w.Wails || w.Native) {
 		edgeDone = w.Done
 	}
 	resident := s.tray != nil

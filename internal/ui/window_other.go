@@ -11,6 +11,7 @@ import (
 )
 
 type Window struct {
+	Native  bool // packaged native child (rather than Wails)
 	Edge    bool
 	Wails   bool
 	PID     uint32
