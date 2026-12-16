@@ -40,7 +40,7 @@ jobs:
           $sdk = Join-Path $env:RUNNER_TEMP 'flutter-sdk'
           git init $sdk
           if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the Flutter SDK directory.' }
-          git -C $sdk fetch --depth=1 https://github.com/flutter/flutter.git $env:FLUTTER_REVISION
+          git -C $sdk fetch --depth=1 https://github.com/flutter/flutter.git refs/tags/3.50.2:refs/tags/3.50.2
           if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the pinned Flutter SDK.' }
           git -C $sdk checkout --detach FETCH_HEAD
           if ($LASTEXITCODE -ne 0 -or (git -C $sdk rev-parse HEAD) -ne $env:FLUTTER_REVISION) {
@@ -60,6 +60,17 @@ jobs:
       - name: Build Windows Go manager, CLI and Flutter
         shell: pwsh
         run: ./build-flutterui.ps1
+      - name: Verify the GUI is Flutter-only and the CLI is unchanged
+        shell: pwsh
+        run: |
+          $gui = go version -m ./out/flutterui/ModAVD.exe
+          if ($LASTEXITCODE -ne 0 -or -not ($gui -match '-tags=modavd_flutter')) {
+            throw 'The manager executable is missing the Flutter distribution build tag.'
+          }
+          $cli = go version -m ./out/flutterui/tools/modavd.exe
+          if ($LASTEXITCODE -ne 0 -or ($cli -match '-tags=modavd_flutter')) {
+            throw 'The CLI must not use the Flutter distribution build tag.'
+          }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ModAVD-FlutterUI-windows-x64
