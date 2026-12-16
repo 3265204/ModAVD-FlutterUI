@@ -1062,9 +1062,9 @@ void main() {
         final hit = t.getRect(target);
         final plate = t.getRect(find.byWidget(hovered.single.widget));
         expect(hit.size, const Size(46, 48));
-        expect(plate.size, const Size(46, 34));
-        expect(plate.topLeft, hit.topLeft);
-        expect(plate.right, hit.right);
+        expect(plate.size, const Size(44, 38));
+        expect(plate.topLeft - hit.topLeft, const Offset(1, 5));
+        expect(plate.center, hit.center);
         final glyph = find.descendant(
           of: target,
           matching: find.byType(WindowsIcon),
@@ -1086,7 +1086,7 @@ void main() {
   });
 
   for (final theme in ['light', 'dark']) {
-    testWidgets('close caption uses a soft $theme hover and press tint', (
+    testWidgets('all captions share the $theme hover and press tint', (
       t,
     ) async {
       final manager = _MotionFixture();
@@ -1104,36 +1104,47 @@ void main() {
       await t.pumpWidget(Launcher(manager: manager));
       await t.pumpAndSettle();
 
-      final icon = find.descendant(
-        of: find.byWidgetPredicate((w) => w is Tooltip && w.message == '关闭'),
-        matching: find.byType(WindowsIcon),
-      );
-      Color fill() {
-        final paint = t.widget<DecoratedBox>(
-          find.ancestor(of: icon, matching: find.byType(DecoratedBox)).first,
-        );
-        return (paint.decoration as BoxDecoration).color!;
-      }
-
+      final hover = theme == 'dark'
+          ? const Color(0x18ffffff)
+          : const Color(0x0e000000);
+      final press = theme == 'dark'
+          ? const Color(0x20ffffff)
+          : const Color(0x22000000);
       final mouse = await t.createGesture(kind: ui.PointerDeviceKind.mouse);
-      final center = t.getCenter(icon);
-      expect(fill(), Colors.transparent);
+      const away = Offset(400, 400);
+      await mouse.addPointer(location: away);
+      for (final label in ['最小化', '最大化', '关闭']) {
+        final icon = find.descendant(
+          of: find.byWidgetPredicate((w) => w is Tooltip && w.message == label),
+          matching: find.byType(WindowsIcon),
+        );
+        BoxDecoration plate() {
+          final paint = t.widget<DecoratedBox>(
+            find.ancestor(of: icon, matching: find.byType(DecoratedBox)).first,
+          );
+          return paint.decoration as BoxDecoration;
+        }
 
-      await mouse.addPointer(location: center);
-      await t.pump();
-      final hover = fill();
-      final ink = t.widget<WindowsIcon>(icon).color!;
-      expect(hover.a, inExclusiveRange(0, .2));
-      expect(ink.r, greaterThan(ink.g));
-      expect(hover.withValues(alpha: 1), ink);
+        final center = t.getCenter(icon);
+        expect(t.widget<WindowsIcon>(icon).size, 10);
+        expect(t.widget<WindowsIcon>(icon).color, isNull);
+        expect(plate().color, Colors.transparent);
+        expect(plate().borderRadius, BorderRadius.circular(4));
 
-      await mouse.down(center);
-      await t.pump(const Duration(milliseconds: 120));
-      expect(fill().a, inExclusiveRange(hover.a, .35));
-      await mouse.cancel();
+        await mouse.moveTo(center);
+        await t.pump();
+        expect(plate().color, hover);
+        expect(t.widget<WindowsIcon>(icon).color, isNull);
+        await mouse.down(center);
+        await t.pump(const Duration(milliseconds: 120));
+        expect(plate().color, press);
+        expect(t.widget<WindowsIcon>(icon).color, isNull);
+        await mouse.cancel();
+        await mouse.moveTo(away);
+        await t.pump();
+        expect(plate().color, Colors.transparent);
+      }
       await mouse.removePointer();
-      await t.pump();
-      expect(fill(), Colors.transparent);
     });
   }
 

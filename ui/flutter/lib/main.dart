@@ -783,41 +783,26 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
           onPressed: () => window(cmd),
           builder: (context, states) {
             final down = states.isPressed || max && maxPressed;
-            final close = cmd == 'close' && (active || down);
-            final closeInk = dark
-                ? const Color(0xffff9188)
-                : const Color(0xffa62e22);
-            final fill = close
-                ? closeInk.withValues(alpha: down ? .23 : .13)
-                : down
+            final fill = down
                 ? (dark ? const Color(0x20ffffff) : const Color(0x22000000))
                 : active
                 ? (dark ? const Color(0x18ffffff) : const Color(0x0e000000))
                 : Colors.transparent;
-            // The painted plate hugs the top edge without changing the native hit zones.
+            // Inset the paint, not the native hit zones, and keep the glyph centered.
             return SizedBox(
               width: 46,
               height: 48,
-              child: Align(
-                alignment: Alignment.topCenter,
+              child: Center(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: fill,
-                    borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.circular(4),
-                    ),
+                    borderRadius: const BorderRadius.all(Radius.circular(4)),
                     boxShadow: active ? _ShellHover.shadow : null,
                   ),
                   child: SizedBox(
-                    width: 46,
-                    height: 34,
-                    child: Center(
-                      child: WindowsIcon(
-                        glyph,
-                        size: 10,
-                        color: close ? closeInk : null,
-                      ),
-                    ),
+                    width: 44,
+                    height: 38,
+                    child: Center(child: WindowsIcon(glyph, size: 10)),
                   ),
                 ),
               ),
