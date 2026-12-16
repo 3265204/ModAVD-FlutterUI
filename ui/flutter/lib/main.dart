@@ -794,20 +794,23 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
                 : active
                 ? (dark ? const Color(0x18ffffff) : const Color(0x0e000000))
                 : Colors.transparent;
-            // Keep the native caption hit zones; only inset the painted shape.
+            // The painted plate hugs the top edge without changing the native hit zones.
             return SizedBox(
               width: 46,
               height: 48,
-              child: Center(
+              child: Align(
+                alignment: Alignment.topCenter,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: fill,
-                    borderRadius: const BorderRadius.all(Radius.circular(4)),
+                    borderRadius: const BorderRadius.vertical(
+                      bottom: Radius.circular(4),
+                    ),
                     boxShadow: active ? _ShellHover.shadow : null,
                   ),
                   child: SizedBox(
-                    width: 42,
-                    height: 32,
+                    width: 46,
+                    height: 34,
                     child: Center(
                       child: WindowsIcon(
                         glyph,

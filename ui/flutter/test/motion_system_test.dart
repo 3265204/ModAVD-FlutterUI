@@ -1059,11 +1059,17 @@ void main() {
       );
       expect(hovered, hasLength(1));
       if (targets.indexOf(target) < 3) {
-        expect(t.getSize(target), const Size(46, 48));
-        expect(
-          t.getSize(find.byWidget(hovered.single.widget)),
-          const Size(42, 32),
+        final hit = t.getRect(target);
+        final plate = t.getRect(find.byWidget(hovered.single.widget));
+        expect(hit.size, const Size(46, 48));
+        expect(plate.size, const Size(46, 34));
+        expect(plate.topLeft, hit.topLeft);
+        expect(plate.right, hit.right);
+        final glyph = find.descendant(
+          of: target,
+          matching: find.byType(WindowsIcon),
         );
+        expect(t.getCenter(glyph), plate.center);
       }
       expect(FocusManager.instance.highlightMode, FocusHighlightMode.touch);
       await mouse.moveTo(const Offset(400, 400));
