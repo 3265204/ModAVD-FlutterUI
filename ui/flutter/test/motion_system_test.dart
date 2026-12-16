@@ -1054,12 +1054,17 @@ void main() {
       await mouse.moveTo(t.getCenter(target));
       await t.pump();
       final point = t.getCenter(target);
-      expect(
-        shadow.evaluate().where(
-          (e) => t.getRect(find.byWidget(e.widget)).contains(point),
-        ),
-        hasLength(1),
+      final hovered = shadow.evaluate().where(
+        (e) => t.getRect(find.byWidget(e.widget)).contains(point),
       );
+      expect(hovered, hasLength(1));
+      if (targets.indexOf(target) < 3) {
+        expect(t.getSize(target), const Size(46, 48));
+        expect(
+          t.getSize(find.byWidget(hovered.single.widget)),
+          const Size(42, 32),
+        );
+      }
       expect(FocusManager.instance.highlightMode, FocusHighlightMode.touch);
       await mouse.moveTo(const Offset(400, 400));
       await t.pump();
@@ -1073,6 +1078,58 @@ void main() {
     await mouse.removePointer();
     expect(t.takeException(), isNull);
   });
+
+  for (final theme in ['light', 'dark']) {
+    testWidgets('close caption uses a soft $theme hover and press tint', (
+      t,
+    ) async {
+      final manager = _MotionFixture();
+      addTearDown(manager.reads.close);
+      manager.uiPreferences.value = (
+        theme: theme,
+        languageChoice: 'zh-CN',
+        language: 'zh-CN',
+        systemLanguage: 'zh-CN',
+      );
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(1144, 702);
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+
+      final icon = find.descendant(
+        of: find.byWidgetPredicate((w) => w is Tooltip && w.message == '关闭'),
+        matching: find.byType(WindowsIcon),
+      );
+      Color fill() {
+        final paint = t.widget<DecoratedBox>(
+          find.ancestor(of: icon, matching: find.byType(DecoratedBox)).first,
+        );
+        return (paint.decoration as BoxDecoration).color!;
+      }
+
+      final mouse = await t.createGesture(kind: ui.PointerDeviceKind.mouse);
+      final center = t.getCenter(icon);
+      expect(fill(), Colors.transparent);
+
+      await mouse.addPointer(location: center);
+      await t.pump();
+      final hover = fill();
+      final ink = t.widget<WindowsIcon>(icon).color!;
+      expect(hover.a, inExclusiveRange(0, .2));
+      expect(ink.r, greaterThan(ink.g));
+      expect(hover.withValues(alpha: 1), ink);
+
+      await mouse.down(center);
+      await t.pump(const Duration(milliseconds: 120));
+      expect(fill().a, inExclusiveRange(hover.a, .35));
+      await mouse.cancel();
+      await mouse.removePointer();
+      await t.pump();
+      expect(fill(), Colors.transparent);
+    });
+  }
 
   testWidgets(
     'rail focus follows real keyboard, then hover and wheel without losing selection',

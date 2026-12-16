@@ -784,21 +784,39 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
           builder: (context, states) {
             final down = states.isPressed || max && maxPressed;
             final close = cmd == 'close' && (active || down);
-            return Container(
+            final closeInk = dark
+                ? const Color(0xffff9188)
+                : const Color(0xffa62e22);
+            final fill = close
+                ? closeInk.withValues(alpha: down ? .23 : .13)
+                : down
+                ? (dark ? const Color(0x20ffffff) : const Color(0x22000000))
+                : active
+                ? (dark ? const Color(0x18ffffff) : const Color(0x0e000000))
+                : Colors.transparent;
+            // Keep the native caption hit zones; only inset the painted shape.
+            return SizedBox(
               width: 46,
               height: 48,
-              alignment: Alignment.center,
-              color: close
-                  ? const Color(0xffc42b1c)
-                  : down
-                  ? (dark ? const Color(0x20ffffff) : const Color(0x22000000))
-                  : active
-                  ? (dark ? const Color(0x18ffffff) : const Color(0x0e000000))
-                  : Colors.transparent,
-              child: WindowsIcon(
-                glyph,
-                size: 10,
-                color: close ? Colors.white : null,
+              child: Center(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: fill,
+                    borderRadius: const BorderRadius.all(Radius.circular(4)),
+                    boxShadow: active ? _ShellHover.shadow : null,
+                  ),
+                  child: SizedBox(
+                    width: 42,
+                    height: 32,
+                    child: Center(
+                      child: WindowsIcon(
+                        glyph,
+                        size: 10,
+                        color: close ? closeInk : null,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             );
           },
@@ -1417,12 +1435,20 @@ class _ShellHover extends StatefulWidget {
   const _ShellHover({
     required this.builder,
     this.nativeHover = false,
-    this.radius = BorderRadius.zero,
+    this.radius,
   });
 
   final Widget Function(bool hovered) builder;
   final bool nativeHover;
-  final BorderRadius radius;
+  final BorderRadius? radius;
+  static const shadow = [
+    BoxShadow(
+      color: Color(0x30000000),
+      offset: Offset(0, 1),
+      blurRadius: 3,
+      blurStyle: BlurStyle.outer,
+    ),
+  ];
 
   @override
   State<_ShellHover> createState() => _ShellHoverState();
@@ -1437,22 +1463,15 @@ class _ShellHoverState extends State<_ShellHover> {
     return MouseRegion(
       onEnter: (_) => setState(() => _inside = true),
       onExit: (_) => setState(() => _inside = false),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: widget.radius,
-          boxShadow: hovered
-              ? const [
-                  BoxShadow(
-                    color: Color(0x30000000),
-                    offset: Offset(0, 1),
-                    blurRadius: 3,
-                    blurStyle: BlurStyle.outer,
-                  ),
-                ]
-              : null,
-        ),
-        child: widget.builder(hovered),
-      ),
+      child: widget.radius == null
+          ? widget.builder(hovered)
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: widget.radius,
+                boxShadow: hovered ? _ShellHover.shadow : null,
+              ),
+              child: widget.builder(hovered),
+            ),
     );
   }
 }
