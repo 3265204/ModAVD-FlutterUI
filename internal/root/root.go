@@ -633,10 +633,12 @@ func (r *Root) ReadInstanceMeta(i int) (*jsonord.Obj, error) {
 }
 
 // instanceKeyOrder is the order AUTO-MAS's keyword arguments add these keys in (create: memoryMb, initialized,
-// createdAt; first boot: initialized, initializedAt, launcher, renderer, softwareRenderer, initErrors). A map has no
-// order, so UpdateInstanceMeta appends new keys in this order, then any others sorted, which gives the same file.
+// createdAt; first boot: initialized, initializedAt, launcher, renderer, softwareRenderer, initErrors), plus the
+// manager's own gpuMode (the render setting a renderer detection was made with, ModAVD/ModAVD#612) right after
+// softwareRenderer. A map has no order, so UpdateInstanceMeta appends new keys in this order, then any others
+// sorted, which gives the same file.
 var instanceKeyOrder = []string{"memoryMb", "balloon", "initialized", "createdAt", "initializedAt", "launcher",
-	"renderer", "softwareRenderer", "initErrors", "engine"}
+	"renderer", "softwareRenderer", "gpuMode", "initErrors", "engine"}
 
 // UpdateInstanceMeta merges changes into instances.<i> (creating it), keeping its other keys. Existing keys change
 // in place; new ones are appended in AUTO-MAS's order (instanceKeyOrder), unknown ones after them sorted. A nil
@@ -1036,7 +1038,7 @@ func (r *Root) EmulatorSelfBuilt() bool {
 // selfBuiltChunk is the read size of the mark scan (a variable so tests can exercise chunk borders).
 var selfBuiltChunk = 4 << 20
 
-// selfBuiltCache: (path, mtime, size) -> found. A replaced emulator has another mtime, so it is scanned again.
+// selfBuiltCache keeps mark scans separate by marker, executable version and (when known) digest.
 var selfBuiltCache sync.Map
 
 // HasSelfBuiltMark scans exe for SelfBuiltMark in chunks, keeping len(mark)-1 bytes across chunk borders. A missing
@@ -1044,11 +1046,15 @@ var selfBuiltCache sync.Map
 // result is cached), so it opens the file with delete sharing (OpenShared): meanwhile the updater may delete the old
 // emulator directory.
 func HasSelfBuiltMark(exe string) bool {
+	return hasBinaryMark(exe, SelfBuiltMark, "")
+}
+
+func hasBinaryMark(exe, marker, digest string) bool {
 	fi, err := os.Stat(exe)
 	if err != nil || !fi.Mode().IsRegular() {
 		return false
 	}
-	key := fmt.Sprintf("%s|%d|%d", strings.ToLower(filepath.Clean(exe)), fi.ModTime().UnixNano(), fi.Size())
+	key := fmt.Sprintf("%s|%d|%d|%s|%s", strings.ToLower(filepath.Clean(exe)), fi.ModTime().UnixNano(), fi.Size(), marker, digest)
 	if v, ok := selfBuiltCache.Load(key); ok {
 		return v.(bool)
 	}
@@ -1057,7 +1063,7 @@ func HasSelfBuiltMark(exe string) bool {
 		return false
 	}
 	defer f.Close()
-	mark := []byte(SelfBuiltMark)
+	mark := []byte(marker)
 	keep := len(mark) - 1
 	buf := make([]byte, keep+selfBuiltChunk)
 	carry := 0

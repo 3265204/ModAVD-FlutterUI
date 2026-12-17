@@ -65,6 +65,9 @@ type CollectOptions struct {
 	KeepStage  bool   // keep the stage directory
 	NoExplorer bool   // do not open Explorer on the zip (tests, automation)
 	Instances  []int  // nil collects every instance; an empty list collects only shared information
+	// BugReport adds a full report for each selected running instance (Windows only; slow, tens of MB,
+	// no root needed). Off by default.
+	BugReport bool
 	// Progress gets the lines the script prints while it works ("正在收集：…").
 	Progress func(msg string)
 	Host     Host // nil: this computer
@@ -96,11 +99,25 @@ type CollectResult struct {
 	PrivacyNote string   `json:"privacy_note"`
 }
 
+// CheckBugReport is shared by the manager's preflight and Collect. The native
+// macOS collector supports ordinary reports but does not run adb bugreport.
+func CheckBugReport(p root.Platform) error {
+	if !p.Windows() {
+		return errs.New(errs.Unsupported, "附带完整系统报告目前只支持 Windows")
+	}
+	return nil
+}
+
 // Collect is collect-info.ps1: collects into a stage directory, writes summary.txt, zips the stage into OutDir and
 // opens Explorer on the zip. Read-only apart from the stage directory (its own, removed afterwards) and the zip.
 func Collect(ctx context.Context, r *root.Root, opt CollectOptions) (*CollectResult, error) {
 	if !reportsAvailable {
 		return nil, errs.New(errs.Unsupported, "收集问题信息目前只支持 Windows 和 Apple Silicon macOS")
+	}
+	if opt.BugReport {
+		if err := CheckBugReport(root.CurrentPlatform()); err != nil {
+			return nil, err
+		}
 	}
 	for _, i := range opt.Instances {
 		if !root.ValidIndex(i) {
@@ -192,7 +209,8 @@ type collector struct {
 	diagnostics       map[int]diagnostics.State
 	diagnosticBytes   map[int]int64
 	selectedMetadata  *jsonord.Value // filtered snapshot, used only for scoped reports
-	stagedLogcats     []stagedLogcat // the logcats emulatorLogs copied into the package, for arknightsLaunches
+	stagedLogcats     []stagedLogcat // the logcats in the package (emulatorLogs' copies and the fresh live snapshots), for arknightsLaunches
+	sharedLogBytes    int64          // bytes staged in the ordinary log pool, including live snapshots
 	stageError        error          // a partial file could not be removed; do not pack it
 }
 
@@ -859,6 +877,9 @@ func (c *collector) instanceFilesOf(avdDir string, ini fs.FileInfo, name string,
 	}
 	if kind == engine.Next {
 		c.L("  只对经典引擎有意义的检查（截图共享内存残留、经典运行时文件）不适用")
+		for _, line := range c.adbKeyLines(dir) {
+			c.L(line)
+		}
 	}
 	if line := clocksourceLine(avdDir, name); line != "" {
 		c.L("  " + line)
@@ -1100,6 +1121,21 @@ func avdDirIndex(dir string) (int, bool) {
 	return instanceIndexOf(strings.TrimSuffix(base, filepath.Ext(base)))
 }
 
+// registrationInstance is the instance index a qemu's runtime registrations name: ok=false when there is none, one
+// names no instance directory, or they name different instances. It is how the new engine's qemu is found at all:
+// its command line carries no -avd, only its runtime file says which instance it runs (ENGINE-DESIGN §7.5).
+func registrationInstance(regs []runtimeRegistration) (int, bool) {
+	idx := -1
+	for _, reg := range regs {
+		i, ok := avdDirIndex(reg.avdDir)
+		if !ok || !root.ValidIndex(i) || (idx >= 0 && i != idx) {
+			return 0, false
+		}
+		idx = i
+	}
+	return idx, idx >= 0
+}
+
 // noteRegistered records what p's runtime registration says about its instance's ownership and returns it.
 func (c *collector) noteRegistered(p Process) (runtimeRegistration, int, bool) {
 	reg, ok := c.registered(p)
@@ -1298,7 +1334,20 @@ func (c *collector) runningAndAdb() error {
 	for _, q := range qs {
 		cmd := q.CommandLine
 		avd, port := emulatorTarget(cmd)
+		namedByCommand := avd != ""
 		qemu := hasPrefixFold(q.Name, "qemu-system")
+		var regs []runtimeRegistration
+		if qemu {
+			regs = c.registrations(q)
+			if avd == "" {
+				// The new engine's qemu names no instance on its command line (unlike the classic one it
+				// takes no -avd): its runtime file is the only evidence there is (ENGINE-DESIGN §7.5), so
+				// the instance is read from that. Classic instances keep the command-line-first reading.
+				if idx, ok := registrationInstance(regs); ok && c.instanceEngine(idx) != engine.Classic {
+					avd = root.AvdName(idx)
+				}
+			}
+		}
 		if c.opt.Instances != nil && !c.opt.includesName(avd) {
 			if cmd == "" {
 				if qemu && len(c.instances) > 0 {
@@ -1321,12 +1370,21 @@ func (c *collector) runningAndAdb() error {
 		}
 		if cmd == "" {
 			if qemu {
-				c.L("  qemu 命令行读不到（多半是模拟器以管理员身份运行），现场按 adb 设备列表推算")
-				c.cmdlineUnreadable = true
-				// Only a verified registration makes a permit; the device list must still confirm its endpoint.
-				if reg, idx, ok := c.noteRegistered(q); ok && c.owners[idx] == ownershipConfirmed && reg.console > 0 {
+				// Only a verified registration makes a permit. The new engine has nothing else to
+				// confirm its endpoint with, so its registration is enough; a classic qemu's endpoint
+				// still has to be confirmed by the device list.
+				reg, idx, ok := c.noteRegistered(q)
+				nextClaim := ok && c.instanceEngine(idx) == engine.Next &&
+					c.owners[idx] == ownershipConfirmed && reg.console > 0
+				if nextClaim {
+					c.L("  qemu 命令行读不到（多半是模拟器以管理员身份运行），归属按运行登记")
+				} else {
+					c.L("  qemu 命令行读不到（多半是模拟器以管理员身份运行），现场按 adb 设备列表推算")
+					c.cmdlineUnreadable = true
+				}
+				if ok && c.owners[idx] == ownershipConfirmed && reg.console > 0 {
 					c.notePermit(idx, livePermit{name: root.AvdName(idx), pid: q.PID, started: q.Started,
-						consolePort: reg.console, adbPort: reg.adb, inferred: true})
+						consolePort: reg.console, adbPort: reg.adb, inferred: !nextClaim})
 				}
 			} else {
 				c.L(fmt.Sprintf("  %s（pid %d）：命令行读不到，跳过", q.Name, q.PID))
@@ -1340,7 +1398,7 @@ func (c *collector) runningAndAdb() error {
 			c.L(fmt.Sprintf("  %s：不是本目录的实例，跳过", q.Name))
 			continue
 		}
-		if otherRootsInstance(c.plan, avd, port) {
+		if namedByCommand && otherRootsInstance(c.plan, avd, port) {
 			c.L(fmt.Sprintf("  端口 %d 不是本目录 %s 的（端口段 %d），是别的根目录的同名实例，跳过", port, avd, c.plan.Base))
 			continue
 		}
@@ -1351,7 +1409,6 @@ func (c *collector) runningAndAdb() error {
 			continue
 		}
 		idx, _ := instanceIndexOf(avd)
-		regs := c.registrations(q)
 		if len(regs) > 0 {
 			// Evidence A: a registration of this process decides. One naming another instance directory excludes
 			// the process (a registration that points here is A; one that points elsewhere wins over B).
@@ -1453,12 +1510,20 @@ func (c *collector) runningAndAdb() error {
 	if len(ls) == 0 {
 		c.L("没有")
 	}
+	if len(ls) > 0 {
+		if self := c.ownerSelfLine(uint32(os.Getpid())); self != "" {
+			c.L(self)
+		}
+	}
 	for _, a := range ls {
 		p := a.path
 		if p == "" {
 			p = "（路径读不到）"
 		}
 		c.L(fmt.Sprintf("端口 %d（%s）  pid %d  %s", a.port, a.addr, a.pid, p))
+		if who, ok := c.ownerText(a.pid); ok {
+			c.L("  " + who)
+		}
 	}
 	return nil
 }
@@ -1689,6 +1754,8 @@ func (c *collector) emulatorLogs() error {
 		}
 		if id >= 0 {
 			c.diagnosticBytes[id] = used
+		} else {
+			c.sharedLogBytes = used
 		}
 	}
 	c.L(fmt.Sprintf("共复制 %d 份，%s", count, formatSize(float64(copied))))
@@ -1737,6 +1804,7 @@ func (c *collector) emulatorLogs() error {
 	}
 
 	c.hostSamples(logDir, all)
+	c.shutdownTimingLogs(logDir, all)
 	c.clocksourceLogs(logDir, all)
 	c.kernelLogs(logDir, all, names)
 
@@ -2316,17 +2384,146 @@ var (
 	focusLine  = regexp.MustCompile(`(?i)mCurrentFocus|mFocusedApp`)
 )
 
+// liveLogcatArgs is the fresh snapshot taken before the Arknights classification: the buffers the host capture
+// reads (logcatArgs in internal/emu), so the package gets what a running capture would have written.
+var liveLogcatArgs = []string{"-d", "-v", "threadtime", "-b", "main,system,crash,events"}
+
+// captureLiveLogcats stages a fresh logcat of each running selected instance before arknightsLaunches reads them.
+// The resource watch writes its records into the guest's main buffer; a boot that started no host capture (the
+// next engine's log step is still pending on-device verification, ENGINE-DESIGN §3.3c) or whose capture file is
+// not copied yet would leave the package without the watch record of a failure that just happened. Only an
+// instance whose live permit still holds is read, through liveAdb (the identity gate of the live section), and
+// the snapshot is named like a logs\logcat file: the summary and the raw text then come from the same ZIP.
+func (c *collector) captureLiveLogcats() {
+	if len(c.running) == 0 || c.adbPort == 5037 {
+		return
+	}
+	// only a server that already listens, as live(): never one of our own
+	ls, err := c.adbListeners()
+	if err != nil {
+		c.L("  现场 logcat 没补采：读不到 adb server 列表：" + errText(err))
+		return
+	}
+	listening := false
+	for _, l := range ls {
+		if l.port == c.adbPort {
+			listening = true
+			break
+		}
+	}
+	if !listening {
+		return // live() says why, once
+	}
+	stamp := c.now().Format("20060102-150405")
+	for _, t := range c.running {
+		if t.consolePort == 0 {
+			continue
+		}
+		if _, remaining := c.liveLogRoom(t.name); remaining <= 0 {
+			c.L(fmt.Sprintf("  %s：现场 logcat 没补采：日志预算已满", t.name))
+			continue
+		}
+		if why := c.permitOutlived(t.name); why != "" {
+			c.L(fmt.Sprintf("  %s：现场 logcat 没补采（%s）", t.name, why))
+			continue
+		}
+		serial := "emulator-" + strconv.Itoa(t.consolePort)
+		var out bytes.Buffer
+		res, gateErr := c.liveAdb(t.name, serial, nativeTimeout, &out, "logcat", liveLogcatArgs...)
+		if gateErr != nil {
+			continue // the gate stopped the read and said why
+		}
+		name := "logcat-" + t.name + "-" + stamp + "-live.txt"
+		written := int64(-1)
+		if out.Len() > 0 {
+			p, n, err := c.stageLiveLogcat(t.name, name, out.Bytes())
+			if err != nil {
+				c.L("  现场 logcat 没存下：" + errText(err))
+				continue
+			}
+			if p == "" {
+				c.L(fmt.Sprintf("  %s：现场 logcat 没补采：日志预算已满", t.name))
+				continue
+			}
+			written = n
+			c.stagedLogcats = append(c.stagedLogcats, stagedLogcat{instance: t.name, stamp: stamp, path: p, truncated: res.TimedOut || n < int64(out.Len())})
+		}
+		switch {
+		case res.TimedOut && out.Len() > 0:
+			c.L(fmt.Sprintf("  %s：现场 logcat 补采超时（%d 秒），已读到的部分存下了", t.name, int(nativeTimeout.Seconds())))
+		case res.TimedOut:
+			c.L(fmt.Sprintf("  %s：现场 logcat 补采超时（%d 秒），没有输出", t.name, int(nativeTimeout.Seconds())))
+		case res.ExitCode != 0:
+			msg := netTrim(res.Stderr)
+			if msg == "" {
+				msg = "退出码 " + strconv.Itoa(res.ExitCode)
+			}
+			c.L(fmt.Sprintf("  %s：现场 logcat 补采失败：%s", t.name, msg))
+		case out.Len() == 0:
+			c.L(fmt.Sprintf("  %s：现场 logcat 没有输出", t.name))
+		case written < int64(out.Len()):
+			c.L(fmt.Sprintf("  %s：现场 logcat 已补采（logs\\%s，%d 字节，日志预算只留得下这么多）", t.name, name, written))
+		default:
+			c.L(fmt.Sprintf("  %s：现场 logcat 已补采（logs\\%s，%d 字节）", t.name, name, out.Len()))
+		}
+	}
+}
+
+// liveLogRoom counts copied logs and all earlier live snapshots. As in emulatorLogs, a diagnostic
+// instance has its own pool; all other instances share one.
+func (c *collector) liveLogRoom(name string) (pool int, remaining int64) {
+	if i, ok := diagnosticIndex(name); ok && c.diagnostics[i].Enabled {
+		return i, diagnosticLogCapBytes - c.diagnosticBytes[i]
+	}
+	return -1, logCapBytes - c.sharedLogBytes
+}
+
+// stageLiveLogcat clips only the incoming snapshot, never files already named in the summary.
+// Keep the prefix as for copied logcats: the classifier treats truncation as a missing end.
+func (c *collector) stageLiveLogcat(name, file string, data []byte) (path string, written int64, err error) {
+	pool, remaining := c.liveLogRoom(name)
+	size := min(int64(len(data)), remaining)
+	if size <= 0 {
+		return "", 0, nil
+	}
+	p := filepath.Join(c.stage, root.LogsDir, file)
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		return "", 0, err
+	}
+	f, err := os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return "", 0, err
+	}
+	_, err = f.Write(data[:size])
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
+		return "", 0, errors.Join(err, c.discardStageFile(p))
+	}
+	if pool < 0 {
+		c.sharedLogBytes += size
+	} else {
+		if c.diagnosticBytes == nil {
+			c.diagnosticBytes = map[int]int64{}
+		}
+		c.diagnosticBytes[pool] += size
+	}
+	return p, size, nil
+}
+
 // liveCommands are the commands run on each running instance, with the tag of their file. dmesg is not in
 // collect-info.ps1 (the parity tests leave it out, goOnlyLiveTag): the guest kernel's view of the disks is wanted for
 // every instance when a game finds its local files broken (ModAVD/ModAVD#89), not only with diagnostics on.
 var liveCommands = []struct {
 	tag, kind string
 	args      []string
+	needsRoot bool
 }{
-	{"getprop", "shell", []string{"getprop"}},
-	{"window-focus", "shell", []string{"dumpsys", "window"}},
-	{"logcat-crash", "logcat", []string{"-d", "-b", "crash"}},
-	{"dmesg", "shell", []string{"su 0 dmesg || dmesg"}},
+	{"getprop", "shell", []string{"getprop"}, false},
+	{"window-focus", "shell", []string{"dumpsys", "window"}, false},
+	{"logcat-crash", "logcat", []string{"-d", "-b", "crash"}, false},
+	{"dmesg", "shell", []string{"su 0 dmesg || dmesg"}, true},
 }
 
 func (c *collector) live() error {
@@ -2479,22 +2676,29 @@ func (c *collector) live() error {
 			c.L("  截图出错：" + errText(err))
 		}
 		for _, lc := range liveCommands {
-			if err := c.liveCommand(liveDir, t.name, serial, lc.tag, lc.kind, lc.args); err != nil {
+			if err := c.liveCommand(liveDir, t.name, serial, lc.tag, lc.kind, lc.args, lc.needsRoot); err != nil {
 				c.L(fmt.Sprintf("  %s 出错：%s", lc.tag, errText(err)))
 			}
 		}
 		if i, ok := diagnosticIndex(t.name); ok && c.diagnostics[i].Enabled {
 			for _, lc := range diagnosticLiveCommands {
-				if err := c.liveCommand(liveDir, t.name, serial, lc.tag, lc.kind, lc.args); err != nil {
+				if err := c.liveCommand(liveDir, t.name, serial, lc.tag, lc.kind, lc.args, false); err != nil {
 					c.L(fmt.Sprintf("  %s 出错：%s", lc.tag, errText(err)))
 				}
 			}
 		}
 		// not in the script: the per-app proxy's guest state and log, for the instances that have one set
 		if proxied[strings.ToLower(t.name)] {
-			if err := c.liveCommand(liveDir, t.name, serial, "app-proxy", "shell", appProxyCommand); err != nil {
+			if err := c.liveCommand(liveDir, t.name, serial, "app-proxy", "shell", appProxyCommand, false); err != nil {
 				c.L("  app-proxy 出错：" + errText(err))
 			}
+		}
+		// The system's own crash and ANR records, readable as the ordinary shell user (no root), and optionally
+		// the full bug report. Their raw text is private diagnostics: it goes under crash/, never the publishable
+		// live folder.
+		c.dropbox(t.name, serial, liveDir, filepath.Join(c.stage, "crash", "android"))
+		if c.opt.BugReport {
+			c.bugReport(t.name, serial, filepath.Join(c.stage, "crash", "android"))
 		}
 	}
 	return nil
@@ -2529,10 +2733,26 @@ func (c *collector) liveGate(name string) error {
 // liveAdb is the only way live collection reads a device: it passes the identity gate first, so no entry can
 // read without it. errLiveStopped means the gate stopped the read; adb errors are inside the result, as before.
 func (c *collector) liveAdb(name, serial string, timeout time.Duration, w io.Writer, kind string, args ...string) (adbResult, error) {
+	return c.liveAdbCtx(c.ctx, name, serial, timeout, w, kind, args...)
+}
+
+// liveAdbCtx is liveAdb with a context of its own (a step's overall deadline), still behind the identity gate.
+func (c *collector) liveAdbCtx(ctx context.Context, name, serial string, timeout time.Duration, w io.Writer, kind string, args ...string) (adbResult, error) {
 	if err := c.liveGate(name); err != nil {
 		return adbResult{}, err
 	}
-	return adbLive(c.ctx, c.adbPort, serial, timeout, w, kind, args...), nil
+	if ctx == nil {
+		ctx = c.ctx
+	}
+	return adbLive(ctx, c.adbPort, serial, timeout, w, kind, args...), nil
+}
+
+// now is the collector's clock: the test's fake one when set, the real one otherwise.
+func (c *collector) now() time.Time {
+	if c.opt.now != nil {
+		return c.opt.now()
+	}
+	return time.Now()
 }
 
 // permitOutlived explains why the permit behind instance name no longer names the qemu it was issued to: that
@@ -2849,7 +3069,7 @@ func (c *collector) screenshot(name, png, serial string) error {
 // the host protocol gets the guest's bytes as they are.
 func adbTextMode(s string) string { return strings.ReplaceAll(s, "\n", "\r\n") }
 
-func (c *collector) liveCommand(liveDir, name, serial, tag, kind string, args []string) error {
+func (c *collector) liveCommand(liveDir, name, serial, tag, kind string, args []string, needsRoot bool) error {
 	res, err := c.liveAdb(name, serial, nativeTimeout, nil, kind, args...)
 	if err != nil {
 		return nil // the identity gate stopped the read and said so in the summary
@@ -2857,6 +3077,26 @@ func (c *collector) liveCommand(liveDir, name, serial, tag, kind string, args []
 	if res.TimedOut {
 		c.L(fmt.Sprintf("  %s：超时（20 秒），已放弃", tag))
 		return nil
+	}
+	if needsRoot && res.ExitCode != 0 {
+		// The command wants root and failed: when the guest has no usable su, that is
+		// not a failure of the report, just one line and nothing collected. A probe
+		// that could not tell (timeout, adb trouble) proves nothing: the command's own
+		// failure is kept and the rest goes on.
+		hasRoot, known, gateErr := c.guestHasRoot(name, serial)
+		if gateErr != nil {
+			return nil // the identity gate stopped the read and said so
+		}
+		if known && !hasRoot {
+			if tag == "dmesg" {
+				// the engine's own log on the host keeps the guest kernel output (e2fsck at boot, init's
+				// unmounts), so the skipped dmesg is not the only kernel view in the package.
+				c.L("  这台实例没有 root，跳过 dmesg；内核输出在模拟器日志里")
+			} else {
+				c.L(fmt.Sprintf("  这台实例没有 root，跳过 %s", tag))
+			}
+			return nil
+		}
 	}
 	res.Stderr = adbTextMode(res.Stderr)
 	text := adbTextMode(decodeText(res.Stdout))
@@ -2882,6 +3122,21 @@ func (c *collector) liveCommand(liveDir, name, serial, tag, kind string, args []
 	}
 	c.L(fmt.Sprintf("  %s：退出码 %d，%d 字符", tag, res.ExitCode, utf16Len(text)))
 	return nil
+}
+
+// guestHasRoot asks the guest whether su gives root: `su 0 id -u` printing 0. known is false when the probe
+// could not answer (it timed out, or adb itself failed): that is not the same as a refusal. It is only run when a
+// command that wants root already failed, so a working root adds no request.
+func (c *collector) guestHasRoot(name, serial string) (hasRoot, known bool, err error) {
+	var out bytes.Buffer
+	res, err := c.liveAdb(name, serial, nativeTimeout, &out, "shell", "su 0 id -u")
+	if err != nil {
+		return false, false, err
+	}
+	if res.TimedOut || strings.HasPrefix(netTrim(res.Stderr), "adb:") {
+		return false, false, nil // the probe did not get through; not a denial
+	}
+	return res.ExitCode == 0 && strings.TrimSpace(out.String()) == "0", true, nil
 }
 
 // ---- 6. 打包 ----------------------------------------------------------------------------------------------------

@@ -56,10 +56,35 @@ func (m *Manager) writeDiskTrimAt(ctx context.Context, i int, unix int64) error 
 // The time is stored after the attempt whatever came of it (unless the start was canceled): a trim that fails or times
 // out is retried after the interval, not at every boot, so the most a boot ever waits for it is autoTrimProbeTimeout +
 // autoTrimTimeout once a day.
+// noAutoTrimKey marks a boot whose caller trims itself (disk reclaim): the boot's automatic trim is left out.
+type noAutoTrimKey struct{}
+
+// withoutAutoTrim is the context of a boot that leaves the automatic trim to its caller.
+func withoutAutoTrim(ctx context.Context) context.Context {
+	return context.WithValue(ctx, noAutoTrimKey{}, true)
+}
+
+// autoTrimOff: this boot's automatic trim is the caller's.
+func autoTrimOff(ctx context.Context) bool {
+	off, _ := ctx.Value(noAutoTrimKey{}).(bool)
+	return off
+}
+
 func (m *Manager) autoTrim(ctx context.Context, i int, mode bootSetup) {
+	if autoTrimOff(ctx) {
+		return
+	}
 	if mode != setupAdopted {
 		m.tryAutoTrim(ctx, i, false)
 	}
+}
+
+// autoTrimSkipped: this boot leaves the automatic trim out. The first setup of an instance: its disk is fresh and has
+// nothing to reclaim yet, and a create's final check shares that boot's deadline. Every boot of a create: the whole
+// setup runs under one deadline, and a bridge setup trims after its final check with a budget of its own
+// (trimAfterBridge). firstBoot is afterBootResult.FirstBoot.
+func (m *Manager) autoTrimSkipped(i int, firstBoot bool) bool {
+	return firstBoot || m.createBoot(i)
 }
 
 // afterBridge is true only after create has checked the final boot.
@@ -98,12 +123,16 @@ func (m *Manager) tryAutoTrim(ctx context.Context, i int, afterBridge bool) {
 			return
 		}
 	}
-	maxBytes, ok := m.probeDiscardMax(ctx, i, autoTrimProbeTimeout)
+	maxBytes, ok := m.probeDiscardMax(ctx, i, in.Engine, autoTrimProbeTimeout)
 	if ctx.Err() != nil {
 		return
 	}
 	if !ok || maxBytes <= 0 {
-		m.Log.Debugf("实例 %d 数据盘没有 discard（旧版模拟器），不自动回收磁盘空间", i)
+		if in.Engine == engine.Next {
+			m.Log.Debugf("实例 %d 的 /data 未报告可用的 discard，跳过自动回收", i)
+		} else {
+			m.Log.Debugf("实例 %d 数据盘没有 discard（旧版模拟器），不自动回收磁盘空间", i)
+		}
 		return
 	}
 	started := time.Now()
@@ -112,9 +141,9 @@ func (m *Manager) tryAutoTrim(ctx context.Context, i int, afterBridge bool) {
 		return
 	}
 	if res.Code == 0 {
-		m.Log.Infof("实例 %d 开机后已触发磁盘回收（命令往返 %.1f 秒，未等待客体回收完成）", i, time.Since(started).Seconds())
+		m.Log.Infof("实例 %d 开机后自动回收磁盘空间完成：命令往返 %.1f 秒，客体回收在后台继续", i, time.Since(started).Seconds())
 	} else {
-		m.Log.Warnf("实例 %d 开机后触发磁盘回收失败，%.0f 小时后再试: %s", i, autoTrimInterval.Hours(),
+		m.Log.Warnf("实例 %d 开机后自动回收磁盘空间失败：%.0f 小时后再试；%s", i, autoTrimInterval.Hours(),
 			orText(tail(res.Out, 200), fmt.Sprintf("退出码 %d", res.Code)))
 	}
 	// Keep the normal boot's write policy. After bridge setup, even waiting

@@ -3,12 +3,14 @@ package emu
 
 import (
 	"context"
+	"errors"
 	"os/exec"
 	"slices"
 	"strings"
 	"testing"
 
 	"modavd/internal/errs"
+	"modavd/internal/logx"
 	"modavd/internal/testutil"
 )
 
@@ -271,6 +273,46 @@ func TestImportSizeParsesTheTotal(t *testing.T) {
 	}
 }
 
+func TestKernelSUProbeResult(t *testing.T) {
+	for _, tc := range []struct {
+		name, help string
+		err        error
+		want       bool
+		wantLog    string
+	}{
+		{"version", "  KernelSU v1.2.3\r\n", nil, true, "KernelSU=true failed=false"},
+		{"not a prefix", "other KernelSU\n", nil, false, "KernelSU=false failed=false"},
+		{"second line", "usage\nKernelSU\n", nil, false, "KernelSU=false failed=false"},
+		{"failure", "KernelSU\n", errors.New("guest failure"), false, "KernelSU=false failed=true"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g := &scriptedGuest{reply: func(string) (string, error) { return tc.help, tc.err }}
+			d := g.device()
+			var logs []string
+			d.m.Log = logx.New(func(level logx.Level, msg string) {
+				if level == logx.Debug {
+					logs = append(logs, msg)
+				}
+			})
+			if got := probeKernelSU(context.Background(), d); got != tc.want {
+				t.Errorf("probe = %t, want %t", got, tc.want)
+			}
+			// Record only the decision, not guest output or error text.
+			if len(logs) != 1 || logs[0] != "game import su probe: "+tc.wantLog {
+				t.Errorf("probe log: %q", logs)
+			}
+		})
+	}
+}
+
+func TestUnsetSuIdentityArgs(t *testing.T) {
+	for _, id := range []suIdentity{{}, {ksu: true}, {groups: []int{9997}}, {groups: []int{9997}, ksu: true}} {
+		if got := id.args(); got != "" {
+			t.Errorf("unset identity %+v gave su arguments %q", id, got)
+		}
+	}
+}
+
 func TestAppIdentity(t *testing.T) {
 	for _, tc := range []struct {
 		name, out, want string
@@ -289,8 +331,57 @@ func TestAppIdentity(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			g := &scriptedGuest{reply: func(string) (string, error) { return tc.out, nil }}
 			got, err := appIdentity(context.Background(), g.device(), "example.game")
-			if (err != nil) != (tc.want == "") || got != tc.want {
-				t.Fatalf("got %q, err %v", got, err)
+			if (err != nil) != (tc.want == "") || got.set() != (tc.want != "") || got.set() && got.args() != tc.want {
+				t.Fatalf("got %+v, err %v", got, err)
+			}
+		})
+	}
+}
+
+// The su of the new engine is KernelSU, which has no uid,gid,groups form: the identity switches to -g / -G options,
+// and a probe that fails or answers otherwise keeps the AOSP form.
+func TestAppIdentityKernelSU(t *testing.T) {
+	for _, tc := range []struct {
+		name, help string
+		helpErr    error
+		want       string
+	}{
+		{"KernelSU", "KernelSU\nUsage: su [options]\n", nil, "-g 10123 -G 9997 10123"},
+		{"KernelSU CRLF", "KernelSU\r\n", nil, "-g 10123 -G 9997 10123"},
+		{"AOSP usage", "usage: su [WHO [COMMAND...]]\n", nil, "10123,10123,9997"},
+		{"empty", "", nil, "10123,10123,9997"},
+		{"probe fails", "", errors.New("exit status 1"), "10123,10123,9997"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g := &scriptedGuest{reply: func(s string) (string, error) {
+				if strings.Contains(s, "su --help") {
+					if strings.Contains(s, "exec su ") {
+						t.Errorf("probe ran under an identity: %q", s)
+					}
+					return tc.help, tc.helpErr
+				}
+				return "package:example.game uid:10123\n", nil
+			}}
+			got, err := appIdentity(context.Background(), g.device(), "example.game")
+			if err != nil || got.args() != tc.want {
+				t.Fatalf("got %+v (%q), err %v, want %q", got, got.args(), err, tc.want)
+			}
+			dev := g.device().as(got)
+			if s := dev.script("id"); !strings.Contains(s, "exec su "+tc.want+" sh -c ") {
+				t.Fatalf("script %q", s)
+			}
+			if tc.want[0] == '-' {
+				if s := dev.as(got.withGroup(1078)).script("id"); !strings.Contains(s, "exec su -g 10123 -G 9997 -G 1078 10123 sh -c ") {
+					t.Fatalf("with 1078: %q", s)
+				}
+				if s := dev.as(got.withGroup(1079)).script("id"); !strings.Contains(s, "exec su -g 10123 -G 9997 -G 1079 10123 sh -c ") {
+					t.Fatalf("with 1079: %q", s)
+				}
+			} else if s := dev.as(got.withGroup(1078)).script("id"); !strings.Contains(s, "exec su 10123,10123,9997,1078 sh -c ") {
+				t.Fatalf("with 1078: %q", s)
+			}
+			if len(got.groups) != 1 {
+				t.Fatalf("withGroup changed the original: %+v", got)
 			}
 		})
 	}

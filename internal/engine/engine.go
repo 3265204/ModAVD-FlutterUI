@@ -220,8 +220,7 @@ type Features struct {
 	Clone           bool
 	GuestLibPatches bool
 	// AppProxy, AppKeepalive and Diagnostics: the per-app proxy, app
-	// keepalive and diagnostic logs the after-boot setup applies. The new
-	// engine's first version runs none of those steps (afterBootNext).
+	// keepalive and diagnostic logs, via the module on Next Play images.
 	AppProxy     bool
 	AppKeepalive bool
 	Diagnostics  bool
@@ -295,6 +294,19 @@ func classic() Spec {
 	return s
 }
 
+// Next resource limits are inclusive. The x86 emulator clamps SMP at six
+// cores; the refresh rate is a request, not a guarantee of delivered frames.
+const (
+	NextMinMemoryMB  = 1024
+	NextMaxMemoryMB  = 6144
+	NextMinCPU       = 1
+	NextMaxCPU       = 6
+	NextLegacyMaxFPS = 1000 // Existing exact targets remain valid until explicitly changed.
+)
+
+// NextFPSChoices is the ordered set of target refresh rates for new writes.
+var NextFPSChoices = []int{15, 30, 60, 75, 90, 100, 120, 144, 165, 180, 200, 240, 280, 300, 360, 480, 500}
+
 // next is the new engine (ENGINE-DESIGN §2.4). Its entry points are open on
 // hosts that can run it (Windows); disk tools except prefetch, bridge and
 // KernelSU are not supported in the first version.
@@ -330,15 +342,14 @@ func next() Spec {
 		LocalAppDataRel: filepath.Join("runtime", "next", "localappdata"),
 		AndroidTmpRel:   filepath.Join("runtime", "next", "tmp"),
 		MemoryChoices: []int{
-			3072, 4096, 6144,
+			NextMinMemoryMB, 1536, 2048, 3072, 4096, NextMaxMemoryMB,
 		},
 		DefaultMemoryMB: 6144,
 		LowRAMBelow:     4096,
 		Window:          WindowManager,
 		Screenshot:      ScreenshotSharedMemory,
-		// Disk info reads the engine's own files and never writes them (E1); prefetch is on (E11);
-		// compact, trim, download disk and growing stay off.
-		Disk:     DiskOps{Info: true, Prefetch: true},
-		Features: Features{Clone: true, PlayStore: true},
+		// Next creates the sparse base. The manager grows the writable layer offline.
+		Disk:     DiskOps{Info: true, Compact: true, Trim: true, DownloadDisk: true, Grow: true, Prefetch: true},
+		Features: Features{Clone: true, PlayStore: true, AppProxy: true, AppKeepalive: true, Diagnostics: true},
 	}
 }
