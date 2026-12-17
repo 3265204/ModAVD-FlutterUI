@@ -13,11 +13,13 @@ import 'package:modavd_fluent/l10n/generated/app_localizations_en.dart';
 import 'package:modavd_fluent/tiles.dart';
 
 class _Gallery implements GallerySource {
+  _Gallery({this.live = false});
+
   int reads = 0;
   @override
   Object get sessionKey => this;
   @override
-  bool get live => false;
+  final bool live;
   @override
   String get installationRoot => '';
   @override
@@ -25,7 +27,7 @@ class _Gallery implements GallerySource {
   @override
   InstancePower power(Json row) {
     reads++;
-    return (phase: PowerPhase.offline, progress: null);
+    return powerState(row, const []);
   }
 
   @override
@@ -35,7 +37,10 @@ class _Gallery implements GallerySource {
     int index,
     Future<void> canceled, {
     String? after,
-  }) => throw StateError('offline surface cannot read a live frame');
+  }) async {
+    if (!live) throw StateError('offline surface cannot read a live frame');
+    return (png: null, frame: null);
+  }
   @override
   Future<Uint8List> captureManually(int index) =>
       throw StateError('no manual request');
@@ -76,6 +81,84 @@ void main() {
     },
   );
 
+  testWidgets('tile actions are equal at narrow width and gate the viewer', (
+    t,
+  ) async {
+    final source = _Gallery(live: true);
+    final motion = ExplorerMotion(const TestVSync());
+    final scroll = ScrollController();
+    final controller = GalleryController();
+    addTearDown(source.viewSuspended.dispose);
+    addTearDown(motion.dispose);
+    addTearDown(scroll.dispose);
+    final powered = <int>[];
+    final opened = <int>[];
+    final activated = <int>[];
+    Future<void> update(Json row) async {
+      await t.pumpWidget(
+        FluentApp(
+          locale: const Locale('en'),
+          localizationsDelegates: const [AppLocalizations.delegate],
+          home: Center(
+            child: SizedBox(
+              width: 215,
+              child: GalleryGrid(
+                rows: [row],
+                selected: null,
+                selectionMotion: motion,
+                geometry: GalleryGeometry.layout(215, 215),
+                source: source,
+                controller: controller,
+                scroll: scroll,
+                focused: false,
+                revision: 0,
+                freezePreviewSize: () => false,
+                onSelect: (_) {},
+                onOpen: (_) {},
+                onShowScreen: opened.add,
+                onActivate: (index, _) => activated.add(index),
+                onComponents: (_) {},
+                powerAction: (x) => source.power(x).phase.changing
+                    ? null
+                    : () => powered.add(x['index'] as int),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 250));
+    }
+
+    final power = find.byKey(const ValueKey('instance-power-2'));
+    final show = find.byKey(const ValueKey('instance-show-2'));
+    const online = {
+      'index': 2,
+      'title': 'Device',
+      'status': 'online',
+      'running': true,
+      'booted': true,
+    };
+    await update({'index': 2, 'title': 'Device', 'status': 'offline'});
+    expect(t.getSize(power).width, t.getSize(show).width);
+    expect(t.widget<Button>(show).onPressed, isNull);
+    await t.tap(power);
+    expect(powered, [2]);
+    expect(activated, isEmpty);
+
+    await update(online);
+    expect(t.widget<Button>(show).onPressed, isNotNull);
+    await t.tap(show);
+    expect(opened, [2]);
+    expect(activated, isEmpty);
+
+    await update({...online, 'busy': 'bridging'});
+    expect(t.widget<Button>(show).onPressed, isNull);
+    expect(t.widget<Button>(power).onPressed, isNull);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
     'two gallery projections with the same index do not share focus keys or access a shell',
     (t) async {
@@ -102,6 +185,7 @@ void main() {
             freezePreviewSize: () => false,
             onSelect: (_) {},
             onOpen: (_) {},
+            onShowScreen: (_) {},
             onActivate: (_, _) {},
             onComponents: (_) {},
             powerAction: (_) => null,

@@ -71,6 +71,7 @@ extension InstancePage on ShellState {
               onSelect: _selectInstance,
               onActivate: _activateInstance,
               onOpen: openInstance,
+              onShowScreen: openLiveViewer,
               onComponents: (engine) {
                 platform = engine;
                 go(1);

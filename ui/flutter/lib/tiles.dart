@@ -93,7 +93,7 @@ class _InstanceTile extends StatefulWidget {
   final bool Function() freezePreviewSize;
   final VoidCallback select, open, openComponents;
   final ValueChanged<TapUpDetails> activate;
-  final VoidCallback? power;
+  final VoidCallback? power, showScreen;
 
   final ExplorerMotion selectionMotion;
 
@@ -115,6 +115,7 @@ class _InstanceTile extends StatefulWidget {
     required this.open,
     required this.openComponents,
     required this.power,
+    required this.showScreen,
   });
 
   @override
@@ -578,15 +579,53 @@ class _InstanceTileState extends State<_InstanceTile>
       },
     };
     final hasImage = _encoded != null && !widget.manager.viewSuspended.value;
-    final powerLabel = phase.problem
-        ? context.strings.retry
+    final strings = context.strings;
+    final powerLabel = phase.changing
+        ? strings.powerLabel(phase)
+        : phase.creatingOutcome
+        ? strings.retryInitialization
+        : phase.problem
+        ? strings.retry
         : phase.active
-        ? context.strings.shutDown
-        : context.strings.start;
+        ? strings.shutDown
+        : strings.start;
     final powerIcon = phase.active
         ? WindowsIcons.power_button
         : WindowsIcons.play;
-    final canShowPower = !phase.changing && phase != PowerPhase.unknown;
+    Widget action(
+      String id,
+      String label,
+      IconData icon,
+      VoidCallback? callback, {
+      String? hint,
+    }) => Expanded(
+      child: Tooltip(
+        message: hint ?? label,
+        excludeFromSemantics: true,
+        child: SizedBox(
+          height: 32,
+          child: Button(
+            key: ValueKey('instance-$id-$index'),
+            style: subtleCommand(context),
+            onPressed: callback,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                WindowsIcon(icon, size: 13),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
 
     Widget wellMessage(String message) => ColoredBox(
       color: well,
@@ -803,22 +842,6 @@ class _InstanceTileState extends State<_InstanceTile>
                       ),
                       const SizedBox(width: 6),
                       Flexible(child: PowerMark(widget.condition)),
-                      if (canShowPower) ...[
-                        const SizedBox(width: 7),
-                        Button(
-                          key: ValueKey('instance-power-$index'),
-                          style: subtleCommand(context),
-                          onPressed: widget.power,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              WindowsIcon(powerIcon, size: 13),
-                              const SizedBox(width: 5),
-                              Text(powerLabel),
-                            ],
-                          ),
-                        ),
-                      ],
                       FlyoutTarget(
                         controller: _menu,
                         child: Tooltip(
@@ -838,6 +861,24 @@ class _InstanceTileState extends State<_InstanceTile>
                       ),
                     ],
                   ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    action('power', powerLabel, powerIcon, widget.power),
+                    const SizedBox(width: 6),
+                    action(
+                      'show',
+                      strings.viewScreen,
+                      WindowsIcons.camera,
+                      widget.showScreen,
+                      hint: widget.showScreen == null
+                          ? phase == PowerPhase.online
+                                ? strings.previewUnsupported
+                                : detail
+                          : null,
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -871,7 +912,7 @@ final class GalleryGeometry {
     final cell = (heightBasis - 2 * pad - (count - 1) * gap) / count;
     return GalleryGeometry._(
       count,
-      ((cell - 12) * 9 / 16).clamp(148.0, 345.0) + 61,
+      ((cell - 12) * 9 / 16).clamp(148.0, 345.0) + 97,
     );
   }
   double top(int offset) => 8 + (offset ~/ columns) * (extent + gap);
@@ -901,6 +942,7 @@ class GalleryGrid extends StatelessWidget {
     required this.onActivate,
     required this.freezePreviewSize,
     required this.onOpen,
+    required this.onShowScreen,
     required this.onComponents,
     required this.powerAction,
   });
@@ -914,7 +956,7 @@ class GalleryGrid extends StatelessWidget {
   final bool focused;
   final int revision;
   final bool Function() freezePreviewSize;
-  final ValueChanged<int> onSelect, onOpen;
+  final ValueChanged<int> onSelect, onOpen, onShowScreen;
   final ValueChanged<String> onComponents;
   final void Function(int, TapUpDetails) onActivate;
   final VoidCallback? Function(Json) powerAction;
@@ -955,13 +997,14 @@ class GalleryGrid extends StatelessWidget {
     itemBuilder: (_, offset) {
       final row = rows[offset], index = row['index'] as int;
       final power = source.power(row);
+      final mode = _mode(row, power);
       return _InstanceTile(
         key: controller._key(index),
         item: row,
         manager: source,
         session: source.sessionKey,
         queue: controller._queue,
-        mode: _mode(row, power),
+        mode: mode,
         condition: power,
         revision: revision,
         selected: index == selected,
@@ -974,6 +1017,9 @@ class GalleryGrid extends StatelessWidget {
         openComponents: () =>
             onComponents(row['engine'] == 'next' ? 'next' : 'classic'),
         power: powerAction(row),
+        showScreen: mode == _PreviewState.idle
+            ? () => onShowScreen(index)
+            : null,
       );
     },
   );
