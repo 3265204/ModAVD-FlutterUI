@@ -572,6 +572,9 @@ html.kbd .brand-link:focus-visible { outline: 2px solid var(--accent, currentCol
 
 .prog { position: absolute; z-index: 2; display: none; flex-direction: column; gap: 8px; }
 .screen.busy .prog { display: flex; }
+.card[data-status="creating"] .prog-row .spin,
+.is-list .card[data-status="creating"] .pill,
+.is-list .card[data-status="creating"] .act-power { display: none; }
 .screen.busy:not(.has-shot) .ph { padding-bottom: 46px; }
 .screen.busy:not(.has-shot) .ph-text { display: none; }
 .screen:not(.has-shot) .prog { left: 14%; right: 14%; bottom: 14%; align-items: stretch; }
@@ -705,6 +708,12 @@ html.kbd .pmark:focus-visible { outline: 2px solid var(--focus); outline-offset:
 .adb-addr { color: var(--text-2); white-space: nowrap; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
 
 .card-actions { display: flex; align-items: center; gap: 4px; padding: 10px 4px 4px; margin-top: auto; }
+
+/* card view: the card's own bottom row, 开机 / 关机 and 显示, two equal buttons (ModAVD/ModAVD#663); the list row keeps
+   its own power and view buttons */
+.card-power-row { display: none; }
+.grid:not(.is-list) .card-power-row { display: flex; gap: 8px; padding: 10px 4px 0; margin-top: auto; }
+.card-power-row .btn { flex: 1 1 0; min-width: 0; }
 
 /* list view: the same card elements as 56px rows in one surface; the screen and thumbnails are left out */
 .grid.is-list {
@@ -919,6 +928,8 @@ fieldset.keymap-profiles { border: 0; padding: 0; margin: 0 0 16px; min-width: 0
 .select-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .select-grid > label { display: grid; gap: 4px; min-width: 0; color: var(--text-2); font-size: 12px; }
 .select-grid .select { min-width: 0; padding-right: 26px; }
+.performance-slot { display: contents; }
+.select-grid .input { min-width: 0; width: 100%; }
 @container (min-width: 296px) {
   .select-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.25fr); }
 }
@@ -1110,6 +1121,8 @@ html.kbd .group .row:focus-visible, html.kbd .fold-head:focus-visible { outline:
 .ksu-files { margin: 0; padding-left: 20px; font-size: 13px; }
 .ksu-files:empty { display: none; }
 .store-opt { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.legacy-list { margin: 0; padding-left: 20px; font-size: 13px; }
+.legacy-list:empty { display: none; }
 .store-choose .f-hint, .store-own { margin-left: 28px; }
 .store-choose .checkbox input:disabled { opacity: .5; cursor: default; }
 /* 批量删除 (ModAVD#240): the instances to tick */

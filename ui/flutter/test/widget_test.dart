@@ -127,6 +127,7 @@ void main() {
       await t.tap(find.text('新建'));
       await t.pumpAndSettle();
       expect(find.text('新建模拟器'), findsOneWidget);
+      expect(find.byKey(const ValueKey('customize-instance')), findsNothing);
       final input = find.descendant(
         of: find.byType(ContentDialog),
         matching: find.byType(TextBox),

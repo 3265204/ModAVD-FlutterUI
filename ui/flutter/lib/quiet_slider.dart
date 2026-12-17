@@ -9,7 +9,7 @@ class QuietSlider extends StatefulWidget {
   final double value, min, max;
   final int divisions;
   final ValueChanged<double> onCommit;
-  final Widget? restore;
+  final Widget? restore, editor;
   const QuietSlider({
     super.key,
     required this.label,
@@ -22,6 +22,7 @@ class QuietSlider extends StatefulWidget {
     required this.readout,
     required this.onCommit,
     this.restore,
+    this.editor,
   });
   @override
   State<QuietSlider> createState() => _QuietSliderState();
@@ -47,6 +48,13 @@ class _QuietSliderState extends State<QuietSlider> {
     final value = draft.clamp(widget.min, widget.max);
     final theme = FluentTheme.of(context);
     final active = widget.readout(value, dragging);
+    final readout = Text(
+      active,
+      style: const TextStyle(
+        fontWeight: FontWeight.w600,
+        fontVariations: ManagerTypography.semibold,
+      ),
+    );
     return RepaintBoundary(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -54,13 +62,20 @@ class _QuietSliderState extends State<QuietSlider> {
           Row(
             children: [
               Expanded(child: Text(widget.label)),
-              Text(
-                active,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontVariations: ManagerTypography.semibold,
+              if (widget.editor == null)
+                readout
+              else
+                Stack(
+                  alignment: AlignmentDirectional.centerEnd,
+                  children: [
+                    // Keep the slider under the pointer while scrubbing.
+                    Visibility.maintain(
+                      visible: !dragging,
+                      child: widget.editor!,
+                    ),
+                    if (dragging) readout,
+                  ],
                 ),
-              ),
               if (widget.restore != null) widget.restore!,
             ],
           ),

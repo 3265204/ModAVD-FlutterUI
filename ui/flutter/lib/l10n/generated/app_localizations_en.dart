@@ -1742,6 +1742,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get performance => 'Performance';
 
   @override
+  String get customizeResources => 'Customize settings';
+
+  @override
+  String get refreshTarget => 'Target refresh rate';
+
+  @override
+  String get refreshHelp =>
+      'Actual frame rate depends on the app and hardware.';
+
+  @override
+  String resourceRange(String label, int low, int high) {
+    return 'Enter a whole number between $low and $high for $label.';
+  }
+
+  @override
   String get saveResources => 'Low resource use';
 
   @override
@@ -2468,6 +2483,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mappingConflict =>
       'The mappings changed elsewhere. Your draft is still here. Save a copy before reloading.';
+
+  @override
+  String get invalidSavedFps =>
+      'The saved target frame rate is invalid. Select a valid rate and save to repair it.';
+
+  @override
+  String get targetFpsPresetRequired => 'Select a target refresh rate preset.';
 
   @override
   String get settingsConflict =>

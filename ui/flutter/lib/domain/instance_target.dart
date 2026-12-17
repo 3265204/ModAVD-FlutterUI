@@ -36,6 +36,7 @@ bool settingsConflict(Json original, Json current, Iterable<String> changed) {
       'title' || 'boss_key' => row[name],
       'language' || 'time_zone' => obj(row['regional'])[name],
       'dpi' => config['dpi_setting'],
+      'fps' => (config['fps'], config['fps_invalid'] == true),
       'data_partition_gb' || 'data_disk_auto' => (
         config['data_disk_mode'],
         config['data_partition_gb'],

@@ -660,24 +660,29 @@ extension InstancePage on ShellState {
     final target = InstanceTarget.capture(session, item);
     final lease = m.actions;
     final c = obj(item['config']), region = obj(item['regional']);
-    final memories = EngineMemory.read(
+    final limits = EngineResources.read(
       m.info,
       val(item['engine'], 'classic'),
       instance: item,
     );
     final original = (
-      cpu: int.tryParse(val(c['cpu'])) ?? 6,
-      ram: int.tryParse(val(c['memory_mb'])) ?? 6144,
-      fps: int.tryParse(val(c['fps'])) ?? 60,
+      cpu: int.tryParse(val(c['cpu'])) ?? limits.cpu.preferred,
+      ram: int.tryParse(val(c['memory_mb'])) ?? limits.memory.preferred,
+      fps: int.tryParse(val(c['fps'])) ?? limits.fps.preferred,
     );
-    final recommended = performancePreset(memories, false);
-    final light = performancePreset(memories, true);
-    var selectedMode = original == recommended
+    final fpsInvalid =
+        val(item['engine']) == 'next' && c['fps_invalid'] == true;
+    final recommended = performancePreset(limits, false);
+    final light = performancePreset(limits, true);
+    var selectedMode = fpsInvalid
+        ? PerformanceMode.custom
+        : original == recommended
         ? PerformanceMode.recommended
         : original == light
         ? PerformanceMode.light
         : PerformanceMode.custom;
     var tuned = original;
+    var repairFps = false;
     final values = await form(
       strings.instanceSettingsTitle(strings.instanceLabel(item)),
       [
@@ -778,18 +783,21 @@ extension InstancePage on ShellState {
       performance: (update) => PerformancePicker(
         mode: selectedMode,
         selected: tuned,
-        memory: memories.choices,
+        limits: limits,
+        fpsInvalid: fpsInvalid && !repairFps,
         onMode: (value) => update(() {
           selectedMode = value;
           if (value == PerformanceMode.recommended) tuned = recommended;
           if (value == PerformanceMode.light) tuned = light;
+          if (fpsInvalid && value != PerformanceMode.custom) repairFps = true;
         }),
+        onFpsSelected: () => repairFps = fpsInvalid,
         onTune: (value) => update(() => tuned = value),
       ),
       performanceChanges: () => {
         if (tuned.cpu != original.cpu) 'cpu': tuned.cpu,
         if (tuned.ram != original.ram) 'memory_mb': tuned.ram,
-        if (tuned.fps != original.fps) 'fps': tuned.fps,
+        if (repairFps || tuned.fps != original.fps) 'fps': tuned.fps,
       },
       wide: true,
       changes: true,
@@ -840,7 +848,13 @@ extension InstancePage on ShellState {
       validate: (v) =>
           v['data_partition_gb'] != null && v['data_disk_auto'] == true
           ? strings.incompatibleDiskOptions
-          : null,
+          : performanceError(
+              strings,
+              limits,
+              tuned,
+              original: original,
+              repairFps: repairFps,
+            ),
     );
     if (values != null &&
         mounted &&

@@ -14,7 +14,7 @@ import 'domain/manager_launch.dart';
 import 'domain/manager_update.dart';
 import 'domain/instance_state.dart';
 import 'domain/jobs.dart';
-export 'domain/engine_memory.dart';
+export 'domain/engine_resources.dart';
 export 'domain/jobs.dart';
 export 'domain/proxy_state.dart';
 export 'domain/instance_state.dart';

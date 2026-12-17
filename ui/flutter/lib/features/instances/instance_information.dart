@@ -61,7 +61,10 @@ Map<InstanceFact, String> instanceFacts(
     if (has('width') && has('height'))
       InstanceFact.displaySettings: [
         "${config['width']} × ${config['height']}",
-        if (has('fps')) "${config['fps']} FPS",
+        if (has('fps'))
+          instance['engine'] == 'next'
+              ? "${config['fps']} Hz"
+              : "${config['fps']} FPS",
       ].join(' · '),
     if (configured.isNotEmpty) InstanceFact.dataDisk: configured.join(' · '),
   };

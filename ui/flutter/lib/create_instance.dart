@@ -47,12 +47,14 @@ extension CreateInstance on ShellState {
     String? orientation,
     int? disk,
     bool batch = false,
+    String? configuredTitle,
     CreationDraft? resume,
   }) async {
     if (!canCreate ||
         (resume != null && !identical(resume.session, m.sessionKey))) {
       return;
     }
+    String? customizeTitle;
     MissingProgramChoice? action;
     CreationRequirements? pendingDownload;
     CreationDraft? request;
@@ -74,16 +76,23 @@ extension CreateInstance on ShellState {
           !m.expired &&
           identical(origin, _paneAbort);
       createRequirements = null;
-      final title = resume == null && !batch
+      final name = resume == null && !batch
           ? await chooseInstanceName(
               context,
+              canCustomize:
+                  m.next && EngineResources.read(m.info, 'next').customizable,
               nextFree: CreationSlots.available(
                 m.instances,
                 m.jobs,
               ).firstOrNull,
             )
           : null;
-      if ((resume == null && !batch && title == null) || !stillHere()) return;
+      if ((resume == null && !batch && name == null) || !stillHere()) return;
+      if (name != null && name.customize) {
+        customizeTitle = name.title;
+        return;
+      }
+      final title = name?.title ?? configuredTitle;
       final fields =
           resume?.body ??
           <String, dynamic>{
@@ -191,7 +200,11 @@ extension CreateInstance on ShellState {
         !identical(origin, _paneAbort)) {
       return;
     }
-    if (action == MissingProgramChoice.official) {
+    if (customizeTitle != null) {
+      // The name dialog's request has released its busy key. Reuse the batch
+      // editor with a fixed quantity instead of duplicating its validation.
+      await _configureCreation(title: customizeTitle);
+    } else if (action == MissingProgramChoice.official) {
       await _openOfficialInstall();
     } else if (pendingDownload case final requirements?) {
       final draft = request!;
@@ -378,7 +391,10 @@ extension CreateInstance on ShellState {
     );
   }
 
-  Future<void> createBatch() async {
+  Future<void> createBatch() => _configureCreation();
+
+  Future<void> _configureCreation({String? title}) async {
+    final single = title != null;
     if (!canCreate) return;
     if (_createCapacity < 1) {
       notice(strings.insufficientSlots, failure: true);
@@ -386,16 +402,17 @@ extension CreateInstance on ShellState {
     }
     final session = m.sessionKey;
     final engines = _createEngines;
-    if (engines.isEmpty) {
+    if (engines.isEmpty || (single && !m.next)) {
       notice(strings.noEngine, failure: true);
       return;
     }
-    final initialCount = _createCapacity >= 2 ? 2 : 1;
+    final initialCount = !single && _createCapacity >= 2 ? 2 : 1;
+    final initialMode = single
+        ? PerformanceMode.custom
+        : PerformanceMode.recommended;
     final defaultEngine = m.next ? 'next' : 'classic';
-    var engine = defaultEngine,
-        mode = PerformanceMode.recommended,
-        count = initialCount;
-    var tuned = performancePreset(EngineMemory.read(m.info, engine), false);
+    var engine = defaultEngine, mode = initialMode, count = initialCount;
+    var tuned = performancePreset(EngineResources.read(m.info, engine), false);
     var advanced = false;
     int? resolution, dpi, disk;
     String? orientation;
@@ -414,12 +431,13 @@ extension CreateInstance on ShellState {
       (dialog, finish) => StatefulBuilder(
         builder: (context, redrawBatch) {
           final cap = _createCapacity;
-          final memory = EngineMemory.read(m.info, engine);
+          final limits = EngineResources.read(m.info, engine);
           final selected = switch (mode) {
-            PerformanceMode.light => performancePreset(memory, true),
+            PerformanceMode.light => performancePreset(limits, true),
             PerformanceMode.custom => tuned,
-            _ => performancePreset(memory, false),
+            _ => performancePreset(limits, false),
           };
+          final invalid = performanceError(strings, limits, selected);
           return FutureBuilder(
             future: requirements,
             builder: (context, loading) {
@@ -434,6 +452,7 @@ extension CreateInstance on ShellState {
               final ready =
                   canCreate &&
                   count <= cap &&
+                  invalid == null &&
                   loading.connectionState == ConnectionState.done &&
                   blocked != null &&
                   !missing;
@@ -447,14 +466,20 @@ extension CreateInstance on ShellState {
                 'disk': ?disk,
               };
               return EditorFrame(
-                strings.bulkCreate,
+                single ? strings.createEmulator : strings.bulkCreate,
                 SizedBox(
                   width: 500,
                   child: SingleChildScrollView(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        ...[
+                        if (single && title.isNotEmpty) ...[
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ] else if (!single) ...[
                           surface(
                             Row(
                               children: [
@@ -486,7 +511,7 @@ extension CreateInstance on ShellState {
                           gap8,
                           muted(strings.batchCapacity(count, cap)),
                         ],
-                        if (engines.length > 1) ...[
+                        if (!single && engines.length > 1) ...[
                           gap12,
                           InfoLabel(
                             label: strings.engine,
@@ -496,9 +521,9 @@ extension CreateInstance on ShellState {
                                 if (value == null || value == engine) return;
                                 redrawBatch(() {
                                   engine = value;
-                                  mode = PerformanceMode.recommended;
+                                  mode = initialMode;
                                   tuned = performancePreset(
-                                    EngineMemory.read(m.info, value),
+                                    EngineResources.read(m.info, value),
                                     false,
                                   );
                                   requirements = check(value);
@@ -526,7 +551,7 @@ extension CreateInstance on ShellState {
                         PerformancePicker(
                           mode: mode,
                           selected: selected,
-                          memory: memory.choices,
+                          limits: limits,
                           onMode: (value) => redrawBatch(() {
                             if (value == PerformanceMode.custom) {
                               tuned = selected;
@@ -654,7 +679,8 @@ extension CreateInstance on ShellState {
                             ),
                           ),
                         ],
-                        if (missing && blocked != null) ...[
+                        if (invalid != null) ...[gap12, strip(invalid, bad)],
+                        if (missing && blocked != null && invalid == null) ...[
                           gap12,
                           _missingCreateLine(
                             blocked,
@@ -683,7 +709,9 @@ extension CreateInstance on ShellState {
                   FilledButton(
                     key: const ValueKey('create-batch-submit'),
                     onPressed: !ready ? null : () => finish(values()),
-                    child: Text(strings.createEmulators(count)),
+                    child: Text(
+                      single ? strings.create : strings.createEmulators(count),
+                    ),
                   ),
                 ],
               );
@@ -708,6 +736,7 @@ extension CreateInstance on ShellState {
     await _submitCreate(
       engine: values['engine'] as String,
       batch: true,
+      configuredTitle: title,
       promptMissing: true,
       count: values['count'] as int,
       plan: values['plan'] as PerformancePlan?,

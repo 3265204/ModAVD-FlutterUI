@@ -52,9 +52,12 @@ Future<MissingProgramChoice?> chooseMissingProgram(
   ),
 );
 
-Future<String?> chooseInstanceName(
+typedef CreationName = ({String title, bool customize});
+
+Future<CreationName?> chooseInstanceName(
   BuildContext context, {
   required int? nextFree,
+  required bool canCustomize,
 }) async {
   final suggested = nextFree == null ? '' : 'mas_$nextFree';
   final input = TextEditingController(text: suggested);
@@ -64,7 +67,13 @@ Future<String?> chooseInstanceName(
       extentOffset: suggested.length,
     );
   }
-  final name = await showManagerDialog<String>(
+  CreationName selection({bool customize = false}) {
+    final title = input.text.trim();
+    // Let Go assign the real free index and name after its orphan and port checks.
+    return (title: title == suggested ? '' : title, customize: customize);
+  }
+
+  return showManagerDialog<CreationName>(
     onClosed: input.dispose,
     context: context,
     builder: (dialog) => ContentDialog(
@@ -91,9 +100,21 @@ Future<String?> chooseInstanceName(
               maxLines: 1,
               minLines: 1,
               placeholder: dialog.strings.automaticName,
-              onSubmitted: (text) => Navigator.pop(dialog, text.trim()),
+              onSubmitted: (_) => Navigator.pop(dialog, selection()),
             ),
           ),
+          if (canCustomize) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: HyperlinkButton(
+                key: const ValueKey('customize-instance'),
+                onPressed: () =>
+                    Navigator.pop(dialog, selection(customize: true)),
+                child: Text(dialog.strings.customizeResources),
+              ),
+            ),
+          ],
         ],
       ),
       actions: [
@@ -102,13 +123,10 @@ Future<String?> chooseInstanceName(
           child: Text(dialog.strings.cancel),
         ),
         FilledButton(
-          onPressed: () => Navigator.pop(dialog, input.text.trim()),
+          onPressed: () => Navigator.pop(dialog, selection()),
           child: Text(dialog.strings.create),
         ),
       ],
     ),
   );
-  // The preview name comes from the last list. If left unchanged, let Go
-  // pick the real free index and name, including its port and orphan checks.
-  return name == suggested ? '' : name;
 }

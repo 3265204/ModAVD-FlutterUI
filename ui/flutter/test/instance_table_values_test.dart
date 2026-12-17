@@ -16,6 +16,8 @@ void main() {
         'memory_mb': 0,
         'fps': -1,
       };
+      manager.instances[2]['engine'] = 'next';
+      manager.instances[2]['config']['fps'] = 200;
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = const Size(1600, 950);
       addTearDown(t.view.resetDevicePixelRatio);
@@ -25,6 +27,7 @@ void main() {
       expect(find.text('1080 × 1920'), findsWidgets);
       expect(find.text('4.0 GB'), findsWidgets);
       expect(find.text('60 FPS'), findsWidgets);
+      expect(find.text('200 Hz'), findsOneWidget);
       expect(find.text('—'), findsAtLeastNWidgets(6));
       expect(find.textContaining('null'), findsNothing);
       expect(find.text('0 B'), findsNothing);

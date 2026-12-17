@@ -1589,6 +1589,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get performance => '性能';
 
   @override
+  String get customizeResources => '自定义配置';
+
+  @override
+  String get refreshTarget => '目标刷新率';
+
+  @override
+  String get refreshHelp => '实际帧率取决于应用和设备性能。';
+
+  @override
+  String resourceRange(String label, int low, int high) {
+    return '$label 请输入 $low 到 $high 之间的整数。';
+  }
+
+  @override
   String get saveResources => '省资源';
 
   @override
@@ -2274,6 +2288,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mappingConflict => '按键方案已在其他地方更新。草稿已保留，请先另存一份再重新加载。';
+
+  @override
+  String get invalidSavedFps => '已保存的目标帧率无效。请选择一个有效帧率后保存。';
+
+  @override
+  String get targetFpsPresetRequired => '请选择一个目标帧率档位。';
 
   @override
   String get settingsConflict => '这些设置已在其他地方变更。你的编辑仍在，请先核对最新配置再保存。';

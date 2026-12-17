@@ -27,7 +27,7 @@ package emu
 // Making the private adb usable (adb.Client.PrepareForClose) takes at most adbServerStartOnClose, the try to bring an
 // offline instance back (ModAVD/ModAVD#292) included. adb commands here never re-register (that costs 5 s more),
 // and starting the private server counts against the command's own limit (TotalTimeout). Between prepare and HOME,
-// the normal path records whether a game is downloading and saves the guest kernel log (stop_record.go,
+// the classic engine records whether a game is downloading and saves the guest kernel log (stop_record.go,
 // ModAVD/ModAVD#89), within beforeShutdownBudget: only what leaves Android its worst-case 14 s, so no limit moves.
 //
 // A stop that comes while a start holds the start lock but has not launched qemu yet (prechecks, the private server
@@ -90,12 +90,14 @@ const shutdownProbeEnd = "modavd-probe-end"
 // counts against the graceful window, which stays within gracefulDeadline.
 const shutdownProbeTimeout = 2 * time.Second
 
-// guestHomeScript presses HOME unless nothing or the home screen is in front (the top resumed activity is the home
+// guestHomeCommand presses HOME unless nothing or the home screen is in front (the top resumed activity is the home
 // activity's package), and says which: "app" when it pressed it, "home" when not.
-// An extra "dldisk" line indicates a download disk to release before sync.
-const guestHomeScript = downloadDiskProbe + `home=$(cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -n 1); ` +
+const guestHomeCommand = `home=$(cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -n 1); ` +
 	`top=$(dumpsys activity activities | grep -m 1 topResumedActivity); ` +
 	`case "$top" in ""|*=null*|*" ${home%%/*}/"*) echo home ;; *) input keyevent KEYCODE_HOME && echo app ;; esac`
+
+// An extra "dldisk" line indicates a download disk to release before sync (both engines have one now).
+const guestHomeScript = downloadDiskProbe + guestHomeCommand
 
 // startingQemuWait / startingQemuPoll: how long and how often a stop looks for the qemu of a start that holds the
 // start lock but has not launched it yet. homeWait: how long an app sent home gets before the sync (see the header
@@ -250,7 +252,16 @@ func (m *Manager) Stop(ctx context.Context, i int, opt StopOptions) (*StopResult
 	// Publish after admission and before guest shutdown work. The boot can now stop its own work, even if
 	// QEMU exits and the stop releases its lock between two boot polls.
 	recorded := mm.recordStoppedQemu(i, p)
-	ops := stopOpsOf(mm, ctx, i, p)
+	var trace *shutdownTrace
+	opsCtx := ctx
+	if in.Engine == engine.Next {
+		trace = &shutdownTrace{started: started, origin: shutdownOrigin(opt, creating)}
+		trace.mark("stop", "start")
+		opsCtx = context.WithValue(ctx, shutdownTraceKey{}, trace)
+		defer trace.save(mm.Root.LogsDir(), i)
+	}
+	ops := stopOpsOf(mm, opsCtx, i, p)
+	ops.trace = trace
 	if prepare := ops.prepare; prepare != nil {
 		ops.prepare = func() (string, string) {
 			state, problem := prepare()
@@ -273,8 +284,11 @@ func (m *Manager) Stop(ctx context.Context, i int, opt StopOptions) (*StopResult
 		if left := stopBudget - time.Since(started); left < wait {
 			wait = max(left, time.Second)
 		}
+		trace.mark("window", "start")
 		mm.settleWindowProgram(i, p, wait)
+		trace.mark("window", "done")
 	}
+	trace.finish(method, err)
 	res.Seconds = time.Since(started).Seconds()
 	res.Warnings = c.Messages()
 	if err != nil {
@@ -409,13 +423,14 @@ func fallbackKillTimeout(elapsed time.Duration) time.Duration {
 
 // stopOps are the side effects of a stop, separated so the path selection can be tested without an emulator.
 type stopOps struct {
+	trace *shutdownTrace
 	// prepare makes the private adb server usable for this instance (adb.Client.PrepareForClose): what the server had
 	// of it (StopResult.AdbState), and "" when it is usable, else why not.
 	prepare func() (state, problem string)
 	// beforeShutdown records what a later look at the instance needs (ModAVD/ModAVD#89, stop_record.go: whether a game
 	// is downloading, the guest kernel log) within budget; best effort, never fails. nil: nothing to record.
 	beforeShutdown func(budget time.Duration)
-	// home sends an app in the foreground home within timeout (guestHomeScript): sent, and adb's output when the
+	// home sends an app in the foreground home within timeout (guestHomeCommand): sent, and adb's output when the
 	// command failed ("" when it ran).
 	home func(timeout time.Duration) (bool, string)
 	// releaseDownloadDisk is optional, only after HOME and only ahead of the normal shutdown sync.
@@ -423,9 +438,6 @@ type stopOps struct {
 	// graceful asks Android to shut down and waits up to window for qemu to exit by itself; "" when it did, else why
 	// not.
 	graceful func(window time.Duration) string
-	// exitOnly: graceful only ends the engine's process (the new engine's console kill), so qemu exiting does not
-	// prove that the guest flushed: the sync before it is what Synced reports.
-	exitOnly bool
 	// sync runs `sync` in the guest within timeout; ok and adb's output.
 	sync func(timeout time.Duration) (bool, string)
 	// consoleKill sends the console kill and waits for qemu to exit, both within timeout.
@@ -440,6 +452,7 @@ type stopOps struct {
 // gracefulSteps are the side effects of gracefulShutdown, separated for tests: the shutdown command and the probe
 // (guestShutdownProbe), each an adb shell within timeout; alive and waitExit (up to d) on qemu.
 type gracefulSteps struct {
+	trace    *shutdownTrace
 	shutdown func(timeout time.Duration) adb.Result
 	probe    func(timeout time.Duration) adb.Result
 	alive    func() bool
@@ -471,9 +484,18 @@ func gracefulShutdown(log *logx.Logger, i int, window time.Duration, s gracefulS
 	var ran, timeout time.Duration
 	for sent := 1; ; sent++ {
 		timeout = window - time.Since(started)
+		if timeout <= 0 {
+			break // adb would use its default timeout, spending the fallback's budget
+		}
 		sentAt := time.Now()
+		if s.trace != nil {
+			s.trace.mark("svc", fmt.Sprintf("send attempt=%d", sent))
+		}
 		res = s.shutdown(timeout)
 		ran = time.Since(sentAt)
+		if s.trace != nil {
+			s.trace.mark("svc", fmt.Sprintf("return attempt=%d rc=%d", sent, res.Code))
+		}
 		left := window - time.Since(started)
 		if left <= 0 || !s.alive() {
 			break
@@ -482,6 +504,9 @@ func gracefulShutdown(log *logx.Logger, i int, window time.Duration, s gracefulS
 		// property has not begun to shut down.
 		probe := s.probe(min(shutdownProbeTimeout, left))
 		sign := shutdownSign(probe)
+		if s.trace != nil {
+			s.trace.probe(sign, probe.Code)
+		}
 		if sign != "" || !s.alive() {
 			if res.Code == 0 {
 				log.Infof("ModAVD 实例 %d 的关机命令返回了 0，看来安卓已经在关机（%s），照常等模拟器自己退出", i, orText(sign, "模拟器已退出"))
@@ -565,9 +590,16 @@ func shutdownSign(res adb.Result) string {
 func runStop(ctx context.Context, log *logx.Logger, i int, force bool, started time.Time, ops stopOps) (string, bool, error) {
 	// Starting the private server and registering the instance count against the budget too: when that fails
 	// there is neither a graceful shutdown nor a sync, only the console.
+	ops.trace.mark("private-adb", "start")
 	_, problem := ops.prepare()
+	if problem == "" {
+		ops.trace.mark("private-adb", "return state=ready")
+	} else {
+		ops.trace.mark("private-adb", "return state=unavailable")
+	}
 
 	if force {
+		ops.trace.mark("fallback", "start path=force")
 		synced := syncBeforeKill(log, i, problem, syncTimeout, ops.sync)
 		if err := stopCanceled(ctx, i); err != nil {
 			return "force", synced, err
@@ -581,6 +613,7 @@ func runStop(ctx context.Context, log *logx.Logger, i int, force bool, started t
 
 	if problem != "" {
 		log.Warnf("ModAVD 实例 %d 私有 adb 用不了，不能正常关机也不能 sync，直接用控制台关: %s", i, problem)
+		ops.trace.mark("fallback", "start path=no-adb")
 		return endQemu(ctx, log, i, "console_kill", false, consoleKillTimeout+closeTimeout, forceKillWait, ops)
 	}
 	// While the game is still in front and its downloader still runs; within a budget that leaves Android's window its
@@ -611,17 +644,13 @@ func runStop(ctx context.Context, log *logx.Logger, i int, force bool, started t
 	reason := ops.graceful(gracefulWindow(time.Since(started)))
 	if reason == "" {
 		log.Infof("ModAVD 实例 %d 正常关机完成（%.1f s）", i, time.Since(started).Seconds())
-		synced := true
-		if ops.exitOnly {
-			// The process exiting is not the guest flushing: only the sync before it counts.
-			synced = presynced
-		}
-		return "graceful", synced, nil
+		return "graceful", true, nil
 	}
 	if err := stopCanceled(ctx, i); err != nil {
 		return "graceful", false, err
 	}
 	log.Warnf("ModAVD 实例 %d 正常关机没成（%s），退回 sync + 控制台 kill", i, reason)
+	ops.trace.mark("fallback", "start path=graceful-failed")
 	synced := syncBeforeKill(log, i, "", fallbackSyncTimeout, ops.sync)
 	return endQemu(ctx, log, i, "sync_kill", presynced || synced, fallbackKillTimeout(time.Since(started)),
 		fallbackForceKillWait, ops)
@@ -666,6 +695,7 @@ func syncBeforeShutdown(log *logx.Logger, i int, sync func(time.Duration) (bool,
 // there is no guest data yet), never synced.
 func runLaunchingStop(ctx context.Context, log *logx.Logger, i int, killTimeout time.Duration, ops stopOps) (string, bool, error) {
 	log.Infof("ModAVD 实例 %d 的模拟器刚起来，安卓还没开机，不做正常关机和 sync，直接从控制台关", i)
+	ops.trace.mark("fallback", "start path=launching")
 	return endQemu(ctx, log, i, "launching_kill", false, killTimeout, forceKillWait, ops)
 }
 
@@ -676,15 +706,18 @@ func endQemu(ctx context.Context, log *logx.Logger, i int, method string, synced
 	if err := stopCanceled(ctx, i); err != nil {
 		return method, synced, err
 	}
+	ops.trace.mark("console", "start")
 	if err := ops.consoleKill(killTimeout); err != nil {
 		log.Warnf("实例 %d 控制台 kill 失败，改为强制结束: %v", i, err)
 	}
+	ops.trace.mark("console", "return")
 	if ops.alive() {
 		if err := stopCanceled(ctx, i); err != nil {
 			return method, synced, err
 		}
 		log.Warnf("ModAVD 实例 %d 未在 %.0f 秒内退出，强制结束", i, killTimeout.Seconds())
 		method += "+terminate"
+		ops.trace.mark("terminate", "start")
 		if err := ops.forceKill(forceWait); err != nil {
 			return method, synced, err
 		}
@@ -718,24 +751,44 @@ func stopCanceled(ctx context.Context, i int) error {
 
 // stopOpsFor are the real side effects on qemu process p of instance i.
 func (m *Manager) stopOpsFor(ctx context.Context, i int, p host.Process) stopOps {
-	if kind, ok := engine.Of(m.Root.InstanceMeta(i)); ok && kind == engine.Next {
-		return m.nextStopOps(ctx, i, p)
-	}
+	kind, _ := engine.Of(m.Root.InstanceMeta(i))
+	next := kind == engine.Next
 	ports := m.Root.Ports()
 	console, serial := ports.Console(i), ports.Serial(i)
+	homeScript := guestHomeScript
+	if next {
+		// The running engine names its ports in its runtime file; the plan may have changed since.
+		if rt, ok := adb.NextRuntimeOf(m.Root, p, i); ok && rt.Console > 0 {
+			console, serial = rt.Console, fmt.Sprintf("emulator-%d", rt.Console)
+		}
+	}
 	closeRun := func(timeout time.Duration, args ...string) adb.Result {
 		return m.ADB.Run(ctx, adb.RunOptions{Serial: serial, Timeout: timeout, Reregister: false, TotalTimeout: true}, args...)
 	}
+	trace, _ := ctx.Value(shutdownTraceKey{}).(*shutdownTrace)
+	alive := func() bool {
+		live := p.Alive()
+		if !live {
+			trace.observeExit()
+		}
+		return live
+	}
+	waitExit := func(d time.Duration) bool {
+		exited := waitQemuExit(ctx, p, d)
+		if exited {
+			trace.observeExit()
+		}
+		return exited
+	}
 	var hasDownloadDisk bool
-	return stopOps{
+	ops := stopOps{
 		prepare: func() (string, string) { return m.ADB.PrepareForClose(ctx, console, adbServerStartOnClose) },
-		beforeShutdown: func(budget time.Duration) {
-			m.recordBeforeShutdown(i, budget, func(command string, timeout time.Duration) adb.Result {
-				return closeRun(timeout, "shell", command)
-			}, time.Now)
-		},
 		home: func(timeout time.Duration) (bool, string) {
-			res := closeRun(timeout, "shell", guestHomeScript)
+			trace.mark("home", "send")
+			res := closeRun(timeout, "shell", homeScript)
+			if trace != nil {
+				trace.mark("home", fmt.Sprintf("return rc=%d", res.Code))
+			}
 			if res.Code != 0 {
 				return false, fmt.Sprintf("返回码 %d: %s", res.Code, res.Out)
 			}
@@ -743,115 +796,63 @@ func (m *Manager) stopOpsFor(ctx context.Context, i int, p host.Process) stopOps
 			hasDownloadDisk = slices.Contains(lines, "dldisk")
 			return slices.Contains(lines, "app"), ""
 		},
-		releaseDownloadDisk: func(timeout time.Duration) {
-			if !hasDownloadDisk || !root.CurrentPlatform().Windows() {
-				return
-			}
-			if command := downloadDiskReleaseCommand(); command != "" {
-				if res := closeRun(timeout, "shell", command); res.Code != 0 {
-					m.Log.Debugf("modavd-dldisk.sh release (mas_%d): rc=%d", i, res.Code)
-				}
-			}
-		},
 		graceful: func(window time.Duration) string {
 			return gracefulShutdown(m.Log, i, window, gracefulSteps{
+				trace:    trace,
 				shutdown: func(timeout time.Duration) adb.Result { return closeRun(timeout, "shell", guestShutdownCommand) },
 				probe:    func(timeout time.Duration) adb.Result { return closeRun(timeout, "shell", guestShutdownProbe) },
-				alive:    p.Alive,
-				waitExit: func(d time.Duration) { waitQemuExit(ctx, p, d) },
+				alive:    alive,
+				waitExit: func(d time.Duration) { waitExit(d) },
 			})
 		},
 		sync: func(timeout time.Duration) (bool, string) {
-			res := closeRun(timeout, "shell", "sync")
+			res := trace.runSync(func() adb.Result { return closeRun(timeout, "shell", "sync") })
 			return res.Code == 0, res.Out
 		},
 		consoleKill: func(timeout time.Duration) error {
 			started := time.Now()
 			if _, err := adb.Console(ctx, console, "kill", min(consoleKillTimeout, timeout)); err != nil {
-				return err
+				if !next {
+					return err
+				}
+				// The new engine can reply "KO: Deadline Exceeded" while exiting normally.
+				m.Log.Debugf("实例 %d 控制台 kill 的回复（不代表关机结果）: %v", i, err)
 			}
 			if remaining := timeout - time.Since(started); remaining > 0 {
-				waitQemuExit(ctx, p, remaining)
+				waitExit(remaining)
 			}
 			return nil
 		},
-		alive: p.Alive,
+		alive: alive,
 		forceKill: func(wait time.Duration) error {
 			return qemuKill{
-				alive:    p.Alive,
+				alive:    alive,
 				kill:     func() error { return host.KillTree(p) },
-				waitExit: func(d time.Duration) bool { return waitQemuExit(ctx, p, d) },
+				waitExit: waitExit,
 				refused:  func() bool { return terminateRefused(p) },
 			}.run(ctx, m.Log, i, p.PID, wait)
 		},
 	}
-}
-
-// nextStopOps are the side effects of stopping a new-engine qemu p: sync, then ask the
-// console to end it and wait for the process to exit. The console's reply is not the
-// outcome: it has answered "KO: Deadline Exceeded" while the engine exited normally
-// (qemu in 0.3–0.7 s, the launcher about 1 s later, exit code 0). A process that does
-// not exit gets the classic fallback (console kill again, then terminate) with the
-// classic wording, since runStop/endQemu are unchanged.
-func (m *Manager) nextStopOps(ctx context.Context, i int, p host.Process) stopOps {
-	console, serial := m.Root.Ports().Console(i), m.Root.Ports().Serial(i)
-	// The running engine names its ports in its runtime file; the plan may have changed since.
-	if rt, ok := adb.NextRuntimeOf(m.Root, p, i); ok && rt.Console > 0 {
-		console, serial = rt.Console, fmt.Sprintf("emulator-%d", rt.Console)
+	if !next {
+		ops.beforeShutdown = func(budget time.Duration) {
+			m.recordBeforeShutdown(i, budget, func(command string, timeout time.Duration) adb.Result {
+				return closeRun(timeout, "shell", command)
+			}, time.Now)
+		}
 	}
-	closeRun := func(timeout time.Duration, args ...string) adb.Result {
-		return m.ADB.Run(ctx, adb.RunOptions{Serial: serial, Timeout: timeout, Reregister: false, TotalTimeout: true}, args...)
-	}
-	// sendKill asks the console to end the engine. A KO reply is only logged: the
-	// process exit below decides.
-	sendKill := func(timeout time.Duration) {
-		if timeout <= 0 {
+	// Both engines: the download disk can hold /data busy through shutdown. The release also ends the game that
+	// occupies it (the script's force-stop) while Android is not yet shutting down.
+	ops.releaseDownloadDisk = func(timeout time.Duration) {
+		if !hasDownloadDisk || !root.CurrentPlatform().Windows() {
 			return
 		}
-		if _, err := adb.Console(ctx, console, "kill", min(consoleKillTimeout, timeout)); err != nil {
-			m.Log.Debugf("实例 %d 控制台 kill 的回复（不代表关机结果）: %v", i, err)
-		}
-	}
-	waitLeft := func(started time.Time, total time.Duration) {
-		if left := total - time.Since(started); left > 0 {
-			waitQemuExit(ctx, p, left)
-		}
-	}
-	return stopOps{
-		prepare: func() (string, string) { return m.ADB.PrepareForClose(ctx, console, adbServerStartOnClose) },
-		// No HOME and no download-disk step: sync, then end it.
-		home: func(time.Duration) (bool, string) { return false, "" },
-		// The console kill ends the process; Android's own shutdown, which flushes the guest, is not what runs.
-		exitOnly: true,
-		graceful: func(window time.Duration) string {
-			started := time.Now()
-			sendKill(window)
-			waitLeft(started, window)
-			if p.Alive() {
-				return fmt.Sprintf("%.0f 秒内没有自己退出", window.Seconds())
+		if command := downloadDiskReleaseCommand(); command != "" {
+			if res := closeRun(timeout, "shell", command); res.Code != 0 {
+				m.Log.Debugf("modavd-dldisk.sh release (mas_%d): rc=%d", i, res.Code)
 			}
-			return ""
-		},
-		sync: func(timeout time.Duration) (bool, string) {
-			res := closeRun(timeout, "shell", "sync")
-			return res.Code == 0, res.Out
-		},
-		consoleKill: func(timeout time.Duration) error {
-			started := time.Now()
-			sendKill(timeout)
-			waitLeft(started, timeout)
-			return nil
-		},
-		alive: p.Alive,
-		forceKill: func(wait time.Duration) error {
-			return qemuKill{
-				alive:    p.Alive,
-				kill:     func() error { return host.KillTree(p) },
-				waitExit: func(d time.Duration) bool { return waitQemuExit(ctx, p, d) },
-				refused:  func() bool { return terminateRefused(p) },
-			}.run(ctx, m.Log, i, p.PID, wait)
-		},
+		}
 	}
+	return ops
 }
 
 // qemuKill are the side effects of AUTO-MAS _force_kill on one qemu, separated for tests: alive (Process.Alive), kill

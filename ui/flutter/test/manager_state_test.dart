@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:ui' show AppExitResponse;
 
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:modavd_fluent/backend.dart';
 import 'package:modavd_fluent/main.dart';
 import 'package:modavd_fluent/live_viewer.dart';
 import 'package:modavd_fluent/domain/instance_target.dart';
 import 'package:modavd_fluent/presentation/editor_session.dart';
+import 'package:modavd_fluent/presentation/manager_combo_box.dart';
 import 'package:modavd_fluent/presentation/navigation.dart';
 import 'package:modavd_fluent/model.dart';
 
@@ -77,6 +79,13 @@ class _Loopback extends Backend {
     bool binary = false,
     bool plain = false,
   }) {
+    if (method == 'GET' && route == '/components') {
+      return Future.value(<String, dynamic>{'components': []});
+    }
+    if (method == 'POST' && route == '/instances') {
+      writes.add((method, body, query));
+      return Future.value(task(8, 'done', kind: 'create', index: 0));
+    }
     if (method == 'GET' && route == '/instances/2') {
       return Future.value(current);
     }
@@ -296,11 +305,11 @@ void main() {
           ],
         },
       };
-      final memory = EngineMemory.read(info, 'next');
+      final memory = EngineResources.read(info, 'next').memory;
       expect(memory.choices, [2048, 4096, 7168]);
-      expect(memory.defaultMb, 4096);
+      expect(memory.preferred, 4096);
       expect(
-        EngineMemory.read(
+        EngineResources.read(
           info,
           'next',
           instance: {
@@ -308,7 +317,7 @@ void main() {
               'memory_choices': [2048],
             },
           },
-        ).choices,
+        ).memory.choices,
         [2048],
       );
       final problem = Problem.remote(
@@ -375,6 +384,24 @@ void main() {
         expect(target.matches(session, next), isTrue);
         expect(target.matches(session, next, sameProcess: true), isFalse);
       }
+    },
+  );
+
+  test(
+    'an external repair to the same displayed FPS conflicts with an FPS edit',
+    () {
+      final invalid = <String, dynamic>{
+        'config': {'fps': 60, 'fps_invalid': true},
+      };
+      final fixed = <String, dynamic>{
+        'config': {'fps': 60},
+      };
+      final oldBackend = <String, dynamic>{
+        'config': {'fps': 60, 'fps_invalid': false},
+      };
+      expect(settingsConflict(invalid, fixed, ['fps']), isTrue);
+      expect(settingsConflict(invalid, fixed, ['cpu']), isFalse);
+      expect(settingsConflict(oldBackend, fixed, ['fps']), isFalse);
     },
   );
 
@@ -482,6 +509,262 @@ void main() {
       await operation;
       expect(editor, findsNothing);
       expect(await shell.requestEditorExit(), AppExitResponse.exit);
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  const limits = <String, dynamic>{
+    'min_cpu': 1,
+    'max_cpu': 6,
+    'cpu_choices': [1, 2, 4, 6],
+    'min_memory_mb': 1024,
+    'max_memory_mb': 6144,
+    'memory_choices': [1024, 1536, 2048, 3072, 4096, 6144],
+    'min_fps': 15,
+    'max_fps': 500,
+    'fps_choices': [
+      15,
+      30,
+      60,
+      75,
+      90,
+      100,
+      120,
+      144,
+      165,
+      180,
+      200,
+      240,
+      280,
+      300,
+      360,
+      480,
+      500,
+    ],
+  };
+
+  Future<void> typeResource(WidgetTester t, String id, String value) async {
+    final field = find.descendant(
+      of: find.byKey(ValueKey('performance-$id-input')),
+      matching: find.byType(TextBox),
+    );
+    await t.ensureVisible(field);
+    await t.enterText(field, value);
+    await t.pumpAndSettle();
+  }
+
+  final refreshPicker = find.byKey(const ValueKey('performance-fps-preset'));
+
+  Future<void> selectHighestFps(WidgetTester t) async {
+    await t.ensureVisible(refreshPicker);
+    await t.tap(refreshPicker);
+    await t.pumpAndSettle();
+    await t.sendKeyEvent(LogicalKeyboardKey.end);
+    await t.pumpAndSettle();
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(t.widget<ManagerComboBox<int>>(refreshPicker).value, 500);
+  }
+
+  testWidgets(
+    'custom single creation validates resources and sends a target frame rate preset',
+    (t) async {
+      final manager = _Session()
+        ..instances = []
+        ..info = {
+          'root': {
+            'engines': [
+              {'kind': 'next', ...limits},
+            ],
+          },
+        };
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      final operation = shell.createInstance();
+      await t.pumpAndSettle();
+      await t.enterText(
+        find.descendant(
+          of: find.byType(ContentDialog),
+          matching: find.byType(TextBox),
+        ),
+        'Custom VM',
+      );
+      await t.tap(find.byKey(const ValueKey('customize-instance')));
+      await t.pumpAndSettle();
+      expect(find.text(shell.strings.createCount), findsNothing);
+      await typeResource(t, 'cpu', '1');
+      await typeResource(t, 'ram', '1023');
+      final submit = find.byKey(const ValueKey('create-batch-submit'));
+      expect(t.widget<FilledButton>(submit).onPressed, isNull);
+      final preset = find.text('1.5 GB');
+      expect(preset, findsOneWidget);
+      await t.ensureVisible(preset);
+      await t.tap(preset);
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('performance-fps-input')), findsNothing);
+      expect(
+        t
+            .widget<ManagerComboBox<int>>(refreshPicker)
+            .items!
+            .map((e) => e.value),
+        limits['fps_choices'],
+      );
+      await selectHighestFps(t);
+      await t.ensureVisible(submit);
+      await t.tap(submit);
+      await t.pumpAndSettle();
+      expect(manager.api.writes.single.$1, 'POST');
+      expect(manager.api.writes.single.$2, {
+        'title': 'Custom VM',
+        'engine': 'next',
+        'cpu': 1,
+        'memory_mb': 1536,
+        'fps': 500,
+      });
+      await operation;
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'switching a batch from Next to Classic discards incompatible settings',
+    (t) async {
+      final manager = _Session()
+        ..instances = []
+        ..info = {
+          'root': {
+            'engines': [
+              {'kind': 'next', ...limits},
+            ],
+          },
+        };
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      final operation = shell.createBatch();
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('performance-custom')));
+      await t.pumpAndSettle();
+      await selectHighestFps(t);
+      final classic = find.text(shell.strings.classicAndroid14);
+      await t.ensureVisible(classic);
+      await t.tap(classic);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('performance-custom')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('performance-ram-input')), findsNothing);
+      expect(find.byKey(const ValueKey('performance-fps-input')), findsNothing);
+      expect(find.text('60 FPS'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('create-batch-submit')));
+      await t.pumpAndSettle();
+      expect(manager.api.writes.single.$2, {
+        'count': 2,
+        'engine': 'classic',
+        'cpu': 6,
+        'memory_mb': 6144,
+        'fps': 60,
+      });
+      await operation;
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'editing Next preserves custom values and only patches changed resources',
+    (t) async {
+      final manager = _Session();
+      manager.api.current = {
+        ...manager.api.current,
+        'engine': 'next',
+        'engine_caps': {...limits, 'known': true},
+        'config': {'cpu': 3, 'memory_mb': 1536, 'fps': 237},
+      };
+      manager.instances = [manager.api.current];
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      shell.openInstance(2);
+      await t.pumpAndSettle();
+      shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+      final operation = shell.editInstance(manager.instances.single);
+      await t.pumpAndSettle();
+      expect(find.text('1536'), findsOneWidget);
+      await typeResource(t, 'cpu', '7');
+      final save = find.text(shell.strings.save);
+      await t.ensureVisible(save);
+      await t.tap(save);
+      await t.pumpAndSettle();
+      expect(manager.api.writes, isEmpty);
+      await typeResource(t, 'cpu', '1');
+      final combo = t.widget<ManagerComboBox<int>>(refreshPicker);
+      expect(combo.value, isNull);
+      expect((combo.placeholder as Text).data, '237 Hz');
+      expect(combo.items!.map((e) => e.value), isNot(contains(237)));
+      await t.ensureVisible(save);
+      await t.tap(save);
+      await t.pumpAndSettle();
+      expect(manager.api.writes.single.$1, 'PATCH');
+      expect(manager.api.writes.single.$2, {'cpu': 1});
+      shell.go(0);
+      await t.pumpAndSettle();
+      await operation;
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'choosing the displayed default repairs an invalid saved Next frame rate',
+    (t) async {
+      final manager = _Session();
+      manager.api.current = {
+        ...manager.api.current,
+        'engine': 'next',
+        'engine_caps': {...limits, 'known': true},
+        'config': {'cpu': 6, 'memory_mb': 6144, 'fps': 60, 'fps_invalid': true},
+      };
+      manager.instances = [manager.api.current];
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      shell.openInstance(2);
+      await t.pumpAndSettle();
+      shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+      final operation = shell.editInstance(manager.instances.single);
+      await t.pumpAndSettle();
+      expect(find.text(shell.strings.invalidSavedFps), findsOneWidget);
+
+      final save = find.text(shell.strings.save);
+      await t.ensureVisible(save);
+      await t.tap(save);
+      await t.pumpAndSettle();
+      expect(manager.api.writes, isEmpty);
+
+      await t.ensureVisible(refreshPicker);
+      await t.tap(refreshPicker);
+      await t.pumpAndSettle();
+      final choose60 = find.text('60 Hz').hitTestable();
+      await t.tap(choose60);
+      await t.pumpAndSettle();
+      await t.ensureVisible(save);
+      await t.tap(save);
+      await t.pumpAndSettle();
+      expect(manager.api.writes.single.$1, 'PATCH');
+      expect(manager.api.writes.single.$2, {'fps': 60});
+
+      // The mocked backend doesn't persist PATCH. Reopening an unresolved form
+      // must still be clean until another explicit rate selection.
+      shell.go(0);
+      await t.pumpAndSettle();
+      await operation;
       await t.pumpWidget(const SizedBox.shrink());
       expect(t.takeException(), isNull);
     },

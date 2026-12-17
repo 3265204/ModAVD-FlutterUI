@@ -23,14 +23,14 @@ import (
 	"time"
 
 	"modavd/internal/adb"
+	"modavd/internal/avd"
 	"modavd/internal/engine"
 	"modavd/internal/errs"
 	"modavd/internal/host"
 	"modavd/internal/root"
 )
 
-// userdataOverlay / userdataBacking name the data-disk files inside an instance
-// directory (used by info and compact; the backing is read-only).
+// Classic disk names for prefetch and classic fixtures.
 const (
 	userdataOverlay = "userdata-qemu.img.qcow2"
 	userdataBacking = "userdata-qemu.img"
@@ -40,7 +40,7 @@ const (
 // vold maintenance or FITRIM. A successful return does not confirm guest completion.
 const diskTrimTimeout = 2 * time.Minute
 
-// vdcDiscardMaxPath is the data disk's advertised discard limit in the guest. 0
+// vdcDiscardMaxPath is the classic data disk's advertised discard limit in the guest. 0
 // (or the file missing) means the emulator does not advertise
 // VIRTIO_BLK_F_DISCARD on /data -- i.e. an emulator without the discard
 // backport, where a trim would silently do nothing.
@@ -50,7 +50,7 @@ const vdcDiscardMaxPath = "/sys/block/vdc/queue/discard_max_bytes"
 type DiskTrimResult struct {
 	Index int `json:"index"`
 	// DiscardMaxBytes is the data disk's advertised discard limit (guest
-	// /sys/block/vdc/queue/discard_max_bytes); >0 confirms the emulator's
+	// queue/discard_max_bytes); >0 confirms the emulator's
 	// discard capability is advertised. It does not confirm a completed discard.
 	DiscardMaxBytes int64 `json:"discard_max_bytes"`
 }
@@ -66,11 +66,27 @@ func parseDiscardMaxBytes(out string) (int64, bool) {
 	return n, true
 }
 
-// probeDiscardMax reads the data disk's advertised discard limit in the guest (vdcDiscardMaxPath, root-only). ok is
-// false when it could not be read (adb failed, the file is missing); the caller checks ctx itself. timeout 0 is the
-// default of m.su.
-func (m *Manager) probeDiscardMax(ctx context.Context, i int, timeout time.Duration) (int64, bool) {
-	probe := m.su(ctx, i, "cat "+vdcDiscardMaxPath, timeout)
+// Follow the new engine's /data mount (possibly device-mapped) by
+// major:minor. Partitions share the queue of the parent block device.
+// Never substitute another disk's discard limit if this lookup fails.
+const nextDiscardProbe = `while read -r id parent dev root mount rest; do
+    [ "$mount" = /data ] || continue
+    block=/sys/dev/block/$dev
+    [ ! -f "$block/partition" ] || block=$block/..
+    cat "$block/queue/discard_max_bytes"
+    exit $?
+done < /proc/self/mountinfo
+exit 1`
+
+func (m *Manager) probeDiscardMax(ctx context.Context, i int, kind engine.Kind, timeout time.Duration) (int64, bool) {
+	script := "cat " + vdcDiscardMaxPath
+	if kind == engine.Next {
+		script = nextDiscardProbe
+	}
+	probe := m.su(ctx, i, script, timeout)
+	if kind == engine.Next && probe.Code != 0 {
+		return 0, false
+	}
 	return parseDiscardMaxBytes(probe.Out)
 }
 
@@ -94,8 +110,7 @@ func (m *Manager) DiskTrim(ctx context.Context, i int) (*DiskTrimResult, error) 
 	if err != nil {
 		return nil, err
 	}
-	// The new engine's disk format is the engine's own: no trim (ENGINE-DESIGN §7.10), before any file is opened.
-	if err := requireDiskTrimEngine(in); err != nil {
+	if _, err := requireDiskEngine(in, func(d engine.DiskOps) bool { return d.Trim }, "回收磁盘空间"); err != nil {
 		return nil, err
 	}
 	if _, running, err := m.qemuOf(i); err != nil {
@@ -114,11 +129,14 @@ func (m *Manager) DiskTrim(ctx context.Context, i int) (*DiskTrimResult, error) 
 
 	// Gate on the emulator actually advertising discard on /data: an old build
 	// reports 0 here, and a trim would silently do nothing.
-	maxBytes, ok := m.probeDiscardMax(ctx, i, 0)
+	maxBytes, ok := m.probeDiscardMax(ctx, i, in.Engine, 0)
 	if err := ctxErr(ctx); err != nil {
 		return nil, err
 	}
 	if !ok || maxBytes <= 0 {
+		if in.Engine == engine.Next {
+			return nil, errs.New(errs.Unsupported, "新引擎实例的 /data 未报告可用的 discard，无法回收磁盘空间")
+		}
 		return nil, errs.Newf(errs.Unsupported,
 			"这个模拟器版本不支持回收磁盘空间（客体数据盘没有 discard）").
 			WithAdvice("请把 ModAVD 更新到带磁盘回收的版本，实例和游戏数据不受影响")
@@ -251,6 +269,12 @@ func parseQemuImgCheck(out []byte) (qemuImgCheck, error) {
 // back as failure, the text of why, with a nil error. An error means qemu-img did not run to the end (missing, not
 // startable, canceled, timed out). The image must not be open in a running qemu.
 func (m *Manager) runQemuImgCheck(ctx context.Context, image string) (out []byte, failure string, err error) {
+	return m.checkImage(ctx, image, false)
+}
+
+// Next compaction requires a clean exit as well as a clean report. Keep
+// diagnostic reports (including exit 2/3) for info and the classic path.
+func (m *Manager) checkImage(ctx context.Context, image string, requireClean bool) (out []byte, failure string, err error) {
 	exe, err := m.Root.QemuImgExe()
 	if err != nil {
 		return nil, "", err
@@ -267,13 +291,12 @@ func (m *Manager) runQemuImgCheck(ctx context.Context, image string) (out []byte
 	if state == nil {
 		return nil, "", errs.Wrap(errs.Internal, err, "运行不了 qemu-img: "+err.Error())
 	}
-	switch code := state.ExitCode(); code {
-	case 0, 2, 3:
+	code := state.ExitCode()
+	if code == 0 || (!requireClean && (code == 2 || code == 3)) {
 		return stdout, "", nil
-	default:
-		return nil, fmt.Sprintf("qemu-img check 失败（退出码 %d）: %s", code,
-			orText(tail(strings.TrimSpace(string(stderr)), 300), "没有输出")), nil
 	}
+	return nil, fmt.Sprintf("qemu-img check 失败（退出码 %d）: %s", code,
+		orText(tail(strings.TrimSpace(string(stderr)), 300), "没有输出")), nil
 }
 
 // readQcow2Header reads the first bytes of the qcow2 file at path.
@@ -517,7 +540,7 @@ const (
 	compactSpaceSlack = 2 << 30 // 2 GiB
 )
 
-// userdataCompactTmp is the scratch file compact converts into before swapping it over the overlay. Its name is no
+// userdataCompactTmp is the classic scratch file compact converts into before swapping it over the overlay. Its name is no
 // longer than the overlay's, so the temp path can never overflow MAX_PATH where the overlay path itself fits
 // (ModAVD/ModAVD#2 P3-3). A stray one from an interrupted run is removed on the next run (clearStrayCompactTmp); on
 // NTFS/ReFS the original overlay is intact whenever a temp is present, so the temp is never the only copy.
@@ -681,15 +704,39 @@ func decodeQemuImgInfo(so []byte) (*qemuImgInfoResult, error) {
 	return &r, nil
 }
 
+// compare alone cannot detect an absolute backing path that works today
+// but breaks when the instance moves. Inspect the copy before the swap.
+func (m *Manager) verifyNextBacking(ctx context.Context, tmp, backing string, growing bool) error {
+	so, se, code, err := m.runQemuImg(ctx, diskInfoTimeout, "info", "--backing-chain", "--output=json", tmp)
+	if err != nil {
+		return err
+	}
+	if code != 0 {
+		return errs.Newf(errs.Internal, "qemu-img info 失败（退出码 %d）: %s", code, qemuImgFail(so, se))
+	}
+	var chain []qemuImgInfoResult
+	if json.Unmarshal(so, &chain) != nil || len(chain) != 2 || chain[0].Format != "qcow2" ||
+		chain[0].BackingFilename != backing || chain[0].BackingFilenameFmt != "raw" || chain[1].Format != "raw" {
+		if growing {
+			return errs.Newf(errs.Internal, "扩容副本未通过后备链检查（应指向相对路径 %s，格式 raw），原盘未动", backing)
+		}
+		return errs.Newf(errs.Internal, "整理后的数据盘未通过后备链检查（应指向相对路径 %s，格式 raw），原盘未动", backing)
+	}
+	return nil
+}
+
 // verifyCompacted checks the converted image is sound (qemu-img check: no errors or
 // corruptions) and holds the same guest-visible content as the original (qemu-img
 // compare), before it is swapped in.
-func (m *Manager) verifyCompacted(ctx context.Context, orig, tmp string) error {
-	out, failure, err := m.runQemuImgCheck(ctx, tmp)
+func (m *Manager) verifyCompacted(ctx context.Context, orig, tmp string, spec engine.Spec, growing bool) error {
+	out, failure, err := m.checkImage(ctx, tmp, spec.Kind == engine.Next)
 	if err != nil {
 		return err
 	}
 	if failure != "" {
+		if growing {
+			return errs.Newf(errs.Internal, "扩容副本检查失败：%s，原盘未动", failure)
+		}
 		return errs.Newf(errs.Internal, "整理后的数据盘检查没通过：%s，放弃替换，原盘未动", failure)
 	}
 	chk, err := parseQemuImgCheck(out)
@@ -697,8 +744,16 @@ func (m *Manager) verifyCompacted(ctx context.Context, orig, tmp string) error {
 		return err
 	}
 	if chk.CheckErrors > 0 || chk.Corruptions > 0 {
+		if growing {
+			return errs.Newf(errs.Internal, "扩容副本有 %d 处检查错误、%d 处损坏，原盘未动", chk.CheckErrors, chk.Corruptions)
+		}
 		return errs.Newf(errs.Internal, "整理后的数据盘有 %d 处检查错误、%d 处损坏，放弃替换，原盘未动",
 			chk.CheckErrors, chk.Corruptions)
+	}
+	if spec.Kind == engine.Next {
+		if err := m.verifyNextBacking(ctx, tmp, spec.DataDiskBacking(), growing); err != nil {
+			return err
+		}
 	}
 	// compare the effective content (overlay + backing); equal means the swap is safe.
 	equal, err := m.compareEqual(ctx, orig, tmp)
@@ -706,6 +761,9 @@ func (m *Manager) verifyCompacted(ctx context.Context, orig, tmp string) error {
 		return err
 	}
 	if !equal {
+		if growing {
+			return errs.New(errs.Internal, "扩容副本与原数据盘的内容不一致，原盘未动")
+		}
 		return errs.New(errs.Internal, "整理前后的数据盘内容对不上，放弃替换，原盘未动")
 	}
 	return nil
@@ -763,12 +821,32 @@ const damagedDiskAdvice = "modavd disk <id> info 只读取文件头和宿主占�
 // (allocated clusters x cluster size), used to size the volume headroom compact needs (ModAVD/ModAVD#2 P1-2). It
 // refuses a disk whose check reports errors or corruption: the size would be unreliable and compacting a damaged
 // image is unsafe. The overlay must not be open in a running qemu (compact holds the locks that guarantee that).
-func (m *Manager) probeCompactAllocated(ctx context.Context, overlay string, clusterBytes int64) (*int64, error) {
-	out, failure, err := m.runQemuImgCheck(ctx, overlay)
+func (m *Manager) probeCompactAllocated(ctx context.Context, overlay string, clusterBytes int64, requireClean, growing bool) (*int64, error) {
+	var out []byte
+	var failure string
+	var err error
+	if growing {
+		// Differentiate a tool failure (old disk may boot) from confirmed
+		// original corruption (do not hand the disk to the launcher).
+		var stderr []byte
+		var code int
+		out, stderr, code, err = m.runQemuImg(ctx, diskCheckTimeout, "check", "--output=json", overlay)
+		if err == nil && code == 2 {
+			return nil, nextGrowthUnsafeDisk(errs.New(errs.Internal, "原数据盘镜像损坏，不能扩容或开机").WithAdvice(damagedDiskAdvice))
+		}
+		if err == nil && code != 0 {
+			failure = fmt.Sprintf("qemu-img check 失败（退出码 %d）: %s", code, qemuImgFail(out, stderr))
+		}
+	} else {
+		out, failure, err = m.checkImage(ctx, overlay, requireClean)
+	}
 	if err != nil {
 		return nil, err
 	}
 	if failure != "" {
+		if growing {
+			return nil, errs.Newf(errs.Internal, "扩容前检查数据盘失败：%s，原盘未动", failure)
+		}
 		return nil, errs.Newf(errs.Internal, "整理前检查数据盘没通过：%s，没有整理", failure)
 	}
 	chk, err := parseQemuImgCheck(out)
@@ -776,6 +854,10 @@ func (m *Manager) probeCompactAllocated(ctx context.Context, overlay string, clu
 		return nil, err
 	}
 	if chk.CheckErrors > 0 || chk.Corruptions > 0 {
+		if growing {
+			return nil, nextGrowthUnsafeDisk(errs.Newf(errs.Unsupported, "原数据盘镜像有 %d 处检查错误、%d 处损坏，不能扩容或开机",
+				chk.CheckErrors, chk.Corruptions).WithAdvice(damagedDiskAdvice))
+		}
 		return nil, errs.Newf(errs.Unsupported,
 			"数据盘镜像有 %d 处检查错误、%d 处损坏，先修复再整理", chk.CheckErrors, chk.Corruptions).
 			WithAdvice(damagedDiskAdvice)
@@ -785,6 +867,9 @@ func (m *Manager) probeCompactAllocated(ctx context.Context, overlay string, clu
 	}
 	allocated, err := checkedCompactAllocation(*chk.AllocatedClusters, clusterBytes)
 	if err != nil {
+		if growing {
+			return nil, errs.Wrap(errs.Internal, err, "数据盘已分配大小不合理，不能扩容")
+		}
 		return nil, err
 	}
 	return &allocated, nil
@@ -838,6 +923,12 @@ func removeCompactTmp(tmp string) error {
 // errs.Busy when the instance is running or a lock is held; errs.Unsupported for a
 // linked overlay, non-journaled volume, snapshots, a missing backing or too little free space.
 func (m *Manager) DiskCompact(ctx context.Context, i int) (*DiskCompactResult, error) {
+	return m.diskCompact(ctx, i, nil)
+}
+
+// diskCompact reports the conversion and verification milestones to a reclaim.
+// Keep standalone callers and the lifetime of the bound qemu-img process unchanged.
+func (m *Manager) diskCompact(ctx context.Context, i int, progress func(Progress)) (*DiskCompactResult, error) {
 	if err := requireLifecycle(); err != nil {
 		return nil, err
 	}
@@ -846,10 +937,11 @@ func (m *Manager) DiskCompact(ctx context.Context, i int) (*DiskCompactResult, e
 		return nil, err
 	}
 	// Before the overlay is looked at, let alone qemu-img run on it (ENGINE-DESIGN §7.10).
-	if err := requireDiskCompactEngine(in); err != nil {
+	spec, err := requireDiskEngine(in, func(d engine.DiskOps) bool { return d.Compact }, "整理磁盘")
+	if err != nil {
 		return nil, err
 	}
-	overlay := filepath.Join(in.Dir, userdataOverlay)
+	overlay := filepath.Join(in.Dir, spec.DataDiskOverlay())
 	st, err := os.Lstat(overlay)
 	if err != nil && !os.IsNotExist(err) {
 		return nil, errs.Wrap(errs.Internal, err, "查看数据盘覆盖层失败: "+overlay+": "+err.Error())
@@ -879,6 +971,16 @@ func (m *Manager) DiskCompact(ctx context.Context, i int) (*DiskCompactResult, e
 		return nil, errs.WithDetails(errs.Newf(errs.Busy, "ModAVD 实例 %d 未关闭，无法整理磁盘", i).
 			WithAdvice(fmt.Sprintf("先 modavd stop %d，关机后再整理", i)), map[string]string{errs.Reason: "running"})
 	}
+	return m.rewriteDataDisk(ctx, in, spec, st, 0, false, progress)
+}
+
+// rewriteDataDisk runs with the instance stopped and the start lock held (compact or cold launch).
+// A nonzero growTo is a Next growth request in bytes, never an in-place resize. Reuse compact's
+// space budget, snapshot/backing checks, scratch name, verification and durable replacement.
+func (m *Manager) rewriteDataDisk(ctx context.Context, in *avd.Instance, spec engine.Spec, st os.FileInfo, growTo int64, checkOnly bool, progress func(Progress)) (*DiskCompactResult, error) {
+	i := in.Index
+	overlay := filepath.Join(in.Dir, spec.DataDiskOverlay())
+	growing := growTo > 0
 	if err := ctxErr(ctx); err != nil {
 		return nil, err
 	}
@@ -888,20 +990,46 @@ func (m *Manager) DiskCompact(ctx context.Context, i int) (*DiskCompactResult, e
 		return nil, err
 	}
 	if len(info.Snapshots) > 0 {
+		if growing {
+			return nil, errs.Newf(errs.Unsupported, "数据盘有 %d 个内部快照，不能扩容", len(info.Snapshots)).
+				WithAdvice("请先备份，并处理内部快照后重试")
+		}
 		return nil, errs.Newf(errs.Unsupported, "数据盘里有 %d 个内部快照，整理磁盘会丢掉它们", len(info.Snapshots)).
 			WithAdvice("先删掉快照再整理")
 	}
 	if dirHasEntries(filepath.Join(in.Dir, "snapshots")) {
+		if growing {
+			return nil, errs.New(errs.Unsupported, "实例有内存快照，不能扩容数据盘").
+				WithAdvice("请先备份，并处理内存快照后重试")
+		}
 		return nil, errs.New(errs.Unsupported, "实例里有内存快照（snapshots 目录非空），整理磁盘会和它们对不上").
 			WithAdvice("先删掉快照再整理")
 	}
 	if info.BackingFilename == "" {
+		if growing {
+			return nil, errs.New(errs.Unsupported, "无法确认原数据盘的后备链，未动原盘")
+		}
 		return nil, errs.New(errs.Unsupported, "数据盘没有 backing，不整理（避免把整盘复制进来）")
 	}
 	if info.BackingFilenameFmt == "" {
+		if growing {
+			return nil, errs.New(errs.Unsupported, "无法确认原数据盘的后备链，未动原盘")
+		}
 		return nil, errs.New(errs.Unsupported, "读不到数据盘 backing 的格式，不整理")
 	}
+	// Classic may point at a shared backing. Next must name its own raw disk
+	// exactly: taking Base of a different path would silently change the chain.
 	backingName := filepath.Base(info.BackingFilename)
+	next := spec.Kind == engine.Next
+	if next {
+		backingName = spec.DataDiskBacking()
+		if info.BackingFilename != backingName || info.BackingFilenameFmt != "raw" || !regularFile(filepath.Join(in.Dir, backingName)) {
+			if growing {
+				return nil, errs.New(errs.Unsupported, "无法确认原数据盘的后备链，未动原盘")
+			}
+			return nil, errs.Newf(errs.Unsupported, "新引擎数据盘需要同目录的 raw 后备盘 %s，不整理", backingName)
+		}
+	}
 
 	before, err := compactHostBytes(overlay)
 	if err != nil {
@@ -911,9 +1039,17 @@ func (m *Manager) DiskCompact(ctx context.Context, i int) (*DiskCompactResult, e
 	// Clear a temp left by an interrupted earlier run first, so the space it would free counts toward the room check
 	// below (it may be as large as the whole copy). On NTFS/ReFS the original is intact whenever a temp is present,
 	// so the temp is never the only copy (ModAVD/ModAVD#2 P2-1).
-	tmp := filepath.Join(in.Dir, userdataCompactTmp)
-	if err := m.clearStrayCompactTmp(tmp); err != nil {
-		return nil, err
+	tmp := compactTempPath(in, spec)
+	if !checkOnly {
+		var err error
+		if growing {
+			err = m.clearStaleNextGrowCopy(tmp, backingName, st)
+		} else {
+			err = m.clearStrayCompactTmp(tmp)
+		}
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	// Size the rewrite and refuse if the volume cannot hold the copy: a convert that fills the volume would stall
@@ -923,7 +1059,11 @@ func (m *Manager) DiskCompact(ctx context.Context, i int) (*DiskCompactResult, e
 	if err != nil {
 		return nil, err
 	}
-	allocated, err := m.probeCompactAllocated(ctx, overlay, hdr.ClusterSize)
+	if growTo != 0 && (!next || info.Format != "qcow2" || info.VirtualSize != hdr.VirtualSize ||
+		hdr.VirtualSize <= 0 || hdr.VirtualSize >= growTo || growTo > avd.MaxDataPartitionGB<<30) {
+		return nil, errs.New(errs.Unsupported, "数据盘格式或容量不符合扩容条件，原盘未动")
+	}
+	allocated, err := m.probeCompactAllocated(ctx, overlay, hdr.ClusterSize, next, growing)
 	if err != nil {
 		return nil, err
 	}
@@ -931,7 +1071,7 @@ func (m *Manager) DiskCompact(ctx context.Context, i int) (*DiskCompactResult, e
 	if err := ctxErr(ctx); err != nil {
 		return nil, err
 	}
-	if estimate != nil && *estimate < threshold {
+	if growTo == 0 && estimate != nil && *estimate < threshold {
 		m.Log.Infof("ModAVD 实例 %d 预计可回收 %d 字节，低于 %d 字节，跳过磁盘重写", i, *estimate, threshold)
 		return compactResult(i, overlay, before, before, estimate, threshold, true), nil
 	}
@@ -941,27 +1081,50 @@ func (m *Manager) DiskCompact(ctx context.Context, i int) (*DiskCompactResult, e
 	if allocated != nil {
 		workAllocated = *allocated
 	}
-	free, err := host.DiskFree(in.Dir)
+	free, err := hostDiskFree(in.Dir)
 	if err != nil {
 		return nil, err
 	}
 	need, err := compactRequiredSpace(workAllocated)
 	if err != nil {
+		if growing {
+			return nil, errs.Wrap(errs.Unsupported, err, "扩容数据盘所需空间超出可表示范围")
+		}
 		return nil, err
 	}
+	// set does not remove scratch. Credit only bytes actually allocated to
+	// a copy the next cold launch can reclaim, never its virtual capacity.
+	// The write path still checks real free space after removing the copy.
+	if checkOnly && growing && free < uint64(need) && trustedNextGrowthDir(in.Dir, avd.Dir(m.Root, i)) &&
+		nextGrowthSource(in, spec, overlay, hdr) == nil {
+		if owned, _ := staleNextGrowCopy(tmp, backingName, st); owned {
+			if n, err := compactHostBytes(tmp); err == nil {
+				free += uint64(n)
+			}
+		}
+	}
 	if free < uint64(need) {
+		if growing {
+			return nil, errs.Newf(errs.PrecheckFailed, "扩容数据盘需要约 %s 宿主空间，只剩 %s，请先腾出约 %s",
+				gib(need), gib(int64(free)), gib(need-int64(free)))
+		}
 		return nil, errs.Newf(errs.Unsupported,
 			"整理磁盘大约需要 %s 可用空间，%s 所在磁盘只剩 %s，请先腾出约 %s 再整理",
 			gib(need), in.Dir, gib(int64(free)), gib(need-int64(free))).
 			WithAdvice("整理会先写一份新的数据盘，空间不够会写满磁盘、拖累同一个磁盘上开着的其他实例")
 	}
 
+	if checkOnly {
+		return nil, nil
+	}
 	// convert: a fresh overlay holding only the live clusters, same backing. -B skips the backing's data. The source
 	// is read through the host cache: a qcow2 source with cache=none (-T none) fails on 2.12's file-win32 because the
 	// header read is not sector-aligned, and the cache only touches referenced clusters, not the holes (#2 P1-1).
 	budget := compactTimeout(hdr.VirtualSize, workAllocated, before, 3, 30*time.Minute)
+	stopProgress := watchCompact(tmp, workAllocated, progress)
 	so, se, code, err := m.runQemuImg(ctx, budget, "convert",
 		"-O", "qcow2", "-B", backingName, "-o", "backing_fmt="+info.BackingFilenameFmt, overlay, tmp)
+	stopProgress()
 	if err != nil {
 		_ = os.Remove(tmp)
 		return nil, err
@@ -971,13 +1134,28 @@ func (m *Manager) DiskCompact(ctx context.Context, i int) (*DiskCompactResult, e
 		return nil, errs.Newf(errs.Internal, "qemu-img convert 失败（退出码 %d）: %s", code, qemuImgFail(so, se))
 	}
 
-	if err := m.verifyCompacted(ctx, overlay, tmp); err != nil {
+	if progress != nil {
+		progress(Progress{Done: compactConverted, Total: progressTotal})
+	}
+	if next {
+		if err := m.prepareNextCopy(ctx, tmp, hdr.VirtualSize, growTo); err != nil {
+			_ = os.Remove(tmp)
+			return nil, err
+		}
+	}
+	if err := m.verifyCompacted(ctx, overlay, tmp, spec, growing); err != nil {
 		_ = os.Remove(tmp)
 		return nil, err
+	}
+	if progress != nil {
+		progress(Progress{Done: 980, Total: progressTotal})
 	}
 	// Flush the copy before measuring its host allocation.
 	if err := syncFile(tmp); err != nil {
 		_ = os.Remove(tmp)
+		if growing {
+			return nil, errs.Wrap(errs.Internal, err, "刷新扩容副本失败，原盘未动")
+		}
 		return nil, errs.Wrap(errs.Internal, err, "刷新整理后的数据盘失败")
 	}
 	// Measure while the original is still protected. Rename on the same volume
@@ -991,10 +1169,13 @@ func (m *Manager) DiskCompact(ctx context.Context, i int) (*DiskCompactResult, e
 		_ = os.Remove(tmp)
 		return nil, err
 	}
-	if root.CurrentPlatform().MirrorOS == "macos" {
+	if growTo != 0 || root.CurrentPlatform().MirrorOS == "macos" {
 		current, err := os.Lstat(overlay)
 		if err != nil || !os.SameFile(st, current) || current.Size() != st.Size() || !current.ModTime().Equal(st.ModTime()) {
 			_ = os.Remove(tmp)
+			if growing {
+				return nil, errs.New(errs.Busy, "扩容期间原数据盘已变化，未继续开机")
+			}
 			return nil, errs.New(errs.Busy, "整理期间原数据盘已变化，保留原盘，未替换")
 		}
 		if err := checkCompactOverlayLinks(overlay, current); err != nil {
@@ -1007,6 +1188,10 @@ func (m *Manager) DiskCompact(ctx context.Context, i int) (*DiskCompactResult, e
 		return nil, err
 	}
 
-	m.Log.Infof("ModAVD 实例 %d 整理磁盘完成：占用 %s → %s", i, gib(before), gib(after))
+	if growTo != 0 {
+		m.Log.Infof("实例 %d 数据盘容量已从 %s 扩到 %s，开机后核对文件系统", i, gib(hdr.VirtualSize), gib(growTo))
+	} else {
+		m.Log.Infof("ModAVD 实例 %d 整理磁盘完成：占用 %s → %s", i, gib(before), gib(after))
+	}
 	return compactResult(i, overlay, before, after, estimate, threshold, false), nil
 }

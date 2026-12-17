@@ -29,6 +29,14 @@ void main() {
       expect(english.keys, orderedEquals(InstanceFact.values));
       expect(chinese.keys, orderedEquals(english.keys));
       expect(english[InstanceFact.processor], en.coreCount(4));
+      expect(english[InstanceFact.displaySettings], '900 × 1600 · 60 FPS');
+      expect(
+        instanceFacts({
+          ...row,
+          'engine': 'next',
+        }, en)[InstanceFact.displaySettings],
+        '900 × 1600 · 60 Hz',
+      );
       expect(chinese[InstanceFact.processor], zh.coreCount(4));
       expect(english[InstanceFact.dataDisk], en.storageUsed('1.0 KB'));
       expect(

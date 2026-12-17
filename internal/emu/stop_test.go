@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"modavd/internal/adb"
+	"modavd/internal/engine"
 	"modavd/internal/errs"
 	"modavd/internal/host"
 	"modavd/internal/logx"
@@ -31,7 +32,6 @@ type stopFake struct {
 	homeApp      bool   // home sent an app home
 	homeFailure  string // home's command failed
 	gracefulWhy  string // graceful's answer
-	exitOnly     bool   // graceful only ends the process (the new engine)
 	syncOK       bool
 	syncOKs      []bool // the answers of successive syncs, when they differ (the last one repeats); else syncOK
 	killErr      error
@@ -73,7 +73,6 @@ func (f *stopFake) ops() stopOps {
 			}
 			return f.gracefulWhy
 		},
-		exitOnly: f.exitOnly,
 		sync: func(d time.Duration) (bool, string) {
 			call("sync")
 			f.syncTimeout = d
@@ -149,25 +148,6 @@ func TestRunStopGraceful(t *testing.T) {
 	}
 	if f.homeTimeout != homeTimeout {
 		t.Fatalf("home timeout %v", f.homeTimeout)
-	}
-}
-
-// TestRunStopExitOnlyDoesNotConfirmSync: the new engine's graceful path only ends the process (console kill), so a
-// failed sync before it must not come back as synced=true just because qemu exited. The classic engine's Android
-// shutdown flushes the guest itself, so there the graceful result still counts as synced.
-func TestRunStopExitOnlyDoesNotConfirmSync(t *testing.T) {
-	f := &stopFake{syncOK: false, exitOnly: true}
-	method, synced, err, _ := runStopFake(t, context.Background(), false, f)
-	if err != nil || method != "graceful" || synced {
-		t.Fatalf("exit-only: got %s synced=%v %v", method, synced, err)
-	}
-	if got := strings.Join(f.calls, ","); got != "prepare,home,sync,graceful" {
-		t.Fatalf("calls = %s", got)
-	}
-
-	f = &stopFake{syncOK: false}
-	if method, synced, err, _ := runStopFake(t, context.Background(), false, f); err != nil || method != "graceful" || !synced {
-		t.Fatalf("classic: got %s synced=%v %v", method, synced, err)
 	}
 }
 
@@ -429,6 +409,66 @@ func TestStopOpsShutdownCommands(t *testing.T) {
 		}
 	}
 	if !slices.Equal(cmds, []string{guestHomeScript, guestHomeScript, downloadDiskReleaseCommand(), "sync", "svc power shutdown"}) {
+		t.Fatalf("shell commands %q", cmds)
+	}
+}
+
+// The new engine has a download disk too: HOME probes it, the release goes out before sync when there is one, and a
+// release the guest rejects does not keep sync and the shutdown from going out.
+func TestStopOpsShutdownCommandsNext(t *testing.T) {
+	r, log := portPlanRoot(t)
+	m := New(r, logx.Nop())
+	six := 6
+	if _, err := m.Create(context.Background(), CreateRequest{filesOnly: true, Index: &six}); err != nil {
+		t.Fatal(err)
+	}
+	markInstanceEngine(t, m, six, engine.Next)
+	gone := win.Process{PID: 0xFFFFFFFC} // an unused PID: qemu has exited
+	ops := m.stopOpsFor(context.Background(), six, gone)
+	if sent, failure := ops.home(homeTimeout); sent || failure != "" {
+		t.Fatalf("home screen in front: sent %v, %q", sent, failure)
+	}
+	ops.releaseDownloadDisk(downloadDiskReleaseTimeout) // no disk: no extra command
+	t.Setenv(fakeAdbHomeEnv, "dldisk\r\napp")
+	if sent, failure := ops.home(homeTimeout); !sent || failure != "" {
+		t.Fatalf("app in front: sent %v, %q", sent, failure)
+	}
+	ops.releaseDownloadDisk(downloadDiskReleaseTimeout)
+	// An old script or a busy disk may reject release. The original sync and shutdown must still work.
+	m.ADB.Exec = func(ctx context.Context, args []string, out, stderr io.Writer) int {
+		code := fakeAdbInProcess(ctx, args, out, stderr)
+		if slices.Contains(args, downloadDiskReleaseCommand()) {
+			return 2
+		}
+		return code
+	}
+	ops.releaseDownloadDisk(downloadDiskReleaseTimeout)
+	m.ADB.Exec = nil
+	if ok, out := ops.sync(shutdownSyncTimeout); !ok {
+		t.Fatalf("sync: %s", out)
+	}
+	if why := ops.graceful(5 * time.Second); why != "" {
+		t.Fatalf("graceful: %s", why)
+	}
+	b, err := os.ReadFile(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cmds []string
+	for _, line := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		var args []string
+		if err := json.Unmarshal([]byte(line), &args); err != nil {
+			t.Fatalf("fake adb log line %q: %v", line, err)
+		}
+		all := strings.Join(args, " ")
+		if !strings.Contains(all, "-s emulator-21060 ") || !strings.HasPrefix(all, fmt.Sprintf("-P %d ", r.AdbServerPort())) {
+			t.Errorf("adb %q: not instance 6 on the private server", args)
+		}
+		if i := slices.Index(args, "shell"); i >= 0 {
+			cmds = append(cmds, strings.Join(args[i+1:], " "))
+		}
+	}
+	if !slices.Equal(cmds, []string{guestHomeScript, guestHomeScript, downloadDiskReleaseCommand(), downloadDiskReleaseCommand(), "sync", "svc power shutdown"}) {
 		t.Fatalf("shell commands %q", cmds)
 	}
 }
@@ -778,6 +818,7 @@ func TestGracefulShutdownResendNeedsRoom(t *testing.T) {
 	}{
 		{"woken with less than the minimum left", time.Second, 950 * time.Millisecond, 1, "1 秒内没有自己退出"},
 		{"woken past the deadline", time.Second, 1200 * time.Millisecond, 1, "1 秒内没有自己退出"},
+		{"window already spent", 0, 0, 0, "0 秒内没有自己退出"},
 		{"enough left: the second command goes out", 5 * time.Second, gap, 3, "关机命令自己返回了"},
 	}
 	for _, c := range cases {
@@ -1393,19 +1434,19 @@ func TestStopQemuFoundDuringWaitButOldGetsNormalPath(t *testing.T) {
 // finds the instance offline.
 func TestStopWaitingForStartBlocksOtherStops(t *testing.T) {
 	var looks atomic.Int32
-	var appeared, ended atomic.Bool
+	var appeared atomic.Pointer[win.Process]
+	var ended atomic.Bool
 	var m *Manager
 	var i int
 	var startLock *win.FileLock
-	qemu := win.Process{PID: 4242, Created: filetimeOf(time.Now())}
 	f := &stopFake{onKill: func() {
 		ended.Store(true)
 		startLock.Unlock() // its qemu is gone: the start fails and lets go
 	}}
 	m, i, startLock = stopTestSetup(t, f, func() map[int]win.Process {
 		looks.Add(1)
-		if appeared.Load() && !ended.Load() {
-			return map[int]win.Process{i: qemu}
+		if q := appeared.Load(); q != nil && !ended.Load() {
+			return map[int]win.Process{i: *q}
 		}
 		return map[int]win.Process{}
 	})
@@ -1426,7 +1467,8 @@ func TestStopWaitingForStartBlocksOtherStops(t *testing.T) {
 		}
 		go func() {
 			time.Sleep(300 * time.Millisecond) // the second stop is blocked on the lock by now
-			appeared.Store(true)
+			// Timestamp the launch here: fixture setup can take longer than justLaunched allows.
+			appeared.Store(&win.Process{PID: 4242, Created: filetimeOf(time.Now())})
 		}()
 		st, err := m.Stop(context.Background(), i, StopOptions{})
 		second <- outcome{st, err, time.Now()}

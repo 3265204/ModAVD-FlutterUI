@@ -304,7 +304,8 @@ class InstanceTableRow extends StatelessWidget {
                   col(
                     76,
                     Text(switch (config['fps']) {
-                      int fps when fps > 0 => '$fps FPS',
+                      int fps when fps > 0 =>
+                        item['engine'] == 'next' ? '$fps Hz' : '$fps FPS',
                       _ => '—',
                     }, style: const TextStyle(fontSize: 13)),
                   ),
