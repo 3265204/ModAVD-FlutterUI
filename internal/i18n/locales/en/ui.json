@@ -325,5 +325,6 @@
   "问题包已经不在了: %s": "The problem report no longer exists: %s",
   "页面文件没有打包进程序": "The page files are not bundled into the program",
   "（%d 个还没装）": " (%d not installed yet)",
-  "（UDP 不通）": " (UDP unreachable)"
+  "（UDP 不通）": " (UDP unreachable)",
+  "已打开同包 Flutter 管理器窗口 (PID %d)": "Opened the bundled Flutter manager window (PID %d)"
 }
