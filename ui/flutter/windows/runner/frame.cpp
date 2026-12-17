@@ -25,6 +25,26 @@ std::optional<bool> last_motion_disabled;
 std::string bootstrap;
 DWORD manager_parent = 0;
 
+std::string RunningImagePath(DWORD pid) {
+  if (!pid) return {};
+  HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE,
+                               FALSE, pid);
+  if (!process) return {};
+  std::array<wchar_t, 32768> path{};
+  DWORD count = static_cast<DWORD>(path.size());
+  const bool ok = QueryFullProcessImageNameW(process, 0, path.data(), &count) &&
+                  WaitForSingleObject(process, 0) == WAIT_TIMEOUT;
+  CloseHandle(process);
+  if (!ok || !count) return {};
+  const int bytes = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS,
+      path.data(), static_cast<int>(count), nullptr, 0, nullptr, nullptr);
+  if (bytes <= 0) return {};
+  std::string image(bytes, '\0');
+  if (!WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, path.data(),
+      static_cast<int>(count), image.data(), bytes, nullptr, nullptr)) return {};
+  return image;
+}
+
 DWORD ParentProcessId() {
   HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
   if (snap == INVALID_HANDLE_VALUE) return 0;
@@ -158,8 +178,15 @@ void InstallFrame(HWND frame, HWND child, flutter::BinaryMessenger* messenger) {
     if (name == "takeManagerBootstrap") {
       if (bootstrap.empty() || manager_parent == 0) { result->Success(); return; }
       const auto parent = static_cast<int64_t>(manager_parent);
+      // The image path comes from Windows, not the bootstrap JSON.
+      auto image = RunningImagePath(manager_parent);
       manager_parent = 0;
-      result->Success(Value(flutter::EncodableList{Value(bootstrap), Value(parent)}));
+      if (image.empty()) {
+        result->Success();
+      } else {
+        result->Success(Value(flutter::EncodableList{
+            Value(bootstrap), Value(parent), Value(image)}));
+      }
       SecureZeroMemory(bootstrap.data(), bootstrap.size());
       bootstrap.clear();
       return;

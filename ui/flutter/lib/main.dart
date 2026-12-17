@@ -159,14 +159,16 @@ Future<Session> _takeManagedSession() async {
   const frame = MethodChannel('modavd/frame');
   final packet = await frame.invokeListMethod<Object?>('takeManagerBootstrap');
   if (packet == null ||
-      packet.length != 2 ||
+      packet.length != 3 ||
       packet[0] is! String ||
-      packet[1] is! int) {
+      packet[1] is! int ||
+      packet[2] is! String) {
     throw const Problem.local(ManagerFault.bootstrapMissing);
   }
   return Session.managed(
     executable: Platform.resolvedExecutable,
     parentPid: packet[1]! as int,
+    parentImagePath: packet[2]! as String,
     packet: packet[0]! as String,
   );
 }

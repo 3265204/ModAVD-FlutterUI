@@ -220,7 +220,15 @@ func verifyPeer(r *root.Root, conn net.Conn, check *windows.LazyProc) bool {
 	if windows.QueryFullProcessImageName(proc, 0, &path[0], &n) != nil {
 		return false
 	}
-	return strings.EqualFold(windows.UTF16ToString(path[:n]), filepath.Join(r.Dir, "ModAVD.exe"))
+	// Require another launch of this exact manager, not the official manager
+	// beside it or another executable from the same directory.
+	own, err := os.Executable()
+	if err != nil {
+		return false
+	}
+	own, err = filepath.EvalSymlinks(own)
+	return err == nil && strings.EqualFold(filepath.Dir(own), r.Dir) &&
+		strings.EqualFold(windows.UTF16ToString(path[:n]), own)
 }
 
 func configureFrontend(r *root.Root, _ *logx.Logger, opt *ui.Options) (func(), error) {

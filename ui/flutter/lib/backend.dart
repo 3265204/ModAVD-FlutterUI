@@ -34,13 +34,17 @@ class Session {
   final String root;
   final int pid, port;
   final String _token;
-  Session._(this.root, this.pid, this.port, this._token);
+  final String _ownerImagePath;
+  Session._(this.root, this.pid, this.port, this._token, this._ownerImagePath);
   static final win = paths.Context(style: paths.Style.windows);
   static String normalize(String path) => win.normalize(path).toLowerCase();
   static String key(String path) =>
       sha256.convert(utf8.encode(normalize(path))).toString().substring(0, 16);
 
-  factory Session.parse(String root, Json state) {
+  factory Session.parse(String root, Json state) =>
+      Session._parse(root, state, win.join(root, 'ModAVD.exe'));
+
+  static Session _parse(String root, Json state, String ownerImagePath) {
     final pid = state['pid'], port = state['port'], token = state['token'];
     if (pid is! int ||
         pid <= 0 ||
@@ -54,7 +58,7 @@ class Session {
         !RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(token)) {
       throw const Problem.local(ManagerFault.sessionRootMismatch);
     }
-    return Session._(root, pid, port, token);
+    return Session._(root, pid, port, token, ownerImagePath);
   }
 
   /// Accepts the packaged parent only: bounded boot v1 from our inherited
@@ -62,28 +66,31 @@ class Session {
   factory Session.managed({
     required String executable,
     required int parentPid,
+    required String parentImagePath,
     required String packet,
   }) {
     const failure = Problem.local(ManagerFault.sessionInvalid);
     final ownRoot = ManagerLaunch.packageRoot(executable);
-    if (packet.length > 8192 || parentPid <= 0 || ownRoot == null) {
+    if (packet.length > 8192 ||
+        parentPid <= 0 ||
+        ownRoot == null ||
+        !win.isAbsolute(parentImagePath) ||
+        win.extension(parentImagePath).toLowerCase() != '.exe' ||
+        normalize(win.dirname(parentImagePath)) != normalize(ownRoot)) {
       throw failure;
     }
     try {
       final state = obj(jsonDecode(packet));
       if (state['bootstrap'] != 1 || state['pid'] != parentPid) throw failure;
-      return Session.parse(ownRoot, state);
+      return _parse(ownRoot, state, parentImagePath);
     } on FormatException {
       throw failure;
     }
   }
 
   Future<bool> validOwner() async =>
-      (await const MethodChannel('modavd/owner').invokeMethod<bool>('check', [
-        pid,
-        port,
-        win.join(root, 'ModAVD.exe'),
-      ])) ==
+      (await const MethodChannel('modavd/owner')
+          .invokeMethod<bool>('check', [pid, port, _ownerImagePath])) ==
       true;
 
   static Future<Session> open(String selected, {required bool launch}) async {

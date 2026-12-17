@@ -29,6 +29,7 @@ void main() {
         Session.managed(
           executable: exe,
           parentPid: parent,
+          parentImagePath: r'C:\ModAVD\ModAVD.exe',
           packet: jsonEncode(fields),
         );
     final accepted = boot(executable, 912, state);
