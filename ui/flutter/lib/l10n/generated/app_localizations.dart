@@ -4384,6 +4384,18 @@ abstract class AppLocalizations {
   /// **'The mappings changed elsewhere. Your draft is still here. Save a copy before reloading.'**
   String get mappingConflict;
 
+  /// No description provided for @smartMemoryOptimization.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart memory optimization'**
+  String get smartMemoryOptimization;
+
+  /// No description provided for @smartMemoryOptimizationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Manages memory while running to reduce memory usage. May affect gameplay smoothness.'**
+  String get smartMemoryOptimizationHint;
+
   /// No description provided for @invalidSavedFps.
   ///
   /// In en, this message translates to:

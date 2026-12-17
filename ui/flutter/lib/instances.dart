@@ -684,6 +684,8 @@ extension InstancePage on ShellState {
         : PerformanceMode.custom;
     var tuned = original;
     var repairFps = false;
+    final initialSmartMemory = smartMemorySetting(item);
+    var smartMemory = initialSmartMemory;
     final values = await form(
       strings.instanceSettingsTitle(strings.instanceLabel(item)),
       [
@@ -794,11 +796,15 @@ extension InstancePage on ShellState {
         }),
         onFpsSelected: () => repairFps = fpsInvalid,
         onTune: (value) => update(() => tuned = value),
+        smartMemory: smartMemory,
+        onSmartMemory: (value) => update(() => smartMemory = value),
       ),
       performanceChanges: () => {
         if (tuned.cpu != original.cpu) 'cpu': tuned.cpu,
         if (tuned.ram != original.ram) 'memory_mb': tuned.ram,
         if (repairFps || tuned.fps != original.fps) 'fps': tuned.fps,
+        if (smartMemory != null && smartMemory != initialSmartMemory)
+          'smart_memory_optimization': smartMemory,
       },
       wide: true,
       changes: true,

@@ -2290,6 +2290,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mappingConflict => '按键方案已在其他地方更新。草稿已保留，请先另存一份再重新加载。';
 
   @override
+  String get smartMemoryOptimization => '智能优化内存';
+
+  @override
+  String get smartMemoryOptimizationHint => '运行时智能管理内存，减低内存使用率，可能对游戏流畅性造成影响';
+
+  @override
   String get invalidSavedFps => '已保存的目标帧率无效。请选择一个有效帧率后保存。';
 
   @override

@@ -14,6 +14,13 @@ bool allowed(Json item, String name) {
   return cap[name] == true;
 }
 
+/// A missing or disabled capability keeps the editor compatible with older
+/// managers and hides this Windows Next-only setting on other engines.
+bool? smartMemorySetting(Json item) =>
+    item['engine'] == 'next' && allowed(item, 'smart_memory_optimization')
+    ? obj(item['config'])['smart_memory_optimization'] == true
+    : null;
+
 enum PowerPhase {
   offline,
   starting,
