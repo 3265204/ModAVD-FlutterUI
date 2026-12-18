@@ -79,9 +79,6 @@ class _DeviceOptionsPanelState extends State<DeviceOptionsPanel> {
                 ),
               ),
             ),
-            hint: options.profileAvailable
-                ? strings.deviceModelHelp
-                : strings.deviceModelUnavailable,
           ),
         ),
       );

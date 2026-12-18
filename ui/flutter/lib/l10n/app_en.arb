@@ -862,7 +862,6 @@
   "performance": "Performance",
   "customizeResources": "Customize settings",
   "refreshTarget": "Target refresh rate",
-  "refreshHelp": "Actual frame rate depends on the app and hardware.",
   "resourceRange": "Enter a whole number between {low} and {high} for {label}.",
   "@resourceRange": {
     "placeholders": {
@@ -1260,8 +1259,6 @@
   "settingsConflict": "These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.",
   "deviceModel": "Device model",
   "defaultDeviceModel": "System default",
-  "deviceModelHelp": "Apps read the selected manufacturer, brand and model after the next cold boot. Device identifiers stay the same.",
-  "deviceModelUnavailable": "Model presets require a Google Play image with KernelSU already enabled.",
   "unavailableSelection": "{value} (unavailable)",
   "deviceOptionsReadError": "Could not load device models. Reopen settings to retry.",
   "@unavailableSelection": {

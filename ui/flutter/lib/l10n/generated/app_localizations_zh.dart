@@ -1595,9 +1595,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get refreshTarget => '目标刷新率';
 
   @override
-  String get refreshHelp => '实际帧率取决于应用和设备性能。';
-
-  @override
   String resourceRange(String label, int low, int high) {
     return '$label 请输入 $low 到 $high 之间的整数。';
   }
@@ -2309,12 +2306,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get defaultDeviceModel => '系统默认机型';
-
-  @override
-  String get deviceModelHelp => '下次冷启动后，应用可读取所选的厂商、品牌和机型。设备标识不会改变。';
-
-  @override
-  String get deviceModelUnavailable => '机型预设需要使用 Google Play 镜像并已启用 KernelSU。';
 
   @override
   String unavailableSelection(String value) {

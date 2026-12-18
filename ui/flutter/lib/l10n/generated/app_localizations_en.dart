@@ -1748,10 +1748,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get refreshTarget => 'Target refresh rate';
 
   @override
-  String get refreshHelp =>
-      'Actual frame rate depends on the app and hardware.';
-
-  @override
   String resourceRange(String label, int low, int high) {
     return 'Enter a whole number between $low and $high for $label.';
   }
@@ -2507,14 +2503,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get defaultDeviceModel => 'System default';
-
-  @override
-  String get deviceModelHelp =>
-      'Apps read the selected manufacturer, brand and model after the next cold boot. Device identifiers stay the same.';
-
-  @override
-  String get deviceModelUnavailable =>
-      'Model presets require a Google Play image with KernelSU already enabled.';
 
   @override
   String unavailableSelection(String value) {

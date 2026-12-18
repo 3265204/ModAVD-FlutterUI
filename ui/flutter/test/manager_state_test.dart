@@ -779,7 +779,7 @@ void main() {
         }
         if (reset) {
           expect(
-            find.text(shell.strings.deviceModelUnavailable),
+            find.text(shell.strings.unavailableSelection('Pixel 11 Pro')),
             findsOneWidget,
           );
           await pick(t, 'device_profile', shell.strings.defaultDeviceModel);

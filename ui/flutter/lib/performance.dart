@@ -341,7 +341,6 @@ class PerformancePicker extends StatelessWidget {
                     row(
                       limits.next ? strings.refreshTarget : strings.frameRate,
                       refreshControl(),
-                      hint: limits.next ? strings.refreshHelp : null,
                     ),
                   ],
                 )
