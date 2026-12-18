@@ -63,6 +63,17 @@ String? performanceError(
 String _gb(int mb) =>
     mb % 1024 == 0 ? (mb ~/ 1024).toString() : (mb / 1024).toStringAsFixed(1);
 
+/// Reuse the performance section's standard row layout for instance settings.
+typedef PerformanceRowBuilder = Widget Function(
+  String label,
+  Widget value, {
+  String? hint,
+});
+typedef PerformanceAdditionalRowBuilder = Widget Function(
+  PerformanceRowBuilder row,
+  Widget? divider,
+);
+
 /// A controlled input. The configuration editor and batch wizard each own
 /// their respective draft and decide when, if ever, to write it.
 class PerformancePicker extends StatelessWidget {
@@ -77,6 +88,7 @@ class PerformancePicker extends StatelessWidget {
     this.onFpsSelected,
     this.smartMemory,
     this.onSmartMemory,
+    this.additionalRow,
   });
   final PerformanceMode mode;
   final PerformancePlan selected;
@@ -87,6 +99,7 @@ class PerformancePicker extends StatelessWidget {
   final VoidCallback? onFpsSelected;
   final bool? smartMemory;
   final ValueChanged<bool>? onSmartMemory;
+  final PerformanceAdditionalRowBuilder? additionalRow;
 
   @override
   Widget build(BuildContext context) {
@@ -212,9 +225,10 @@ class PerformancePicker extends StatelessWidget {
       );
     }
 
-    Widget panel(Widget child) => DecoratedBox(
+    Widget panel(Widget child, {Key? key, Color? fill}) => DecoratedBox(
+      key: key,
       decoration: BoxDecoration(
-        color: sheet,
+        color: fill ?? sheet,
         borderRadius: BorderRadius.circular(8),
       ),
       child: child,
@@ -275,6 +289,64 @@ class PerformancePicker extends StatelessWidget {
             );
           }
 
+          final customFields = mode == PerformanceMode.custom
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    row(
+                      'CPU',
+                      step(
+                        'cpu',
+                        'CPU',
+                        selected.cpu,
+                        limits.cpu,
+                        (v) => onTune((
+                          cpu: v,
+                          ram: selected.ram,
+                          fps: selected.fps,
+                        )),
+                        strings.coreCount,
+                      ),
+                    ),
+                    divider(),
+                    row(
+                      strings.memory,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          step(
+                            'ram',
+                            limits.memory.ranged
+                                ? '${strings.memory} (MB)'
+                                : strings.memory,
+                            selected.ram,
+                            limits.memory,
+                            setRam,
+                            (v) => '${_gb(v)} GB',
+                          ),
+                          if (limits.memory.ranged &&
+                              limits.memory.choices.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            suggestions(
+                              limits.memory.choices,
+                              selected.ram,
+                              (v) => '${_gb(v)} GB',
+                              setRam,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    divider(),
+                    row(
+                      limits.next ? strings.refreshTarget : strings.frameRate,
+                      refreshControl(),
+                      hint: limits.next ? strings.refreshHelp : null,
+                    ),
+                  ],
+                )
+              : null;
+
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -326,74 +398,34 @@ class PerformancePicker extends StatelessWidget {
                   ),
                 ),
               ),
-              MotionPresence(
-                key: const ValueKey('performance-custom-settings'),
-                child: mode == PerformanceMode.custom
-                    ? Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: panel(
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              row(
-                                'CPU',
-                                step(
-                                  'cpu',
-                                  'CPU',
-                                  selected.cpu,
-                                  limits.cpu,
-                                  (v) => onTune((
-                                    cpu: v,
-                                    ram: selected.ram,
-                                    fps: selected.fps,
-                                  )),
-                                  strings.coreCount,
-                                ),
-                              ),
-                              divider(),
-                              row(
-                                strings.memory,
-                                Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    step(
-                                      'ram',
-                                      limits.memory.ranged
-                                          ? '${strings.memory} (MB)'
-                                          : strings.memory,
-                                      selected.ram,
-                                      limits.memory,
-                                      setRam,
-                                      (v) => '${_gb(v)} GB',
-                                    ),
-                                    if (limits.memory.ranged &&
-                                        limits.memory.choices.isNotEmpty) ...[
-                                      const SizedBox(height: 4),
-                                      suggestions(
-                                        limits.memory.choices,
-                                        selected.ram,
-                                        (v) => '${_gb(v)} GB',
-                                        setRam,
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                              divider(),
-                              row(
-                                limits.next
-                                    ? strings.refreshTarget
-                                    : strings.frameRate,
-                                refreshControl(),
-                                hint: limits.next ? strings.refreshHelp : null,
-                              ),
-                            ],
-                          ),
+              if (additionalRow case final extra?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: panel(
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        MotionPresence(
+                          key: const ValueKey('performance-custom-settings'),
+                          child: customFields,
                         ),
-                      )
-                    : null,
-              ),
+                        extra(row, customFields == null ? null : divider()),
+                      ],
+                    ),
+                    key: const ValueKey('performance-resource-panel'),
+                    fill: customFields == null ? Colors.transparent : null,
+                  ),
+                )
+              else
+                MotionPresence(
+                  key: const ValueKey('performance-custom-settings'),
+                  child: customFields == null
+                      ? null
+                      : Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: panel(customFields),
+                        ),
+                ),
               if (smartMemory case final checked?) ...[
                 const SizedBox(height: 10),
                 panel(

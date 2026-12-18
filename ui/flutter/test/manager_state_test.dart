@@ -176,25 +176,28 @@ void main() {
     manager.dispose();
   });
 
-  test('history retention never evicts running tasks; same-second order is numerical', () {
-    final many = [
-      for (int i = 1; i <= 120; i++) task(i, i < 54 ? 'running' : 'done'),
-    ];
-    final list = JobLedger.merge([], many, JobSource.snapshot);
-    expect(list.length, 53);
-    expect(list.every((j) => JobSnapshot(j).active), isTrue);
-    final mix = JobLedger.merge([], [
-      task(1, 'running'),
-      for (int i = 2; i < 75; i++) task(i, 'done'),
-    ], JobSource.snapshot);
-    expect(mix.length, 50);
-    expect(mix.last['id'], 'j1');
-    final both = [task(9, 'failed'), task(10, 'running')];
-    final row = <String, dynamic>{'index': 2, 'status': 'offline'};
-    final power = powerState(row, both);
-    expect(power.phase, PowerPhase.starting);
-    expect(activityForInstance(row, power, both)?.taskId, 'j10');
-  });
+  test(
+    'history retention never evicts running tasks; same-second order is numerical',
+    () {
+      final many = [
+        for (int i = 1; i <= 120; i++) task(i, i < 54 ? 'running' : 'done'),
+      ];
+      final list = JobLedger.merge([], many, JobSource.snapshot);
+      expect(list.length, 53);
+      expect(list.every((j) => JobSnapshot(j).active), isTrue);
+      final mix = JobLedger.merge([], [
+        task(1, 'running'),
+        for (int i = 2; i < 75; i++) task(i, 'done'),
+      ], JobSource.snapshot);
+      expect(mix.length, 50);
+      expect(mix.last['id'], 'j1');
+      final both = [task(9, 'failed'), task(10, 'running')];
+      final row = <String, dynamic>{'index': 2, 'status': 'offline'};
+      final power = powerState(row, both);
+      expect(power.phase, PowerPhase.starting);
+      expect(activityForInstance(row, power, both)?.taskId, 'j10');
+    },
+  );
 
   test(
     'cancellation acknowledgement is neither new work nor a shutdown guarantee',
@@ -296,41 +299,44 @@ void main() {
     },
   );
 
-  test('Go embeds engine choices, including a single choice and a nonstandard default', () {
-    final info = <String, dynamic>{
-      'root': {
-        'engines': [
-          {
-            'kind': 'next',
-            'memory_choices': [7168, 2048, 2048, 4096],
-            'default_memory_mb': 4096,
-          },
-        ],
-      },
-    };
-    final memory = EngineResources.read(info, 'next').memory;
-    expect(memory.choices, [2048, 4096, 7168]);
-    expect(memory.preferred, 4096);
-    expect(
-      EngineResources.read(
-        info,
-        'next',
-        instance: {
-          'engine_caps': {
-            'memory_choices': [2048],
-          },
+  test(
+    'Go embeds engine choices, including a single choice and a nonstandard default',
+    () {
+      final info = <String, dynamic>{
+        'root': {
+          'engines': [
+            {
+              'kind': 'next',
+              'memory_choices': [7168, 2048, 2048, 4096],
+              'default_memory_mb': 4096,
+            },
+          ],
         },
-      ).memory.choices,
-      [2048],
-    );
-    final problem = Problem.remote(
-      'not ready',
-      422,
-      code: 'not_ready',
-      details: {'missing_components': 'system-image, emulator'},
-    );
-    expect(problem.missingComponents, {'system-image', 'emulator'});
-  });
+      };
+      final memory = EngineResources.read(info, 'next').memory;
+      expect(memory.choices, [2048, 4096, 7168]);
+      expect(memory.preferred, 4096);
+      expect(
+        EngineResources.read(
+          info,
+          'next',
+          instance: {
+            'engine_caps': {
+              'memory_choices': [2048],
+            },
+          },
+        ).memory.choices,
+        [2048],
+      );
+      final problem = Problem.remote(
+        'not ready',
+        422,
+        code: 'not_ready',
+        details: {'missing_components': 'system-image, emulator'},
+      );
+      expect(problem.missingComponents, {'system-image', 'emulator'});
+    },
+  );
 
   testWidgets(
     'Launcher presents the reconciled outcome and never queues a cancel response',
@@ -362,29 +368,32 @@ void main() {
     },
   );
 
-  test('instance identity includes the session, reused index and boot for live actions', () {
-    final session = Object();
-    final row = <String, dynamic>{
-      'index': 2,
-      'pid': 17,
-      'started_at_ms': 130,
-      'path': 'a',
-      'title': 'item',
-      'engine': 'next',
-    };
-    final target = InstanceTarget.capture(session, row);
-    expect(target.matches(session, {...row}), isTrue);
-    expect(target.matches(Object(), row), isFalse);
-    expect(target.matches(session, null), isFalse);
-    for (final key in ['index', 'path', 'engine', 'title', 'name']) {
-      expect(target.matches(session, {...row, key: 'other'}), isFalse);
-    }
-    for (final key in ['pid', 'started_at_ms']) {
-      final next = {...row, key: 99};
-      expect(target.matches(session, next), isTrue);
-      expect(target.matches(session, next, sameProcess: true), isFalse);
-    }
-  });
+  test(
+    'instance identity includes the session, reused index and boot for live actions',
+    () {
+      final session = Object();
+      final row = <String, dynamic>{
+        'index': 2,
+        'pid': 17,
+        'started_at_ms': 130,
+        'path': 'a',
+        'title': 'item',
+        'engine': 'next',
+      };
+      final target = InstanceTarget.capture(session, row);
+      expect(target.matches(session, {...row}), isTrue);
+      expect(target.matches(Object(), row), isFalse);
+      expect(target.matches(session, null), isFalse);
+      for (final key in ['index', 'path', 'engine', 'title', 'name']) {
+        expect(target.matches(session, {...row, key: 'other'}), isFalse);
+      }
+      for (final key in ['pid', 'started_at_ms']) {
+        final next = {...row, key: 99};
+        expect(target.matches(session, next), isTrue);
+        expect(target.matches(session, next, sameProcess: true), isFalse);
+      }
+    },
+  );
 
   test(
     'an external repair to the same displayed FPS conflicts with an FPS edit',
@@ -752,6 +761,22 @@ void main() {
         final operation = shell.editInstance(manager.instances.single);
         await t.pumpAndSettle();
         expect(manager.api.writes, isEmpty);
+        final group = find.byKey(const ValueKey('performance-resource-panel'));
+        final profile = find.byKey(const ValueKey('device_profile'));
+        expect(find.descendant(of: group, matching: profile), findsOneWidget);
+        if (!reset) {
+          final custom = find.byKey(const ValueKey('performance-custom'));
+          await t.ensureVisible(custom);
+          await t.tap(custom);
+          await t.pumpAndSettle();
+          final refresh = find.byKey(const ValueKey('performance-fps-preset'));
+          expect(find.descendant(of: group, matching: refresh), findsOneWidget);
+          expect(
+            t.getTopLeft(profile).dy,
+            greaterThan(t.getBottomLeft(refresh).dy),
+          );
+          expect(manager.api.deviceReads, 1);
+        }
         if (reset) {
           expect(
             find.text(shell.strings.deviceModelUnavailable),

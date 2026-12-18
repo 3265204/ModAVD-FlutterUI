@@ -4,6 +4,7 @@ import '../../domain/device_options.dart';
 import '../../domain/manager_problem.dart';
 import '../../domain/values.dart';
 import '../../l10n/locale_policy.dart';
+import '../../performance.dart';
 import '../../presentation/manager_controls.dart';
 
 /// Load per-instance presets without blocking other settings.
@@ -13,11 +14,15 @@ class DeviceOptionsPanel extends StatefulWidget {
     required this.read,
     required this.draft,
     required this.update,
+    required this.row,
+    this.divider,
   });
 
   final Future<Json> Function() read;
   final DeviceDraft draft;
   final StateSetter update;
+  final PerformanceRowBuilder row;
+  final Widget? divider;
 
   @override
   State<DeviceOptionsPanel> createState() => _DeviceOptionsPanelState();
@@ -36,9 +41,8 @@ class _DeviceOptionsPanelState extends State<DeviceOptionsPanel> {
         if (snapshot.error case Problem(status: 404 || 405)) {
           return const SizedBox.shrink();
         }
-        return Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Text(strings.deviceOptionsReadError),
+        return _render(
+          widget.row(strings.deviceModel, Text(strings.deviceOptionsReadError)),
         );
       }
       if (options == null) return const SizedBox.shrink();
@@ -48,56 +52,44 @@ class _DeviceOptionsPanelState extends State<DeviceOptionsPanel> {
         'default': strings.defaultDeviceModel,
         if (options.profileAvailable) ...options.profiles,
       };
-      final caption = FluentTheme.of(context).typography.caption;
-      Widget field(
-        String id,
-        String label,
-        Map<String, String> choices,
-        String current,
-        ValueChanged<String> change,
-      ) => InfoLabel(
-        key: ValueKey(id),
-        label: label,
-        child: choice(
-          choices,
-          current,
-          (value) => widget.update(() => change(value)),
-          width: double.infinity,
-          enabled: choices.length > 1,
-        ),
-      );
-      // A disconnected GPU or unavailable preset is still configured.
-      // Don't silently replace it when the user edits an unrelated field.
+      // An unavailable preset stays selected until the user resets it.
       if (!profiles.containsKey(draft.profile)) {
         profiles[draft.profile] = strings.unavailableSelection(
           options.profiles[draft.profile] ?? draft.profile,
         );
       }
-      return Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: surface(
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              field(
-                'device_profile',
-                strings.deviceModel,
-                profiles,
-                draft.profile,
-                (value) => draft.profile = value,
+      return _render(
+        KeyedSubtree(
+          key: const ValueKey('device_profile'),
+          child: widget.row(
+            strings.deviceModel,
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 288),
+                child: Semantics(
+                  label: strings.deviceModel,
+                  child: choice(
+                    profiles,
+                    draft.profile,
+                    (value) => widget.update(() => draft.profile = value),
+                    width: double.infinity,
+                    enabled: profiles.length > 1,
+                  ),
+                ),
               ),
-              gap8,
-              Text(
-                options.profileAvailable
-                    ? strings.deviceModelHelp
-                    : strings.deviceModelUnavailable,
-                style: caption,
-              ),
-            ],
+            ),
+            hint: options.profileAvailable
+                ? strings.deviceModelHelp
+                : strings.deviceModelUnavailable,
           ),
-          pad: 11,
         ),
       );
     },
+  );
+
+  Widget _render(Widget row) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [?widget.divider, row],
   );
 }

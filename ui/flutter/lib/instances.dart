@@ -784,38 +784,36 @@ extension InstancePage on ShellState {
           ),
         ],
       ],
-      performance: (update) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PerformancePicker(
-            mode: selectedMode,
-            selected: tuned,
-            limits: limits,
-            fpsInvalid: fpsInvalid && !repairFps,
-            onMode: (value) => update(() {
-              selectedMode = value;
-              if (value == PerformanceMode.recommended) tuned = recommended;
-              if (value == PerformanceMode.light) tuned = light;
-              if (fpsInvalid && value != PerformanceMode.custom) {
-                repairFps = true;
-              }
-            }),
-            onFpsSelected: () => repairFps = fpsInvalid,
-            onTune: (value) => update(() => tuned = value),
-            smartMemory: smartMemory,
-            onSmartMemory: (value) => update(() => smartMemory = value),
-          ),
-          if (device != null)
-            DeviceOptionsPanel(
-              key: ObjectKey(target),
-              read: () => runZoned(
-                () => backend.get('$route/device-options'),
-                zoneValues: {Backend.pageReadCancellation: _paneAbort.future},
+      performance: (update) => PerformancePicker(
+        mode: selectedMode,
+        selected: tuned,
+        limits: limits,
+        fpsInvalid: fpsInvalid && !repairFps,
+        onMode: (value) => update(() {
+          selectedMode = value;
+          if (value == PerformanceMode.recommended) tuned = recommended;
+          if (value == PerformanceMode.light) tuned = light;
+          if (fpsInvalid && value != PerformanceMode.custom) {
+            repairFps = true;
+          }
+        }),
+        onFpsSelected: () => repairFps = fpsInvalid,
+        onTune: (value) => update(() => tuned = value),
+        smartMemory: smartMemory,
+        onSmartMemory: (value) => update(() => smartMemory = value),
+        additionalRow: device == null
+            ? null
+            : (row, divider) => DeviceOptionsPanel(
+                key: ObjectKey(target),
+                read: () => runZoned(
+                  () => backend.get('$route/device-options'),
+                  zoneValues: {Backend.pageReadCancellation: _paneAbort.future},
+                ),
+                draft: device,
+                update: update,
+                row: row,
+                divider: divider,
               ),
-              draft: device,
-              update: update,
-            ),
-        ],
       ),
       performanceChanges: () => {
         ...?device?.changes,
