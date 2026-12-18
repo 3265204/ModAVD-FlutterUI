@@ -121,7 +121,11 @@ func TestE25Archive(t *testing.T) {
 		t.Fatal("incomplete or unexpected module")
 	}
 	hook := files["boot-completed.sh"]
-	for _, want := range []string{nextServiceArg + profile.id(), "/proc/cmdline", nextPrintkWrite, "su 2000", "id -u", "-s watch modavd-app-keepalive", "cleanup.lock",
+	// Both phases read cmdline, but each owns its own selector.
+	if !strings.Contains(hook, "/proc/cmdline") || !strings.Contains(files["post-fs-data.sh"], nextDeviceProfileScript()) || strings.Contains(hook, nextDeviceProfileScript()) {
+		t.Fatal("wrong phase or missing boot argument processing")
+	}
+	for _, want := range []string{nextServiceArg + profile.id(), nextPrintkWrite, "su 2000", "id -u", "-s watch modavd-app-keepalive", "cleanup.lock",
 		nextProxyFile + " start", payload.sums[nextProxyConfig], payload.sums[nextProxyFile], payload.sums[guest.AppKeepalive], "record_service proxy ready", "record_service cleanup ready"} {
 		if !strings.Contains(hook, want) || strings.Contains(files["post-fs-data.sh"], want) {
 			t.Errorf("wrong phase or missing: %s", want)

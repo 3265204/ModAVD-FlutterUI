@@ -503,7 +503,8 @@ export function openSettings(i, field) {
   const smartMemoryRow = smartMemory && inputRow(t('智能优化内存'), h('span', { class: 'checkbox p-switch' }, smartMemory),
     hint(t('运行时智能管理内存，减低内存使用率，可能对游戏流畅性造成影响'), 's-smart-memory-h'));
   const profile0 = cfg.device_profile || 'default';
-  const profile = inst0.engine === 'next' ? h('select', {
+  let profileReady = false;
+  const profile = inst0.engine === 'next' && typeof cfg.device_profile === 'string' ? h('select', {
     class: 'select', id: 's-device-profile', name: 'device_profile',
     disabled: true, 'aria-describedby': 's-device-profile-h',
   }, h('option', { value: profile0, text: t('正在读取机型…') })) : null;
@@ -567,7 +568,7 @@ export function openSettings(i, field) {
     if (diagnostics.checked !== initDiagnostics) out.diagnostics = diagnostics.checked;
     if (keepalive.checked !== initKeepalive) out.app_keepalive = keepalive.checked;
     if (smartMemory && smartMemory.checked !== initSmartMemory) out.smart_memory_optimization = smartMemory.checked;
-    if (profile && !profile.disabled && profile.value !== profile0) out.device_profile = profile.value;
+    if (profileReady && !profile.disabled && profile.value && profile.value !== profile0) out.device_profile = profile.value;
     if (sound.value !== initSound) out.sound = sound.value;
     if (boss.changed()) out.boss_key = boss.value();
     Object.assign(out, performance.changes(), display.changes());
@@ -604,6 +605,7 @@ export function openSettings(i, field) {
       if (data.profile_available !== true) {
         setText(profileHelp, t('机型预设需要 Google Play 镜像和 KernelSU。'));
       }
+      profileReady = !profile.disabled;
       dirty();
     } catch {
       if (ctl.closed) return;

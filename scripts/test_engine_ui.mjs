@@ -945,7 +945,7 @@ test('an older back end without engine_checks: the one check result gates as bef
 
 // ---- 设置 of a new-engine instance: its memory steps, no data disk (forms.js)
 
-async function settings(inst, { preview = true, disk } = {}) {
+async function settings(inst, { preview = true, disk, deviceOptions } = {}) {
   const dialogs = [];
   const gets = [];
   const patches = [];
@@ -955,6 +955,10 @@ async function settings(inst, { preview = true, disk } = {}) {
       get: async (path) => {
         gets.push(path);
         if (path === `/api/instances/${inst.index}/disk`) return disk;
+        if (path === `/api/instances/${inst.index}/device-options`) {
+          if (deviceOptions instanceof Error) throw deviceOptions;
+          return deviceOptions;
+        }
         return { supported: false, taken: [] };
       },
       post: async () => ({}), patch: async (path, body) => {
@@ -976,6 +980,37 @@ function settingsNextWithFPS(fps, invalid = false) {
     config: { memory_mb: 6144, cpu: 6, fps, ...(invalid ? { fps_invalid: true } : {}), resolution: 1080, data_partition_gb: 64 },
     ports: {}, screencap: {} };
 }
+
+test('Next device profiles preserve save state and only patch changed choices', async () => {
+  const inst = settingsNextWithFPS(60);
+  inst.config.device_profile = 'default';
+  const s = await settings(inst, { deviceOptions: {
+    profile_available: true,
+    device_profiles: [{ id: 'pixel-11-pro', name: 'Pixel 11 Pro', model: 'Pixel 11 Pro' }],
+  } });
+  await turn();
+  const profile = s.control('s-device-profile');
+  assert.deepEqual(profile.childNodes.map(option => option.value), ['default', 'pixel-11-pro']);
+  assert.ok(s.gets.includes('/api/instances/3/device-options'));
+  assert.equal(profile.value, 'default');
+  assert.equal(s.dlg.options.actions.ok.getAttribute('aria-disabled'), 'true');
+  profile.value = 'pixel-11-pro';
+  await s.dlg.form.dispatch('change');
+  await s.dlg.options.onSubmit();
+  assert.deepEqual(s.patches, [{ path: '/api/instances/3', body: { device_profile: 'pixel-11-pro' } }]);
+});
+
+test('failed Next device options cannot write an empty profile beside other edits', async () => {
+  const inst = settingsNextWithFPS(60);
+  inst.config.device_profile = 'pixel-11-pro';
+  const s = await settings(inst, { deviceOptions: new Error('offline') });
+  const profile = s.control('s-device-profile');
+  profile.value = '';
+  s.control('s-cpu').value = '3';
+  await s.dlg.form.dispatch('input');
+  await s.dlg.options.onSubmit();
+  assert.deepEqual(s.patches, [{ path: '/api/instances/3', body: { cpu: 3 } }]);
+});
 
 test('smart memory optimization is shown only for supported Next instances and sends one boolean', async () => {
   const next = settingsNextWithFPS(60);

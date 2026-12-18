@@ -1,4 +1,10 @@
 {
+  "机型": "Device profile",
+  "正在读取机型…": "Loading device profiles…",
+  "仅改安卓应用读取的厂商、品牌和型号，冷启动后生效。": "Changes only the manufacturer, brand, and model read by Android apps. Takes effect after a cold boot.",
+  "镜像默认机型": "Image default",
+  "机型预设需要 Google Play 镜像和 KernelSU。": "Device profiles require a Google Play image and KernelSU.",
+  "机型列表读取失败": "Could not load device profiles",
   "有新版本 {latest}，但须先升级到 {min}": "Version {latest} is available, but first update to {min}",
   "普通权限读不了，导入时改用游戏自己的身份再读，仍读不了的才跳过：{list}": "Not readable with normal permissions; the import retries as the game's own user and skips only what is still unreadable: {list}",
   "源端无权读取，已跳过目录：{list}": "The source could not read these directories and skipped them: {list}",
