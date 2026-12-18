@@ -217,10 +217,9 @@ type EngineCaps struct {
 	GLES32 bool `json:"gles32"`
 	// Disk says which data disk tools the engine supports.
 	Disk EngineDiskCaps `json:"disk"`
-	// Keymap: this version's key mapping works with the engine (it targets the
-	// emulator's own window). False for the new engine, whose window is the
-	// manager's window program: it stays false until that program supports key
-	// mapping (E20), then open it by what the window program reports.
+	// Keymap exposes the manager's keymap menu for Classic. Next edits in
+	// Fishtank; CLI/API capability checks use its verified live receipt
+	// independently of this menu flag.
 	Keymap bool `json:"keymap"`
 	// Resource ranges are inclusive; choices are optional suggestions.
 	MinCPU          int   `json:"min_cpu,omitempty"`
@@ -416,6 +415,7 @@ type StartOptions struct {
 	// kernelSURamdisk is a private trial boot override used during KernelSU installation.
 	kernelSURamdisk string
 	nextRestarted   bool   // one cold restart for Play setup or app root revocation
+	bootTraceReason string // diagnostic reason only for this immediate launch
 	stopTraceOrigin string // label only the immediate cold restart, not subsequent boots
 	// creating: create's own first boot (crud.go), which may boot an instance whose metadata says creating.
 	creating bool
@@ -424,6 +424,10 @@ type StartOptions struct {
 	noAutoTrim bool
 	// bridgeMarker: Start wants the execution bridge on this instance, so a launch places its boot marker first.
 	bridgeMarker bool
+	// Next never sets bridgeMarker. Only an explicit bridge command may
+	// try a new pair; it owns the instance bridge lock across cold boots.
+	nextBridgeAction string
+	nextBridgeWanted bool
 	// bridgePrep: the caller (Bridge) knows this launch installs the execution bridge, so it is headless even with
 	// Window (the install's last cold boot gets the window). Start also decides it by itself (bridgePrepLaunch).
 	bridgePrep bool
@@ -447,6 +451,9 @@ type Progress struct {
 	Total     int
 	// StepPercent is the local percentage within a reclaim stage (CLI); Done/Total is the whole job.
 	StepPercent int `json:"-"`
+	// BootComplete distinguishes the end of an individual Android boot from a
+	// waiting heartbeat after create has rescaled Done to the whole job.
+	BootComplete bool `json:"-"`
 	// A game import's copy step (importProgress): the bytes of the current app moved and in all, the bytes per second
 	// now and the seconds left for the whole import. Speed and Remaining are 0 while they are not known: no
 	// remaining time is made up for a stage that moves no bytes or the first seconds of a transfer.
@@ -466,8 +473,9 @@ func (p Progress) Percent() int {
 
 type StartResult struct {
 	// LanguagePending: this boot's one-time language request failed; a later start can retry it.
-	LanguagePending bool         `json:"language_pending,omitempty"`
-	Instance        InstanceInfo `json:"instance"`
+	LanguagePending    bool         `json:"language_pending,omitempty"`
+	NextBridgeRestored bool         `json:"next_bridge_restored,omitempty"`
+	Instance           InstanceInfo `json:"instance"`
 	// Launched: this call started qemu. false = it was already running; the per-boot setup ran again where safe.
 	Launched     bool    `json:"launched"`
 	BootSeconds  float64 `json:"boot_seconds"`  // from launch to sys.boot_completed (0 when already running)
@@ -495,11 +503,13 @@ type StartResult struct {
 	// launchWindow: the qemu this call launched has the emulator window (false for a headless launch, and when it
 	// launched nothing). A start asked for a window launches headless while the execution bridge is still to be
 	// installed (bridgePrepLaunch); its last boot gets the window.
-	launchWindow   bool
-	bridgeSnapshot *bridgeSnapshot
-	nextRestart    bool
-	qemu           host.Process // the boot this result belongs to, including across a bridge restart
-	launcher       host.Process // the emulator.exe this call started, named until qemu registers
+	launchWindow      bool
+	bridgeSnapshot    *bridgeSnapshot
+	nextRestart       bool
+	bootTraceReason   string
+	nextBridgeChecked bool
+	qemu              host.Process // the boot this result belongs to, including across a bridge restart
+	launcher          host.Process // the emulator.exe this call started, named until qemu registers
 }
 
 type StopOptions struct {
@@ -517,6 +527,9 @@ type StopOptions struct {
 	// expect: stop only this qemu (PID and creation time). When the instance was restarted since, nothing is
 	// shut down and the result's Method is "kept".
 	expect *host.Process
+	// exactExpect also rejects an incomplete observed process identity.
+	// Used for owned headless Next bridge trials and their nested restart.
+	exactExpect bool
 }
 
 type StopResult struct {
@@ -548,10 +561,13 @@ type StopResult struct {
 	// before booting it again: a qemu that was terminated can take seconds to release its memory, and by then the
 	// root-identity checks no longer recognise it (its runtime file and run lock are gone first).
 	Process host.Process `json:"-"`
+	// A kept QEMU had the expected PID, but at least one creation time was unavailable.
+	unverifiedQemuPID uint32
 }
 
 // CheckItem is one host check (AUTO-MAS precheck.PrecheckItem). ID: path / components / emulator / acceleration /
-// vulkan / disk; ports (modavd's own) only for a root whose mas-avd.json sets portBase.
+// vulkan / disk. Root checks can add scoped host checks for the other engine
+// and a new-instance hint. Ports is only for a root with portBase set.
 type CheckItem struct {
 	ID       string `json:"id"`
 	Title    string `json:"title"`
@@ -572,19 +588,18 @@ type CheckOptions struct {
 
 type CheckResult struct {
 	RootInfo
-	// Ready: no blocking item failed (ok == false and blocking) for the classic
-	// engine. EngineChecks says it (and the others) per engine: a page that shows
-	// both must judge an instance by its own engine.
+	// Ready is the root-level boot summary. In a mixed root, either existing
+	// engine can make it true; common failures still block both. EngineChecks
+	// contains the authoritative readiness for a specific instance's engine.
 	Ready      bool              `json:"ready"`
 	Items      []CheckItem       `json:"items"`
 	Components []ComponentStatus `json:"components"`
-	// EngineChecks: each engine's own boot gate (the items above are the classic
-	// engine's). Omitted when no engine beyond classic is offered, so the
-	// classic-only output does not change.
+	// EngineChecks: each engine's own boot gate. Omitted when no engine beyond
+	// classic is offered, so the classic-only output does not change.
 	EngineChecks []EngineCheck `json:"engine_checks,omitempty"`
-	// SystemImage says how the required system image is met when either image may be used (the new engine is
-	// usable) and Android 14 is not installed. Omitted otherwise, so a root that has Android 14 prints what it
-	// always printed: there the image item is met by Android 14.
+	// SystemImage lists the image rows of Components by engine. Choice is false
+	// now (the rows are required directly); the field is also what components
+	// status has always returned for the image choice.
 	SystemImage *SystemImageInfo `json:"system_image,omitempty"`
 }
 

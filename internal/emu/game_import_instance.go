@@ -35,12 +35,13 @@ const (
 
 // ImportApp is one movable app of a source instance, as the import dialog lists it.
 type ImportApp struct {
-	Package        string `json:"package"`
-	Name           string `json:"name,omitempty"`
-	APKBytes       int64  `json:"apk_bytes"`
-	ResourceBytes  int64  `json:"resource_bytes"`
-	SkippedFiles   int    `json:"skipped_files,omitempty"`
-	SkippedExample string `json:"skipped_example,omitempty"`
+	Package        string   `json:"package"`
+	Name           string   `json:"name,omitempty"`
+	APKBytes       int64    `json:"apk_bytes"`
+	ResourceBytes  int64    `json:"resource_bytes"`
+	SkippedFiles   int      `json:"skipped_files,omitempty"`
+	SkippedExample string   `json:"skipped_example,omitempty"`
+	SkippedDirs    []string `json:"skipped_dirs,omitempty"` // relative to /sdcard/Android
 	// EstimateSeconds is how long importing this app alone is expected to take, as things stand when it is listed
 	// (EstimateImportGames has the same for a choice of apps).
 	EstimateSeconds int `json:"estimate_seconds,omitempty"`
@@ -372,14 +373,14 @@ func listImportApps(ctx context.Context, d importDevice) ([]ImportApp, error) {
 	}
 	apps := make([]ImportApp, 0, len(pkgs))
 	for _, pkg := range pkgs {
-		plan, err := planInstanceGame(ctx, d, pkg)
+		plan, err := planInstanceGame(ctx, d, pkg, false)
 		if err != nil {
 			return nil, err
 		}
 		apps = append(apps, ImportApp{
 			Package: pkg, Name: names[pkg],
 			APKBytes: plan.APKBytes, ResourceBytes: plan.ResourceBytes,
-			SkippedFiles: plan.SkippedFiles, SkippedExample: plan.SkippedExample,
+			SkippedFiles: plan.SkippedFiles, SkippedExample: plan.SkippedExample, SkippedDirs: plan.plannedSkippedDirs(),
 		})
 	}
 	return apps, nil
@@ -445,29 +446,46 @@ type instanceResource struct {
 	Unreadable      int
 	UnreadableBytes int64
 	Example         string
+	Excluded        []string // confirmed entries not in the source transfer, relative to this item's parent
+	SkippedDirs     []string // denied directories in this item, relative to /sdcard/Android
 }
 
 // instanceGamePlan is everything one app needs: its APKs and its resources,
 // counted once before the target boots and used again by the move.
 type instanceGamePlan struct {
-	Package        string
-	Name           string
-	APKs           []string
-	APKBytes       int64
-	Resources      []instanceResource
-	ResourceBytes  int64
-	SkippedFiles   int
-	SkippedBytes   int64
-	SkippedExample string
-	Overwrite      bool
+	Package          string
+	Name             string
+	APKs             []string
+	APKBytes         int64
+	Resources        []instanceResource
+	ResourceBytes    int64
+	SkippedFiles     int
+	SkippedBytes     int64
+	SkippedExample   string
+	SkippedWholeDirs []string // entries entirely omitted by preflight, relative to /sdcard/Android
+	Overwrite        bool
+	// SourceIdentity is the app's own UID on the source, when it could be used there. Resources are listed, counted
+	// and packed as it, so a directory the shell cannot enter is still read. Zero: read as the shell.
+	SourceIdentity suIdentity
+}
+
+// Browsing shows every planned omission. The result only reports completed omissions.
+func (p instanceGamePlan) plannedSkippedDirs() []string {
+	dirs := slices.Clone(p.SkippedWholeDirs)
+	for _, res := range p.Resources {
+		dirs = append(dirs, res.SkippedDirs...)
+	}
+	slices.Sort(dirs)
+	return dirs
 }
 
 func instanceResourceRoots(pkg string) []string {
 	return []string{"/sdcard/Android/data/" + pkg, "/sdcard/Android/obb/" + pkg}
 }
 
-// planInstanceGame counts an app's APKs and resources on the source.
-func planInstanceGame(ctx context.Context, src importDevice, pkg string) (instanceGamePlan, error) {
+// planInstanceGame counts an app's APKs and resources on the source. asApp reads them as the app's own UID when
+// that works; false reads as the shell only, with no su at all.
+func planInstanceGame(ctx context.Context, src importDevice, pkg string, asApp bool) (instanceGamePlan, error) {
 	plan := instanceGamePlan{Package: pkg}
 	if !validPackageName(pkg) {
 		return plan, errs.New(errs.InvalidArgument, "请选择第三方应用")
@@ -480,12 +498,19 @@ func planInstanceGame(ctx context.Context, src importDevice, pkg string) (instan
 	if plan.APKBytes, err = importSize(ctx, src, apks); err != nil {
 		return plan, err
 	}
+	// Only the game the user picked is read as its own UID. Listing every app reads as the shell: what it cannot
+	// read is shown as partial, and picking the game reads it again with the app's identity.
+	if asApp {
+		plan.SourceIdentity = sourceAppIdentity(ctx, src, pkg)
+	}
+	reader := src.as(plan.SourceIdentity)
 	for _, dir := range instanceResourceRoots(pkg) {
-		resources, err := planResources(ctx, src, dir)
+		resources, skippedWhole, err := planResources(ctx, reader, dir)
 		if err != nil {
 			return plan, err
 		}
 		plan.Resources = append(plan.Resources, resources...)
+		plan.SkippedWholeDirs = append(plan.SkippedWholeDirs, skippedWhole...)
 		for _, res := range resources {
 			plan.ResourceBytes += res.Size
 			plan.SkippedFiles += res.Unreadable
@@ -498,30 +523,80 @@ func planInstanceGame(ctx context.Context, src importDevice, pkg string) (instan
 	return plan, nil
 }
 
+// sourceAppIdentity is the su identity of the app's UID on the source, or the zero identity when there is none to
+// use (no su, no such app, the app's UID unknown). Reading as the shell is the fallback then.
+func sourceAppIdentity(ctx context.Context, src importDevice, pkg string) suIdentity {
+	id, err := appIdentity(ctx, src, pkg)
+	if err != nil {
+		src.m.Log.Debugf("game import: %s has no usable app identity on the source (%v), reading as shell", pkg, err)
+		return suIdentity{}
+	}
+	if _, err := src.as(id).shell(ctx, "cd /sdcard/Android && true"); err != nil {
+		src.m.Log.Debugf("game import: su as the app of %s failed on the source (%v), reading as shell", pkg, err)
+		return suIdentity{}
+	}
+	return id
+}
+
 // planResources counts the top-level entries of one resource root. The move
 // copies each entry, so the package directory itself can be the staging
 // parent: it belongs to the app, while the root's parent does not.
 // Size leaves out the files the shell cannot read: the tar stream skips them.
-func planResources(ctx context.Context, d importDevice, dir string) ([]instanceResource, error) {
+// The separate list identifies only entire entries omitted during preflight.
+func planResources(ctx context.Context, d importDevice, dir string) ([]instanceResource, []string, error) {
 	base := strings.TrimPrefix(dir, "/sdcard/Android/")
 	entries, err := listResourceDir(ctx, d, base, "")
 	if err != nil {
-		return nil, err
+		if resourcePermissionDenied(err) {
+			dirs, probeErr := deniedImportDirs(ctx, d, dir)
+			if probeErr != nil {
+				return nil, nil, probeErr
+			}
+			if slices.Contains(dirs, "./"+path.Base(dir)) {
+				return nil, []string{base}, nil
+			}
+		}
+		return nil, nil, err
 	}
 	var out []instanceResource
+	var skippedWhole []string
 	for _, e := range entries {
 		full := path.Join(dir, e.Name)
-		total, err := importSize(ctx, d, []string{full})
-		if err != nil {
-			return nil, err
+		res, err := countInstanceResource(ctx, d, full)
+		if resourcePermissionDenied(err) && e.Directory {
+			replanned, dirs, probeErr := planRestrictedResource(ctx, d, full)
+			if probeErr != nil {
+				return nil, nil, probeErr
+			}
+			if len(dirs) > 0 {
+				paths := skippedImportDirs(full, dirs)
+				if replanned.Path != "" {
+					replanned.SkippedDirs = paths
+					out = append(out, replanned)
+				} else {
+					skippedWhole = append(skippedWhole, paths...)
+				}
+				continue
+			}
 		}
-		n, unreadable, example, err := unreadableFiles(ctx, d, full)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		out = append(out, instanceResource{Path: full, Size: total - unreadable, Unreadable: n, UnreadableBytes: unreadable, Example: example})
+		out = append(out, res)
 	}
-	return out, nil
+	return out, skippedWhole, nil
+}
+
+func countInstanceResource(ctx context.Context, d importDevice, full string) (instanceResource, error) {
+	total, err := importSize(ctx, d, []string{full})
+	if err != nil {
+		return instanceResource{}, err
+	}
+	n, unreadable, example, err := unreadableFiles(ctx, d, full)
+	if err != nil {
+		return instanceResource{}, err
+	}
+	return instanceResource{Path: full, Size: total - unreadable, Unreadable: n, UnreadableBytes: unreadable, Example: example}, nil
 }
 
 // importMemoryPlan is the memory two instances need together and what the

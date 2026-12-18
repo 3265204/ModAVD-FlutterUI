@@ -18,6 +18,7 @@ import (
 	"modavd/internal/appproxy"
 	"modavd/internal/avd"
 	"modavd/internal/emu"
+	"modavd/internal/engine"
 	"modavd/internal/errs"
 	"modavd/internal/logx"
 )
@@ -1165,6 +1166,66 @@ func TestCreateProgressMessages(t *testing.T) {
 	}
 }
 
+func TestWindowsCreateSchemaDoesNotAdvertiseClassicSettings(t *testing.T) {
+	var create, update *toolDef
+	for _, tool := range toolDefs() {
+		switch tool.Name {
+		case "create_instance":
+			create = tool
+		case "update_instance":
+			update = tool
+		}
+	}
+	if create == nil || update == nil {
+		t.Fatal("expected both create and update tools")
+	}
+	c := create.InputSchema["properties"].(map[string]any)
+	u := update.InputSchema["properties"].(map[string]any)
+	for _, name := range []string{"memory_mb", "cpu", "fps"} {
+		if s := c[name].(map[string]any)["description"].(string); strings.Contains(s, "Classic:") {
+			t.Errorf("create %s still advertises Classic settings: %s", name, s)
+		}
+		if s := u[name].(map[string]any)["description"].(string); !strings.Contains(s, "Classic:") {
+			t.Errorf("update %s no longer describes existing Classic settings: %s", name, s)
+		}
+	}
+	if got := c["memory_mb"].(map[string]any)["maximum"]; got != engine.NextMaxMemoryMB {
+		t.Errorf("create memory maximum %v, want %v", got, engine.NextMaxMemoryMB)
+	}
+	if got := c["fps"].(map[string]any)["enum"]; !reflect.DeepEqual(got, engine.NextFPSChoices) {
+		t.Errorf("create refresh choices %v, want %v", got, engine.NextFPSChoices)
+	}
+}
+
+// TestCreateInstanceEngine: a new instance can only be the new engine here: classic is a usage error that never reaches
+// the manager, while an omitted or empty engine is the default.
+func TestCreateInstanceEngine(t *testing.T) {
+	var got []emu.CreateRequest
+	f := &fake{create: func(ctx context.Context, req emu.CreateRequest) (*emu.InstanceInfo, error) {
+		got = append(got, req)
+		in := sampleInstance(3)
+		return &in, nil
+	}}
+	h := newHarness(t, f, nil)
+	h.initialize("2025-11-25")
+	text, isErr, _ := toolText(t, h.call(1, "create_instance", map[string]any{"index": 3, "engine": "classic"}, nil))
+	if !isErr || !strings.Contains(text, avd.ClassicCreationRetired) || len(got) != 0 {
+		t.Fatalf("classic: isError %v, %q, %d creates", isErr, text, len(got))
+	}
+	for k, args := range []map[string]any{{"index": 3}, {"index": 3, "engine": ""}, {"index": 3, "engine": "next"}} {
+		if _, isErr, _ := toolText(t, h.call(10+k, "create_instance", args, nil)); isErr {
+			t.Fatalf("%v: refused", args)
+		}
+	}
+	if len(got) != 3 {
+		t.Fatalf("%d creates, want 3", len(got))
+	}
+	for _, req := range got {
+		if req.Engine != engine.Next {
+			t.Errorf("engine %q, want next", req.Engine)
+		}
+	}
+}
 func TestNextProgress(t *testing.T) {
 	last, sent := 0.0, false
 	var got []float64

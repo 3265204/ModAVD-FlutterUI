@@ -6,13 +6,12 @@ import '../../motion_overlays.dart';
 import 'creation_flow.dart';
 import '../../presentation/manager_typography.dart';
 
-enum MissingProgramChoice { official, classic }
+enum MissingProgramChoice { official }
 
 Future<MissingProgramChoice?> chooseMissingProgram(
   BuildContext context,
-  CreationRequirements requirements, {
-  required bool offerClassic,
-}) => showManagerDialog<MissingProgramChoice>(
+  CreationRequirements requirements,
+) => showManagerDialog<MissingProgramChoice>(
   context: context,
   builder: (dialog) => CallbackShortcuts(
     bindings: {
@@ -26,23 +25,13 @@ Future<MissingProgramChoice?> chooseMissingProgram(
             ? dialog.strings.nextNotReady
             : dialog.strings.missingClassicProgram,
       ),
-      content: Text(
-        offerClassic
-            ? dialog.strings.nextPackageRequired
-            : dialog.strings.programNotDownloadable,
-      ),
+      content: Text(dialog.strings.programNotDownloadable),
       actions: [
         Button(
           autofocus: true,
           onPressed: () => Navigator.pop(dialog),
           child: Text(dialog.strings.cancel),
         ),
-        if (offerClassic)
-          Button(
-            onPressed: () =>
-                Navigator.pop(dialog, MissingProgramChoice.classic),
-            child: Text(dialog.strings.useClassic),
-          ),
         FilledButton(
           onPressed: () => Navigator.pop(dialog, MissingProgramChoice.official),
           child: Text(dialog.strings.getFullPackage),

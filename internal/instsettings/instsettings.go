@@ -23,7 +23,7 @@
 //
 // A switch is one entry of options: the template, the parser, what auto stands for and the summary of what is pinned
 // all come from there, so the next one is an entry plus a field. A switch is a boolean, a string out of a fixed set,
-// or a list of package names (bridge_games, ModAVD/ModAVD#506; ndk_fast_sigsegv, ModAVD/ModAVD#488; ndk_direct_chain,
+// a private HTTPS probe URL, or a list of package names (bridge_games, ModAVD/ModAVD#506; ndk_fast_sigsegv, ModAVD/ModAVD#488; ndk_direct_chain,
 // ModAVD/ModAVD#489).
 package instsettings
 
@@ -74,6 +74,8 @@ const (
 	KeyNextAppRoot       = "guest.next_app_root"
 	KeyLaunchPrefetch    = "guest.launch_prefetch"
 	KeyBakeLibPatches    = "guest.bake_lib_patches"
+
+	KeyCaptivePortalHTTPSURL = "guest.captive_portal_https_url"
 )
 
 // AutoValue is what a switch is written as (in quotes in the file, as is in its variable) to follow this version's
@@ -156,6 +158,8 @@ type Settings struct {
 	NextAppRoot    bool
 	// BakeLibPatches writes the guest library patches into the overlay of an instance with a writable system image
 	BakeLibPatches bool
+	// CaptivePortalHTTPSURL only replaces Android's HTTPS Internet probe when explicitly set; "" leaves it alone.
+	CaptivePortalHTTPSURL string
 
 	origins    map[string]origin // by key; a key that is not there is auto
 	invalid    map[string]int    // by key: line of a value that was written but not understood
@@ -190,11 +194,13 @@ type origin struct {
 	line   int    // File: its line
 }
 
-// option is one switch: a boolean, a string out of values, or a list of package names.
+// option is one switch: a boolean, a string out of values, an HTTPS probe URL, or a list of package names.
 type option struct {
 	key    string
 	env    string   // the environment variable that wins over the file
-	values []string // the allowed values of a string switch (AutoValue among them); nil: a boolean or a list
+	values []string // the allowed values of a string switch (AutoValue among them)
+	// privateHTTPSURL is file-only: its pinned value is not emitted by Origin, Fixed, or Summary.
+	privateHTTPSURL bool
 	// list: a list of package names, written in the file as an array of strings and kept here as one string, the names
 	// joined by commas ("" for none); the variable holds them separated by commas, 0 for none
 	list bool
@@ -366,6 +372,15 @@ var options = []option{
 			"about 3 s sooner (x86_64 instances only). Set false if it may cause a problem: the next start deletes the " +
 			"written files, and the starts after it mount the patches as before.",
 		field: func(s *Settings) any { return &s.BakeLibPatches },
+	},
+	{
+		key:    KeyCaptivePortalHTTPSURL,
+		autoZh: "不改安卓现有的 HTTPS 联网探测地址", autoEn: "leave Android's existing HTTPS connectivity probe URL alone",
+		zh: "只在原探测地址不可达时，填一个你信任、能从实例访问并直接返回 HTTP 204 的 HTTPS 地址。改完开机，再让安卓重连网络；不关闭证书校验。",
+		en: "If the stock probe is unreachable, set a trusted HTTPS address the guest can reach and that returns HTTP 204 directly. " +
+			"Start the instance, then reconnect the Android network. Certificate checks stay on.",
+		field:           func(s *Settings) any { return &s.CaptivePortalHTTPSURL },
+		privateHTTPSURL: true,
 	},
 }
 
@@ -588,6 +603,8 @@ func (o option) envValue(v string) (string, bool) {
 	switch {
 	case o.passThrough:
 		return o.auto, true
+	case o.privateHTTPSURL:
+		return "", false // file-only
 	case o.list:
 		return envList(v)
 	case o.values == nil:
@@ -682,7 +699,7 @@ func (s Settings) value(o option) (string, bool) {
 // Summary is what the problem report carries in place of the file itself (ModAVD/ModAVD#491): a hand-edited file can
 // hold anything (notes, names, paths), so it is never copied. One line per known switch: auto and what it is now, or
 // pinned to which value where (the file's line, or the environment variable's name, not its value), then this read's
-// warnings. Only our own words and the person's choice of a known switch's value appear in it.
+// warnings. Only our own words and the person's choice of a known switch's value appear in it; a private URL is hidden.
 func Summary(dir string, getenv func(string) string) []string {
 	s, warnings := Load(dir, getenv)
 	out := []string{
@@ -721,9 +738,11 @@ func (s Settings) EmulatorEnv(windows bool) []string {
 	return []string{IRQChipEnv + "=2"}
 }
 
-// quoted is v as the file writes it: a string switch's value in quotes, a list as a TOML array of quoted names.
+// quoted formats a switch for display. A private URL is never shown, even though its source can be reported.
 func quoted(o option, v string) string {
 	switch {
+	case o.privateHTTPSURL:
+		return "已隐藏的地址"
 	case o.list:
 		if v == "" {
 			return "[]"
@@ -826,14 +845,53 @@ func rememberAppRootTypo(vals map[string]fileValue, parts []string, line int) {
 	if _, set := vals[KeyNextAppRoot]; set || len(parts) == 0 {
 		return
 	}
+	if appRootKeyLooksMisspelled(parts) {
+		vals[KeyNextAppRoot] = fileValue{line: line, invalid: true}
+	}
+}
+
+func appRootKeyLooksMisspelled(parts []string) bool {
 	name := strings.ToLower(strings.Join(parts, ""))
 	name = strings.NewReplacer("_", "", "-", "", ".", "", " ", "").Replace(name)
 	name = strings.TrimPrefix(name, "guest")
-	if strings.HasSuffix(name, "approot") || strings.HasPrefix(name, "nextappr") ||
+	// Keep the prior fail-closed cases: a key previously treated as
+	// ambiguous must not turn into consent to revoke on upgrade.
+	priorTypo := strings.HasSuffix(name, "approot") || strings.HasPrefix(name, "nextappr") ||
 		strings.HasPrefix(name, "nextapp") && strings.HasSuffix(name, "oot") ||
-		strings.HasPrefix(name, "next") && strings.HasSuffix(name, "root") {
-		vals[KeyNextAppRoot] = fileValue{line: line, invalid: true}
+		strings.HasPrefix(name, "next") && strings.HasSuffix(name, "root")
+	return priorTypo || nearAppRootKey(name)
+}
+
+// nearAppRootKey recognizes up to two edits to the normalized key, counting
+// an adjacent swap as one edit. Keep the matrix bounded by the fixed key, even
+// for arbitrary unknown TOML keys.
+func nearAppRootKey(name string) bool {
+	const want = "nextapproot"
+	const maxEdits = 2
+	if len(name) < len(want)-maxEdits || len(name) > len(want)+maxEdits {
+		return false
 	}
+	var distance [len(want) + maxEdits + 1][len(want) + 1]int
+	for i := 0; i <= len(name); i++ {
+		distance[i][0] = i
+	}
+	for j := range distance[0] {
+		distance[0][j] = j
+	}
+	for i := 1; i <= len(name); i++ {
+		for j := 1; j <= len(want); j++ {
+			sub := 0
+			if name[i-1] != want[j-1] {
+				sub = 1
+			}
+			d := min(distance[i-1][j]+1, distance[i][j-1]+1, distance[i-1][j-1]+sub)
+			if i > 1 && j > 1 && name[i-1] == want[j-2] && name[i-2] == want[j-1] {
+				d = min(d, distance[i-2][j-2]+1)
+			}
+			distance[i][j] = d
+		}
+	}
+	return distance[len(name)][len(want)] <= maxEdits
 }
 
 // keyValue takes one key = value under table into vals. An inline table is walked into.
@@ -853,7 +911,11 @@ func keyValue(p *unstable.Parser, table []string, e *unstable.Node, vals map[str
 	o, ok := optionAt(path)
 	if !ok {
 		rememberAppRootTypo(vals, parts, line)
-		warn("%s 第 %d 行有一个不认识的开关，不用它%s", FileName, line, suggestion(path))
+		if appRootKeyLooksMisspelled(parts) && parts[len(parts)-1] != "next_app_root" {
+			warn("%s 第 %d 行有一个不认识的开关，不用它（是不是要写 %s？）", FileName, line, KeyNextAppRoot)
+		} else {
+			warn("%s 第 %d 行有一个不认识的开关，不用它%s", FileName, line, suggestion(path))
+		}
 		return
 	}
 	value, auto, ok := valueOf(o, v)
@@ -899,6 +961,13 @@ func valueOf(o option, v *unstable.Node) (value string, auto, ok bool) {
 		value, ok := packageList(names)
 		return value, false, ok
 	}
+	if o.privateHTTPSURL {
+		if v.Kind != unstable.String {
+			return "", false, false
+		}
+		s := string(v.Data)
+		return s, false, ValidCaptivePortalHTTPSURL(s)
+	}
 	if o.values == nil {
 		if v.Kind == unstable.Bool {
 			return string(v.Data), false, true
@@ -913,6 +982,9 @@ func valueOf(o option, v *unstable.Node) (value string, auto, ok bool) {
 }
 
 func allowed(o option) string {
+	if o.privateHTTPSURL {
+		return `"auto" 或英文双引号括起来的 HTTPS 地址（无账号、查询参数或片段）`
+	}
 	if o.list {
 		return `"auto" 或 true（跟随推荐），false（关掉，等于 []），或者英文双引号括起来的包名列表，比如 ["com.hypergryph.arknights"]`
 	}
@@ -993,6 +1065,10 @@ func writeOption(b *strings.Builder, o option, k engine.Kind) {
 // pinHint is the template's line under a switch's comment: what auto is now and how to pin it, in both languages.
 func (o option) pinHint() (zh, en string) {
 	switch {
+	case o.privateHTTPSURL:
+		return "不写或写 \"auto\" 都不改客体设置，不会清除以前已写入的地址。固定地址时用英文双引号，不带账号、查询参数或片段。",
+			"Leaving it out or writing \"auto\" does not change the guest setting or clear a previously saved URL. " +
+				"Quote a fixed URL and leave out credentials, query parameters and fragments."
 	case o.list:
 		return fmt.Sprintf("auto 现在是：%s。想固定就写包名列表，比如 [\"com.hypergryph.arknights\"]，写了就整个替换推荐名单；写 [] 或 false 表示一个都不要，写 true 表示跟随推荐。", o.autoText()),
 			fmt.Sprintf("auto is now: %s. To pin it, write a list of package names, such as [\"com.hypergryph.arknights\"], "+

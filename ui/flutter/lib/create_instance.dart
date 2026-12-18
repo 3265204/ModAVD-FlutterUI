@@ -12,13 +12,7 @@ extension CreateInstance on ShellState {
 
   bool get canCreate => m.live && !m.expired && !_createBusy;
 
-  List<String> get _createEngines {
-    final kinds = rows(m.root['engines']).map((e) => e['kind']).toSet();
-    return [
-      'classic', // root.engines contains only engines beyond Classic
-      if (kinds.contains('next')) 'next',
-    ];
-  }
+  String get _defaultCreateEngine => m.next ? 'next' : 'classic';
 
   Future<CreationRequirements> _createRequirements(String engine) async {
     final result = await CreationGateway(m.api).check(engine);
@@ -59,7 +53,6 @@ extension CreateInstance on ShellState {
     CreationRequirements? pendingDownload;
     CreationDraft? request;
     Object? session;
-    final offerClassic = engine == null && resume == null && m.next;
     final quantity = resume?.count ?? count;
     final origin = _paneAbort;
     await run(() async {
@@ -106,32 +99,24 @@ extension CreateInstance on ShellState {
             'orientation': ?orientation,
             'data_partition_gb': ?disk,
           };
-      var requirements = await _createRequirements(
-        resume?.engine ?? engine ?? (m.next ? 'next' : 'classic'),
+      final requirements = await _createRequirements(
+        resume?.engine ?? engine ?? _defaultCreateEngine,
       );
       if (!mounted || !stillHere()) return;
       if (promptMissing && requirements.requiresPackage) {
-        final choice = await chooseMissingProgram(
-          context,
-          requirements,
-          offerClassic: offerClassic,
-        );
+        final choice = await chooseMissingProgram(context, requirements);
         if (!stillHere()) return;
-        if (choice != MissingProgramChoice.classic) {
-          redraw(() {
-            createDraft = CreationDraft(
-              key,
-              requirements.engine,
-              quantity,
-              fields,
-            );
-            createRequirements = requirements;
-          });
-          action = choice;
-          return;
-        }
-        requirements = await _createRequirements('classic');
-        if (!stillHere()) return;
+        redraw(() {
+          createDraft = CreationDraft(
+            key,
+            requirements.engine,
+            quantity,
+            fields,
+          );
+          createRequirements = requirements;
+        });
+        action = choice;
+        return;
       }
       final draft = CreationDraft(key, requirements.engine, quantity, fields);
       request = draft;
@@ -224,22 +209,6 @@ extension CreateInstance on ShellState {
             redraw(() => createDraft = draft.waitingFor(id));
           }
         },
-        useClassic: offerClassic && requirements.engine == 'next'
-            ? () async {
-                final alternate = CreationDraft(
-                  draft.session,
-                  'classic',
-                  draft.count,
-                  draft.body,
-                );
-                redraw(() => createDraft = alternate);
-                await _submitCreate(
-                  engine: 'classic',
-                  promptMissing: true,
-                  resume: alternate,
-                );
-              }
-            : null,
       );
     }
   }
@@ -401,8 +370,7 @@ extension CreateInstance on ShellState {
       return;
     }
     final session = m.sessionKey;
-    final engines = _createEngines;
-    if (engines.isEmpty || (single && !m.next)) {
+    if (single && !m.next) {
       notice(strings.noEngine, failure: true);
       return;
     }
@@ -410,8 +378,8 @@ extension CreateInstance on ShellState {
     final initialMode = single
         ? PerformanceMode.custom
         : PerformanceMode.recommended;
-    final defaultEngine = m.next ? 'next' : 'classic';
-    var engine = defaultEngine, mode = initialMode, count = initialCount;
+    final engine = _defaultCreateEngine;
+    var mode = initialMode, count = initialCount;
     var tuned = performancePreset(EngineResources.read(m.info, engine), false);
     var advanced = false;
     int? resolution, dpi, disk;
@@ -510,42 +478,6 @@ extension CreateInstance on ShellState {
                           ),
                           gap8,
                           muted(strings.batchCapacity(count, cap)),
-                        ],
-                        if (!single && engines.length > 1) ...[
-                          gap12,
-                          InfoLabel(
-                            label: strings.engine,
-                            child: RadioGroup<String>(
-                              groupValue: engine,
-                              onChanged: (value) {
-                                if (value == null || value == engine) return;
-                                redrawBatch(() {
-                                  engine = value;
-                                  mode = initialMode;
-                                  tuned = performancePreset(
-                                    EngineResources.read(m.info, value),
-                                    false,
-                                  );
-                                  requirements = check(value);
-                                });
-                              },
-                              child: Wrap(
-                                spacing: 14,
-                                runSpacing: 6,
-                                children: [
-                                  for (final value in engines)
-                                    RadioButton<String>(
-                                      value: value,
-                                      content: Text(
-                                        value == 'next'
-                                            ? 'Next · Android 17'
-                                            : strings.classicAndroid14,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
                         ],
                         gap12,
                         PerformancePicker(

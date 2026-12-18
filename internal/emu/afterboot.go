@@ -57,6 +57,7 @@ const allowInstallSourcesScript = `set -o pipefail; ` +
 
 type afterBootResult struct {
 	nextRestart     bool
+	bootTraceReason string
 	nextServices    nextServiceExpect
 	FirstBoot       bool
 	HostIME         bool
@@ -111,6 +112,7 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 	i := inst.Index
 	if inst.Engine == engine.Next {
 		// The new engine's setup is its own, much smaller one (afterboot_next.go).
+		trace := bootTiming(ctx)
 		rooted := !inst.NextPlay() || settings.NextKernelSU != "off"
 		r, err := m.afterBootNext(ctx, inst, mode, orientation, logPath, prog, rooted, guestPatchOptions(settings), settings)
 		if err != nil {
@@ -119,26 +121,33 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 		if err := ctxErr(ctx); err != nil {
 			return r, err
 		}
+		if !r.nextRestart {
+			trace.run("captive-portal", func() { m.setupCaptivePortalHTTPSURL(ctx, i, settings.CaptivePortalHTTPSURL) })
+		}
 		if rooted && !r.nextRestart {
 			if inst.NextPlay() {
-				m.checkDataSpace(ctx, i)
+				trace.run("data-space-check", func() { m.checkDataSpace(ctx, i) })
 				if err := ctxErr(ctx); err != nil {
 					return r, err
 				}
 			}
-			m.setupLaunchPrefetch(ctx, inst, settings, prefetchPackage)
+			trace.run("launch-prefetch", func() { m.setupLaunchPrefetch(ctx, inst, settings, prefetchPackage) })
 			if !m.autoTrimSkipped(i, r.FirstBoot) {
-				m.autoTrim(ctx, i, mode)
+				trace.run("auto-trim", func() { m.autoTrim(ctx, i, mode) })
 			}
 			// Not under autoTrimSkipped: a normal first boot still gets its download disk. A create's boot does
 			// not: it is shut down right after the setup, and the script's wait for the shared storage would come
 			// out of create's deadline (setupNew).
 			if !m.createBoot(i) {
-				if err := m.setupDownloadDisk(ctx, i, settings); err != nil {
+				disk := trace.begin("download-disk")
+				err := m.setupDownloadDisk(ctx, i, settings)
+				if err != nil {
+					disk.end("error")
 					return r, err
 				}
+				disk.end("returned")
 				// The resource watch after the download disk, as 12a after 12 on classic.
-				m.setupResWatch(ctx, i, settings)
+				trace.run("resource-watch", func() { m.setupResWatch(ctx, i, settings) })
 				if err := ctxErr(ctx); err != nil {
 					return r, err
 				}
@@ -148,10 +157,13 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 			// Diagnostic policy is live and host-owned. Its failure must not
 			// affect boot; there is no module payload or receipt for logd.
 			if m.diagnosticPolicy(i).Enabled {
-				if _, err := m.applyDiagnosticGuest(ctx, i); err != nil {
+				diagnostic := trace.begin("diagnostic-guest")
+				_, err := m.applyDiagnosticGuest(ctx, i)
+				diagnostic.finish(err)
+				if err != nil {
 					m.Log.Warnf("实例 %d 诊断模式未能调整客体缓冲区: %v", i, err)
 				}
-				r.LogcatFile = m.ensureLogcat(ctx, i)
+				trace.run("diagnostic-logcat", func() { r.LogcatFile = m.ensureLogcat(ctx, i) })
 			}
 			// The receipt comes last: an optional worker must not skip the
 			// normal setup, and untuned boots must not appear proxy-enabled.
@@ -172,14 +184,29 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 					}
 				}
 			}
+			var receipt bootSpan
+			if expect.Proxy || expect.Cleanup {
+				// Both receipts are read by one guest command: do not invent
+				// separate timings for the two services.
+				receipt = trace.begin("service-receipts")
+			}
+			cleanupUnconfirmed := false
 			err := expect.verify(m.linkerIO(ctx, inst).guestIO, func() {
+				cleanupUnconfirmed = true
 				m.Log.Warnf("实例 %d 的新引擎后台应用清理未就绪，本次继续开机", i)
 			}, bootID...)
 			if cerr := ctxErr(ctx); cerr != nil {
+				receipt.end("canceled")
 				return r, cerr
 			}
 			if err != nil {
+				receipt.end("error")
 				return r, err
+			}
+			if cleanupUnconfirmed {
+				receipt.end("cleanup-unconfirmed")
+			} else {
+				receipt.end("confirmed")
 			}
 		}
 		return r, nil
@@ -344,7 +371,11 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 	}
 	// 8) network: Wi-Fi always on (games then skip "not on Wi-Fi" prompts); fastpath sends bulk traffic over
 	//    eth0 (the virtual Wi-Fi alone does about 6 MB/s). The Wi-Fi switch persists in /data: set every boot
-	network := func() { m.setupNetwork(ctx, i) }
+	httpsProbe := func() { m.setupCaptivePortalHTTPSURL(ctx, i, settings.CaptivePortalHTTPSURL) }
+	network := func() {
+		httpsProbe()
+		m.setupNetwork(ctx, i)
+	}
 	// 8b) no vCPU halts while the data disk is busy with small requests (see the script's header); after 1 (spare)
 	idlepoll := func() { m.setupIdlepoll(ctx, i, idlepollCap(cores, spare)) }
 	logs := func() {
@@ -415,6 +446,9 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 	linux := root.CurrentPlatform().Linux()
 	if linux {
 		steps, tail = nil, []func(){firstBoot, orient}
+		if settings.CaptivePortalHTTPSURL != "" {
+			steps = []func(){httpsProbe}
+		}
 	}
 	total := len(steps) + len(tail)
 	for k, step := range steps {
@@ -605,12 +639,17 @@ var afterBootParallel = true
 // toggles the user changed stay, and every install still asks in the system installer). An emulator is no phone.
 // A failure is only a warning, as before: a slow or dropped adb shell right after boot must not fail the boot.
 func (m *Manager) allowInstallSources(ctx context.Context, i int) {
+	span := bootTiming(ctx).begin("appops-install-sources")
 	res := m.shell(ctx, i, allowInstallSourcesScript, 0)
 	if res.Code != 0 {
+		span.end("error")
 		m.Log.Warnf("实例 %d 放开「安装未知应用」没做完（这些来源装 APK 仍会被拦）: %s",
 			i, orText(tail(strings.Join(strings.Fields(res.Out), " "), 300), fmt.Sprintf("退出码 %d", res.Code)))
-	} else if strings.TrimSpace(res.Out) != "" {
-		m.Log.Debugf("实例 %d 本次允许安装未知应用: %s", i, strings.Join(strings.Fields(res.Out), " "))
+	} else {
+		span.end("ok")
+		if strings.TrimSpace(res.Out) != "" {
+			m.Log.Debugf("实例 %d 本次允许安装未知应用: %s", i, strings.Join(strings.Fields(res.Out), " "))
+		}
 	}
 }
 

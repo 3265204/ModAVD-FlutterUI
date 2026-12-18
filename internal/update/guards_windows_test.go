@@ -14,6 +14,7 @@ import (
 	"modavd/internal/buildinfo"
 	"modavd/internal/errs"
 	"modavd/internal/host"
+	"modavd/internal/i18n"
 	"modavd/internal/root"
 )
 
@@ -32,12 +33,12 @@ func TestMinUpdaterGuard(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := writeRoot(t, 36, nil)
-			f := newSources(t, 37, zipOf(t, 37, pkgFiles(37, nil), false))
+			f := newSources(t, 38, zipOf(t, 38, pkgFiles(38, nil), false))
 			f.note = tc.note
 			u := f.updater(r)
 			st, err := u.Prepare(context.Background())
 			if !tc.refuse {
-				if err != nil || st.PreparedVersion != "v0.37.0" {
+				if err != nil || st.PreparedVersion != "v0.38.0" {
 					t.Fatalf("prepare: %+v %v", st, err)
 				}
 				return
@@ -45,8 +46,9 @@ func TestMinUpdaterGuard(t *testing.T) {
 			if errs.CodeOf(err) != errs.NotReady || !strings.Contains(errs.As(err).Message, "先升级到 0.37.0") {
 				t.Fatalf("must refuse: %v", err)
 			}
-			for _, part := range []string{"https://github.com/ModAVD/ModAVD/releases/tag/v0.37.0", "下载 0.37.0 版整包",
-				"关掉所有实例，退出管理器", "托盘", `先删掉根目录里的 sdk\emulator 文件夹（里面没有实例和数据）`, "解压到原根目录并覆盖同名文件", "没有实例和 mas-avd.json", "再打开管理器更新到最新版"} {
+			for _, part := range []string{"https://github.com/ModAVD/ModAVD/releases/tag/v0.37.0",
+				"下载 0.37.0 版整包 ZIP", "关掉所有实例，从托盘菜单退出管理器，等半分钟", "删除原根目录中的 sdk\\emulator",
+				"解压到原根目录并覆盖同名文件", "重开管理器后再更新到最新版"} {
 				if !strings.Contains(errs.As(err).Advice, part) {
 					t.Errorf("missing %q in advice: %v", part, err)
 				}
@@ -96,84 +98,6 @@ func registerClassic(t *testing.T, r *root.Root) {
 	}
 }
 
-// TestNextOnlyFlagGuard: the machine line's next_only refuses before the download when the root has a classic
-// instance, and names it.
-func TestNextOnlyFlagGuard(t *testing.T) {
-	withSettings(t, SourceGitHub, "")
-	r := writeRoot(t, 36, nil)
-	registerClassic(t, r)
-	f := newSources(t, 37, zipOf(t, 37, pkgFiles(37, nil), false))
-	f.note = `<!-- modavd: {"next_only":true} -->`
-	u := f.updater(r)
-	st, err := u.Prepare(context.Background())
-	if errs.CodeOf(err) != errs.NotReady || !strings.Contains(err.Error(), "只带新引擎") ||
-		!strings.Contains(err.Error(), "编号 6 (My Games)") {
-		t.Fatalf("must refuse: %v", err)
-	}
-	if st.PreparedVersion != "" || phaseOf(u.l.readState()) != phaseIdle {
-		t.Fatalf("staged anyway: %+v", st)
-	}
-	if n := f.requests.Load(); n != 1 {
-		t.Fatalf("downloaded before refusing (%d requests)", n)
-	}
-}
-
-// TestNextOnlyPackageGuard: a package that carries only the Next engine is refused when the root still has a
-// classic instance, even without the machine-line flag; no installed file changes. With no classic instance the
-// same package installs.
-func TestNextOnlyPackageGuard(t *testing.T) {
-	for _, tc := range []struct {
-		name, metadata string
-		incremental    bool
-	}{
-		{"classic instance", `{"instances":{"6":{"engine":"classic"}}}`, false},
-		{"missing entry", "{}", false},
-		{"missing file", "", false},
-		{"incremental missing entry", "{}", true},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			u := e33Updater(t)
-			registerClassic(t, u.Root)
-			path := u.Root.MetadataPath()
-			if tc.metadata == "" {
-				if err := os.Remove(path); err != nil {
-					t.Fatal(err)
-				}
-			} else if err := os.WriteFile(path, []byte(tc.metadata), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			files := e33Files(t, 37, false, true)
-			payload := e33Payload(t, 37, files, false, true, tc.incremental)
-			err := e33Stage(t, u, 37, payload, tc.incremental, "v0.37.0")
-			if errs.CodeOf(err) != errs.NotReady || !strings.Contains(err.Error(), "编号 6 (My Games)") {
-				t.Fatalf("must refuse: %v", err)
-			}
-			if !isFile(u.Root.EmulatorExe()) || read(t, u.Root, "说明.txt") != "ModAVD 0.36.0\n" {
-				t.Fatal("installed files changed")
-			}
-			if phaseOf(u.l.readState()) != phaseIdle {
-				t.Fatalf("phase %s", phaseOf(u.l.readState()))
-			}
-		})
-	}
-	for _, name := range []string{"Next instance", "metadata only"} {
-		t.Run(name, func(t *testing.T) {
-			u := e33Updater(t)
-			if name == "Next instance" {
-				registerClassic(t, u.Root)
-				nextInstance(t, u.Root, 6)
-			} else if err := os.WriteFile(u.Root.MetadataPath(), []byte(`{"instances":{"6":{"engine":"classic"},"9":{}}}`), 0o644); err != nil {
-				// A leftover entry without an instance on disk is not an instance the product knows.
-				t.Fatal(err)
-			}
-			stageNextOnly(t, u)
-			if st, err := u.InstallHandoff(context.Background()); err != nil || !st.Updated {
-				t.Fatalf("install: %+v %v", st, err)
-			}
-		})
-	}
-}
-
 func stageNextOnly(t *testing.T, u *Updater) {
 	t.Helper()
 	files := e33Files(t, 37, false, true)
@@ -194,8 +118,7 @@ func TestNextOnlyRangeGuard(t *testing.T) {
 	log := &dlLog{}
 	f.dl = log.serve(f.zip, nil)
 	st, err := f.updater(r).Prepare(context.Background())
-	if errs.CodeOf(err) != errs.NotReady || !strings.Contains(err.Error(), "My Games") ||
-		st.Phase != phaseIdle || log.fullGets() != 0 || len(log.ranges) == 0 {
+	if err != nil || st.Phase != phaseStaged || log.fullGets() != 0 || len(log.ranges) == 0 {
 		t.Fatalf("range stage: %v %+v requests=%v", err, st, log.ranges)
 	}
 }
@@ -205,7 +128,7 @@ func TestNextOnlyBrokenMetadata(t *testing.T) {
 	if err := os.WriteFile(u.Root.MetadataPath(), []byte("{"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	err := u.nextOnlyCheck(true)
+	err := u.checkMetadata()
 	if errs.CodeOf(err) != errs.NotReady || !strings.Contains(err.Error(), "修好 mas-avd.json") ||
 		strings.Contains(err.Error(), "删") || strings.Contains(u.notUpdatable(), "删") {
 		t.Fatalf("must request repair even without registered instances: %v", err)
@@ -226,14 +149,11 @@ func TestNextOnlyInstallGuard(t *testing.T) {
 		return nil, nil
 	}
 	st, err := u.InstallHandoff(context.Background())
-	if errs.CodeOf(err) != errs.NotReady || !strings.Contains(err.Error(), "编号 6 (My Games)") || st.Updated || scans < 2 {
-		t.Fatalf("must refuse at install: %+v %v scans=%d", st, err, scans)
+	if err != nil || !st.Updated || scans < 2 {
+		t.Fatalf("must retain at install: %+v %v scans=%d", st, err, scans)
 	}
-	if !isFile(u.Root.EmulatorExe()) {
-		t.Fatal("classic engine was replaced")
-	}
-	if err := u.l.checkStaged(u.l.readState()); err != nil {
-		t.Fatalf("the verified stage must stay: %v", err)
+	if !isFile(u.Root.EmulatorExe()) || !isFile(filepath.Join(u.l.emulator(), retainedClassicFile)) {
+		t.Fatal("racing Classic creation lost its engine")
 	}
 }
 
@@ -408,5 +328,123 @@ func TestInstallHandoffRechecksMinUpdaterFromLastCheck(t *testing.T) {
 				t.Fatalf("install: %+v %v", st, err)
 			}
 		})
+	}
+}
+
+func TestCheckMinUpdaterPreservesAvailable(t *testing.T) {
+	withSettings(t, SourceGitHub, "")
+	for _, tc := range []struct {
+		min     string
+		blocked bool
+	}{{"v0.37.0", true}, {"v0.36.0", false}, {"", false}} {
+		r := writeRoot(t, 36, nil)
+		f := newSources(t, 38, zipOf(t, 38, pkgFiles(38, nil), false))
+		if tc.min != "" {
+			f.note = fmt.Sprintf(`<!-- modavd: {"min_updater":%q} -->`, tc.min)
+		}
+		st, err := f.updater(r).Check(t.Context())
+		if err != nil || !st.UpdateAvailable || st.UpdaterUpgradeRequired != tc.blocked ||
+			st.RequiredUpdater != tc.min || strings.Contains(st.Message, "须先升级") != tc.blocked || f.requests.Load() != 1 {
+			t.Fatalf("check min %q: %+v %v", tc.min, st, err)
+		}
+	}
+}
+
+// The Check result consumed by settings and the CLI refusal describe the same
+// root and the same intermediate ZIP, including fail-closed registration errors.
+func TestMinUpdaterAdviceWithClassic(t *testing.T) {
+	withSettings(t, SourceGitHub, "")
+	f := newSources(t, 38, zipOf(t, 38, pkgFiles(38, nil), false))
+	f.note = `<!-- modavd: {"min_updater":"v0.37.0"} -->`
+	for _, tc := range []struct {
+		name  string
+		setup func(t *testing.T, r *root.Root)
+		warn  bool
+	}{
+		{name: "without Android 14", setup: func(t *testing.T, r *root.Root) {
+			// writeRoot seeds an unregistered instance disk, which is intentionally
+			// ambiguous to the existing detector. Start with no AVD home instead.
+			if err := os.Rename(r.AvdHome(), filepath.Join(r.Dir, "fixture-unused-avd")); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{name: "with Android 14", setup: registerClassic, warn: true},
+		{name: "unreadable registration", setup: func(t *testing.T, r *root.Root) {
+			if err := os.Mkdir(avd.IniPath(r, 6), 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}, warn: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := writeRoot(t, 36, nil)
+			if tc.setup != nil {
+				tc.setup(t, r)
+			}
+			u := f.updater(r)
+			st, err := u.Check(t.Context())
+			if err != nil || !st.UpdateAvailable || !st.UpdaterUpgradeRequired {
+				t.Fatalf("check: %+v %v", st, err)
+			}
+			checkedAdvice := st.Advice
+			st, err = u.Prepare(t.Context())
+			if errs.CodeOf(err) != errs.NotReady || checkedAdvice == "" || checkedAdvice != errs.As(err).Advice {
+				t.Fatalf("check advice %q, prepare: %+v %v", checkedAdvice, st, err)
+			}
+			english := i18n.Localize(i18n.English, &Status{Advice: checkedAdvice}).(*Status).Advice
+			if !strings.Contains(checkedAdvice, "releases/tag/v0.37.0") ||
+				!strings.Contains(english, "Download the full 0.37.0 ZIP") ||
+				strings.Contains(checkedAdvice, "会自动保留") || strings.Contains(english, "automatically") {
+				t.Fatalf("wrong intermediate advice: %q / %q", checkedAdvice, english)
+			}
+			mention := strings.Index(checkedAdvice, "整包必须带经典引擎")
+			deletion := strings.Index(checkedAdvice, `删除原根目录中的 sdk\emulator`)
+			if (mention >= 0) != tc.warn || deletion < 0 || mention >= deletion ||
+				strings.Contains(english, "must include the Classic engine") != tc.warn {
+				t.Fatalf("wrong Classic warning (want %v): %q / %q", tc.warn, checkedAdvice, english)
+			}
+		})
+	}
+}
+
+func TestMinUpdaterFinishUsesCurrentVersion(t *testing.T) {
+	withSettings(t, SourceGitHub, "")
+	f := newSources(t, 38, zipOf(t, 38, pkgFiles(38, nil), false))
+	f.note = `<!-- modavd: {"min_updater":"v0.37.0"} -->`
+	old := f.updater(writeRoot(t, 36, nil))
+	current := f.updater(writeRoot(t, 37, nil))
+	check, err := old.Check(t.Context())
+	if err != nil || !check.UpdaterUpgradeRequired || check.Advice == "" {
+		t.Fatalf("old check: %+v %v", check, err)
+	}
+	after := current.finish(check)
+	if !after.UpdateAvailable || after.UpdaterUpgradeRequired || after.Advice != "" {
+		t.Fatalf("carried forward a stale minimum after reaching it: %+v", after)
+	}
+	after = old.finish(after)
+	if !after.UpdateAvailable || !after.UpdaterUpgradeRequired || after.Advice == "" {
+		t.Fatalf("failed to restore the minimum after seeing an older root: %+v", after)
+	}
+}
+
+// Checking a newer release still identifies it, but a developer root using
+// a custom SDK cannot update in place and must never get manual-overlay advice.
+func TestMinUpdaterCustomSDKRootSuppressesAdvice(t *testing.T) {
+	withSettings(t, SourceGitHub, "")
+	r := writeRoot(t, 36, nil)
+	if err := os.WriteFile(r.MetadataPath(), []byte(`{"sdkRoot":"custom-sdk"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f := newSources(t, 38, zipOf(t, 38, pkgFiles(38, nil), false))
+	f.note = `<!-- modavd: {"min_updater":"v0.37.0", "next_only":true} -->`
+	u := f.updater(r)
+	st, err := u.Check(t.Context())
+	if err != nil || st.Updatable || !st.UpdateAvailable || st.CurrentVersion != "v0.36.0" ||
+		st.RequiredUpdater != "v0.37.0" || !st.NextOnly || !strings.Contains(st.NotUpdatableReason, "sdkRoot") ||
+		st.UpdaterUpgradeRequired || st.Advice != "" || strings.Contains(st.Message, "须先升级") || f.requests.Load() != 1 {
+		t.Fatalf("custom SDK root check: %+v %v", st, err)
+	}
+	st.UpdaterUpgradeRequired, st.Advice = true, "stale overlay advice"
+	if got := u.finish(st); got.UpdaterUpgradeRequired || got.Advice != "" {
+		t.Fatalf("custom SDK root carried stale advice: %+v", got)
 	}
 }

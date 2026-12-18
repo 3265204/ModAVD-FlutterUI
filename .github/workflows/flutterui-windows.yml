@@ -77,7 +77,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Flutter dependency restore failed.' }
           flutter analyze --no-pub
           if ($LASTEXITCODE -ne 0) { throw 'Flutter analysis failed.' }
-          flutter test --no-pub test/manager_launch_test.dart
+          flutter test --no-pub test/manager_launch_test.dart test/creation_flow_test.dart
           if ($LASTEXITCODE -ne 0) { throw 'Flutter launcher test failed.' }
       - name: Build Windows Go manager, CLI and Flutter
         shell: pwsh
