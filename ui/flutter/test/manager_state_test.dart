@@ -2,14 +2,12 @@ import 'dart:async';
 import 'dart:ui' show AppExitResponse;
 
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:modavd_fluent/backend.dart';
 import 'package:modavd_fluent/main.dart';
 import 'package:modavd_fluent/live_viewer.dart';
 import 'package:modavd_fluent/domain/instance_target.dart';
 import 'package:modavd_fluent/presentation/editor_session.dart';
-import 'package:modavd_fluent/presentation/manager_combo_box.dart';
 import 'package:modavd_fluent/presentation/navigation.dart';
 import 'package:modavd_fluent/model.dart';
 
@@ -168,28 +166,25 @@ void main() {
     manager.dispose();
   });
 
-  test(
-    'history retention never evicts running tasks; same-second order is numerical',
-    () {
-      final many = [
-        for (int i = 1; i <= 120; i++) task(i, i < 54 ? 'running' : 'done'),
-      ];
-      final list = JobLedger.merge([], many, JobSource.snapshot);
-      expect(list.length, 53);
-      expect(list.every((j) => JobSnapshot(j).active), isTrue);
-      final mix = JobLedger.merge([], [
-        task(1, 'running'),
-        for (int i = 2; i < 75; i++) task(i, 'done'),
-      ], JobSource.snapshot);
-      expect(mix.length, 50);
-      expect(mix.last['id'], 'j1');
-      final both = [task(9, 'failed'), task(10, 'running')];
-      final row = <String, dynamic>{'index': 2, 'status': 'offline'};
-      final power = powerState(row, both);
-      expect(power.phase, PowerPhase.starting);
-      expect(activityForInstance(row, power, both)?.taskId, 'j10');
-    },
-  );
+  test('history retention never evicts running tasks; same-second order is numerical', () {
+    final many = [
+      for (int i = 1; i <= 120; i++) task(i, i < 54 ? 'running' : 'done'),
+    ];
+    final list = JobLedger.merge([], many, JobSource.snapshot);
+    expect(list.length, 53);
+    expect(list.every((j) => JobSnapshot(j).active), isTrue);
+    final mix = JobLedger.merge([], [
+      task(1, 'running'),
+      for (int i = 2; i < 75; i++) task(i, 'done'),
+    ], JobSource.snapshot);
+    expect(mix.length, 50);
+    expect(mix.last['id'], 'j1');
+    final both = [task(9, 'failed'), task(10, 'running')];
+    final row = <String, dynamic>{'index': 2, 'status': 'offline'};
+    final power = powerState(row, both);
+    expect(power.phase, PowerPhase.starting);
+    expect(activityForInstance(row, power, both)?.taskId, 'j10');
+  });
 
   test(
     'cancellation acknowledgement is neither new work nor a shutdown guarantee',
@@ -291,44 +286,41 @@ void main() {
     },
   );
 
-  test(
-    'Go embeds engine choices, including a single choice and a nonstandard default',
-    () {
-      final info = <String, dynamic>{
-        'root': {
-          'engines': [
-            {
-              'kind': 'next',
-              'memory_choices': [7168, 2048, 2048, 4096],
-              'default_memory_mb': 4096,
-            },
-          ],
-        },
-      };
-      final memory = EngineResources.read(info, 'next').memory;
-      expect(memory.choices, [2048, 4096, 7168]);
-      expect(memory.preferred, 4096);
-      expect(
-        EngineResources.read(
-          info,
-          'next',
-          instance: {
-            'engine_caps': {
-              'memory_choices': [2048],
-            },
+  test('Go embeds engine choices, including a single choice and a nonstandard default', () {
+    final info = <String, dynamic>{
+      'root': {
+        'engines': [
+          {
+            'kind': 'next',
+            'memory_choices': [7168, 2048, 2048, 4096],
+            'default_memory_mb': 4096,
           },
-        ).memory.choices,
-        [2048],
-      );
-      final problem = Problem.remote(
-        'not ready',
-        422,
-        code: 'not_ready',
-        details: {'missing_components': 'system-image, emulator'},
-      );
-      expect(problem.missingComponents, {'system-image', 'emulator'});
-    },
-  );
+        ],
+      },
+    };
+    final memory = EngineResources.read(info, 'next').memory;
+    expect(memory.choices, [2048, 4096, 7168]);
+    expect(memory.preferred, 4096);
+    expect(
+      EngineResources.read(
+        info,
+        'next',
+        instance: {
+          'engine_caps': {
+            'memory_choices': [2048],
+          },
+        },
+      ).memory.choices,
+      [2048],
+    );
+    final problem = Problem.remote(
+      'not ready',
+      422,
+      code: 'not_ready',
+      details: {'missing_components': 'system-image, emulator'},
+    );
+    expect(problem.missingComponents, {'system-image', 'emulator'});
+  });
 
   testWidgets(
     'Launcher presents the reconciled outcome and never queues a cancel response',
@@ -360,32 +352,29 @@ void main() {
     },
   );
 
-  test(
-    'instance identity includes the session, reused index and boot for live actions',
-    () {
-      final session = Object();
-      final row = <String, dynamic>{
-        'index': 2,
-        'pid': 17,
-        'started_at_ms': 130,
-        'path': 'a',
-        'title': 'item',
-        'engine': 'next',
-      };
-      final target = InstanceTarget.capture(session, row);
-      expect(target.matches(session, {...row}), isTrue);
-      expect(target.matches(Object(), row), isFalse);
-      expect(target.matches(session, null), isFalse);
-      for (final key in ['index', 'path', 'engine', 'title', 'name']) {
-        expect(target.matches(session, {...row, key: 'other'}), isFalse);
-      }
-      for (final key in ['pid', 'started_at_ms']) {
-        final next = {...row, key: 99};
-        expect(target.matches(session, next), isTrue);
-        expect(target.matches(session, next, sameProcess: true), isFalse);
-      }
-    },
-  );
+  test('instance identity includes the session, reused index and boot for live actions', () {
+    final session = Object();
+    final row = <String, dynamic>{
+      'index': 2,
+      'pid': 17,
+      'started_at_ms': 130,
+      'path': 'a',
+      'title': 'item',
+      'engine': 'next',
+    };
+    final target = InstanceTarget.capture(session, row);
+    expect(target.matches(session, {...row}), isTrue);
+    expect(target.matches(Object(), row), isFalse);
+    expect(target.matches(session, null), isFalse);
+    for (final key in ['index', 'path', 'engine', 'title', 'name']) {
+      expect(target.matches(session, {...row, key: 'other'}), isFalse);
+    }
+    for (final key in ['pid', 'started_at_ms']) {
+      final next = {...row, key: 99};
+      expect(target.matches(session, next), isTrue);
+      expect(target.matches(session, next, sameProcess: true), isFalse);
+    }
+  });
 
   test(
     'an external repair to the same displayed FPS conflicts with an FPS edit',
@@ -556,15 +545,25 @@ void main() {
 
   final refreshPicker = find.byKey(const ValueKey('performance-fps-preset'));
 
-  Future<void> selectHighestFps(WidgetTester t) async {
-    await t.ensureVisible(refreshPicker);
-    await t.tap(refreshPicker);
+  final refreshTrack = find.descendant(
+    of: refreshPicker,
+    matching: find.byType(Slider),
+  );
+
+  Future<void> selectFps(WidgetTester t, int hz) async {
+    final values = (limits['fps_choices']! as List).cast<int>();
+    final step = values.indexOf(hz);
+    assert(step >= 0);
+    await t.ensureVisible(refreshTrack);
+    final rect = t.getRect(refreshTrack);
+    final point = Offset(
+      rect.left + 10 + (rect.width - 20) * step / (values.length - 1),
+      rect.center.dy,
+    );
+    await t.tapAt(point);
     await t.pumpAndSettle();
-    await t.sendKeyEvent(LogicalKeyboardKey.end);
-    await t.pumpAndSettle();
-    await t.sendKeyEvent(LogicalKeyboardKey.enter);
-    await t.pumpAndSettle();
-    expect(t.widget<ManagerComboBox<int>>(refreshPicker).value, 500);
+    expect(t.widget<Slider>(refreshTrack).value, step.toDouble());
+    expect(t.widget<Slider>(refreshTrack).label, '$hz Hz');
   }
 
   testWidgets(
@@ -606,13 +605,10 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const ValueKey('performance-fps-input')), findsNothing);
       expect(
-        t
-            .widget<ManagerComboBox<int>>(refreshPicker)
-            .items!
-            .map((e) => e.value),
-        limits['fps_choices'],
+        t.widget<Slider>(refreshTrack).divisions,
+        (limits['fps_choices']! as List).length - 1,
       );
-      await selectHighestFps(t);
+      await selectFps(t, 500);
       await t.ensureVisible(submit);
       await t.tap(submit);
       await t.pumpAndSettle();
@@ -650,7 +646,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey('performance-custom')));
       await t.pumpAndSettle();
-      await selectHighestFps(t);
+      await selectFps(t, 500);
       final classic = find.text(shell.strings.classicAndroid14);
       await t.ensureVisible(classic);
       await t.tap(classic);
@@ -703,10 +699,12 @@ void main() {
       await t.pumpAndSettle();
       expect(manager.api.writes, isEmpty);
       await typeResource(t, 'cpu', '1');
-      final combo = t.widget<ManagerComboBox<int>>(refreshPicker);
-      expect(combo.value, isNull);
-      expect((combo.placeholder as Text).data, '237 Hz');
-      expect(combo.items!.map((e) => e.value), isNot(contains(237)));
+      final slider = t.widget<Slider>(refreshTrack);
+      expect(slider.label, '237 Hz');
+      expect(
+        slider.value,
+        (limits['fps_choices']! as List).indexOf(240).toDouble(),
+      );
       await t.ensureVisible(save);
       await t.tap(save);
       await t.pumpAndSettle();
@@ -748,12 +746,7 @@ void main() {
       await t.pumpAndSettle();
       expect(manager.api.writes, isEmpty);
 
-      await t.ensureVisible(refreshPicker);
-      await t.tap(refreshPicker);
-      await t.pumpAndSettle();
-      final choose60 = find.text('60 Hz').hitTestable();
-      await t.tap(choose60);
-      await t.pumpAndSettle();
+      await selectFps(t, 60);
       await t.ensureVisible(save);
       await t.tap(save);
       await t.pumpAndSettle();

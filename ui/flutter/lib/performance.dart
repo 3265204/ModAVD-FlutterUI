@@ -4,7 +4,6 @@ import 'domain/engine_resources.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'l10n/locale_policy.dart';
 import 'motion_presence.dart';
-import 'presentation/manager_combo_box.dart';
 import 'presentation/manager_controls.dart';
 import 'quiet_slider.dart';
 import 'presentation/manager_typography.dart';
@@ -93,25 +92,22 @@ class PerformancePicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = context.strings;
     final frames = limits.fps.choices;
-    Widget preset(PerformanceMode value, String label) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: RadioButton<PerformanceMode>(
-        key: ValueKey('performance-${value.id}'),
-        value: value,
-        content: Wrap(
-          spacing: 9,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontWeight: mode == value ? FontWeight.w600 : FontWeight.w400,
-                fontVariations: mode == value
-                    ? ManagerTypography.semibold
-                    : ManagerTypography.regular,
-              ),
-            ),
-          ],
+    final theme = FluentTheme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final sheet = dark ? const Color(0xff292929) : const Color(0xfff6f6f6);
+    Widget preset(PerformanceMode value, String label) => DecoratedBox(
+      decoration: BoxDecoration(
+        color: mode == value
+            ? (dark ? const Color(0xff393939) : Colors.white)
+            : null,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: RadioButton<PerformanceMode>(
+          key: ValueKey('performance-${value.id}'),
+          value: value,
+          content: Text(label),
         ),
       ),
     );
@@ -124,7 +120,7 @@ class PerformancePicker extends StatelessWidget {
       String Function(int) display,
     ) {
       if (limit.divisions == 0) {
-        return InfoLabel(label: label, child: Text(display(limit.min)));
+        return Text(display(limit.min));
       }
       return QuietSlider(
         key: ValueKey('performance-$id'),
@@ -138,11 +134,13 @@ class PerformancePicker extends StatelessWidget {
             ? '${limit.valueAt(value.round())} MB'
             : display(limit.valueAt(value.round())),
         onCommit: (value) => changed(limit.valueAt(value.round())),
+        inlineReadout: true,
         editor: limit.ranged
             ? _ExactValue(
                 key: ValueKey('performance-$id-input'),
                 label: label,
                 value: current,
+                unit: id == 'ram' ? 'MB' : null,
                 onChange: changed,
               )
             : null,
@@ -178,148 +176,246 @@ class PerformancePicker extends StatelessWidget {
       onTune((cpu: selected.cpu, ram: selected.ram, fps: fps));
     }
 
-    return surface(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              WindowsIcon(WindowsIcons.speed_high, size: 16),
-              space8,
-              Text(
-                strings.performance,
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontVariations: ManagerTypography.semibold,
-                  fontSize: 15,
-                ),
-              ),
-            ],
-          ),
-          gap8,
-          if (fpsInvalid) ...[
-            InfoBar(
-              title: Text(strings.invalidSavedFps),
-              severity: InfoBarSeverity.warning,
-            ),
-            gap8,
-          ],
-          RadioGroup<PerformanceMode>(
-            groupValue: mode,
-            onChanged: (v) {
-              if (v != null) onMode(v);
-            },
-            child: Column(
+    Widget refreshControl() {
+      if (!limits.next) {
+        return suggestions(frames, selected.fps, (v) => '$v FPS', setFps);
+      }
+      if (frames.length == 1) {
+        final only = frames.single;
+        return (fpsInvalid || selected.fps != only)
+            ? Button(onPressed: () => setFps(only), child: Text('$only Hz'))
+            : Text('$only Hz');
+      }
+      // Use the index, not the numerical Hz difference: each preset is one
+      // detent, even between e.g. 360 and 480. An old non-preset value is just
+      // positioned near a detent; rendering it never modifies the draft.
+      final nearest = List<int>.generate(frames.length, (i) => i).reduce(
+        (a, b) =>
+            (frames[a] - selected.fps).abs() <= (frames[b] - selected.fps).abs()
+            ? a
+            : b,
+      );
+      return QuietSlider(
+        key: const ValueKey('performance-fps-preset'),
+        label: strings.refreshTarget,
+        value: nearest.toDouble(),
+        max: (frames.length - 1).toDouble(),
+        divisions: frames.length - 1,
+        lowLabel: '${frames.first} Hz',
+        highLabel: '${frames.last} Hz',
+        readout: (i, adjusting) =>
+            '${adjusting ? frames[i.round()] : selected.fps} Hz',
+        onCommit: (i) => setFps(frames[i.round()]),
+        describeDetent: (i) => '${frames[i.round()]} Hz',
+        inlineReadout: true,
+        commitOnlyOnMovement: !fpsInvalid || !frames.contains(selected.fps),
+      );
+    }
+
+    Widget panel(Widget child) => DecoratedBox(
+      decoration: BoxDecoration(
+        color: sheet,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: child,
+    );
+    Widget divider() => SizedBox(
+      height: 1,
+      child: ColoredBox(
+        color: dark ? const Color(0x14ffffff) : const Color(0x0f19283f),
+      ),
+    );
+
+    return boundedSettingsContent(
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 556;
+          Widget row(
+            String label,
+            Widget value, {
+            String? hint,
+            bool toggle = false,
+          }) {
+            final title = Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                preset(PerformanceMode.recommended, strings.defaultOption),
-                preset(PerformanceMode.light, strings.saveResources),
-                preset(PerformanceMode.custom, strings.custom),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontVariations: ManagerTypography.semibold,
+                  ),
+                ),
+                if (hint != null) Text(hint, style: theme.typography.caption),
               ],
-            ),
-          ),
-          if (smartMemory case final checked?) ...[
-            gap8,
-            ToggleSwitch(
-              key: const ValueKey('smart-memory-optimization'),
-              checked: checked,
-              onChanged: onSmartMemory,
-              content: Text(strings.smartMemoryOptimization),
-            ),
-            gap8,
-            Text(strings.smartMemoryOptimizationHint),
-          ],
-          MotionPresence(
-            key: const ValueKey('performance-custom-settings'),
-            child: mode == PerformanceMode.custom
-                ? Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+            );
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 11),
+              child: toggle
+                  ? Row(
                       children: [
-                        step(
-                          'cpu',
-                          'CPU',
-                          selected.cpu,
-                          limits.cpu,
-                          (v) => onTune((
-                            cpu: v,
-                            ram: selected.ram,
-                            fps: selected.fps,
-                          )),
-                          strings.coreCount,
-                        ),
-                        gap8,
-                        step(
-                          'ram',
-                          limits.memory.ranged
-                              ? '${strings.memory} (MB)'
-                              : strings.memory,
-                          selected.ram,
-                          limits.memory,
-                          setRam,
-                          (v) => '${_gb(v)} GB',
-                        ),
-                        if (limits.memory.ranged &&
-                            limits.memory.choices.isNotEmpty) ...[
-                          gap8,
-                          suggestions(
-                            limits.memory.choices,
-                            selected.ram,
-                            (v) => '${_gb(v)} GB',
-                            setRam,
-                          ),
-                        ],
-                        gap12,
-                        if (limits.next) ...[
-                          InfoLabel(
-                            label: strings.refreshTarget,
-                            child: ManagerComboBox<int>(
-                              key: const ValueKey('performance-fps-preset'),
-                              value:
-                                  !fpsInvalid && frames.contains(selected.fps)
-                                  ? selected.fps
-                                  : null,
-                              placeholder: Text(
-                                fpsInvalid
-                                    ? strings.targetFpsPresetRequired
-                                    : '${selected.fps} Hz',
-                              ),
-                              items: [
-                                for (final fps in frames)
-                                  ManagerComboBoxItem<int>(
-                                    value: fps,
-                                    child: Text('$fps Hz'),
-                                  ),
-                              ],
-                              onChanged: (fps) {
-                                if (fps != null) setFps(fps);
-                              },
-                            ),
-                          ),
-                          gap8,
-                          Text(
-                            strings.refreshHelp,
-                            style: FluentTheme.of(context).typography.caption,
-                          ),
-                        ] else
-                          InfoLabel(
-                            label: strings.frameRate,
-                            child: suggestions(
-                              frames,
-                              selected.fps,
-                              (v) => '$v FPS',
-                              setFps,
-                            ),
-                          ),
+                        Expanded(child: title),
+                        const SizedBox(width: 18),
+                        value,
                       ],
+                    )
+                  : wide
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(width: 168, child: title),
+                        const SizedBox(width: 18),
+                        Expanded(child: value),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [title, const SizedBox(height: 3), value],
                     ),
-                  )
-                : null,
-          ),
-        ],
+            );
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  WindowsIcon(WindowsIcons.speed_high, size: 16),
+                  space8,
+                  Text(
+                    strings.performance,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontVariations: ManagerTypography.semibold,
+                      fontSize: 15,
+                    ),
+                  ),
+                ],
+              ),
+              gap8,
+              if (fpsInvalid) ...[
+                InfoBar(
+                  title: Text(strings.invalidSavedFps),
+                  severity: InfoBarSeverity.warning,
+                ),
+                gap8,
+              ],
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: panel(
+                  Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: RadioGroup<PerformanceMode>(
+                      groupValue: mode,
+                      onChanged: (v) {
+                        if (v != null) onMode(v);
+                      },
+                      child: Wrap(
+                        spacing: 2,
+                        runSpacing: 2,
+                        children: [
+                          preset(
+                            PerformanceMode.recommended,
+                            strings.defaultOption,
+                          ),
+                          preset(PerformanceMode.light, strings.saveResources),
+                          preset(PerformanceMode.custom, strings.custom),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              MotionPresence(
+                key: const ValueKey('performance-custom-settings'),
+                child: mode == PerformanceMode.custom
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: panel(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              row(
+                                'CPU',
+                                step(
+                                  'cpu',
+                                  'CPU',
+                                  selected.cpu,
+                                  limits.cpu,
+                                  (v) => onTune((
+                                    cpu: v,
+                                    ram: selected.ram,
+                                    fps: selected.fps,
+                                  )),
+                                  strings.coreCount,
+                                ),
+                              ),
+                              divider(),
+                              row(
+                                strings.memory,
+                                Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    step(
+                                      'ram',
+                                      limits.memory.ranged
+                                          ? '${strings.memory} (MB)'
+                                          : strings.memory,
+                                      selected.ram,
+                                      limits.memory,
+                                      setRam,
+                                      (v) => '${_gb(v)} GB',
+                                    ),
+                                    if (limits.memory.ranged &&
+                                        limits.memory.choices.isNotEmpty) ...[
+                                      const SizedBox(height: 4),
+                                      suggestions(
+                                        limits.memory.choices,
+                                        selected.ram,
+                                        (v) => '${_gb(v)} GB',
+                                        setRam,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              divider(),
+                              row(
+                                limits.next
+                                    ? strings.refreshTarget
+                                    : strings.frameRate,
+                                refreshControl(),
+                                hint: limits.next ? strings.refreshHelp : null,
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : null,
+              ),
+              if (smartMemory case final checked?) ...[
+                const SizedBox(height: 10),
+                panel(
+                  row(
+                    strings.smartMemoryOptimization,
+                    Semantics(
+                      label: strings.smartMemoryOptimization,
+                      child: ToggleSwitch(
+                        key: const ValueKey('smart-memory-optimization'),
+                        checked: checked,
+                        onChanged: onSmartMemory,
+                      ),
+                    ),
+                    hint: strings.smartMemoryOptimizationHint,
+                    toggle: true,
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
       ),
-      pad: 11,
     );
   }
 }
@@ -332,9 +428,11 @@ class _ExactValue extends StatefulWidget {
     required this.label,
     required this.value,
     required this.onChange,
+    this.unit,
   });
   final String label;
   final int value;
+  final String? unit;
   final ValueChanged<int> onChange;
 
   @override
@@ -367,6 +465,15 @@ class _ExactValueState extends State<_ExactValue> {
       label: widget.label,
       child: TextBox(
         controller: _input,
+        suffix: widget.unit == null
+            ? null
+            : Padding(
+                padding: const EdgeInsetsDirectional.only(end: 7),
+                child: Text(
+                  widget.unit!,
+                  style: FluentTheme.of(context).typography.caption,
+                ),
+              ),
         keyboardType: TextInputType.number,
         textAlign: TextAlign.right,
         onChanged: (_) => widget.onChange(_value),

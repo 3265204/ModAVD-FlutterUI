@@ -1,4 +1,5 @@
 import 'package:fluent_ui/fluent_ui.dart';
+
 import 'presentation/manager_typography.dart';
 
 /// Keep pointer sampling on the slider/readout only, not the whole dialog.
@@ -10,6 +11,8 @@ class QuietSlider extends StatefulWidget {
   final int divisions;
   final ValueChanged<double> onCommit;
   final Widget? restore, editor;
+  final bool inlineReadout, commitOnlyOnMovement;
+  final String Function(double)? describeDetent;
   const QuietSlider({
     super.key,
     required this.label,
@@ -23,6 +26,9 @@ class QuietSlider extends StatefulWidget {
     required this.onCommit,
     this.restore,
     this.editor,
+    this.inlineReadout = false,
+    this.commitOnlyOnMovement = false,
+    this.describeDetent,
   });
   @override
   State<QuietSlider> createState() => _QuietSliderState();
@@ -30,6 +36,8 @@ class QuietSlider extends StatefulWidget {
 
 class _QuietSliderState extends State<QuietSlider> {
   bool dragging = false;
+  bool moved = false;
+  final _detentFocus = FocusNode(debugLabel: 'Stepped setting');
   late double draft;
   @override
   void initState() {
@@ -44,6 +52,12 @@ class _QuietSliderState extends State<QuietSlider> {
   }
 
   @override
+  void dispose() {
+    _detentFocus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final value = draft.clamp(widget.min, widget.max);
     final theme = FluentTheme.of(context);
@@ -55,67 +69,110 @@ class _QuietSliderState extends State<QuietSlider> {
         fontVariations: ManagerTypography.semibold,
       ),
     );
-    return RepaintBoundary(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    final valueControl = widget.editor == null
+        ? readout
+        : Stack(
+            alignment: AlignmentDirectional.centerEnd,
             children: [
-              Expanded(child: Text(widget.label)),
-              if (widget.editor == null)
-                readout
-              else
-                Stack(
-                  alignment: AlignmentDirectional.centerEnd,
-                  children: [
-                    // Keep the slider under the pointer while scrubbing.
-                    Visibility.maintain(
-                      visible: !dragging,
-                      child: widget.editor!,
-                    ),
-                    if (dragging) readout,
-                  ],
-                ),
-              if (widget.restore != null) widget.restore!,
+              Visibility.maintain(visible: !dragging, child: widget.editor!),
+              if (dragging) readout,
             ],
-          ),
+          );
+    final slider = Slider(
+      value: value,
+      min: widget.min,
+      max: widget.max,
+      divisions: widget.divisions,
+      label: active,
+      focusNode: widget.describeDetent == null ? null : _detentFocus,
+      onChangeStart: (v) => setState(() {
+        if (widget.describeDetent != null) _detentFocus.requestFocus();
+        dragging = true;
+        moved = v != widget.value;
+        draft = v;
+      }),
+      onChanged: (v) {
+        if (dragging) {
+          moved = moved || v != widget.value;
+          if (v != draft) setState(() => draft = v);
+        } else if (!widget.commitOnlyOnMovement || v != widget.value) {
+          widget.onCommit(v);
+        }
+      },
+      onChangeEnd: (v) {
+        final commit =
+            !widget.commitOnlyOnMovement || moved || v != widget.value;
+        setState(() {
+          draft = v;
+          dragging = false;
+          moved = false;
+        });
+        if (commit) widget.onCommit(v);
+      },
+    );
+    final detent = widget.describeDetent;
+    final unit = (widget.max - widget.min) / widget.divisions;
+    final increase = (value + unit).clamp(widget.min, widget.max);
+    final decrease = (value - unit).clamp(widget.min, widget.max);
+    final track = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (detent == null)
+          Semantics(label: widget.label, child: slider)
+        else
           Semantics(
             label: widget.label,
-            child: Slider(
-              value: value,
-              min: widget.min,
-              max: widget.max,
-              divisions: widget.divisions,
-              label: active,
-              onChangeStart: (v) => setState(() {
-                dragging = true;
-                draft = v;
-              }),
-              onChanged: (v) {
-                if (dragging) {
-                  if (v != draft) setState(() => draft = v);
-                } else {
-                  widget.onCommit(v);
-                }
-              },
-              onChangeEnd: (v) {
-                setState(() {
-                  draft = v;
-                  dragging = false;
-                });
-                widget.onCommit(v);
-              },
+            slider: true,
+            value: active,
+            increasedValue: value < widget.max ? detent(increase) : null,
+            decreasedValue: value > widget.min ? detent(decrease) : null,
+            onIncrease: value < widget.max
+                ? () => widget.onCommit(increase)
+                : null,
+            onDecrease: value > widget.min
+                ? () => widget.onCommit(decrease)
+                : null,
+            child: ExcludeSemantics(child: slider),
+          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(widget.lowLabel, style: theme.typography.caption),
+            Text(widget.highLabel, style: theme.typography.caption),
+          ],
+        ),
+      ],
+    );
+    return RepaintBoundary(
+      child: widget.inlineReadout
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: track),
+                const SizedBox(width: 12),
+                SizedBox(
+                  width: 96,
+                  height: 33,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: valueControl,
+                  ),
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text(widget.label)),
+                    valueControl,
+                    if (widget.restore != null) widget.restore!,
+                  ],
+                ),
+                track,
+              ],
             ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(widget.lowLabel, style: theme.typography.caption),
-              Text(widget.highLabel, style: theme.typography.caption),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

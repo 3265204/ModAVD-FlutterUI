@@ -205,3 +205,12 @@ Widget dot(Color color) => Container(
   height: 7,
   decoration: BoxDecoration(shape: BoxShape.circle, color: color),
 );
+
+/// Keep settings grids readable on wide Windows editor panes.
+Widget boundedSettingsContent(Widget child) => Align(
+  alignment: Alignment.topCenter,
+  child: ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 700),
+    child: SizedBox(width: double.infinity, child: child),
+  ),
+);

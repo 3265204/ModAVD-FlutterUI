@@ -277,22 +277,38 @@ final class ManagerForm {
         ),
       ];
       if (inline) {
+        // A floating notice at the lower right would intercept Save.
+        final footer = Wrap(
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            feedback!(),
+            Wrap(spacing: 8, runSpacing: 5, children: actions),
+          ],
+        );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            contents,
+            performance != null ? boundedSettingsContent(contents) : contents,
             gap12,
-            // A floating notice at the lower right would intercept Save.
-            Wrap(
-              alignment: WrapAlignment.end,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
-              runSpacing: 8,
-              children: [
-                feedback!(),
-                Wrap(spacing: 8, runSpacing: 5, children: actions),
-              ],
-            ),
+            if (performance == null)
+              footer
+            else
+              boundedSettingsContent(
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(color: surfaceBorder(dialog)),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: footer,
+                  ),
+                ),
+              ),
           ],
         );
       }
