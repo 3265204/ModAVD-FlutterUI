@@ -7,6 +7,8 @@ import 'package:modavd_fluent/backend.dart';
 import 'package:modavd_fluent/main.dart';
 import 'package:modavd_fluent/live_viewer.dart';
 import 'package:modavd_fluent/domain/instance_target.dart';
+import 'package:modavd_fluent/domain/device_options.dart';
+import 'package:modavd_fluent/presentation/manager_combo_box.dart';
 import 'package:modavd_fluent/presentation/editor_session.dart';
 import 'package:modavd_fluent/presentation/navigation.dart';
 import 'package:modavd_fluent/model.dart';
@@ -63,6 +65,8 @@ class _Loopback extends Backend {
     'status': 'offline',
     'running': false,
   };
+  Json? deviceOptions;
+  int deviceReads = 0;
   final writes = <(String, Object?, Json?)>[];
   Completer<Json> response = Completer<Json>();
   @override
@@ -83,6 +87,12 @@ class _Loopback extends Backend {
     if (method == 'POST' && route == '/instances') {
       writes.add((method, body, query));
       return Future.value(task(8, 'done', kind: 'create', index: 0));
+    }
+    if (method == 'GET' && route == '/instances/2/device-options') {
+      deviceReads++;
+      return deviceOptions == null
+          ? Future.error(const Problem('not found', 404))
+          : Future.value(deviceOptions);
     }
     if (method == 'GET' && route == '/instances/2') {
       return Future.value(current);
@@ -166,25 +176,28 @@ void main() {
     manager.dispose();
   });
 
-  test('history retention never evicts running tasks; same-second order is numerical', () {
-    final many = [
-      for (int i = 1; i <= 120; i++) task(i, i < 54 ? 'running' : 'done'),
-    ];
-    final list = JobLedger.merge([], many, JobSource.snapshot);
-    expect(list.length, 53);
-    expect(list.every((j) => JobSnapshot(j).active), isTrue);
-    final mix = JobLedger.merge([], [
-      task(1, 'running'),
-      for (int i = 2; i < 75; i++) task(i, 'done'),
-    ], JobSource.snapshot);
-    expect(mix.length, 50);
-    expect(mix.last['id'], 'j1');
-    final both = [task(9, 'failed'), task(10, 'running')];
-    final row = <String, dynamic>{'index': 2, 'status': 'offline'};
-    final power = powerState(row, both);
-    expect(power.phase, PowerPhase.starting);
-    expect(activityForInstance(row, power, both)?.taskId, 'j10');
-  });
+  test(
+    'history retention never evicts running tasks; same-second order is numerical',
+    () {
+      final many = [
+        for (int i = 1; i <= 120; i++) task(i, i < 54 ? 'running' : 'done'),
+      ];
+      final list = JobLedger.merge([], many, JobSource.snapshot);
+      expect(list.length, 53);
+      expect(list.every((j) => JobSnapshot(j).active), isTrue);
+      final mix = JobLedger.merge([], [
+        task(1, 'running'),
+        for (int i = 2; i < 75; i++) task(i, 'done'),
+      ], JobSource.snapshot);
+      expect(mix.length, 50);
+      expect(mix.last['id'], 'j1');
+      final both = [task(9, 'failed'), task(10, 'running')];
+      final row = <String, dynamic>{'index': 2, 'status': 'offline'};
+      final power = powerState(row, both);
+      expect(power.phase, PowerPhase.starting);
+      expect(activityForInstance(row, power, both)?.taskId, 'j10');
+    },
+  );
 
   test(
     'cancellation acknowledgement is neither new work nor a shutdown guarantee',
@@ -286,41 +299,44 @@ void main() {
     },
   );
 
-  test('Go embeds engine choices, including a single choice and a nonstandard default', () {
-    final info = <String, dynamic>{
-      'root': {
-        'engines': [
-          {
-            'kind': 'next',
-            'memory_choices': [7168, 2048, 2048, 4096],
-            'default_memory_mb': 4096,
-          },
-        ],
-      },
-    };
-    final memory = EngineResources.read(info, 'next').memory;
-    expect(memory.choices, [2048, 4096, 7168]);
-    expect(memory.preferred, 4096);
-    expect(
-      EngineResources.read(
-        info,
-        'next',
-        instance: {
-          'engine_caps': {
-            'memory_choices': [2048],
-          },
+  test(
+    'Go embeds engine choices, including a single choice and a nonstandard default',
+    () {
+      final info = <String, dynamic>{
+        'root': {
+          'engines': [
+            {
+              'kind': 'next',
+              'memory_choices': [7168, 2048, 2048, 4096],
+              'default_memory_mb': 4096,
+            },
+          ],
         },
-      ).memory.choices,
-      [2048],
-    );
-    final problem = Problem.remote(
-      'not ready',
-      422,
-      code: 'not_ready',
-      details: {'missing_components': 'system-image, emulator'},
-    );
-    expect(problem.missingComponents, {'system-image', 'emulator'});
-  });
+      };
+      final memory = EngineResources.read(info, 'next').memory;
+      expect(memory.choices, [2048, 4096, 7168]);
+      expect(memory.preferred, 4096);
+      expect(
+        EngineResources.read(
+          info,
+          'next',
+          instance: {
+            'engine_caps': {
+              'memory_choices': [2048],
+            },
+          },
+        ).memory.choices,
+        [2048],
+      );
+      final problem = Problem.remote(
+        'not ready',
+        422,
+        code: 'not_ready',
+        details: {'missing_components': 'system-image, emulator'},
+      );
+      expect(problem.missingComponents, {'system-image', 'emulator'});
+    },
+  );
 
   testWidgets(
     'Launcher presents the reconciled outcome and never queues a cancel response',
@@ -352,29 +368,32 @@ void main() {
     },
   );
 
-  test('instance identity includes the session, reused index and boot for live actions', () {
-    final session = Object();
-    final row = <String, dynamic>{
-      'index': 2,
-      'pid': 17,
-      'started_at_ms': 130,
-      'path': 'a',
-      'title': 'item',
-      'engine': 'next',
-    };
-    final target = InstanceTarget.capture(session, row);
-    expect(target.matches(session, {...row}), isTrue);
-    expect(target.matches(Object(), row), isFalse);
-    expect(target.matches(session, null), isFalse);
-    for (final key in ['index', 'path', 'engine', 'title', 'name']) {
-      expect(target.matches(session, {...row, key: 'other'}), isFalse);
-    }
-    for (final key in ['pid', 'started_at_ms']) {
-      final next = {...row, key: 99};
-      expect(target.matches(session, next), isTrue);
-      expect(target.matches(session, next, sameProcess: true), isFalse);
-    }
-  });
+  test(
+    'instance identity includes the session, reused index and boot for live actions',
+    () {
+      final session = Object();
+      final row = <String, dynamic>{
+        'index': 2,
+        'pid': 17,
+        'started_at_ms': 130,
+        'path': 'a',
+        'title': 'item',
+        'engine': 'next',
+      };
+      final target = InstanceTarget.capture(session, row);
+      expect(target.matches(session, {...row}), isTrue);
+      expect(target.matches(Object(), row), isFalse);
+      expect(target.matches(session, null), isFalse);
+      for (final key in ['index', 'path', 'engine', 'title', 'name']) {
+        expect(target.matches(session, {...row, key: 'other'}), isFalse);
+      }
+      for (final key in ['pid', 'started_at_ms']) {
+        final next = {...row, key: 99};
+        expect(target.matches(session, next), isTrue);
+        expect(target.matches(session, next, sameProcess: true), isFalse);
+      }
+    },
+  );
 
   test(
     'an external repair to the same displayed FPS conflicts with an FPS edit',
@@ -671,6 +690,121 @@ void main() {
     },
   );
 
+  const options = <String, dynamic>{
+    'profile_available': true,
+    'device_profiles': [
+      {'id': 'pixel-11-pro', 'manufacturer': 'Google', 'model': 'Pixel 11 Pro'},
+      {
+        'id': 'xiaomi-18',
+        'manufacturer': 'Xiaomi',
+        'name': 'Xiaomi 18',
+        'model': 'M261DB',
+      },
+    ],
+  };
+
+  test('device preset is saved separately from unrelated resources', () {
+    final base = <String, dynamic>{
+      'config': {'cpu': 3},
+    };
+    final draft = DeviceDraft.from(base);
+    expect(draft.changes, isEmpty);
+    draft.profile = 'pixel-11-pro';
+    expect(draft.changes, {'device_profile': 'pixel-11-pro'});
+    expect(DeviceOptions.read({}), isNull);
+    expect(
+      DeviceOptions.read(options)?.profiles['xiaomi-18'],
+      'Xiaomi 18 (M261DB)',
+    );
+    final updated = {
+      'config': {'cpu': 3, 'device_profile': 'pixel-11-pro'},
+    };
+    expect(settingsConflict(base, updated, ['cpu']), isFalse);
+    expect(settingsConflict(base, updated, ['device_profile']), isTrue);
+  });
+
+  Future<void> pick(WidgetTester t, String field, String label) async {
+    final box = find.descendant(
+      of: find.byKey(ValueKey(field)),
+      matching: find.byType(ManagerComboBox<String>),
+    );
+    await t.ensureVisible(box);
+    await t.pumpAndSettle();
+    await t.tap(box);
+    await t.pumpAndSettle();
+    await t.tap(find.text(label).last);
+    await t.pumpAndSettle();
+  }
+
+  for (final reset in [false, true]) {
+    testWidgets(
+      reset
+          ? 'unavailable model can reset to the system default'
+          : 'Next selects a model without changing resource values',
+      (t) async {
+        final manager = _Session();
+        manager.api.deviceOptions = {...options, 'profile_available': !reset};
+        manager.api.current = {
+          ...manager.api.current,
+          'engine': 'next',
+          'engine_caps': {...limits, 'known': true},
+          'config': {if (reset) 'device_profile': 'pixel-11-pro'},
+        };
+        manager.instances = [manager.api.current];
+        addTearDown(manager.api.close);
+        await t.pumpWidget(Launcher(manager: manager));
+        await t.pumpAndSettle();
+        final shell = t.state<ShellState>(find.byType(Shell));
+        shell.openInstance(2);
+        await t.pumpAndSettle();
+        shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+        final operation = shell.editInstance(manager.instances.single);
+        await t.pumpAndSettle();
+        expect(manager.api.writes, isEmpty);
+        final group = find.byKey(const ValueKey('performance-resource-panel'));
+        final profile = find.byKey(const ValueKey('device_profile'));
+        expect(find.descendant(of: group, matching: profile), findsOneWidget);
+        if (!reset) {
+          final custom = find.byKey(const ValueKey('performance-custom'));
+          await t.ensureVisible(custom);
+          await t.tap(custom);
+          await t.pumpAndSettle();
+          final refresh = find.byKey(const ValueKey('performance-fps-preset'));
+          expect(find.descendant(of: group, matching: refresh), findsOneWidget);
+          expect(
+            t.getTopLeft(profile).dy,
+            greaterThan(t.getBottomLeft(refresh).dy),
+          );
+          expect(manager.api.deviceReads, 1);
+        }
+        if (reset) {
+          expect(
+            find.text(shell.strings.unavailableSelection('Pixel 11 Pro')),
+            findsOneWidget,
+          );
+          await pick(t, 'device_profile', shell.strings.defaultDeviceModel);
+        } else {
+          await pick(t, 'device_profile', 'Pixel 11 Pro');
+        }
+        expect(manager.api.deviceReads, 1);
+        final save = find.text(shell.strings.save);
+        await t.ensureVisible(save);
+        await t.pumpAndSettle();
+        await t.tap(save);
+        await t.pumpAndSettle();
+        expect(manager.api.writes.single.$1, 'PATCH');
+        expect(manager.api.writes.single.$2, {
+          'device_profile': reset ? 'default' : 'pixel-11-pro',
+        });
+        shell.go(0);
+        await t.pumpAndSettle();
+        await operation;
+        await t.pumpWidget(const SizedBox.shrink());
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets(
     'editing Next preserves custom values and only patches changed resources',
     (t) async {
@@ -692,6 +826,9 @@ void main() {
       final operation = shell.editInstance(manager.instances.single);
       await t.pumpAndSettle();
       expect(find.text('1536'), findsOneWidget);
+      expect(manager.api.deviceReads, 1);
+      expect(find.byKey(const ValueKey('device_profile')), findsNothing);
+      expect(find.text(shell.strings.deviceOptionsReadError), findsNothing);
       await typeResource(t, 'cpu', '7');
       final save = find.text(shell.strings.save);
       await t.ensureVisible(save);
@@ -780,6 +917,7 @@ void main() {
         (w) => w is TextBox && w.placeholder == shell.strings.instanceName,
       );
       await t.ensureVisible(title);
+      expect(manager.api.deviceReads, 0);
       await t.enterText(title, 'Retained');
       await t.pump();
       manager.api.current = {

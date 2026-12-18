@@ -51,8 +51,8 @@ const (
 	nextModuleID = "modavd"
 	// One schema revision for the plain and bridge layouts. A bridge is
 	// distinguished by its pinned partial set and hook hashes, not versionCode.
-	// 10 supersedes both previous v9 layouts (main/plain and B6/bridge).
-	nextModuleVersion  = 10
+	// 11 adds the optional early device profile hook.
+	nextModuleVersion  = 11
 	nextModuleDir      = "/data/adb/modules/" + nextModuleID
 	nextUpdateDir      = "/data/adb/modules_update/" + nextModuleID
 	nextInstallTimeout = 2 * time.Minute
@@ -178,6 +178,7 @@ func nextModuleScripts(rec linkerAliasRecord, libs []nextLibrary, bridge *nextBr
 		script += lib.bindCommand()
 	}
 	script += strings.ReplaceAll(nextBalloon, "@ORDER@", fmt.Sprint(balloonReportingOrder))
+	script += nextDeviceProfileScript()
 	if bridge != nil {
 		script += bridge.postFS()
 	}
@@ -538,14 +539,19 @@ func (m *Manager) ensureNextKernelSU(ctx context.Context, inst *avd.Instance, mo
 	// cold restart for changed services, never for a running instance we
 	// merely adopted or for unrelated library-only updates.
 	changed := !state.hasServices(services) && (services.id != "" || len(state.services) > 1)
+	_, selected := avd.LookupDeviceProfile(inst.DeviceProfile())
+	profileUpgrade := selected && state.version != strconv.Itoa(nextModuleVersion)
+
 	finish := func(switching bool) (nextModuleBoot, error) {
 		if mode == setupLaunched {
-			boot.restart = !state.installed || state.version == "" || changed || switching
+			boot.restart = !state.installed || state.version == "" || changed || profileUpgrade || switching
 			switch {
 			case !boot.restart:
 				boot.services = services.expect
 			case !state.installed || state.version == "":
 				boot.bootTraceReason = "kernel-su-module-missing"
+			case profileUpgrade:
+				boot.bootTraceReason = "next-device-profile-module"
 			case changed:
 				boot.bootTraceReason = "next-service-payload"
 			case switching:
@@ -589,7 +595,7 @@ func (m *Manager) ensureNextKernelSU(ctx context.Context, inst *avd.Instance, mo
 	}
 	started, err := installNextModule(fx.guestIO, daemon, module, trace)
 	if err != nil {
-		if !changed && !started && ctx.Err() == nil && bridge == nil && state.canDeferUpgrade(rec, libs) {
+		if !changed && !profileUpgrade && !started && ctx.Err() == nil && bridge == nil && state.canDeferUpgrade(rec, libs) {
 			m.Log.Warnf("实例 %d：ModAVD 模块更新暂存失败，继续使用已核验的旧模块，下次启动重试：%v", inst.Index, err)
 			return boot, nil
 		}

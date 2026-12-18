@@ -330,6 +330,9 @@ func (m *Manager) instanceInfoSnapshot(ctx context.Context, in *avd.Instance, p 
 
 	fps, fpsInvalid := in.FPSSetting()
 	cfg := InstanceConfig{MemoryMB: avd.MemoryFor(m.Root, i), FPS: fps, FPSInvalid: fpsInvalid, Resolution: in.Resolution()}
+	if in.Engine == engine.Next {
+		cfg.DeviceProfile = in.DeviceProfile()
+	}
 	if n, ok := in.CPU(); ok {
 		cfg.CPU = n
 	}

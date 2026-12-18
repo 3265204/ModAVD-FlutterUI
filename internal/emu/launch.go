@@ -117,14 +117,15 @@ func skipBootAnim(headless, bootCover bool) bool { return headless || bootCover 
 // launchOptions are the per-boot choices of buildLaunchArgs. The zero value is a windowed boot without sound or
 // screenshot folder.
 type launchOptions struct {
-	nextPlay      bool
-	nextRamdisk   string
-	nextServiceID string
-	nextBalloon   bool   // enable free page reporting on this Next boot
-	headless      bool   // no window
-	sound         bool   // this boot gets host sound and a guest sound card (avd.SoundMode.Card)
-	savePath      string // -save-path; "" leaves it out
-	gpuMode       string // config.ini hw.gpu.mode; only the new engine reads it (nextGPU)
+	nextPlay          bool
+	nextRamdisk       string
+	nextServiceID     string
+	nextDeviceProfile string
+	nextBalloon       bool   // enable free page reporting on this Next boot
+	headless          bool   // no window
+	sound             bool   // this boot gets host sound and a guest sound card (avd.SoundMode.Card)
+	savePath          string // -save-path; "" leaves it out
+	gpuMode           string // config.ini hw.gpu.mode; only the new engine reads it (nextGPU)
 }
 
 // tscNoWatchdogArgs keeps the guest on the TSC clocksource for the whole run (ModAVD/ModAVD#110). WHPX gives the
@@ -319,6 +320,7 @@ func (m *Manager) launchPlanFor(ctx context.Context, inst *avd.Instance, setting
 		gpuMode: inst.Config.Value("hw.gpu.mode")}
 	o.nextRamdisk = ramdisk
 	o.nextServiceID = serviceID
+	o.nextDeviceProfile = inst.DeviceProfile()
 	span := bootTiming(ctx).begin("balloon-launch-plan")
 	o.nextBalloon = m.nextBalloonEnabled(settings, ramdisk)
 	if o.nextBalloon {

@@ -1285,7 +1285,8 @@ test('every mark after the name is one letter or one icon, never a word', async 
 
 test('Next settings accept exact resources but reject fractional, empty and out-of-range inputs', async () => {
   const nextCaps = { known: true, min_cpu: 1, max_cpu: 6, min_memory_mb: 1024, max_memory_mb: 6144, min_fps: 15, max_fps: 500, fps_choices: [15, 30, 60, 200, 500] };
-  const h = await settingsHarness({ nextCaps, config: { memory_mb: 1537, cpu: 3, fps: 200 } });
+  const h = await settingsHarness({ nextCaps, config: { memory_mb: 1537, cpu: 3, fps: 200, device_profile: 'default' } });
+  const reads = [{ method: 'GET', path: '/api/instances/3/device-options' }];
   assert.equal(h.control('s-memory_mb').value, '1537');
   assert.equal(h.control('s-cpu').value, '3');
   assert.equal(h.control('s-fps').value, '200');
@@ -1293,22 +1294,23 @@ test('Next settings accept exact resources but reject fractional, empty and out-
     for (const value of bad) {
       h.select(name, value);
       await h.submit();
-      assert.deepEqual(h.requests, []);
+      assert.deepEqual(h.requests, reads);
     }
     h.select(name, valid);
   }
   await h.submit();
-  assert.deepEqual(h.requests, [{ method: 'PATCH', path: '/api/instances/3', body: { memory_mb: 2901, cpu: 5, fps: 500 } }]);
+  assert.deepEqual(h.requests, [...reads, { method: 'PATCH', path: '/api/instances/3', body: { memory_mb: 2901, cpu: 5, fps: 500 } }]);
 });
 
 const optionValues = select => select.childNodes.map(x => x.value);
 
-test('settings offer three frame rates with what each is for, and patch the chosen one', async () => {
+test('settings offer three frame rates without persistent help, and patch the chosen one', async () => {
   const h = await settingsHarness();
   assert.deepEqual(optionValues(h.control('s-fps')), ['60', '30', '15']);
   assert.equal(h.control('s-fps').value, '60');
   const text = h.settings.options.body.textContent;
-  for (const expected of ['60 Hz', '30 Hz', '15 Hz', '60 是默认', '30 给锁 30 帧的游戏，帧间隔最匀', '15 只适合纯挂机，整个系统都是 15 帧']) assert.ok(text.includes(expected), text);
+  for (const expected of ['60 Hz', '30 Hz', '15 Hz']) assert.ok(text.includes(expected), text);
+  assert.doesNotMatch(text, /锁 30 帧|纯挂机/);
   assert.doesNotMatch(text, /1–60/);
   h.select('s-fps', 30);
   await h.submit();
@@ -1349,7 +1351,7 @@ test('the new-instance dialog offers the performance presets and sends the selec
   assert.equal(cpu.value, '6');
   assert.deepEqual(optionValues(fps), ['60', '30', '15']);
   assert.equal(fps.value, '60');
-  assert.match(create.options.body.textContent, /15 只适合纯挂机/);
+  assert.doesNotMatch(create.options.body.textContent, /15 只适合纯挂机/);
   memory.value = '4096';
   cpu.value = '4';
   fps.value = '15';

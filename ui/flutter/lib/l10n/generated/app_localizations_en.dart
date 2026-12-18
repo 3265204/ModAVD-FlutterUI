@@ -1748,10 +1748,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get refreshTarget => 'Target refresh rate';
 
   @override
-  String get refreshHelp =>
-      'Actual frame rate depends on the app and hardware.';
-
-  @override
   String resourceRange(String label, int low, int high) {
     return 'Enter a whole number between $low and $high for $label.';
   }
@@ -2501,6 +2497,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsConflict =>
       'These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.';
+
+  @override
+  String get deviceModel => 'Device model';
+
+  @override
+  String get defaultDeviceModel => 'System default';
+
+  @override
+  String unavailableSelection(String value) {
+    return '$value (unavailable)';
+  }
+
+  @override
+  String get deviceOptionsReadError =>
+      'Could not load device models. Reopen settings to retry.';
 
   @override
   String get stageLaunch => 'Launching the emulator';

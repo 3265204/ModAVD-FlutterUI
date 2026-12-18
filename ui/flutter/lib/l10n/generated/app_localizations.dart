@@ -3076,12 +3076,6 @@ abstract class AppLocalizations {
   /// **'Target refresh rate'**
   String get refreshTarget;
 
-  /// No description provided for @refreshHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Actual frame rate depends on the app and hardware.'**
-  String get refreshHelp;
-
   /// No description provided for @resourceRange.
   ///
   /// In en, this message translates to:
@@ -4413,6 +4407,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.'**
   String get settingsConflict;
+
+  /// No description provided for @deviceModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Device model'**
+  String get deviceModel;
+
+  /// No description provided for @defaultDeviceModel.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get defaultDeviceModel;
+
+  /// No description provided for @unavailableSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} (unavailable)'**
+  String unavailableSelection(String value);
+
+  /// No description provided for @deviceOptionsReadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load device models. Reopen settings to retry.'**
+  String get deviceOptionsReadError;
 
   /// No description provided for @stageLaunch.
   ///

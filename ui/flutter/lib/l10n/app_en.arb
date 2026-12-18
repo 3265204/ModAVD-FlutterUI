@@ -862,7 +862,6 @@
   "performance": "Performance",
   "customizeResources": "Customize settings",
   "refreshTarget": "Target refresh rate",
-  "refreshHelp": "Actual frame rate depends on the app and hardware.",
   "resourceRange": "Enter a whole number between {low} and {high} for {label}.",
   "@resourceRange": {
     "placeholders": {
@@ -1258,6 +1257,17 @@
   "invalidSavedFps": "The saved target frame rate is invalid. Select a valid rate and save to repair it.",
   "targetFpsPresetRequired": "Select a target refresh rate preset.",
   "settingsConflict": "These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.",
+  "deviceModel": "Device model",
+  "defaultDeviceModel": "System default",
+  "unavailableSelection": "{value} (unavailable)",
+  "deviceOptionsReadError": "Could not load device models. Reopen settings to retry.",
+  "@unavailableSelection": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "stageLaunch": "Launching the emulator",
   "stageTune": "Applying Android settings",
   "stageIme": "Setting up the keyboard",
