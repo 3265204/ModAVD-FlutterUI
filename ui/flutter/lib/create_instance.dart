@@ -652,7 +652,6 @@ extension CreateInstance on ShellState {
         },
       ),
       dirty: () =>
-          engine != defaultEngine ||
           mode != PerformanceMode.recommended ||
           count != initialCount ||
           resolution != null ||
