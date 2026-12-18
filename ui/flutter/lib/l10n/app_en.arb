@@ -1253,6 +1253,8 @@
   "savedNextBoot": "Settings saved. Changes apply on the next boot.",
   "differentSession": "The manager session changed. Reopen the page and try again.",
   "mappingConflict": "The mappings changed elsewhere. Your draft is still here. Save a copy before reloading.",
+  "smartMemoryOptimization": "Smart memory optimization",
+  "smartMemoryOptimizationHint": "Manages memory while running to reduce memory usage. May affect gameplay smoothness.",
   "invalidSavedFps": "The saved target frame rate is invalid. Select a valid rate and save to repair it.",
   "targetFpsPresetRequired": "Select a target refresh rate preset.",
   "settingsConflict": "These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.",

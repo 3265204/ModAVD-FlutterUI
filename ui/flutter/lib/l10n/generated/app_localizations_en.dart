@@ -2485,6 +2485,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The mappings changed elsewhere. Your draft is still here. Save a copy before reloading.';
 
   @override
+  String get smartMemoryOptimization => 'Smart memory optimization';
+
+  @override
+  String get smartMemoryOptimizationHint =>
+      'Manages memory while running to reduce memory usage. May affect gameplay smoothness.';
+
+  @override
   String get invalidSavedFps =>
       'The saved target frame rate is invalid. Select a valid rate and save to repair it.';
 

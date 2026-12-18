@@ -76,6 +76,8 @@ class PerformancePicker extends StatelessWidget {
     required this.onTune,
     this.fpsInvalid = false,
     this.onFpsSelected,
+    this.smartMemory,
+    this.onSmartMemory,
   });
   final PerformanceMode mode;
   final PerformancePlan selected;
@@ -84,6 +86,8 @@ class PerformancePicker extends StatelessWidget {
   final ValueChanged<PerformancePlan> onTune;
   final bool fpsInvalid;
   final VoidCallback? onFpsSelected;
+  final bool? smartMemory;
+  final ValueChanged<bool>? onSmartMemory;
 
   @override
   Widget build(BuildContext context) {
@@ -214,6 +218,17 @@ class PerformancePicker extends StatelessWidget {
               ],
             ),
           ),
+          if (smartMemory case final checked?) ...[
+            gap8,
+            ToggleSwitch(
+              key: const ValueKey('smart-memory-optimization'),
+              checked: checked,
+              onChanged: onSmartMemory,
+              content: Text(strings.smartMemoryOptimization),
+            ),
+            gap8,
+            Text(strings.smartMemoryOptimizationHint),
+          ],
           MotionPresence(
             key: const ValueKey('performance-custom-settings'),
             child: mode == PerformanceMode.custom

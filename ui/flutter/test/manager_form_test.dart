@@ -1,11 +1,81 @@
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:modavd_fluent/domain/engine_resources.dart';
+import 'package:modavd_fluent/domain/instance_state.dart';
+import 'package:modavd_fluent/domain/instance_target.dart';
+import 'package:modavd_fluent/l10n/generated/app_localizations.dart';
 import 'package:modavd_fluent/l10n/generated/app_localizations_en.dart';
 import 'package:modavd_fluent/performance.dart';
 import 'package:modavd_fluent/presentation/manager_form.dart';
 
 void main() {
   final strings = AppLocalizationsEn();
+
+  testWidgets('memory switch shows only when supported and can turn off', (
+    tester,
+  ) async {
+    final limits = EngineResources.read({}, 'next');
+    var saved = true;
+    Widget form(bool supported) => FluentApp(
+      localizationsDelegates: [
+        ...AppLocalizations.localizationsDelegates,
+        FluentLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('en'),
+      home: StatefulBuilder(
+        builder: (context, setState) => PerformancePicker(
+          mode: PerformanceMode.recommended,
+          selected: performancePreset(limits, false),
+          limits: limits,
+          onMode: (_) {},
+          onTune: (_) {},
+          smartMemory: supported ? saved : null,
+          onSmartMemory: (value) => setState(() => saved = value),
+        ),
+      ),
+    );
+    final toggle = find.byKey(const ValueKey('smart-memory-optimization'));
+    await tester.pumpWidget(form(false));
+    expect(toggle, findsNothing);
+    await tester.pumpWidget(form(true));
+    expect(tester.widget<ToggleSwitch>(toggle).checked, isTrue);
+    expect(find.text(strings.smartMemoryOptimizationHint), findsOneWidget);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ToggleSwitch>(toggle).checked, isFalse);
+  });
+
+  test(
+    'smart memory requires the Next instance capability and defaults off',
+    () {
+      const next = {
+        'engine': 'next',
+        'engine_caps': {'smart_memory_optimization': true},
+      };
+      const enabled = {
+        ...next,
+        'config': {'smart_memory_optimization': true},
+      };
+      expect(smartMemorySetting({'engine': 'next'}), isNull);
+      expect(smartMemorySetting({...enabled, 'engine': 'classic'}), isNull);
+      expect(smartMemorySetting(next), isFalse);
+      expect(smartMemorySetting(enabled), isTrue);
+      expect(
+        settingsConflict(next, enabled, ['smart_memory_optimization']),
+        isTrue,
+      );
+      expect(
+        settingsConflict(
+          enabled,
+          {'engine': 'next'},
+          ['smart_memory_optimization'],
+        ),
+        isTrue,
+      );
+      expect(settingsConflict(next, enabled, ['title']), isFalse);
+    },
+  );
   test(
     'conditional upload fields are checked again at submission, not from a previous frame',
     () {
