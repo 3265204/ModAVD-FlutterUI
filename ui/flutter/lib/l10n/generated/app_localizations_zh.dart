@@ -2305,6 +2305,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsConflict => '这些设置已在其他地方变更。你的编辑仍在，请先核对最新配置再保存。';
 
   @override
+  String get deviceModel => '机型';
+
+  @override
+  String get defaultDeviceModel => '系统默认机型';
+
+  @override
+  String get deviceModelHelp => '下次冷启动后，应用可读取所选的厂商、品牌和机型。设备标识不会改变。';
+
+  @override
+  String get deviceModelUnavailable => '机型预设需要使用 Google Play 镜像并已启用 KernelSU。';
+
+  @override
+  String unavailableSelection(String value) {
+    return '$value（不可用）';
+  }
+
+  @override
+  String get deviceOptionsReadError => '暂时无法读取机型列表，请重新打开配置再试。';
+
+  @override
   String get stageLaunch => '正在启动模拟器';
 
   @override

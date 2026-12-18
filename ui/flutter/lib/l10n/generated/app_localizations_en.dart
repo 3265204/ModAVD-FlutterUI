@@ -2503,6 +2503,29 @@ class AppLocalizationsEn extends AppLocalizations {
       'These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.';
 
   @override
+  String get deviceModel => 'Device model';
+
+  @override
+  String get defaultDeviceModel => 'System default';
+
+  @override
+  String get deviceModelHelp =>
+      'Apps read the selected manufacturer, brand and model after the next cold boot. Device identifiers stay the same.';
+
+  @override
+  String get deviceModelUnavailable =>
+      'Model presets require a Google Play image with KernelSU already enabled.';
+
+  @override
+  String unavailableSelection(String value) {
+    return '$value (unavailable)';
+  }
+
+  @override
+  String get deviceOptionsReadError =>
+      'Could not load device models. Reopen settings to retry.';
+
+  @override
   String get stageLaunch => 'Launching the emulator';
 
   @override

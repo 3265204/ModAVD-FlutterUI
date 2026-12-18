@@ -1258,6 +1258,19 @@
   "invalidSavedFps": "The saved target frame rate is invalid. Select a valid rate and save to repair it.",
   "targetFpsPresetRequired": "Select a target refresh rate preset.",
   "settingsConflict": "These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.",
+  "deviceModel": "Device model",
+  "defaultDeviceModel": "System default",
+  "deviceModelHelp": "Apps read the selected manufacturer, brand and model after the next cold boot. Device identifiers stay the same.",
+  "deviceModelUnavailable": "Model presets require a Google Play image with KernelSU already enabled.",
+  "unavailableSelection": "{value} (unavailable)",
+  "deviceOptionsReadError": "Could not load device models. Reopen settings to retry.",
+  "@unavailableSelection": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "stageLaunch": "Launching the emulator",
   "stageTune": "Applying Android settings",
   "stageIme": "Setting up the keyboard",

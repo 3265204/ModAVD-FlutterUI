@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"modavd/internal/adb"
+	"modavd/internal/avd"
 	"modavd/internal/engine"
 	"modavd/internal/errs"
 	"modavd/internal/host"
@@ -44,6 +45,9 @@ func nextLaunchArgs(avdName string, console, memoryMB int, o launchOptions, qemu
 	if o.nextPlay {
 		args = append(args, "-append", fmt.Sprintf("sysctl.vm.dirty_expire_centisecs=%d sysctl.vm.dirty_writeback_centisecs=%d", guestDirtyExpireCs, guestDirtyWritebackCs))
 		if o.nextRamdisk != "" {
+			if profile, ok := avd.LookupDeviceProfile(o.nextDeviceProfile); ok {
+				args[len(args)-1] += " " + avd.DeviceProfileBootArg + profile.ID
+			}
 			if isSHA256Hex(o.nextServiceID) {
 				args[len(args)-1] += " " + nextServiceArg + o.nextServiceID
 			}

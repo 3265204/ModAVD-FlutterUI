@@ -4414,6 +4414,42 @@ abstract class AppLocalizations {
   /// **'These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.'**
   String get settingsConflict;
 
+  /// No description provided for @deviceModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Device model'**
+  String get deviceModel;
+
+  /// No description provided for @defaultDeviceModel.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get defaultDeviceModel;
+
+  /// No description provided for @deviceModelHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps read the selected manufacturer, brand and model after the next cold boot. Device identifiers stay the same.'**
+  String get deviceModelHelp;
+
+  /// No description provided for @deviceModelUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Model presets require a Google Play image with KernelSU already enabled.'**
+  String get deviceModelUnavailable;
+
+  /// No description provided for @unavailableSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} (unavailable)'**
+  String unavailableSelection(String value);
+
+  /// No description provided for @deviceOptionsReadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load device models. Reopen settings to retry.'**
+  String get deviceOptionsReadError;
+
   /// No description provided for @stageLaunch.
   ///
   /// In en, this message translates to:
