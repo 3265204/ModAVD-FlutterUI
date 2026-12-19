@@ -146,6 +146,7 @@ extension Tools on ShellState {
               return muted(strings.requirementsUnavailable);
             }
             final missingApp = requirements.requiresPackage;
+            final classicDownloadRetired = platform == 'classic' && m.next;
             final need = requirements.missing.any((c) => !launcher(c));
             final requiredJob = _componentJob('$platform:required');
             final playJob = _componentJob('$platform:play');
@@ -170,7 +171,7 @@ extension Tools on ShellState {
                     _openOfficialInstall,
                     primary: true,
                   )
-                : need || requiredBusy
+                : !classicDownloadRetired && (need || requiredBusy)
                 ? button(
                     requiredBusy
                         ? strings.downloading
@@ -263,11 +264,15 @@ extension Tools on ShellState {
                       ? strings.installInInstance
                       : missingApp
                       ? strings.installProgramFirst
+                      : classicDownloadRetired
+                      ? strings.missing
                       : need
                       ? strings.downloadRequiredHint
                       : strings.optionalInstallHint,
                   details: play,
-                  download: () => download(true),
+                  download: classicDownloadRetired
+                      ? null
+                      : () => download(true),
                   sharedBusy: requiredBusy || missingApp,
                   localImport: platform == 'classic'
                       ? () => upload(
@@ -286,11 +291,13 @@ extension Tools on ShellState {
                         ? strings.availableOnSupported
                         : strings.verifyOnlyHint,
                     details: ksu,
-                    download: () => mutate(
-                      '/components/fetch-ksu',
-                      busyKey: 'classic:ksu',
-                      after: (job) => _trackComponent('classic:ksu', job),
-                    ),
+                    download: classicDownloadRetired
+                        ? null
+                        : () => mutate(
+                            '/components/fetch-ksu',
+                            busyKey: 'classic:ksu',
+                            after: (job) => _trackComponent('classic:ksu', job),
+                          ),
                     localImport: () => upload(
                       strings.importKernelSuFiles,
                       '/components/import-ksu',
@@ -385,7 +392,7 @@ extension Tools on ShellState {
     required String slot,
     required String summary,
     required Json details,
-    required VoidCallback download,
+    required VoidCallback? download,
     VoidCallback? localImport,
     bool sharedBusy = false,
   }) {
@@ -406,7 +413,7 @@ extension Tools on ShellState {
           action: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (!installed || active || failed)
+              if (download != null && (!installed || active || failed))
                 button(
                   active
                       ? strings.downloading
@@ -417,6 +424,8 @@ extension Tools on ShellState {
                   symbol: active ? null : WindowsIcons.download,
                 ),
               if (installed && !active && !failed) muted(strings.ready),
+              if (download == null && !installed && !active && !failed)
+                muted(strings.missing),
               space8,
               managerCommandMenu(
                 context,
@@ -503,6 +512,7 @@ extension Tools on ShellState {
     final originalPage = _paneAbort;
     final backend = m.api;
     final engine = forEngine ?? platform;
+    if (engine == 'classic' && m.next) return;
     final slot = play ? '$engine:play' : '$engine:required';
     bool current() =>
         mounted && lease.writable && identical(originalPage, _paneAbort);
