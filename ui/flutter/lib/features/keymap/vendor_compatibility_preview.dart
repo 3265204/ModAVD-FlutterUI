@@ -84,7 +84,7 @@ Future<void> showVendorCompatibilityPreview(
           _sourceName(strings, preview.family),
           preview.version,
         ].where((p) => p.isNotEmpty).join(' · ');
-        return ContentDialog(
+        return ManagerDialog(
           constraints: const BoxConstraints(maxWidth: 680),
           title: Semantics(
             header: true,
@@ -94,7 +94,7 @@ Future<void> showVendorCompatibilityPreview(
           ),
           content: SizedBox(
             width: double.infinity,
-            height: 415,
+            height: 416,
             child: technical
                 ? ListView(
                     key: const ValueKey('vendor-technical'),

@@ -5,10 +5,12 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
 import 'backend.dart';
+import 'brand.dart';
 import 'domain/instance_target.dart';
 import 'transport/frame_issue.dart';
 import 'l10n/locale_policy.dart';
 import 'model.dart';
+import 'motion_overlays.dart';
 import 'presentation/live_frame_fit.dart';
 import 'presentation/manager_text.dart';
 
@@ -311,12 +313,14 @@ class _LiveViewerState extends State<LiveViewer> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final row = selected;
     final phase = _phase;
+    final theme = FluentTheme.of(context);
+    final tokens = context.tokens;
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () =>
             Navigator.of(context).pop(),
       },
-      child: ContentDialog(
+      child: ManagerDialog(
         constraints: const BoxConstraints(maxWidth: liveViewerMaxWidth),
         title: Text(widget.title),
         content: SingleChildScrollView(
@@ -329,68 +333,80 @@ class _LiveViewerState extends State<LiveViewer> with WidgetsBindingObserver {
               const SizedBox(height: 8),
               AspectRatio(
                 aspectRatio: liveViewerAspect,
-                child: ColoredBox(
-                  color: const Color(0xff161616),
-                  child: ValueListenableBuilder(
-                    valueListenable: _frames,
-                    builder: (context, frame, child) {
-                      if (frame == null) {
-                        return Center(
-                          child: Text(
-                            row == null
-                                ? context.strings.instanceChanged
-                                : error ??
-                                      (run != null
-                                          ? context.strings.loadingScreen
-                                          : phase.changing
-                                          ? context.strings.powerLabel(phase)
-                                          : context.strings.screenAfterBoot),
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                        );
-                      }
-                      return LayoutBuilder(
-                        builder: (_, bounds) {
-                          final fit = frame.fit.fit(bounds.biggest);
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: tokens.thumbnailViewportFill,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                      color: tokens.thumbnailViewportBorder,
+                      width: tokens.strokeWidth,
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: ValueListenableBuilder(
+                      valueListenable: _frames,
+                      builder: (context, frame, child) {
+                        if (frame == null) {
                           return Center(
-                            child: SizedBox.fromSize(
-                              size: fit,
-                              child: GestureDetector(
-                                onTapUp: !canInput
-                                    ? null
-                                    : (event) {
-                                        if (!identical(
-                                          frame.image,
-                                          _frames.value?.image,
-                                        )) {
-                                          return;
-                                        }
-                                        final tap = frame.fit.tapInSource(
-                                          event.localPosition,
-                                          fit,
-                                        );
-                                        if (tap == null) return;
-                                        unawaited(
-                                          send({
-                                            'type': 'tap',
-                                            'x': tap.dx.toInt(),
-                                            'y': tap.dy.toInt(),
-                                          }),
-                                        );
-                                      },
-                                child: RotatedBox(
-                                  quarterTurns: frame.fit.turns,
-                                  child: RawImage(
-                                    image: frame.image,
-                                    fit: BoxFit.fill,
-                                  ),
-                                ),
+                            child: Text(
+                              row == null
+                                  ? context.strings.instanceChanged
+                                  : error ??
+                                        (run != null
+                                            ? context.strings.loadingScreen
+                                            : phase.changing
+                                            ? context.strings.powerLabel(phase)
+                                            : context.strings.screenAfterBoot),
+                              style: TextStyle(
+                                color: theme.resources.textFillColorPrimary,
                               ),
                             ),
                           );
-                        },
-                      );
-                    },
+                        }
+                        return LayoutBuilder(
+                          builder: (_, bounds) {
+                            final fit = frame.fit.fit(bounds.biggest);
+                            return Center(
+                              child: SizedBox.fromSize(
+                                size: fit,
+                                child: GestureDetector(
+                                  onTapUp: !canInput
+                                      ? null
+                                      : (event) {
+                                          if (!identical(
+                                            frame.image,
+                                            _frames.value?.image,
+                                          )) {
+                                            return;
+                                          }
+                                          final tap = frame.fit.tapInSource(
+                                            event.localPosition,
+                                            fit,
+                                          );
+                                          if (tap == null) return;
+                                          unawaited(
+                                            send({
+                                              'type': 'tap',
+                                              'x': tap.dx.toInt(),
+                                              'y': tap.dy.toInt(),
+                                            }),
+                                          );
+                                        },
+                                  child: RotatedBox(
+                                    quarterTurns: frame.fit.turns,
+                                    child: RawImage(
+                                      image: frame.image,
+                                      fit: BoxFit.fill,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),

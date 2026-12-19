@@ -9,7 +9,6 @@ import '../../motion_overlays.dart';
 import '../../presentation/manager_controls.dart';
 import '../../presentation/manager_text.dart';
 import 'targeted_actions.dart';
-import '../../presentation/manager_typography.dart';
 
 Future<String?> pickApk(
   AppLocalizations strings,
@@ -45,16 +44,9 @@ Future<DiagnosticSelection?> chooseDiagnosticTargets(
       builder: (context, change) {
         final strings = context.strings;
         final all = choices.isNotEmpty && marked.length == choices.length;
-        return ContentDialog(
+        return ManagerDialog(
           constraints: const BoxConstraints(maxWidth: 480),
-          title: Text(
-            strings.exportDiagnostics,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              fontVariations: ManagerTypography.semibold,
-            ),
-          ),
+          title: Text(strings.exportDiagnostics),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,7 +64,7 @@ Future<DiagnosticSelection?> chooseDiagnosticTargets(
                   }),
                   content: Text(strings.selectAllInstances),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 250),
                   child: SingleChildScrollView(

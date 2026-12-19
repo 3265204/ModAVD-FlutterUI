@@ -282,12 +282,12 @@ extension CreateInstance on ShellState {
       children: [
         if (activeCreateDraft case final draft?)
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: _createDraftLine(draft),
           ),
         if (blocked != null) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: _missingCreateLine(blocked),
           ),
         ],
@@ -297,7 +297,7 @@ extension CreateInstance on ShellState {
             child: ListView.builder(
               shrinkWrap: true,
               primary: false,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: awaiting.length,
               itemBuilder: (context, i) {
                 final job = awaiting[i];
@@ -379,6 +379,7 @@ extension CreateInstance on ShellState {
         ? PerformanceMode.custom
         : PerformanceMode.recommended;
     final engine = _defaultCreateEngine;
+    final countBoxKey = GlobalKey<NumberBoxState<int>>();
     var mode = initialMode, count = initialCount;
     var tuned = performancePreset(EngineResources.read(m.info, engine), false);
     var advanced = false;
@@ -448,36 +449,130 @@ extension CreateInstance on ShellState {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ] else if (!single) ...[
-                          surface(
-                            Row(
-                              children: [
-                                Expanded(child: Text(strings.createCount)),
-                                icon(
-                                  strings.decreaseCreateCount,
-                                  WindowsIcons.remove,
-                                  count > 1
-                                      ? () => redrawBatch(() => count--)
-                                      : null,
+                          Builder(
+                            builder: (context) {
+                              final theme = FluentTheme.of(context);
+                              final res = theme.resources;
+                              final tokens = context.tokens;
+                              final boxHeight =
+                                  MediaQuery.textScalerOf(context).scale(14) +
+                                  18;
+                              return ManagerSettingCard(
+                                compact: true,
+                                title: Text(strings.createCount),
+                                description: Text(
+                                  strings.batchCapacity(count, cap),
                                 ),
-                                SizedBox(
-                                  width: 42,
-                                  child: Text(
-                                    '$count',
-                                    textAlign: TextAlign.center,
+                                trailing: SizedBox(
+                                  width: 148,
+                                  height: boxHeight,
+                                  child: Semantics(
+                                    label: strings.createCount,
+                                    hint:
+                                        '${strings.decreaseCreateCount}, ${strings.increaseCreateCount}',
+                                    value: '$count',
+                                    increasedValue: count < cap
+                                        ? '${count + 1}'
+                                        : null,
+                                    decreasedValue: count > 1
+                                        ? '${count - 1}'
+                                        : null,
+                                    onIncrease: count < cap
+                                        ? () => countBoxKey.currentState
+                                              ?.incrementSmall()
+                                        : null,
+                                    onDecrease: count > 1
+                                        ? () => countBoxKey.currentState
+                                              ?.decrementSmall()
+                                        : null,
+                                    child: FocusAccentFrame(
+                                      expand: true,
+                                      child: NumberBox<int>(
+                                        key: countBoxKey,
+                                        value: count,
+                                        mode: SpinButtonPlacementMode.inline,
+                                        min: 1,
+                                        max: cap,
+                                        smallChange: 1,
+                                        clearButton: false,
+                                        highlightColor: Colors.transparent,
+                                        decoration: WidgetStateProperty.resolveWith((
+                                          states,
+                                        ) {
+                                          final borderColor =
+                                              tokens.highContrast
+                                              ? (states.isFocused
+                                                    ? theme.accentColor
+                                                          .defaultBrushFor(
+                                                            theme.brightness,
+                                                          )
+                                                    : tokens.cardStroke)
+                                              : res.controlStrokeColorDefault;
+                                          final fill = tokens.highContrast
+                                              ? tokens.cardFill
+                                              : states.isDisabled
+                                              ? res.controlFillColorDisabled
+                                              : states.isFocused
+                                              ? res.controlFillColorInputActive
+                                              : states.isHovered
+                                              ? res.controlFillColorSecondary
+                                              : res.controlFillColorDefault;
+                                          return BoxDecoration(
+                                            color: fill,
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
+                                            border: Border.all(
+                                              color: borderColor,
+                                              width: tokens.strokeWidth,
+                                            ),
+                                          );
+                                        }),
+                                        onTextChange: (text) {
+                                          final parsed = int.tryParse(
+                                            text.trim(),
+                                          );
+                                          if (parsed != null &&
+                                              parsed >= 1 &&
+                                              parsed <= cap) {
+                                            countBoxKey
+                                                    .currentState
+                                                    ?.previousValidValue =
+                                                parsed;
+                                            if (parsed != count) {
+                                              redrawBatch(() => count = parsed);
+                                            }
+                                          }
+                                        },
+                                        onChanged: (value) {
+                                          final next = (value ?? count).clamp(
+                                            1,
+                                            cap,
+                                          );
+                                          if (value == null) {
+                                            final state =
+                                                countBoxKey.currentState;
+                                            if (state != null) {
+                                              state.previousValidValue = next;
+                                              state.controller
+                                                ..text = '$next'
+                                                ..selection =
+                                                    TextSelection.collapsed(
+                                                      offset: '$next'.length,
+                                                    );
+                                            }
+                                          }
+                                          if (next != count) {
+                                            redrawBatch(() => count = next);
+                                          }
+                                        },
+                                      ),
+                                    ),
                                   ),
                                 ),
-                                icon(
-                                  strings.increaseCreateCount,
-                                  WindowsIcons.add,
-                                  count < cap
-                                      ? () => redrawBatch(() => count++)
-                                      : null,
-                                ),
-                              ],
-                            ),
+                              );
+                            },
                           ),
-                          gap8,
-                          muted(strings.batchCapacity(count, cap)),
                         ],
                         gap12,
                         PerformancePicker(
@@ -495,102 +590,99 @@ extension CreateInstance on ShellState {
                         gap12,
                         Semantics(
                           expanded: advanced,
-                          child: Expander(
+                          child: ManagerExpander(
                             header: Text(strings.displayAndStorage),
                             animationDuration: motion(MotionSpec.disclosure),
                             animationCurve: MotionSpec.unfold,
                             onStateChanged: (value) =>
                                 redrawBatch(() => advanced = value),
-                            content: ExcludeSemantics(
-                              excluding: !advanced,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Wrap(
-                                    spacing: 12,
-                                    runSpacing: 8,
-                                    children: [
-                                      InfoLabel(
-                                        label: strings.resolution,
-                                        child: choice(
-                                          {
-                                            '': strings.defaultOption,
-                                            '720': '1280 × 720',
-                                            '1080': '1920 × 1080',
-                                          },
-                                          resolution?.toString() ?? '',
-                                          (v) => redrawBatch(
-                                            () => resolution = int.tryParse(v),
-                                          ),
-                                          width: 150,
+                            content: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Wrap(
+                                  spacing: 12,
+                                  runSpacing: 8,
+                                  children: [
+                                    InfoLabel(
+                                      label: strings.resolution,
+                                      child: choice(
+                                        {
+                                          '': strings.defaultOption,
+                                          '720': '1280 × 720',
+                                          '1080': '1920 × 1080',
+                                        },
+                                        resolution?.toString() ?? '',
+                                        (v) => redrawBatch(
+                                          () => resolution = int.tryParse(v),
                                         ),
+                                        width: 150,
                                       ),
-                                      InfoLabel(
-                                        label: strings.orientation,
-                                        child: choice(
-                                          {
-                                            '': strings.defaultOption,
-                                            'landscape': strings.landscape,
-                                            'portrait': strings.portrait,
-                                          },
-                                          orientation ?? '',
-                                          (v) => redrawBatch(
-                                            () => orientation = v.isEmpty
-                                                ? null
-                                                : v,
-                                          ),
-                                          width: 118,
+                                    ),
+                                    InfoLabel(
+                                      label: strings.orientation,
+                                      child: choice(
+                                        {
+                                          '': strings.defaultOption,
+                                          'landscape': strings.landscape,
+                                          'portrait': strings.portrait,
+                                        },
+                                        orientation ?? '',
+                                        (v) => redrawBatch(
+                                          () => orientation = v.isEmpty
+                                              ? null
+                                              : v,
                                         ),
+                                        width: 118,
                                       ),
-                                      InfoLabel(
-                                        label: strings.density,
-                                        child: choice(
-                                          {
-                                            '': strings.defaultOption,
-                                            '160': '160 DPI',
-                                            '240': '240 DPI',
-                                            '280': '280 DPI',
-                                            '320': '320 DPI',
-                                            '400': '400 DPI',
-                                            '480': '480 DPI',
-                                          },
-                                          dpi?.toString() ?? '',
-                                          (v) => redrawBatch(
-                                            () => dpi = int.tryParse(v),
-                                          ),
-                                          width: 125,
+                                    ),
+                                    InfoLabel(
+                                      label: strings.density,
+                                      child: choice(
+                                        {
+                                          '': strings.defaultOption,
+                                          '160': '160 DPI',
+                                          '240': '240 DPI',
+                                          '280': '280 DPI',
+                                          '320': '320 DPI',
+                                          '400': '400 DPI',
+                                          '480': '480 DPI',
+                                        },
+                                        dpi?.toString() ?? '',
+                                        (v) => redrawBatch(
+                                          () => dpi = int.tryParse(v),
                                         ),
+                                        width: 125,
                                       ),
-                                    ],
-                                  ),
-                                  gap12,
-                                  QuietSlider(
-                                    key: const ValueKey('configured-data-disk'),
-                                    label: strings.dataDisk,
-                                    value: (disk ?? 64).toDouble(),
-                                    min: 16,
-                                    max: 512,
-                                    divisions: 496,
-                                    lowLabel: '16 GB',
-                                    highLabel: '512 GB',
-                                    readout: (value, adjusting) =>
-                                        disk == null && !adjusting
-                                        ? strings.defaultOption
-                                        : '${value.round()} GB',
-                                    onCommit: (value) =>
-                                        redrawBatch(() => disk = value.round()),
-                                    restore: disk == null
-                                        ? null
-                                        : HyperlinkButton(
-                                            onPressed: () =>
-                                                redrawBatch(() => disk = null),
-                                            child: Text(strings.useDefault),
-                                          ),
-                                  ),
-                                  if (engine == 'next')
-                                    muted(strings.nextDiskAtCreation),
-                                ],
-                              ),
+                                    ),
+                                  ],
+                                ),
+                                gap12,
+                                QuietSlider(
+                                  key: const ValueKey('configured-data-disk'),
+                                  label: strings.dataDisk,
+                                  value: (disk ?? 64).toDouble(),
+                                  min: 16,
+                                  max: 512,
+                                  divisions: 496,
+                                  lowLabel: '16 GB',
+                                  highLabel: '512 GB',
+                                  readout: (value, adjusting) =>
+                                      disk == null && !adjusting
+                                      ? strings.defaultOption
+                                      : '${value.round()} GB',
+                                  onCommit: (value) =>
+                                      redrawBatch(() => disk = value.round()),
+                                  restore: disk == null
+                                      ? null
+                                      : HyperlinkButton(
+                                          onPressed: () =>
+                                              redrawBatch(() => disk = null),
+                                          child: Text(strings.useDefault),
+                                        ),
+                                ),
+                                if (engine == 'next')
+                                  muted(strings.nextDiskAtCreation),
+                              ],
                             ),
                           ),
                         ),
@@ -640,7 +732,12 @@ extension CreateInstance on ShellState {
                   ),
                   FilledButton(
                     key: const ValueKey('create-batch-submit'),
-                    onPressed: !ready ? null : () => finish(values()),
+                    onPressed: !ready
+                        ? null
+                        : () {
+                            countBoxKey.currentState?.updateValue();
+                            finish(values());
+                          },
                     child: Text(
                       single ? strings.create : strings.createEmulators(count),
                     ),

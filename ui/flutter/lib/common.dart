@@ -3,18 +3,32 @@ part of 'main.dart';
 const pretty = JsonEncoder.withIndent('  ');
 
 extension Controls on ShellState {
-  Widget badge(IconData icon, {bool big = false}) => Container(
-    width: big ? 60 : 38,
-    height: big ? 60 : 38,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(big ? 14 : 9),
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xff2795ed), Color(0xff245ac5)],
-      ),
-    ),
-    child: Icon(icon, color: Colors.white, size: big ? 31 : 21),
+  Widget badge(IconData icon, {bool big = false}) => Builder(
+    builder: (context) {
+      final tokens = context.tokens;
+      return Container(
+        width: big ? 60 : 38,
+        height: big ? 60 : 38,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(big ? 14 : 9),
+          border: tokens.highContrast
+              ? Border.all(color: tokens.cardStroke, width: tokens.strokeWidth)
+              : null,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [tokens.brandGradientStart, tokens.brandGradientEnd],
+          ),
+        ),
+        child: Icon(
+          icon,
+          color: tokens.highContrast
+              ? tokens.captionCloseHoverInk
+              : Colors.white,
+          size: big ? 31 : 21,
+        ),
+      );
+    },
   );
   Widget strip(String s, Color color, {VoidCallback? onTap, String? action}) =>
       InfoBar(
@@ -54,7 +68,7 @@ extension Controls on ShellState {
                           strings.emulators,
                           style: TextStyle(
                             color: minor,
-                            fontSize: 22,
+                            fontSize: 20,
                             fontWeight: FontWeight.w600,
                             fontVariations: ManagerTypography.semibold,
                           ),
@@ -75,7 +89,7 @@ extension Controls on ShellState {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 22,
+                        fontSize: 20,
                         fontWeight: FontWeight.w600,
                         fontVariations: ManagerTypography.semibold,
                       ),
@@ -264,16 +278,9 @@ extension Controls on ShellState {
   Future<bool> confirm(String title, String content, {String? ok}) async =>
       (await showManagerDialog<bool>(
         context: context,
-        builder: (c) => ContentDialog(
+        builder: (c) => ManagerDialog(
           constraints: const BoxConstraints(maxWidth: 590),
-          title: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              fontVariations: ManagerTypography.semibold,
-            ),
-          ),
+          title: Text(title),
           content: SingleChildScrollView(child: SelectableText(content)),
           actions: [
             Button(
@@ -298,16 +305,19 @@ extension Controls on ShellState {
     final content = data is String ? data : pretty.convert(data);
     await showManagerDialog<void>(
       context: context,
-      builder: (c) => ContentDialog(
+      builder: (c) => ManagerDialog(
         constraints: const BoxConstraints(maxWidth: 740),
         title: Text(title),
-        content: SingleChildScrollView(
-          child: SelectableText(
-            raw ? content : safe(content),
-            style: technical || data is! String
-                ? ManagerTypography.technical
-                : const TextStyle(fontSize: 13, height: 1.55),
+        content: surface(
+          SingleChildScrollView(
+            child: SelectableText(
+              raw ? content : safe(content),
+              style: technical || data is! String
+                  ? ManagerTypography.technical
+                  : const TextStyle(fontSize: 12, height: 1.5),
+            ),
           ),
+          pad: 12,
         ),
         actions: [
           Button(onPressed: () => Navigator.pop(c), child: Text(strings.close)),
@@ -397,7 +407,7 @@ extension Controls on ShellState {
           return stage(
             ConnectionState.done,
             line(
-              FluentIcons.warning,
+              WindowsIcons.warning,
               strings.unavailable,
               strings.errorText(s.error!),
               color: bad,

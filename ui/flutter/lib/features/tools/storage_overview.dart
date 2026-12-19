@@ -32,15 +32,19 @@ class StorageOverview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
-    final dark = FluentTheme.of(context).brightness == Brightness.dark;
+    final tokens = context.tokens;
     final shades = [
-      ModAvdBrand.ink(dark),
-      dark ? const Color(0xff70deb1) : const Color(0xff087349),
-      const Color(0xff9d76de),
-      const Color(0xffe39a45),
-      secondaryInk(context),
+      tokens.highContrast ? tokens.infoInk : ModAvdBrand.ink(tokens.dark),
+      tokens.storageSystemSeries,
+      tokens.storageImagesSeries,
+      tokens.storageAvdSeries,
+      tokens.highContrast ? tokens.storageFreeTrack : secondaryInk(context),
     ];
     final weights = report.distribution;
+    final activeCategories = [
+      for (final (i, k) in StorageCategory.values.indexed)
+        if (weights.containsKey(k)) (i, k, weights[k]!),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -51,7 +55,7 @@ class StorageOverview extends StatelessWidget {
               Text(
                 strings.usedSpace(strings.formatSize(report.total)),
                 style: const TextStyle(
-                  fontSize: 22,
+                  fontSize: 20,
                   fontWeight: FontWeight.w600,
                   fontVariations: ManagerTypography.semibold,
                 ),
@@ -59,22 +63,46 @@ class StorageOverview extends StatelessWidget {
               gap8,
               muted(strings.availableSpace(strings.formatSize(report.free))),
               gap20,
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: Row(
-                  children: [
-                    for (final (i, k) in StorageCategory.values.indexed)
-                      if (weights.containsKey(k))
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(4),
+                  border: tokens.highContrast
+                      ? Border.all(
+                          color: tokens.cardStroke,
+                          width: tokens.strokeWidth,
+                        )
+                      : null,
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: Row(
+                    children: [
+                      for (final (pos, (i, _, weight))
+                          in activeCategories.indexed)
                         Expanded(
-                          flex: weights[k]!,
-                          child: Container(height: 10, color: shades[i]),
+                          flex: weight,
+                          child: Container(
+                            height: 12,
+                            decoration: BoxDecoration(
+                              color: shades[i],
+                              border: tokens.highContrast && pos > 0
+                                  ? Border(
+                                      left: BorderSide(
+                                        color: tokens.cardFill,
+                                        width: tokens.strokeWidth,
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                          ),
                         ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               gap12,
               Wrap(
-                spacing: 22,
+                spacing: 20,
                 runSpacing: 8,
                 children: [
                   for (final (i, k) in StorageCategory.values.indexed)
@@ -92,7 +120,7 @@ class StorageOverview extends StatelessWidget {
               ),
             ],
           ),
-          pad: 22,
+          pad: 24,
         ),
         title(strings.usageByInstance),
         for (final x in report.instances)

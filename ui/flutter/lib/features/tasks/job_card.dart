@@ -35,7 +35,7 @@ class JobCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
-    final dark = FluentTheme.of(context).brightness == Brightness.dark;
+    final tokens = context.tokens;
     final failed = job.state == JobState.failed || job.launchFailed;
     final percent = job.percent;
     final status = strings.jobStatus(job.raw);
@@ -48,10 +48,12 @@ class JobCard extends StatelessWidget {
               : job.active
               ? FluentIcons.sync
               : FluentIcons.task_list,
-          size: 19,
+          size: 18,
           color: failed
-              ? (dark ? const Color(0xffffa89a) : const Color(0xffb22b21))
-              : ModAvdBrand.ink(dark),
+              ? tokens.criticalInk
+              : (tokens.highContrast
+                    ? tokens.infoInk
+                    : ModAvdBrand.ink(tokens.dark)),
         ),
         space12,
         Expanded(
@@ -65,13 +67,13 @@ class JobCard extends StatelessWidget {
                   fontVariations: ManagerTypography.semibold,
                 ),
               ),
-              if (summary.isNotEmpty && summary != status) ...[
-                gap8,
+              if (job.active && summary.isNotEmpty && summary != status) ...[
+                const SizedBox(height: 4),
                 Text(
                   summary,
                   style: TextStyle(
                     color: secondaryInk(context),
-                    fontSize: 13,
+                    fontSize: 12,
                     height: 1.5,
                   ),
                 ),
@@ -83,7 +85,7 @@ class JobCard extends StatelessWidget {
     );
     final actions = Wrap(
       spacing: 8,
-      runSpacing: 6,
+      runSpacing: 8,
       children: [
         if (job.active) button(strings.cancel, onCancel),
         if (job.kind == 'collect-info' && job.state == JobState.completed)
@@ -117,14 +119,15 @@ class JobCard extends StatelessWidget {
             ),
             if (job.active) ...[
               gap12,
-              if (percent == null && reducedMotion)
-                const WindowsIcon(WindowsIcons.sync, size: 13)
-              else
-                Semantics(
-                  label: strings.taskProgress,
-                  value: percent == null ? null : '${percent.round()}%',
-                  child: ProgressBar(value: percent),
+              Semantics(
+                label: strings.taskProgress,
+                value: percent == null ? null : '${percent.round()}%',
+                child: ManagerProgressBar(
+                  value: percent,
+                  reducedMotion: reducedMotion,
+                  semanticLabel: strings.taskProgress,
                 ),
+              ),
             ],
           ],
         ),
@@ -151,10 +154,10 @@ Future<void> showJobDetails(BuildContext context, JobSnapshot job) {
         }
 
         Widget field(String label, String value) => Padding(
-          padding: const EdgeInsets.only(top: 10),
+          padding: const EdgeInsets.only(top: 12),
           child: InfoLabel(label: label, child: SelectableText(value)),
         );
-        return ContentDialog(
+        return ManagerDialog(
           constraints: const BoxConstraints(maxWidth: 600),
           title: Text(strings.taskTitle(job.id)),
           content: SingleChildScrollView(
@@ -170,7 +173,7 @@ Future<void> showJobDetails(BuildContext context, JobSnapshot job) {
                   ),
                 ),
                 field(strings.state, status),
-                if (summary.isNotEmpty && summary != status)
+                if (job.active && summary.isNotEmpty && summary != status)
                   field(strings.details, summary),
                 if ((job.active ? job.percent : null) case final double percent)
                   field(strings.taskProgress, '${percent.round()}%'),
@@ -195,9 +198,19 @@ Future<void> showJobDetails(BuildContext context, JobSnapshot job) {
                 ),
                 if (technical) ...[
                   gap8,
-                  SelectableText(
-                    safe(const JsonEncoder.withIndent('  ').convert(job.raw)),
-                    style: ManagerTypography.technical,
+                  surface(
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 240),
+                      child: SingleChildScrollView(
+                        child: SelectableText(
+                          safe(
+                            const JsonEncoder.withIndent('  ').convert(job.raw),
+                          ),
+                          style: ManagerTypography.technical,
+                        ),
+                      ),
+                    ),
+                    pad: 12,
                   ),
                 ],
               ],

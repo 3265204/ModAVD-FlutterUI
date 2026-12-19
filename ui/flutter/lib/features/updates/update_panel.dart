@@ -86,7 +86,11 @@ class UpdateSettingsPanel extends StatelessWidget {
                   canChange && status.canInstall ? onInstall : null,
                   primary: true,
                 )
-              : button(strings.checkUpdates, canChange ? onCheck : null),
+              : button(
+                  strings.checkUpdates,
+                  canChange ? onCheck : null,
+                  busy: checking,
+                ),
         ),
         line(
           FluentIcons.cloud_download,
@@ -113,12 +117,13 @@ class UpdateSettingsPanel extends StatelessWidget {
               ? null
               : Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: percent == null && reducedMotion
-                      ? const WindowsIcon(WindowsIcons.sync, size: 13)
-                      : ProgressBar(value: percent),
+                  child: ManagerProgressBar(
+                    value: percent,
+                    reducedMotion: reducedMotion,
+                  ),
                 ),
         ),
-        Expander(
+        ManagerExpander(
           animationDuration: disclosureDuration,
           animationCurve: MotionSpec.unfold,
           header: Text(strings.downloadCredential),
@@ -183,7 +188,7 @@ Future<String?> editUpdateCredential(
     },
     context: context,
     builder: (dialog) => StatefulBuilder(
-      builder: (context, refreshForm) => ContentDialog(
+      builder: (context, refreshForm) => ManagerDialog(
         title: Text(credential.label(strings)),
         constraints: const BoxConstraints(maxWidth: 460),
         content: Column(
@@ -196,14 +201,17 @@ Future<String?> editUpdateCredential(
                   : strings.enterCredentialHint,
             ),
             gap12,
-            TextBox(
-              controller: input,
-              placeholder: credential.label(strings),
-              obscureText: true,
-              autocorrect: false,
-              enableSuggestions: false,
-              enableIMEPersonalizedLearning: false,
-              onChanged: (_) => refreshForm(() {}),
+            FocusAccentFrame(
+              child: TextBox(
+                controller: input,
+                placeholder: credential.label(strings),
+                obscureText: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                enableIMEPersonalizedLearning: false,
+                highlightColor: Colors.transparent,
+                onChanged: (_) => refreshForm(() {}),
+              ),
             ),
             if (hasSaved) ...[
               gap8,

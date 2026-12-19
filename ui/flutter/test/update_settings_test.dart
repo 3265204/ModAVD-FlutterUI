@@ -257,9 +257,9 @@ void main() {
       final check = find.text(strings.checkUpdates);
       await t.ensureVisible(check);
       await t.tap(check);
-      await t.pumpAndSettle();
+      await t.pump();
       manager.feed({...api.status, 'latest_version': '0.53'});
-      await t.pumpAndSettle();
+      await t.pump();
       answer.complete({...api.status, 'latest_version': '0.52'});
       await t.pumpAndSettle();
       expect(

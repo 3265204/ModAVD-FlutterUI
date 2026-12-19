@@ -1,6 +1,7 @@
 import 'package:fluent_ui/fluent_ui.dart';
 
 import 'domain/engine_resources.dart';
+import 'brand.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'l10n/locale_policy.dart';
 import 'motion_presence.dart';
@@ -64,15 +65,10 @@ String _gb(int mb) =>
     mb % 1024 == 0 ? (mb ~/ 1024).toString() : (mb / 1024).toStringAsFixed(1);
 
 /// Reuse the performance section's standard row layout for instance settings.
-typedef PerformanceRowBuilder = Widget Function(
-  String label,
-  Widget value, {
-  String? hint,
-});
-typedef PerformanceAdditionalRowBuilder = Widget Function(
-  PerformanceRowBuilder row,
-  Widget? divider,
-);
+typedef PerformanceRowBuilder =
+    Widget Function(String label, Widget value, {String? hint});
+typedef PerformanceAdditionalRowBuilder =
+    Widget Function(PerformanceRowBuilder row, Widget? divider);
 
 /// A controlled input. The configuration editor and batch wizard each own
 /// their respective draft and decide when, if ever, to write it.
@@ -110,24 +106,39 @@ class PerformancePicker extends StatelessWidget {
     final strings = context.strings;
     final frames = limits.fps.choices;
     final theme = FluentTheme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final sheet = dark ? const Color(0xff292929) : const Color(0xfff6f6f6);
-    Widget preset(PerformanceMode value, String label) => DecoratedBox(
-      decoration: BoxDecoration(
-        color: mode == value
-            ? (dark ? const Color(0xff393939) : Colors.white)
-            : null,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: RadioButton<PerformanceMode>(
-          key: ValueKey('performance-${value.id}'),
-          value: value,
-          content: Text(label),
+    final tokens = context.tokens;
+    final sheet = tokens.cardSecondaryFill;
+    Widget preset(PerformanceMode value, String label) {
+      final selectedMode = mode == value;
+      final selectedTextColor = selectedMode && tokens.highContrast
+          ? tokens.captionNeutralHoverInk
+          : null;
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: selectedMode
+              ? (tokens.highContrast
+                    ? tokens.captionNeutralHoverFill
+                    : theme.resources.controlSolidFillColorDefault)
+              : null,
+          border: selectedMode && tokens.highContrast
+              ? Border.all(color: tokens.cardStroke, width: tokens.strokeWidth)
+              : null,
+          borderRadius: BorderRadius.circular(4),
         ),
-      ),
-    );
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: selectedTextColor),
+            child: RadioButton<PerformanceMode>(
+              key: ValueKey('performance-${value.id}'),
+              value: value,
+              content: Text(label),
+            ),
+          ),
+        ),
+      );
+    }
+
     Widget step(
       String id,
       String label,
@@ -173,7 +184,7 @@ class PerformancePicker extends StatelessWidget {
       String Function(int) label,
       ValueChanged<int> onChanged,
     ) => Wrap(
-      spacing: 6,
+      spacing: 8,
       runSpacing: 4,
       children: [
         for (final value in values)
@@ -233,15 +244,16 @@ class PerformancePicker extends StatelessWidget {
       key: key,
       decoration: BoxDecoration(
         color: fill ?? sheet,
+        border: fill == Colors.transparent
+            ? null
+            : Border.all(color: tokens.cardStroke, width: tokens.strokeWidth),
         borderRadius: BorderRadius.circular(8),
       ),
       child: child,
     );
     Widget divider() => SizedBox(
-      height: 1,
-      child: ColoredBox(
-        color: dark ? const Color(0x14ffffff) : const Color(0x0f19283f),
-      ),
+      height: tokens.strokeWidth,
+      child: ColoredBox(color: tokens.dividerStroke),
     );
 
     return boundedSettingsContent(
@@ -268,12 +280,12 @@ class PerformancePicker extends StatelessWidget {
               ],
             );
             return Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 11),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: toggle
                   ? Row(
                       children: [
                         Expanded(child: title),
-                        const SizedBox(width: 18),
+                        const SizedBox(width: 16),
                         value,
                       ],
                     )
@@ -282,13 +294,13 @@ class PerformancePicker extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SizedBox(width: 168, child: title),
-                        const SizedBox(width: 18),
+                        const SizedBox(width: 16),
                         Expanded(child: value),
                       ],
                     )
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [title, const SizedBox(height: 3), value],
+                      children: [title, const SizedBox(height: 4), value],
                     ),
             );
           }
@@ -362,7 +374,7 @@ class PerformancePicker extends StatelessWidget {
                     style: const TextStyle(
                       fontWeight: FontWeight.w600,
                       fontVariations: ManagerTypography.semibold,
-                      fontSize: 15,
+                      fontSize: 14,
                     ),
                   ),
                 ],
@@ -403,7 +415,7 @@ class PerformancePicker extends StatelessWidget {
               ),
               if (additionalRow case final extra?)
                 Padding(
-                  padding: const EdgeInsets.only(top: 10),
+                  padding: const EdgeInsets.only(top: 12),
                   child: panel(
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -425,12 +437,12 @@ class PerformancePicker extends StatelessWidget {
                   child: customFields == null
                       ? null
                       : Padding(
-                          padding: const EdgeInsets.only(top: 10),
+                          padding: const EdgeInsets.only(top: 12),
                           child: panel(customFields),
                         ),
                 ),
               if (windowFps case final checked?) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 panel(
                   row(
                     strings.showWindowFps,
@@ -448,7 +460,7 @@ class PerformancePicker extends StatelessWidget {
                 ),
               ],
               if (smartMemory case final checked?) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 panel(
                   row(
                     strings.smartMemoryOptimization,
@@ -516,20 +528,23 @@ class _ExactValueState extends State<_ExactValue> {
     width: 96,
     child: Semantics(
       label: widget.label,
-      child: TextBox(
-        controller: _input,
-        suffix: widget.unit == null
-            ? null
-            : Padding(
-                padding: const EdgeInsetsDirectional.only(end: 7),
-                child: Text(
-                  widget.unit!,
-                  style: FluentTheme.of(context).typography.caption,
+      child: FocusAccentFrame(
+        child: TextBox(
+          controller: _input,
+          highlightColor: Colors.transparent,
+          suffix: widget.unit == null
+              ? null
+              : Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: Text(
+                    widget.unit!,
+                    style: FluentTheme.of(context).typography.caption,
+                  ),
                 ),
-              ),
-        keyboardType: TextInputType.number,
-        textAlign: TextAlign.right,
-        onChanged: (_) => widget.onChange(_value),
+          keyboardType: TextInputType.number,
+          textAlign: TextAlign.right,
+          onChanged: (_) => widget.onChange(_value),
+        ),
       ),
     ),
   );

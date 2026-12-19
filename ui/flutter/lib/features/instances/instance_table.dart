@@ -7,11 +7,31 @@ import '../../domain/values.dart';
 import '../../instance_activity.dart';
 import '../../explorer_motion.dart';
 import '../../l10n/locale_policy.dart';
+import '../../motion_overlays.dart';
+import '../../pane_motion.dart';
 import '../../presentation/manager_controls.dart';
 import '../../presentation/manager_text.dart';
 import 'gallery_source.dart';
 import 'instance_sort.dart';
 import 'instance_visuals.dart';
+
+/// Allows keyboard shortcuts (e.g. Shift+F10 / ContextMenu) to open the
+/// context menu for the selected visible row in [InstanceTableRow].
+final class InstanceTableController {
+  final _anchors = <int, _InstanceTableRowState>{};
+
+  void _attach(int index, _InstanceTableRowState state) {
+    _anchors[index] = state;
+  }
+
+  void _detach(int index, _InstanceTableRowState state) {
+    if (identical(_anchors[index], state)) {
+      _anchors.remove(index);
+    }
+  }
+
+  void showActions(int index) => _anchors[index]?.showActions();
+}
 
 /// Header and visible rows use the same dock geometry. Only columns that
 /// cannot fit when docked listen to the motion; their contents stay intact.
@@ -54,7 +74,8 @@ class InstanceTableHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
-    final hair = surfaceBorder(context), minor = secondaryInk(context);
+    final tokens = context.tokens;
+    final hair = tokens.dividerStroke, minor = secondaryInk(context);
     final w = layout.width;
     Widget cell(String name, InstanceColumn? col, {double? width}) {
       final content = GestureDetector(
@@ -68,7 +89,7 @@ class InstanceTableHeader extends StatelessWidget {
             border: Border(
               left: col == InstanceColumn.id
                   ? BorderSide.none
-                  : BorderSide(color: hair),
+                  : BorderSide(color: hair, width: tokens.strokeWidth),
             ),
           ),
           child: Row(
@@ -80,12 +101,12 @@ class InstanceTableHeader extends StatelessWidget {
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: minor, fontSize: 13),
+                    style: TextStyle(color: minor, fontSize: 12),
                   ),
                 ),
               ),
               if (col == order.column) ...[
-                const SizedBox(width: 5),
+                const SizedBox(width: 4),
                 RotatedBox(
                   quarterTurns: order.descending ? 0 : 2,
                   child: WindowsIcon(
@@ -111,7 +132,9 @@ class InstanceTableHeader extends StatelessWidget {
     return Container(
       height: 35,
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: hair)),
+        border: Border(
+          bottom: BorderSide(color: hair, width: tokens.strokeWidth),
+        ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
@@ -142,9 +165,10 @@ class InstanceTableHeader extends StatelessWidget {
   }
 }
 
-class InstanceTableRow extends StatelessWidget {
+class InstanceTableRow extends StatefulWidget {
   const InstanceTableRow({
     super.key,
+    this.controller,
     required this.layout,
     required this.source,
     required this.item,
@@ -154,7 +178,11 @@ class InstanceTableRow extends StatelessWidget {
     required this.onActivate,
     required this.onOpen,
     required this.powerAction,
+    this.onRefreshScreen,
+    this.onManualScreenshot,
   });
+
+  final InstanceTableController? controller;
   final InstanceTableLayout layout;
   final InstanceSource source;
   final Json item;
@@ -163,176 +191,302 @@ class InstanceTableRow extends StatelessWidget {
   final ValueChanged<int> onSelect, onOpen;
   final void Function(int, TapUpDetails) onActivate;
   final VoidCallback? Function(Json) powerAction;
+  final VoidCallback? onRefreshScreen;
+  final VoidCallback? onManualScreenshot;
+
+  @override
+  State<InstanceTableRow> createState() => _InstanceTableRowState();
+}
+
+class _InstanceTableRowState extends State<InstanceTableRow> {
+  final _menu = FlyoutController();
+
+  int get _id => widget.item['index'] as int;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller?._attach(_id, this);
+  }
+
+  @override
+  void didUpdateWidget(InstanceTableRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final oldId = oldWidget.item['index'] as int;
+    if (oldWidget.controller != widget.controller || oldId != _id) {
+      oldWidget.controller?._detach(oldId, this);
+      widget.controller?._attach(_id, this);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller?._detach(_id, this);
+    _menu.dispose();
+    super.dispose();
+  }
+
+  void showActions([Offset? position]) {
+    if (_menu.isOpen || !mounted) return;
+    final id = _id;
+    widget.onSelect(id);
+    final item = widget.item;
+    final condition = widget.source.power(item);
+    final phase = condition.phase;
+    final isIdle =
+        widget.source.live &&
+        item['running'] == true &&
+        allowed(item, 'known') &&
+        phase == PowerPhase.online &&
+        item['status'] == 'online';
+    final canCapture =
+        phase.active && item['booted'] == true && widget.source.live;
+    final powerCallback = widget.powerAction(item);
+
+    Future<void>.delayed(Duration.zero, () {
+      if (!mounted || _menu.isOpen) return;
+      _menu.showFlyout<void>(
+        transitionDuration: MotionSpec.time(context, MotionSpec.flyoutIn),
+        reverseTransitionDuration: MotionSpec.time(
+          context,
+          MotionSpec.flyoutOut,
+        ),
+        transitionCurve: Curves.linear,
+        transitionBuilder: managerFlyoutTransition,
+        position: position,
+        placementMode: FlyoutPlacementMode.bottomRight,
+        builder: (context) {
+          MenuFlyoutItem command(
+            String label,
+            IconData icon,
+            VoidCallback? action,
+          ) => MenuFlyoutItem(
+            leading: WindowsIcon(icon, size: 16),
+            text: Text(label),
+            onPressed: action,
+          );
+          final strings = context.strings;
+          return MenuFlyout(
+            shape: managerMenuShape(context),
+            constraints: const BoxConstraints(minWidth: 164),
+            items: [
+              command(
+                strings.manage,
+                WindowsIcons.view,
+                () => widget.onOpen(id),
+              ),
+              const MenuFlyoutSeparator(),
+              command(
+                phase.creatingOutcome
+                    ? strings.retryInitialization
+                    : phase.active
+                    ? strings.shutdownInstance
+                    : strings.startInstance,
+                phase.active ? WindowsIcons.power_button : WindowsIcons.play,
+                powerCallback,
+              ),
+              if (isIdle)
+                command(
+                  strings.refreshScreen,
+                  WindowsIcons.refresh,
+                  widget.onRefreshScreen,
+                ),
+              if (canCapture)
+                command(
+                  strings.manualScreenshot,
+                  WindowsIcons.tablet,
+                  widget.onManualScreenshot,
+                ),
+            ],
+          );
+        },
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final w = layout.width, x = item;
+    final w = widget.layout.width, x = widget.item;
     final strings = context.strings;
+    final theme = FluentTheme.of(context);
+    final tokens = context.tokens;
     final minor = secondaryInk(context);
-    final accent = ModAvdBrand.ink(
-      FluentTheme.of(context).brightness == Brightness.dark,
-    );
-    final id = x['index'] as int;
+    final accent = tokens.highContrast
+        ? theme.accentColor.defaultBrushFor(theme.brightness)
+        : ModAvdBrand.ink(theme.brightness == Brightness.dark);
+    final id = _id;
     final config = obj(x['config']);
-    final condition = source.power(x);
-    final activity = source.activityFor(x, condition);
+    final condition = widget.source.power(x);
+    final activity = widget.source.activityFor(x, condition);
+    final powerCallback = widget.powerAction(x);
 
-    Widget col(double width, Widget widget) => SizedBox(
+    Widget col(double width, Widget cell) => SizedBox(
       width: width,
-      child: Padding(padding: const EdgeInsets.only(left: 12), child: widget),
+      child: Padding(padding: const EdgeInsets.only(left: 12), child: cell),
     );
     return Semantics(
       key: ValueKey('instance-row-$id'),
-      selected: active,
+      selected: widget.active,
       label: strings.instanceAccessibility(val(id), strings.instanceLabel(x)),
       button: true,
-      onTap: () => onSelect(id),
-      child: InstanceHit(
-        selected: active,
-        selectionId: id,
-        selectionMotion: selectionMotion,
-        onTap: (tap) => onActivate(id, tap),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 1),
-          child: Row(
-            children: [
-              if (w >= 505)
-                layout.column(
-                  505,
-                  col(
-                    72,
-                    Text('#$id', style: TextStyle(fontSize: 13, color: minor)),
+      onTap: () => widget.onSelect(id),
+      child: FlyoutTarget(
+        controller: _menu,
+        child: InstanceHit(
+          selected: widget.active,
+          selectionId: id,
+          selectionMotion: widget.selectionMotion,
+          onTap: (tap) => widget.onActivate(id, tap),
+          onSecondaryTap: (details) => showActions(details.globalPosition),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 1),
+            child: Row(
+              children: [
+                if (w >= 505)
+                  widget.layout.column(
+                    505,
+                    col(
+                      72,
+                      Text(
+                        '#$id',
+                        style: TextStyle(fontSize: 12, color: minor),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 12, right: 6),
+                    child: Row(
+                      children: [
+                        WindowsIcon(
+                          config['orientation'] == 'portrait'
+                              ? WindowsIcons.cell_phone
+                              : WindowsIcons.tablet,
+                          size: 17,
+                          color: accent,
+                        ),
+                        space8,
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                strings.instanceLabel(x),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              if (activity != null)
+                                InstanceStep(activity: activity),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 12, right: 6),
-                  child: Row(
+                col(
+                  102,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      WindowsIcon(
-                        config['orientation'] == 'portrait'
-                            ? WindowsIcons.cell_phone
-                            : WindowsIcons.tablet,
-                        size: 17,
-                        color: accent,
+                      PowerMark(condition),
+                      if (condition.phase.changing &&
+                          condition.progress != null) ...[
+                        const SizedBox(height: 4),
+                        SizedBox(
+                          width: 65,
+                          child: ManagerProgressBar(
+                            value: condition.progress! * 100,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (w >= 530)
+                  widget.layout.column(
+                    530,
+                    col(
+                      94,
+                      Text(
+                        strings.engineLabel(x),
+                        style: const TextStyle(fontSize: 12),
                       ),
-                      space8,
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              strings.instanceLabel(x),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            if (activity != null)
-                              InstanceStep(activity: activity),
-                          ],
+                    ),
+                  ),
+                if (w >= 630)
+                  widget.layout.column(
+                    630,
+                    col(
+                      124,
+                      Text(switch ((config['width'], config['height'])) {
+                        (int w, int h) when w > 0 && h > 0 => '$w × $h',
+                        _ => '—',
+                      }, style: const TextStyle(fontSize: 12)),
+                    ),
+                  ),
+                if (w >= 850)
+                  widget.layout.column(
+                    850,
+                    col(
+                      78,
+                      Text(switch (config['cpu']) {
+                        int cores when cores > 0 => strings.coreCount(cores),
+                        _ => '—',
+                      }, style: const TextStyle(fontSize: 12)),
+                    ),
+                  ),
+                if (w >= 770)
+                  widget.layout.column(
+                    770,
+                    col(
+                      92,
+                      Text(switch (config['memory_mb']) {
+                        int mb when mb > 0 => strings.formatSize(
+                          mb * (1 << 20),
+                        ),
+                        _ => '—',
+                      }, style: const TextStyle(fontSize: 12)),
+                    ),
+                  ),
+                if (w >= 910)
+                  widget.layout.column(
+                    910,
+                    col(
+                      76,
+                      Text(switch (config['fps']) {
+                        int fps when fps > 0 =>
+                          x['engine'] == 'next' ? '$fps Hz' : '$fps FPS',
+                        _ => '—',
+                      }, style: const TextStyle(fontSize: 12)),
+                    ),
+                  ),
+                SizedBox(
+                  width: 46,
+                  child: Align(
+                    child: Tooltip(
+                      message: condition.phase == PowerPhase.offline
+                          ? strings.start
+                          : strings.manageInstance,
+                      child: IconButton(
+                        onPressed: condition.phase == PowerPhase.offline
+                            ? powerCallback
+                            : () => widget.onOpen(id),
+                        icon: WindowsIcon(
+                          condition.phase == PowerPhase.offline
+                              ? WindowsIcons.play
+                              : WindowsIcons.chevron_right,
+                          size: 13,
+                          color: minor,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
-              col(
-                102,
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    PowerMark(condition),
-                    if (condition.phase.changing &&
-                        condition.progress != null) ...[
-                      const SizedBox(height: 4),
-                      SizedBox(
-                        width: 65,
-                        child: ProgressBar(value: condition.progress! * 100),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (w >= 530)
-                layout.column(
-                  530,
-                  col(
-                    94,
-                    Text(
-                      strings.engineLabel(x),
-                      style: const TextStyle(fontSize: 13),
                     ),
                   ),
                 ),
-              if (w >= 630)
-                layout.column(
-                  630,
-                  col(
-                    124,
-                    Text(switch ((config['width'], config['height'])) {
-                      (int w, int h) when w > 0 && h > 0 => '$w × $h',
-                      _ => '—',
-                    }, style: const TextStyle(fontSize: 13)),
-                  ),
-                ),
-              if (w >= 850)
-                layout.column(
-                  850,
-                  col(
-                    78,
-                    Text(switch (config['cpu']) {
-                      int cores when cores > 0 => strings.coreCount(cores),
-                      _ => '—',
-                    }, style: const TextStyle(fontSize: 13)),
-                  ),
-                ),
-              if (w >= 770)
-                layout.column(
-                  770,
-                  col(
-                    92,
-                    Text(switch (config['memory_mb']) {
-                      int mb when mb > 0 => strings.formatSize(mb * (1 << 20)),
-                      _ => '—',
-                    }, style: const TextStyle(fontSize: 13)),
-                  ),
-                ),
-              if (w >= 910)
-                layout.column(
-                  910,
-                  col(
-                    76,
-                    Text(switch (config['fps']) {
-                      int fps when fps > 0 =>
-                        item['engine'] == 'next' ? '$fps Hz' : '$fps FPS',
-                      _ => '—',
-                    }, style: const TextStyle(fontSize: 13)),
-                  ),
-                ),
-              SizedBox(
-                width: 46,
-                child: Align(
-                  child: Tooltip(
-                    message: condition.phase == PowerPhase.offline
-                        ? strings.start
-                        : strings.manageInstance,
-                    child: IconButton(
-                      onPressed: condition.phase == PowerPhase.offline
-                          ? powerAction(x)
-                          : () => onOpen(id),
-                      icon: WindowsIcon(
-                        condition.phase == PowerPhase.offline
-                            ? WindowsIcons.play
-                            : WindowsIcons.chevron_right,
-                        size: 13,
-                        color: minor,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

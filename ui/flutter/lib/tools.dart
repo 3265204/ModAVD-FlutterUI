@@ -104,6 +104,7 @@ extension Tools on ShellState {
             button(
               strings.downloadSource,
               openComponentSource,
+              busy: busy.contains('component-source'),
               symbol: WindowsIcons.globe,
             ),
             space8,
@@ -187,6 +188,7 @@ extension Tools on ShellState {
                         ? () => download(false)
                         : null,
                     primary: true,
+                    busy: requiredBusy,
                     symbol: WindowsIcons.download,
                   )
                 : platform == 'next' && m.next && activeCreateDraft == null
@@ -231,7 +233,7 @@ extension Tools on ShellState {
                   ),
                 if (bundled.isNotEmpty) ...[
                   gap12,
-                  Expander(
+                  ManagerExpander(
                     animationDuration: motion(MotionSpec.disclosure),
                     animationCurve: MotionSpec.unfold,
                     header: Text(strings.bundledComponents),
@@ -358,7 +360,7 @@ extension Tools on ShellState {
           : MotionRegion(
               route: (j['id'], j['state']),
               child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(13, 2, 13, 9),
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -371,11 +373,11 @@ extension Tools on ShellState {
                     ),
                     if (_jobActive(j)) ...[
                       gap8,
-                      _readProgress(
-                        context,
+                      ManagerProgressBar(
                         value: total > 0
                             ? (100 * done / total).clamp(0.0, 100.0).toDouble()
                             : null,
+                        reducedMotion: _reducedMotion(context),
                       ),
                     ],
                   ],
@@ -421,7 +423,8 @@ extension Tools on ShellState {
                       ? strings.retry
                       : strings.download,
                   !m.live || active || sharedBusy ? null : download,
-                  symbol: active ? null : WindowsIcons.download,
+                  busy: active,
+                  symbol: WindowsIcons.download,
                 ),
               if (installed && !active && !failed) muted(strings.ready),
               if (download == null && !installed && !active && !failed)
@@ -635,35 +638,48 @@ extension Tools on ShellState {
     );
   }, key: 'details:${job.id}');
 
-  List<Widget> diagnostics() => [
-    heading(strings.diagnosticsAndLogs),
-    DiagnosticCommands(
-      onCopy: m.live && !busy.contains('copy-feedback') ? _copyFeedback : null,
-      onExport: collect,
-      onOpenLogs: () => mutate('/open', body: {'what': 'logs'}),
-      onCheck: () => redraw(() {
-        cache.remove('check');
-        recheck = true;
-      }),
-      onRecent: recentDiagnostics,
-    ),
-    gap12,
-    remote(
-      'check',
-      () async {
-        final q = recheck ? {'refresh': '1'} : null;
-        recheck = false;
-        return m.api.get('/check', q);
-      },
-      (result) => DiagnosticsOverview(
-        report: DiagnosticReport.read(result),
-        onComponents: (kind) {
-          platform = kind;
-          go(1);
-        },
+  List<Widget> diagnostics() {
+    final exportJob = m.jobs
+        .map(JobSnapshot.new)
+        .where((j) => j.kind == 'collect-info' && j.active)
+        .firstOrNull;
+    final exporting = busy.contains('export-diagnostics');
+    final copying = busy.contains('copy-feedback');
+    return [
+      heading(strings.diagnosticsAndLogs),
+      DiagnosticCommands(
+        onCopy: m.live && !copying ? _copyFeedback : null,
+        onExport: m.live && !exporting && exportJob == null ? collect : null,
+        onOpenLogs: m.live
+            ? () => mutate('/open', body: {'what': 'logs'})
+            : null,
+        onCheck: () => redraw(() {
+          cache.remove('check');
+          recheck = true;
+        }),
+        onRecent: recentDiagnostics,
+        copying: copying,
+        exporting: exporting,
+        exportJob: exportJob,
       ),
-    ),
-  ];
+      gap12,
+      remote(
+        'check',
+        () async {
+          final q = recheck ? {'refresh': '1'} : null;
+          recheck = false;
+          return m.api.get('/check', q);
+        },
+        (result) => DiagnosticsOverview(
+          report: DiagnosticReport.read(result),
+          onComponents: (kind) {
+            platform = kind;
+            go(1);
+          },
+        ),
+      ),
+    ];
+  }
 
   Future<void> recentDiagnostics() async {
     final page = _paneAbort;

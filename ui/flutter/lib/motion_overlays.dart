@@ -2,7 +2,14 @@ import 'dart:async';
 
 import 'package:fluent_ui/fluent_ui.dart';
 
+import 'brand.dart';
 import 'pane_motion.dart';
+import 'presentation/manager_typography.dart';
+
+const BoxConstraints managerDialogConstraints = BoxConstraints(
+  maxWidth: 448,
+  maxHeight: 756,
+);
 
 /// Results are available on pop. Editable controls must outlive the exit
 /// frames, so their owner can dispose them separately in [onClosed].
@@ -16,6 +23,7 @@ Future<T?> showManagerDialog<T>({
     context: context,
     builder: builder,
     themes: InheritedTheme.capture(from: context, to: navigator.context),
+    barrierColor: context.tokens.dialogBarrier,
     transitionDuration: MotionSpec.time(context, MotionSpec.overlay),
     exit: MotionSpec.time(context, MotionSpec.dismiss),
   );
@@ -31,6 +39,7 @@ class _ManagerDialogRoute<T> extends FluentDialogRoute<T> {
     required super.context,
     required super.builder,
     required super.themes,
+    required super.barrierColor,
     required super.transitionDuration,
     required this.exit,
   }) : super(barrierDismissible: false, transitionBuilder: _dialogTransition);
@@ -41,24 +50,121 @@ class _ManagerDialogRoute<T> extends FluentDialogRoute<T> {
   Duration get reverseTransitionDuration => exit;
 }
 
+class ManagerDialog extends StatelessWidget {
+  const ManagerDialog({
+    super.key,
+    this.title,
+    this.content,
+    this.actions,
+    this.style,
+    this.constraints = managerDialogConstraints,
+  });
+
+  final Widget? title;
+  final Widget? content;
+  final List<Widget>? actions;
+  final ContentDialogThemeData? style;
+  final BoxConstraints constraints;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = FluentTheme.of(context);
+    final tokens = context.tokens;
+    final winUiDefaults = ContentDialogThemeData(
+      decoration: BoxDecoration(
+        color: tokens.highContrast ? tokens.flyoutFill : theme.menuColor,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: tokens.flyoutStroke,
+          width: tokens.strokeWidth,
+        ),
+        boxShadow: tokens.highContrast ? null : kElevationToShadow[6],
+      ),
+      actionsDecoration: BoxDecoration(
+        color: tokens.highContrast
+            ? tokens.cardFill
+            : theme.micaBackgroundColor,
+        border: Border(
+          top: BorderSide(
+            color: tokens.dividerStroke,
+            width: tokens.strokeWidth,
+          ),
+        ),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
+      ),
+      padding: const EdgeInsets.all(24),
+      titlePadding: const EdgeInsetsDirectional.only(bottom: 12),
+      actionsPadding: const EdgeInsets.all(24),
+      actionsSpacing: 8,
+      titleStyle: TextStyle(
+        fontFamily: ManagerTypography.latin,
+        fontFamilyFallback: ManagerTypography.fallback,
+        fontVariations: ManagerTypography.semibold,
+        fontSize: 20,
+        height: 1.4,
+        fontWeight: FontWeight.w600,
+        color: tokens.titleBarActiveInk,
+      ),
+      bodyStyle: TextStyle(
+        fontFamily: ManagerTypography.latin,
+        fontFamilyFallback: ManagerTypography.fallback,
+        fontVariations: ManagerTypography.regular,
+        fontSize: 14,
+        height: 1.45,
+        fontWeight: FontWeight.w400,
+        color: tokens.titleBarActiveInk,
+      ),
+    );
+    final resolvedStyle = winUiDefaults.merge(theme.dialogTheme).merge(style);
+    final effectiveActions = switch (actions) {
+      final list? when list.length == 1 => <Widget>[
+        Row(
+          children: [
+            const Expanded(child: SizedBox()),
+            const SizedBox(width: 8),
+            Expanded(child: list.first),
+          ],
+        ),
+      ],
+      _ => actions,
+    };
+    return ContentDialog(
+      constraints: constraints,
+      title: title,
+      content: content,
+      actions: effectiveActions,
+      style: resolvedStyle,
+    );
+  }
+}
+
 Widget _dialogTransition(
   BuildContext context,
   Animation<double> animation,
   Animation<double> secondary,
   Widget child,
-) => _OverlaySurface(animation: animation, child: child);
+) {
+  final height = MediaQuery.sizeOf(context).height;
+  final maxHeight = (height - 72).clamp(240.0, 640.0);
+  return _OverlaySurface(
+    animation: animation,
+    child: Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: child,
+        ),
+      ),
+    ),
+  );
+}
 
 ShapeBorder managerMenuShape(BuildContext context) {
-  final theme = FluentTheme.of(context);
-  final highContrast = MediaQuery.highContrastOf(context);
+  final tokens = context.tokens;
   return RoundedRectangleBorder(
     borderRadius: const BorderRadius.all(Radius.circular(8)),
-    side: BorderSide(
-      color: highContrast
-          ? theme.resources.textFillColorPrimary
-          : theme.resources.surfaceStrokeColorFlyout,
-      width: highContrast ? 2 : 1,
-    ),
+    side: BorderSide(color: tokens.flyoutStroke, width: tokens.strokeWidth),
   );
 }
 

@@ -75,11 +75,11 @@ extension Device on ShellState {
             space12,
             SizedBox(
               width: 180,
-              child: _readProgress(
-                context,
+              child: ManagerProgressBar(
                 value: condition.progress == null
                     ? null
                     : condition.progress! * 100,
+                reducedMotion: _reducedMotion(context),
               ),
             ),
           ],
@@ -272,15 +272,10 @@ extension Device on ShellState {
           const SingleActivator(LogicalKeyboardKey.escape): () =>
               Navigator.pop(dialog, false),
         },
-        child: ContentDialog(
+        child: ManagerDialog(
           constraints: const BoxConstraints(maxWidth: 480),
           title: Text(
             strings.permanentDeleteTitle(val(key), strings.instanceLabel(x)),
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              fontVariations: ManagerTypography.semibold,
-            ),
           ),
           content: Text(strings.permanentDeleteWarning),
           actions: [
@@ -294,12 +289,16 @@ extension Device on ShellState {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  WindowsIcon(WindowsIcons.delete, size: 14, color: bad),
+                  WindowsIcon(
+                    WindowsIcons.delete,
+                    size: 14,
+                    color: dialog.tokens.criticalInk,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     strings.deletePermanently,
                     style: TextStyle(
-                      color: bad,
+                      color: dialog.tokens.criticalInk,
                       fontWeight: FontWeight.w600,
                       fontVariations: ManagerTypography.semibold,
                     ),

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:fluent_ui/fluent_ui.dart';
 
+import 'brand.dart';
 import 'domain/instance_state.dart';
 import 'domain/instance_target.dart';
 import 'domain/values.dart';
@@ -554,13 +555,13 @@ class _InstanceTileState extends State<_InstanceTile>
   @override
   Widget build(BuildContext context) {
     final theme = FluentTheme.of(context);
-    final dark = theme.brightness == Brightness.dark;
+    final tokens = context.tokens;
     final item = widget.item, selected = widget.selected;
     final index = item['index'] as int,
         name = context.strings.instanceLabel(item);
     final phase = widget.condition.phase;
     final secondary = secondaryInk(context);
-    final well = dark ? const Color(0xff252525) : const Color(0xfff1f1f1);
+    final well = tokens.thumbnailViewportFill;
     final detail = switch (phase) {
       PowerPhase.offline => context.strings.screenAfterBoot,
       PowerPhase.starting => context.strings.waitingForAndroid,
@@ -612,7 +613,7 @@ class _InstanceTileState extends State<_InstanceTile>
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 WindowsIcon(icon, size: 13),
-                const SizedBox(width: 5),
+                const SizedBox(width: 4),
                 Flexible(
                   child: Text(
                     label,
@@ -658,14 +659,14 @@ class _InstanceTileState extends State<_InstanceTile>
                     child: Text(
                       message,
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: secondary, fontSize: 13),
+                      style: TextStyle(color: secondary, fontSize: 12),
                     ),
                   ),
                 ],
               ),
               if (_state == _PreviewState.unavailable &&
                   _previewError != null) ...[
-                const SizedBox(height: 5),
+                const SizedBox(height: 4),
                 Text(
                   _previewError!,
                   maxLines: 2,
@@ -685,7 +686,7 @@ class _InstanceTileState extends State<_InstanceTile>
                 ),
               ],
               if (_canCapture) ...[
-                const SizedBox(height: 5),
+                const SizedBox(height: 4),
                 Button(
                   key: ValueKey('instance-manual-$index'),
                   style: subtleCommand(context),
@@ -694,7 +695,7 @@ class _InstanceTileState extends State<_InstanceTile>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const WindowsIcon(WindowsIcons.tablet, size: 13),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 8),
                       Text(
                         _captureBusy
                             ? context.strings.capturing
@@ -718,7 +719,6 @@ class _InstanceTileState extends State<_InstanceTile>
       ),
     );
 
-    final highContrast = MediaQuery.highContrastOf(context);
     return Semantics(
       label: context.strings.tileAccessibility(
         index,
@@ -729,158 +729,179 @@ class _InstanceTileState extends State<_InstanceTile>
       button: true,
       focused: selected && widget.focused,
       onTap: widget.select,
-      child: InstanceHit(
-        selected: selected,
-        selectionId: index,
-        selectionMotion: widget.selectionMotion,
-        gallery: true,
-        onTap: widget.activate,
-        onSecondaryTap: (details) => showActions(details.globalPosition),
+      child: FocusBorder(
+        focused: selected && widget.focused,
+        renderOutside: false,
+        style: FocusTheme.of(
+          context,
+        ).merge(FocusThemeData(borderRadius: BorderRadius.circular(8))),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(6),
-            border: highContrast && selected
-                ? Border.all(color: dark ? Colors.white : Colors.black)
-                : null,
+            color: tokens.cardFill,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: tokens.highContrast && selected
+                  ? theme.accentColor.defaultBrushFor(theme.brightness)
+                  : tokens.cardStroke,
+              width: tokens.strokeWidth,
+            ),
           ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: !hasImage
-                        ? wellMessage(detail)
-                        : ColoredBox(
-                            color: const Color(0xff171717),
-                            child: LayoutBuilder(
-                              builder: (context, bounds) => Image(
-                                key: ValueKey('gallery-picture-$index'),
-                                image: _fitPreview(context, bounds),
-                                fit: BoxFit.contain,
-                                gaplessPlayback: true,
-                                semanticLabel: _manual
-                                    ? context.strings.manualNotLive
-                                    : context.strings.emulatorSnapshot,
-                                errorBuilder: (_, _, _) => wellMessage(
-                                  context.strings.frameDecodeFailed,
-                                ),
-                              ),
-                            ),
-                          ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  key: ValueKey('tile-footer-$index'),
-                  height: 49,
-                  child: Row(
-                    children: [
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Tooltip(
-                              message:
-                                  '#$index · $name · ${context.strings.engineLabel(item)}',
-                              child: Text(
-                                name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  fontVariations: ManagerTypography.semibold,
-                                ),
-                              ),
-                            ),
-                            if (widget.manager.activityFor(
-                                  item,
-                                  widget.condition,
-                                )
-                                case final activity?)
-                              InstanceStep(activity: activity)
-                            else if (_previewError != null && hasImage)
-                              Tooltip(
-                                message: _previewError!,
-                                child: Text(
-                                  context.strings.lastFrameStale,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: secondary,
-                                  ),
-                                ),
-                              )
-                            else if (_manual && hasImage)
-                              Tooltip(
-                                message: _taken == null
-                                    ? context.strings.manualNotLive
-                                    : context.strings.manualSnapshotTime(
-                                        _taken!.toLocal().toString().substring(
-                                          11,
-                                          19,
-                                        ),
-                                      ),
-                                child: Text(
-                                  context.strings.manualScreenshot,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: secondary,
-                                  ),
-                                ),
-                              ),
-                          ],
+          child: InstanceHit(
+            selected: selected,
+            selectionId: index,
+            selectionMotion: widget.selectionMotion,
+            gallery: true,
+            onTap: widget.activate,
+            onSecondaryTap: (details) => showActions(details.globalPosition),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: DecoratedBox(
+                      position: DecorationPosition.foreground,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(
+                          color: tokens.thumbnailViewportBorder,
+                          width: tokens.strokeWidth,
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Flexible(child: PowerMark(widget.condition)),
-                      FlyoutTarget(
-                        controller: _menu,
-                        child: Tooltip(
-                          message: context.strings.moreActions,
-                          child: SizedBox(
-                            width: 29,
-                            height: 32,
-                            child: IconButton(
-                              icon: const WindowsIcon(
-                                WindowsIcons.more,
-                                size: 14,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: !hasImage
+                            ? wellMessage(detail)
+                            : ColoredBox(
+                                color: tokens.videoViewportFill,
+                                child: LayoutBuilder(
+                                  builder: (context, bounds) => Image(
+                                    key: ValueKey('gallery-picture-$index'),
+                                    image: _fitPreview(context, bounds),
+                                    fit: BoxFit.contain,
+                                    gaplessPlayback: true,
+                                    semanticLabel: _manual
+                                        ? context.strings.manualNotLive
+                                        : context.strings.emulatorSnapshot,
+                                    errorBuilder: (_, _, _) => wellMessage(
+                                      context.strings.frameDecodeFailed,
+                                    ),
+                                  ),
+                                ),
                               ),
-                              onPressed: showActions,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    key: ValueKey('tile-footer-$index'),
+                    height: 49,
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Tooltip(
+                                message:
+                                    '#$index · $name · ${context.strings.engineLabel(item)}',
+                                child: Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    fontVariations: ManagerTypography.semibold,
+                                  ),
+                                ),
+                              ),
+                              if (widget.manager.activityFor(
+                                    item,
+                                    widget.condition,
+                                  )
+                                  case final activity?)
+                                InstanceStep(activity: activity)
+                              else if (_previewError != null && hasImage)
+                                Tooltip(
+                                  message: _previewError!,
+                                  child: Text(
+                                    context.strings.lastFrameStale,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: secondary,
+                                    ),
+                                  ),
+                                )
+                              else if (_manual && hasImage)
+                                Tooltip(
+                                  message: _taken == null
+                                      ? context.strings.manualNotLive
+                                      : context.strings.manualSnapshotTime(
+                                          _taken!
+                                              .toLocal()
+                                              .toString()
+                                              .substring(11, 19),
+                                        ),
+                                  child: Text(
+                                    context.strings.manualScreenshot,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: secondary,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(child: PowerMark(widget.condition)),
+                        FlyoutTarget(
+                          controller: _menu,
+                          child: Tooltip(
+                            message: context.strings.moreActions,
+                            child: SizedBox(
+                              width: 29,
+                              height: 32,
+                              child: IconButton(
+                                icon: const WindowsIcon(
+                                  WindowsIcons.more,
+                                  size: 14,
+                                ),
+                                onPressed: showActions,
+                              ),
                             ),
                           ),
                         ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      action('power', powerLabel, powerIcon, widget.power),
+                      const SizedBox(width: 8),
+                      action(
+                        'show',
+                        strings.viewScreen,
+                        WindowsIcons.camera,
+                        widget.showScreen,
+                        hint: widget.showScreen == null
+                            ? phase == PowerPhase.online
+                                  ? strings.previewUnsupported
+                                  : detail
+                            : null,
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    action('power', powerLabel, powerIcon, widget.power),
-                    const SizedBox(width: 6),
-                    action(
-                      'show',
-                      strings.viewScreen,
-                      WindowsIcons.camera,
-                      widget.showScreen,
-                      hint: widget.showScreen == null
-                          ? phase == PowerPhase.online
-                                ? strings.previewUnsupported
-                                : detail
-                          : null,
-                    ),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

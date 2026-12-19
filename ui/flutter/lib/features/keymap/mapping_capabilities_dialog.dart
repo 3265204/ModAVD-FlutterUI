@@ -27,7 +27,7 @@ Future<void> showMappingCapabilities(
           for (final key in keys) SelectableText(safe(key)),
         ],
       );
-      return ContentDialog(
+      return ManagerDialog(
         constraints: const BoxConstraints(maxWidth: 510),
         title: Text(strings.keySupport),
         content: SingleChildScrollView(

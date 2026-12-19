@@ -22,6 +22,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:flutter/services.dart';
 
+import '../brand.dart';
 import '../pane_motion.dart';
 
 const int managerChoiceOpenMs = 144;
@@ -410,9 +411,6 @@ class _ComboBoxPopupState<T> extends State<_ComboBoxPopup<T>> {
     final isSelected = widget.selectedIndex == index;
     final isKeyboardActive = widget.keyboardActiveIndex == index;
     final showSelectionIndicator = isSelected || isKeyboardActive;
-    final foregroundColor = isActive
-        ? FluentTheme.of(context).resources.textFillColorPrimary
-        : null;
 
     final semantics = Semantics(
       button: true,
@@ -429,15 +427,38 @@ class _ComboBoxPopupState<T> extends State<_ComboBoxPopup<T>> {
         onPressed: item.enabled ? () => widget.onSelected(index) : null,
         builder: (context, states) {
           final theme = FluentTheme.of(context);
+          final tokens = context.tokens;
           final visualStates = <WidgetState>{
             ...states,
             if (isActive) WidgetState.focused,
           };
-          final background = ButtonThemeData.uncheckedInputColor(
-            theme,
-            visualStates,
-            transparentWhenNone: true,
-          );
+          final isHighlighted =
+              tokens.highContrast &&
+              item.enabled &&
+              (isActive || states.isHovered || states.isPressed);
+          final background = tokens.highContrast
+              ? (isHighlighted
+                    ? tokens.captionNeutralHoverFill
+                    : Colors.transparent)
+              : ButtonThemeData.uncheckedInputColor(
+                  theme,
+                  visualStates,
+                  transparentWhenNone: true,
+                );
+          final foregroundColor = !item.enabled
+              ? theme.resources.textFillColorDisabled
+              : isHighlighted
+              ? tokens.captionNeutralHoverInk
+              : isActive
+              ? theme.resources.textFillColorPrimary
+              : null;
+          final pillColor = isHighlighted
+              ? tokens.captionNeutralHoverInk
+              : tokens.highContrast
+              ? tokens.infoStroke
+              : theme.accentColor == ModAvdBrand.accent
+              ? ModAvdBrand.coral
+              : theme.accentColor.defaultBrushFor(theme.brightness);
           return Padding(
             padding: const EdgeInsetsDirectional.symmetric(horizontal: 6),
             child: Stack(
@@ -462,17 +483,18 @@ class _ComboBoxPopupState<T> extends State<_ComboBoxPopup<T>> {
                 ),
                 if (showSelectionIndicator)
                   PositionedDirectional(
-                    top: states.isPressed ? 10 : 8,
-                    bottom: states.isPressed ? 10 : 8,
+                    top: 0,
+                    bottom: 0,
                     start: 0,
-                    child: Container(
-                      key: const ValueKey('combo-box-selection-indicator'),
-                      width: 3,
-                      decoration: BoxDecoration(
-                        color: theme.accentColor.defaultBrushFor(
-                          theme.brightness,
+                    child: Center(
+                      child: Container(
+                        key: const ValueKey('combo-box-selection-indicator'),
+                        width: 3,
+                        height: states.isPressed ? 12 : 16,
+                        decoration: BoxDecoration(
+                          color: pillColor,
+                          borderRadius: BorderRadius.circular(50),
                         ),
-                        borderRadius: BorderRadius.circular(50),
                       ),
                     ),
                   ),
@@ -484,9 +506,10 @@ class _ComboBoxPopupState<T> extends State<_ComboBoxPopup<T>> {
                     child: Center(
                       child: WindowsIcon(
                         WindowsIcons.check_mark,
-                        fallbackIcon: FluentIcons.check_mark,
                         size: 10,
-                        color: theme.resources.textFillColorPrimary,
+                        color: isHighlighted
+                            ? tokens.captionNeutralHoverInk
+                            : theme.resources.textFillColorPrimary,
                       ),
                     ),
                   ),
@@ -504,7 +527,7 @@ class _ComboBoxPopupState<T> extends State<_ComboBoxPopup<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = FluentTheme.of(context);
+    final tokens = context.tokens;
     final content = ScrollConfiguration(
       behavior: const _ComboBoxScrollBehavior(),
       child: ListView.builder(
@@ -517,15 +540,12 @@ class _ComboBoxPopupState<T> extends State<_ComboBoxPopup<T>> {
         itemBuilder: _buildItem,
       ),
     );
-    final highContrast = MediaQuery.highContrastOf(context);
-    final dark = theme.brightness == Brightness.dark;
-    final stroke = highContrast
-        ? theme.resources.textFillColorPrimary
-        : theme.resources.surfaceStrokeColorFlyout;
+    final highContrast = tokens.highContrast;
+    final stroke = tokens.flyoutStroke;
     const radius = BorderRadius.all(Radius.circular(8));
     final fill = highContrast
-        ? theme.scaffoldBackgroundColor
-        : widget.popupColor ?? theme.menuColor;
+        ? tokens.flyoutFill
+        : widget.popupColor ?? tokens.flyoutFill;
     final decorated = DecoratedBox(
       key: const ValueKey('manager-choice-surface'),
       decoration: BoxDecoration(
@@ -533,18 +553,7 @@ class _ComboBoxPopupState<T> extends State<_ComboBoxPopup<T>> {
         borderRadius: radius,
         boxShadow: highContrast || widget.elevation <= 0
             ? null
-            : [
-                BoxShadow(
-                  color: Color(dark ? 0x66000000 : 0x26000000),
-                  blurRadius: 16,
-                  offset: const Offset(0, 5),
-                ),
-                BoxShadow(
-                  color: Color(dark ? 0x33000000 : 0x1a000000),
-                  blurRadius: 4,
-                  offset: const Offset(0, 1),
-                ),
-              ],
+            : tokens.flyoutShadows,
       ),
       position: DecorationPosition.background,
       // Clip the list and its scrollbar, never the outer shadow.
@@ -554,7 +563,7 @@ class _ComboBoxPopupState<T> extends State<_ComboBoxPopup<T>> {
           position: DecorationPosition.foreground,
           decoration: BoxDecoration(
             borderRadius: radius,
-            border: Border.all(color: stroke, width: highContrast ? 2 : 1),
+            border: Border.all(color: stroke, width: tokens.strokeWidth),
           ),
           child: DefaultTextStyle.merge(style: widget.style, child: content),
         ),
@@ -605,13 +614,10 @@ class ManagerComboBox<T> extends StatefulWidget {
     this.onClose,
     this.elevation = 8,
     this.style,
-    this.icon = const WindowsIcon(
-      WindowsIcons.chevron_down,
-      fallbackIcon: FluentIcons.chevron_down,
-    ),
+    this.icon = const WindowsIcon(WindowsIcons.chevron_down),
     this.iconDisabledColor,
     this.iconEnabledColor,
-    this.iconSize = 8.0,
+    this.iconSize = 12.0,
     this.isExpanded = false,
     this.focusColor,
     this.focusNode,
@@ -713,7 +719,7 @@ class ManagerComboBox<T> extends StatefulWidget {
         ),
       )
       ..add(IntProperty('elevation', elevation, defaultValue: 8))
-      ..add(DoubleProperty('iconSize', iconSize, defaultValue: 8))
+      ..add(DoubleProperty('iconSize', iconSize, defaultValue: 12))
       ..add(
         FlagProperty(
           'isExpanded',
@@ -1395,8 +1401,23 @@ class ManagerComboBoxState<T> extends State<ManagerComboBox<T>>
             onPressed: isEnabled ? openPopup : null,
             autofocus: widget.autofocus,
             focusNode: focusNode,
-            style: const ButtonStyle(
-              padding: WidgetStatePropertyAll(EdgeInsetsDirectional.zero),
+            style: ButtonStyle(
+              padding: const WidgetStatePropertyAll(EdgeInsetsDirectional.zero),
+              shape: context.tokens.highContrast
+                  ? WidgetStateProperty.resolveWith(
+                      (states) => RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(4),
+                        side: BorderSide(
+                          color: states.isDisabled
+                              ? theme.resources.textFillColorDisabled
+                              : (states.isHovered || states.isPressed)
+                              ? context.tokens.captionNeutralHoverFill
+                              : context.tokens.cardStroke,
+                          width: context.tokens.strokeWidth,
+                        ),
+                      ),
+                    )
+                  : null,
             ),
             child: result,
           ),

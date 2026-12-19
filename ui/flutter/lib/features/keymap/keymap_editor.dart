@@ -3,6 +3,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import '../../domain/manager_problem.dart';
 import '../../domain/values.dart';
 import '../../l10n/locale_policy.dart';
+import '../../presentation/manager_controls.dart';
 import '../../presentation/manager_text.dart';
 
 /// Never persist a draft until the user explicitly saves or exports it.
@@ -105,14 +106,18 @@ class _KeymapEditorState extends State<KeymapEditor> {
           ),
           const SizedBox(height: 12),
           Expanded(
-            child: TextBox(
-              key: const ValueKey('keymap-document'),
-              controller: _text,
-              readOnly: busy,
-              maxLines: null,
-              minLines: null,
-              expands: true,
-              onChanged: (text) => widget.draft.text = text,
+            child: FocusAccentFrame(
+              expand: true,
+              child: TextBox(
+                key: const ValueKey('keymap-document'),
+                controller: _text,
+                readOnly: busy,
+                maxLines: null,
+                minLines: null,
+                expands: true,
+                highlightColor: Colors.transparent,
+                onChanged: (text) => widget.draft.text = text,
+              ),
             ),
           ),
           const SizedBox(height: 12),

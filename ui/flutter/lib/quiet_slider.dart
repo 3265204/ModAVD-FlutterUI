@@ -1,5 +1,6 @@
 import 'package:fluent_ui/fluent_ui.dart';
 
+import 'brand.dart';
 import 'presentation/manager_typography.dart';
 
 /// Keep pointer sampling on the slider/readout only, not the whole dialog.
@@ -61,6 +62,8 @@ class _QuietSliderState extends State<QuietSlider> {
   Widget build(BuildContext context) {
     final value = draft.clamp(widget.min, widget.max);
     final theme = FluentTheme.of(context);
+    final tokens = context.tokens;
+    final dark = tokens.dark;
     final active = widget.readout(value, dragging);
     final readout = Text(
       active,
@@ -84,6 +87,11 @@ class _QuietSliderState extends State<QuietSlider> {
       max: widget.max,
       divisions: widget.divisions,
       label: active,
+      style: ModAvdBrand.sliders(
+        theme.resources,
+        dark,
+        highContrast: tokens.highContrast,
+      ),
       focusNode: widget.describeDetent == null ? null : _detentFocus,
       onChangeStart: (v) => setState(() {
         if (widget.describeDetent != null) _detentFocus.requestFocus();
@@ -152,7 +160,7 @@ class _QuietSliderState extends State<QuietSlider> {
                 const SizedBox(width: 12),
                 SizedBox(
                   width: 96,
-                  height: 33,
+                  height: 32,
                   child: Align(
                     alignment: AlignmentDirectional.centerEnd,
                     child: valueControl,

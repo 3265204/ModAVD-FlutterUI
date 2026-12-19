@@ -30,10 +30,7 @@ class ConnectionPage extends StatelessWidget {
   final VoidCallback onClose;
   final ValueChanged<bool> onAdvanced, onConnect;
 
-  Color _errorInk(BuildContext context) =>
-      FluentTheme.of(context).brightness == Brightness.dark
-      ? const Color(0xffffa89a)
-      : const Color(0xffb22b21);
+  Color _errorInk(BuildContext context) => context.tokens.criticalInk;
 
   Widget _muted(BuildContext context, String text, [double size = 12]) => Text(
     text,
@@ -48,7 +45,7 @@ class ConnectionPage extends StatelessWidget {
     return !legacy || !advanced
         ? Center(
             child: Padding(
-              padding: const EdgeInsets.all(30),
+              padding: const EdgeInsets.all(32),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 440),
                 child: Column(
@@ -104,14 +101,14 @@ class ConnectionPage extends StatelessWidget {
     final bad = _errorInk(context);
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(30),
+        padding: const EdgeInsets.all(32),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 536),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ModAvdBrand.logo(strings, large: true),
-              const SizedBox(height: 22),
+              const SizedBox(height: 20),
               Text(
                 strings.advancedConnection,
                 style: TextStyle(
@@ -138,10 +135,13 @@ class ConnectionPage extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: TextBox(
-                            controller: folder,
-                            placeholder: strings.installExample,
-                            enabled: !connecting,
+                          child: FocusAccentFrame(
+                            child: TextBox(
+                              controller: folder,
+                              placeholder: strings.installExample,
+                              enabled: !connecting,
+                              highlightColor: Colors.transparent,
+                            ),
                           ),
                         ),
                         space8,
@@ -193,7 +193,7 @@ class ConnectionPage extends StatelessWidget {
                     ],
                   ],
                 ),
-                pad: 22,
+                pad: 24,
               ),
               gap12,
               _muted(context, strings.localSessionHint),

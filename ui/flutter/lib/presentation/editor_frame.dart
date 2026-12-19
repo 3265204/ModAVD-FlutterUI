@@ -1,5 +1,6 @@
 import 'package:fluent_ui/fluent_ui.dart';
 
+import '../brand.dart';
 import '../pane_motion.dart';
 import 'manager_controls.dart';
 import 'manager_typography.dart';
@@ -13,7 +14,7 @@ class EditorFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = FluentTheme.of(context).brightness == Brightness.dark;
+    final tokens = context.tokens;
     Widget bounded(Widget w) => Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -23,12 +24,12 @@ class EditorFrame extends StatelessWidget {
     );
     return ColoredBox(
       key: const ValueKey('editor-page'),
-      color: dark ? const Color(0xff202020) : const Color(0xfff7f7f7),
+      color: tokens.paneCanvasFill,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(24, 13, 24, 10),
+            padding: const EdgeInsetsDirectional.fromSTEB(24, 16, 24, 12),
             child: bounded(
               Text(
                 heading,
@@ -42,20 +43,25 @@ class EditorFrame extends StatelessWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 10),
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 12),
               child: WorkspaceBody(child: bounded(contents)),
             ),
           ),
           DecoratedBox(
             decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: surfaceBorder(context))),
+              border: Border(
+                top: BorderSide(
+                  color: surfaceBorder(context),
+                  width: tokens.strokeWidth,
+                ),
+              ),
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               child: bounded(
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
-                  child: Wrap(spacing: 8, runSpacing: 5, children: actions),
+                  child: Wrap(spacing: 8, runSpacing: 8, children: actions),
                 ),
               ),
             ),

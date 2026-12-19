@@ -19,7 +19,7 @@ class InstanceStep extends StatelessWidget {
       text,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(fontSize: 11, color: secondaryInk(context)),
+      style: TextStyle(fontSize: 12, color: secondaryInk(context)),
     );
   }
 }

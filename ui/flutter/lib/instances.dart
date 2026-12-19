@@ -98,16 +98,31 @@ extension InstancePage on ShellState {
             scrollCacheExtent: const ScrollCacheExtent.pixels(0),
             itemBuilder: (_, offset) {
               final x = list[offset];
+              final rowId = x['index'] as int;
+              final rowPhase = m.power(x).phase;
+              final rowIdle =
+                  m.live &&
+                  x['running'] == true &&
+                  allowed(x, 'known') &&
+                  rowPhase == PowerPhase.online &&
+                  x['status'] == 'online';
+              final rowCanCapture =
+                  rowPhase.active && x['booted'] == true && m.live;
               return InstanceTableRow(
+                controller: tableController,
                 layout: table,
                 source: m,
                 item: x,
-                active: x['index'] == id,
+                active: rowId == id,
                 selectionMotion: _explorerMotion,
                 onSelect: _selectInstance,
                 onActivate: _activateInstance,
                 onOpen: openInstance,
                 powerAction: powerAction,
+                onRefreshScreen: rowIdle ? () => openLiveViewer(rowId) : null,
+                onManualScreenshot: rowCanCapture
+                    ? () => captureInstanceScreenshot(x)
+                    : null,
               );
             },
           );
@@ -151,8 +166,9 @@ extension InstancePage on ShellState {
               onPressed: fn,
             ),
           );
+      final tokens = context.tokens;
       return ColoredBox(
-        color: dark ? const Color(0xff191919) : Colors.white,
+        color: Colors.transparent,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -163,21 +179,27 @@ extension InstancePage on ShellState {
                   minHeight: ShellState._defaultToolbarHeight,
                 ),
                 decoration: BoxDecoration(
-                  color: dark
-                      ? const Color(0xff202020)
-                      : const Color(0xfff7f7f7),
-                  border: Border(bottom: BorderSide(color: hair)),
+                  color: tokens.cardFill,
+                  border: Border(
+                    bottom: BorderSide(
+                      color: tokens.dividerStroke,
+                      width: tokens.strokeWidth,
+                    ),
+                  ),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Row(
                   children: [
                     if (compactCommands) ...[
-                      button(
-                        strings.newEmulator,
-                        canCreate ? createInstance : null,
-                        symbol: WindowsIcons.add,
+                      SizedBox(
+                        height: 32,
+                        child: button(
+                          strings.newEmulator,
+                          canCreate ? createInstance : null,
+                          symbol: WindowsIcons.add,
+                        ),
                       ),
-                      const SizedBox(width: 5),
+                      const SizedBox(width: 8),
                     ],
                     Expanded(
                       child: CommandBar(
@@ -276,7 +298,7 @@ extension InstancePage on ShellState {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 5),
+                    const SizedBox(width: 8),
                     Tooltip(
                       message: current == null
                           ? strings.selectEmulator
@@ -289,6 +311,7 @@ extension InstancePage on ShellState {
                         child: c.maxWidth < 840 && !compactCommands
                             ? SizedBox(
                                 width: 34,
+                                height: 32,
                                 child: IconButton(
                                   icon: const WindowsIcon(
                                     WindowsIcons.package,
@@ -297,20 +320,25 @@ extension InstancePage on ShellState {
                                   onPressed: apkAction,
                                 ),
                               )
-                            : button(
-                                strings.installApk,
-                                apkAction,
-                                symbol: WindowsIcons.package,
+                            : SizedBox(
+                                height: 32,
+                                child: button(
+                                  strings.installApk,
+                                  apkAction,
+                                  symbol: WindowsIcons.package,
+                                ),
                               ),
                       ),
                     ),
-                    const SizedBox(width: 5),
-                    if (tiles)
+                    const SizedBox(width: 8),
+                    if (tiles) ...[
                       InstanceSortMenu(
                         order: order,
                         onChanged: (value) => redraw(() => order = value),
                         compact: c.maxWidth < 880,
                       ),
+                      const SizedBox(width: 8),
+                    ],
                     InstanceFilterMenu(
                       group: group,
                       onChanged: (value) => redraw(() => group = value),
@@ -501,17 +529,23 @@ extension InstancePage on ShellState {
                                               move(rtl ? -1 : 1);
                                             }
                                           },
-                                        if (tiles && id != null)
+                                        if (id != null)
                                           const SingleActivator(
                                             LogicalKeyboardKey.contextMenu,
-                                          ): () =>
-                                              galleryController.showActions(id),
-                                        if (tiles && id != null)
+                                          ): () => tiles
+                                              ? galleryController.showActions(
+                                                  id,
+                                                )
+                                              : tableController.showActions(id),
+                                        if (id != null)
                                           const SingleActivator(
                                             LogicalKeyboardKey.f10,
                                             shift: true,
-                                          ): () =>
-                                              galleryController.showActions(id),
+                                          ): () => tiles
+                                              ? galleryController.showActions(
+                                                  id,
+                                                )
+                                              : tableController.showActions(id),
                                         const SingleActivator(
                                           LogicalKeyboardKey.home,
                                         ): () =>
@@ -592,7 +626,11 @@ extension InstancePage on ShellState {
                         ? geometry.top(offset) + geometry.extent - 5
                         : 4 + offset * 46.0 + (46 - 18) / 2,
                     length: isGallery ? 28 : 18,
-                    accent: ModAvdBrand.ink(dark),
+                    accent: context.tokens.highContrast
+                        ? FluentTheme.of(context).accentColor.defaultBrushFor(
+                            FluentTheme.of(context).brightness,
+                          )
+                        : ModAvdBrand.ink(dark),
                     duration: motion(MotionSpec.explorerSelect),
                     explorer: _explorerMotion,
                   ),
@@ -610,6 +648,42 @@ extension InstancePage on ShellState {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> captureInstanceScreenshot(Json x) async {
+    final index = x['index'] as int;
+    Uint8List? pixels;
+    final ok = await run(() async {
+      pixels = await m.captureManually(index);
+    }, key: 'capture-$index');
+    if (!ok || pixels == null || !mounted) return;
+    await showManagerDialog<void>(
+      context: context,
+      builder: (dialog) => ManagerDialog(
+        constraints: const BoxConstraints(maxWidth: 680),
+        title: Text(strings.manualScreenshot),
+        content: ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: ColoredBox(
+            color: dialog.tokens.videoViewportFill,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 420),
+              child: Image.memory(
+                pixels!,
+                fit: BoxFit.contain,
+                semanticLabel: strings.manualNotLive,
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          Button(
+            onPressed: () => Navigator.pop(dialog),
+            child: Text(strings.close),
+          ),
         ],
       ),
     );

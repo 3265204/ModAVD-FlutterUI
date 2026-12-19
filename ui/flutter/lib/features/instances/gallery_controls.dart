@@ -35,11 +35,12 @@ class _SwitchState extends State<InstanceViewSwitch> {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
+    final theme = FluentTheme.of(context);
+    final tokens = context.tokens;
     final compact = widget.compact, tiles = widget.tiles;
-    final accent = ModAvdBrand.ink(
-      FluentTheme.of(context).brightness == Brightness.dark,
-    );
-    final hair = surfaceBorder(context);
+    final accent = tokens.highContrast
+        ? theme.accentColor.defaultBrushFor(theme.brightness)
+        : ModAvdBrand.ink(theme.brightness == Brightness.dark);
     final segmentWidth = compact
         ? 34.0
         : strings.localeName == 'en'
@@ -72,7 +73,7 @@ class _SwitchState extends State<InstanceViewSwitch> {
                 children: [
                   WindowsIcon(glyph, size: 15),
                   if (!compact) ...[
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     Flexible(
                       child: Text(
                         name,
@@ -99,8 +100,12 @@ class _SwitchState extends State<InstanceViewSwitch> {
       child: DecoratedBox(
         key: const ValueKey('instance-view-switch'),
         decoration: BoxDecoration(
-          border: Border.all(color: hair),
-          borderRadius: BorderRadius.circular(5),
+          color: tokens.cardFill,
+          border: Border.all(
+            color: tokens.cardStroke,
+            width: tokens.strokeWidth,
+          ),
+          borderRadius: BorderRadius.circular(4),
         ),
         child: Padding(
           padding: const EdgeInsets.all(2),

@@ -1,15 +1,16 @@
 import 'package:fluent_ui/fluent_ui.dart';
 
+import '../brand.dart';
 import '../domain/values.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../l10n/locale_policy.dart';
+import '../motion_overlays.dart';
 import '../motion_presence.dart';
 import '../pane_motion.dart';
 import '../shortcut.dart';
 import 'editor_frame.dart';
 import 'manager_controls.dart';
 import 'manager_text.dart';
-import 'manager_typography.dart';
 
 class Field {
   final String name, title, hint;
@@ -124,8 +125,7 @@ final class ManagerForm {
   ) => StatefulBuilder(
     builder: (dialog, update) {
       final strings = dialog.strings;
-      final dark = FluentTheme.of(dialog).brightness == Brightness.dark;
-      final bad = dark ? const Color(0xffffa89a) : const Color(0xffb22b21);
+      final bad = dialog.tokens.criticalInk;
       final present = visible;
 
       Future<void> submit() async {
@@ -177,16 +177,19 @@ final class ManagerForm {
                           }),
                         )
                       : f.choices == null
-                      ? TextBox(
-                          controller: ed,
-                          placeholder: f.hint,
-                          maxLines: f.lines,
-                          minLines: f.lines,
-                          obscureText: f.secret,
-                          onChanged:
-                              fields.any((field) => field.visibleWhen != null)
-                              ? (_) => update(() => _badInput = '')
-                              : null,
+                      ? FocusAccentFrame(
+                          child: TextBox(
+                            controller: ed,
+                            placeholder: f.hint,
+                            maxLines: f.lines,
+                            minLines: f.lines,
+                            obscureText: f.secret,
+                            highlightColor: Colors.transparent,
+                            onChanged:
+                                fields.any((field) => field.visibleWhen != null)
+                                ? (_) => update(() => _badInput = '')
+                                : null,
+                          ),
                         )
                       : choice(
                           f.choices!,
@@ -209,10 +212,10 @@ final class ManagerForm {
                   Text(
                     hint,
                     style: TextStyle(
-                      color: dark
-                          ? const Color(0xffc8c8c8)
-                          : const Color(0xff5d5d5d),
-                      fontSize: 13,
+                      color: FluentTheme.of(
+                        context,
+                      ).resources.textFillColorSecondary,
+                      fontSize: 12,
                       height: 1.5,
                     ),
                   ),
@@ -232,7 +235,7 @@ final class ManagerForm {
                   gap12,
                   Semantics(
                     expanded: _advanced,
-                    child: Expander(
+                    child: ManagerExpander(
                       header: Text(strings.advanced),
                       animationDuration: disclosureDuration(),
                       animationCurve: MotionSpec.unfold,
@@ -314,16 +317,9 @@ final class ManagerForm {
       }
       return performance != null
           ? EditorFrame(heading, contents, actions)
-          : ContentDialog(
+          : ManagerDialog(
               constraints: BoxConstraints(maxWidth: wide ? 690 : 500),
-              title: Text(
-                heading,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  fontVariations: ManagerTypography.semibold,
-                ),
-              ),
+              title: Text(heading),
               content: contents,
               actions: actions,
             );

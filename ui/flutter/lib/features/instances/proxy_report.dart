@@ -110,7 +110,7 @@ Future<void> showProxyReport(BuildContext context, ProxyReport report) {
               report.applications.join('\n'),
             ),
         ];
-        return ContentDialog(
+        return ManagerDialog(
           constraints: const BoxConstraints(maxWidth: 540),
           title: Text(title),
           content: SingleChildScrollView(
@@ -136,23 +136,17 @@ Future<void> showProxyReport(BuildContext context, ProxyReport report) {
                 if (report.kind == ProxyReportKind.probe)
                   muted(strings.proxyProbeScope),
                 gap12,
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Semantics(
-                    expanded: details,
-                    child: Button(
-                      onPressed: () => redraw(() => details = !details),
-                      child: Text(strings.taskTechnicalDetails),
-                    ),
-                  ),
+                ManagerExpander(
+                  initiallyExpanded: details,
+                  onStateChanged: (open) => redraw(() => details = open),
+                  header: Text(strings.taskTechnicalDetails),
+                  content: details
+                      ? SelectableText(
+                          report.technical,
+                          style: ManagerTypography.technical,
+                        )
+                      : const SizedBox.shrink(),
                 ),
-                if (details) ...[
-                  gap8,
-                  SelectableText(
-                    report.technical,
-                    style: ManagerTypography.technical,
-                  ),
-                ],
               ],
             ),
           ),

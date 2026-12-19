@@ -1,6 +1,7 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
+import '../../brand.dart';
 import '../../domain/log_buffer.dart';
 import '../../domain/values.dart';
 import '../../l10n/locale_policy.dart';
@@ -15,9 +16,9 @@ Future<void> showInstanceLog(
   required LogKind kind,
 }) => showManagerDialog<void>(
   context: context,
-  builder: (dialog) => ContentDialog(
+  builder: (dialog) => ManagerDialog(
     constraints: const BoxConstraints(maxWidth: 820),
-    title: Text(title, style: FluentTheme.of(dialog).typography.subtitle),
+    title: Text(title),
     content: InstanceLogView(text: text, kind: kind),
     actions: [
       Button(
@@ -73,35 +74,46 @@ class _InstanceLogViewState extends State<InstanceLogView> {
     };
     final empty = _buffer.text.trim().isEmpty;
     final lines = _buffer.visible(_level);
-    final dark = FluentTheme.of(context).brightness == Brightness.dark;
-    final highContrast = MediaQuery.highContrastOf(context);
+    final tokens = context.tokens;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Wrap(
-          spacing: 12,
+          spacing: 8,
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             ExcludeSemantics(child: Text(strings.logLevel)),
             Semantics(
               label: strings.logLevel,
-              child: choice({'': strings.all, ...levels}, _level?.name ?? '', (
-                value,
-              ) {
-                setState(() {
-                  _level = value.isEmpty ? null : LogLevel.values.byName(value);
-                });
-                if (_scroll.hasClients) _scroll.jumpTo(0);
-              }, width: 156),
+              child: SizedBox(
+                height: 32,
+                child: choice(
+                  {'': strings.all, ...levels},
+                  _level?.name ?? '',
+                  (value) {
+                    setState(() {
+                      _level = value.isEmpty
+                          ? null
+                          : LogLevel.values.byName(value);
+                    });
+                    if (_scroll.hasClients) _scroll.jumpTo(0);
+                  },
+                  width: 156,
+                ),
+              ),
             ),
-            Button(
-              onPressed: empty
-                  ? null
-                  : () => Clipboard.setData(ClipboardData(text: _buffer.text)),
-              child: Text(strings.copyFullLog),
+            SizedBox(
+              height: 32,
+              child: Button(
+                onPressed: empty
+                    ? null
+                    : () =>
+                          Clipboard.setData(ClipboardData(text: _buffer.text)),
+                child: Text(strings.copyFullLog),
+              ),
             ),
           ],
         ),
@@ -111,9 +123,12 @@ class _InstanceLogViewState extends State<InstanceLogView> {
             width: double.infinity,
             height: 340,
             decoration: BoxDecoration(
-              border: Border.all(color: surfaceBorder(context)),
+              border: Border.all(
+                color: tokens.cardStroke,
+                width: tokens.strokeWidth,
+              ),
               borderRadius: BorderRadius.circular(8),
-              color: dark ? const Color(0xff1d1d1d) : const Color(0xfff6f7f9),
+              color: tokens.terminalBackground,
             ),
             child: empty || lines.isEmpty
                 ? Center(
@@ -136,13 +151,17 @@ class _InstanceLogViewState extends State<InstanceLogView> {
                             for (final line in lines)
                               TextSpan(
                                 text: line.text,
-                                style: highContrast || line.level == null
+                                style: tokens.highContrast || line.level == null
                                     ? null
-                                    : TextStyle(color: _ink(line.level!, dark)),
+                                    : TextStyle(
+                                        color: _ink(line.level!, tokens),
+                                      ),
                               ),
                           ],
                         ),
-                        style: ManagerTypography.technical,
+                        style: ManagerTypography.technical.copyWith(
+                          color: tokens.terminalForeground,
+                        ),
                       ),
                     ),
                   ),
@@ -153,17 +172,11 @@ class _InstanceLogViewState extends State<InstanceLogView> {
   }
 }
 
-Color _ink(LogLevel level, bool dark) => switch ((level, dark)) {
-  (LogLevel.verbose, false) => const Color(0xff5d616b),
-  (LogLevel.verbose, true) => const Color(0xffb0b4bf),
-  (LogLevel.debug, false) => const Color(0xff385486),
-  (LogLevel.debug, true) => const Color(0xffacbdeb),
-  (LogLevel.info, false) => const Color(0xff125d64),
-  (LogLevel.info, true) => const Color(0xff88d4ce),
-  (LogLevel.warning, false) => const Color(0xff855000),
-  (LogLevel.warning, true) => const Color(0xffefc16f),
-  (LogLevel.error, false) => const Color(0xffa02d29),
-  (LogLevel.error, true) => const Color(0xffffaaa4),
-  (LogLevel.fatal, false) => const Color(0xff8c2448),
-  (LogLevel.fatal, true) => const Color(0xffffa1c0),
+Color _ink(LogLevel level, ModAvdTokens tokens) => switch (level) {
+  LogLevel.verbose => tokens.logVerboseInk,
+  LogLevel.debug => tokens.logDebugInk,
+  LogLevel.info => tokens.logInfoInk,
+  LogLevel.warning => tokens.logWarningInk,
+  LogLevel.error => tokens.logErrorInk,
+  LogLevel.fatal => tokens.logFatalInk,
 };

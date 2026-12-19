@@ -7,6 +7,7 @@ import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:modavd_fluent/backend.dart';
+import 'package:modavd_fluent/brand.dart';
 import 'package:modavd_fluent/main.dart';
 import 'package:modavd_fluent/model.dart';
 import 'package:modavd_fluent/pane_motion.dart';
@@ -1054,18 +1055,24 @@ void main() {
       await mouse.moveTo(t.getCenter(target));
       await t.pump();
       final point = t.getCenter(target);
-      final hovered = shadow.evaluate().where(
-        (e) => t.getRect(find.byWidget(e.widget)).contains(point),
+      expect(
+        shadow.evaluate().where(
+          (e) => t.getRect(find.byWidget(e.widget)).contains(point),
+        ),
+        isEmpty,
       );
-      expect(hovered, hasLength(1));
       if (targets.indexOf(target) < 3) {
         final hit = t.getRect(target);
-        final plate = t.getRect(find.byWidget(hovered.single.widget));
+        final plate = t.getRect(
+          find.descendant(
+            of: target,
+            matching: find.byKey(const ValueKey('caption-plate')),
+          ),
+        );
         expect(hit.size, const Size(46, 48));
-        expect(plate.size, const Size(46, 42));
+        expect(plate.size, const Size(46, 48));
         expect(plate.topLeft, hit.topLeft);
-        expect(plate.right, hit.right);
-        expect(hit.center - plate.center, const Offset(0, 3));
+        expect(plate.bottomRight, hit.bottomRight);
         final glyph = find.descendant(
           of: target,
           matching: find.byType(WindowsIcon),
@@ -1105,16 +1112,20 @@ void main() {
       await t.pumpWidget(Launcher(manager: manager));
       await t.pumpAndSettle();
 
-      final hover = theme == 'dark'
-          ? const Color(0x18ffffff)
-          : const Color(0x0e000000);
-      final press = theme == 'dark'
-          ? const Color(0x20ffffff)
-          : const Color(0x22000000);
+      final tokens = ModAvdTokens.resolve(dark: theme == 'dark');
       final mouse = await t.createGesture(kind: ui.PointerDeviceKind.mouse);
       const away = Offset(400, 400);
       await mouse.addPointer(location: away);
       for (final label in ['最小化', '最大化', '关闭']) {
+        final isClose = label == '关闭';
+        final hover = isClose
+            ? tokens.captionCloseHoverFill
+            : tokens.captionNeutralHoverFill;
+        final press = isClose
+            ? tokens.captionClosePressedFill
+            : tokens.captionNeutralPressedFill;
+        final restInk = tokens.titleBarActiveInk;
+        final activeInk = isClose ? tokens.captionCloseHoverInk : restInk;
         final caption = find.byWidgetPredicate(
           (w) => w is Tooltip && w.message == label,
         );
@@ -1134,22 +1145,24 @@ void main() {
 
         final center = t.getCenter(icon);
         expect(t.widget<WindowsIcon>(icon).size, 10);
-        expect(t.widget<WindowsIcon>(icon).color, isNull);
+        expect(t.widget<WindowsIcon>(icon).color, restInk);
         expect(plate().color, Colors.transparent);
-        expect(plate().borderRadius, BorderRadius.circular(4));
+        expect(plate().borderRadius, BorderRadius.zero);
+        expect(plate().boxShadow, isNull);
 
         await mouse.moveTo(center);
         await t.pump();
         expect(plate().color, hover);
-        expect(t.widget<WindowsIcon>(icon).color, isNull);
+        expect(t.widget<WindowsIcon>(icon).color, activeInk);
         await mouse.down(center);
         await t.pump(const Duration(milliseconds: 120));
         expect(plate().color, press);
-        expect(t.widget<WindowsIcon>(icon).color, isNull);
+        expect(t.widget<WindowsIcon>(icon).color, activeInk);
         await mouse.cancel();
         await mouse.moveTo(away);
         await t.pump();
         expect(plate().color, Colors.transparent);
+        expect(t.widget<WindowsIcon>(icon).color, restInk);
       }
       await mouse.removePointer();
     });
@@ -1587,6 +1600,19 @@ void main() {
       await t.pumpAndSettle();
       final a = t.getRect(listA), b = t.getRect(listB);
       expect(b.center.dy - a.center.dy, 46);
+      final res = mode == 'dark'
+          ? const ResourceDictionary.dark()
+          : const ResourceDictionary.light();
+      final canvasOpaque = Color.alphaBlend(
+        res.layerOnMicaBaseAltFillColorDefault,
+        res.solidBackgroundFillColorBase,
+      );
+      final selectedShade =
+          (Color.alphaBlend(res.subtleFillColorSecondary, canvasOpaque).r * 255)
+              .round();
+      final pressedShade =
+          (Color.alphaBlend(res.subtleFillColorTertiary, canvasOpaque).r * 255)
+              .round();
       final counts = <int>[];
       Future<void> sample(int ms) async {
         final marker = t.getRect(track);
@@ -1628,18 +1654,20 @@ void main() {
           expect(
             shadeB,
             mode == 'dark'
-                ? inInclusiveRange(41, 44)
-                : inInclusiveRange(239, 241),
+                ? inInclusiveRange(pressedShade, selectedShade)
+                : inInclusiveRange(selectedShade, pressedShade),
             reason: 'the new fill belongs to B on the first frame',
           );
         }
         if (ms >= MotionSpec.explorerSelect) {
-          expect(shadeB, mode == 'dark' ? 45 : 238);
+          expect(shadeB, closeTo(selectedShade, 1));
         }
         if (ms >= 112) {
           expect(
-            shadeB,
-            mode == 'dark' ? greaterThan(shadeA) : lessThan(shadeA),
+            shadeA,
+            mode == 'dark'
+                ? lessThanOrEqualTo(selectedShade)
+                : greaterThanOrEqualTo(selectedShade),
           );
         }
         counts.add(hits.length);

@@ -101,7 +101,12 @@ class WorkspaceExitPainter extends CustomPainter {
         frame.area.shift(Offset(dx, 0) - next),
         Paint()
           ..filterQuality = ui.FilterQuality.low
-          ..color = const Color(0xFFFFFFFF).withValues(alpha: opacity),
+          ..color = const ui.Color.fromARGB(
+            255,
+            255,
+            255,
+            255,
+          ).withValues(alpha: opacity),
       )
       ..restore();
   }

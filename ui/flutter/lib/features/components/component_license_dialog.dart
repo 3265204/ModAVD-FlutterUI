@@ -14,7 +14,7 @@ Future<ComponentChoice?> reviewComponentLicense(
 }) {
   return showManagerDialog<ComponentChoice>(
     context: context,
-    builder: (dialog) => ContentDialog(
+    builder: (dialog) => ManagerDialog(
       constraints: const BoxConstraints(maxWidth: 620),
       title: Text(
         dialog.strings.licenseTitle(

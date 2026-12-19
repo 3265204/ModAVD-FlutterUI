@@ -4,6 +4,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
+import 'brand.dart';
 import 'explorer_motion.dart';
 import 'settings_motion.dart';
 import 'workspace_paint.dart';
@@ -875,7 +876,7 @@ class _FluentSectionTabsState extends State<FluentSectionTabs> {
           key: _stripKey,
           height: height,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(8),
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -886,28 +887,33 @@ class _FluentSectionTabsState extends State<FluentSectionTabs> {
                     const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
                         _step(ltr ? 1 : -1),
                   },
-                  child: NavigationView(
-                    contentShape: const RoundedRectangleBorder(),
-                    paneBodyBuilder: (_, _) => const SizedBox.shrink(),
-                    pane: _FixedTopPane(
-                      stableKey: _paneKey,
-                      height: height,
-                      selected: widget.selected,
-                      onChanged: widget.onChanged,
-                      items: [
-                        for (final (i, label) in widget.labels.indexed)
-                          PaneItem(
-                            key: ValueKey(_identity(i)),
-                            title: _PaintedLabel(
-                              onPaint: (box) =>
-                                  _labelPainted(_identity(i), box),
-                              child: Text(label),
+                  child: NavigationPaneTheme.merge(
+                    data: const NavigationPaneThemeData(
+                      backgroundColor: Colors.transparent,
+                    ),
+                    child: NavigationView(
+                      contentShape: const RoundedRectangleBorder(),
+                      paneBodyBuilder: (_, _) => const SizedBox.shrink(),
+                      pane: _FixedTopPane(
+                        stableKey: _paneKey,
+                        height: height,
+                        selected: widget.selected,
+                        onChanged: widget.onChanged,
+                        items: [
+                          for (final (i, label) in widget.labels.indexed)
+                            PaneItem(
+                              key: ValueKey(_identity(i)),
+                              title: _PaintedLabel(
+                                onPaint: (box) =>
+                                    _labelPainted(_identity(i), box),
+                                child: Text(label),
+                              ),
+                              semanticLabel: label,
+                              focusNode: _focusFor(_identity(i)),
+                              body: const SizedBox.shrink(),
                             ),
-                            semanticLabel: label,
-                            focusNode: _focusFor(_identity(i)),
-                            body: const SizedBox.shrink(),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -920,7 +926,11 @@ class _FluentSectionTabsState extends State<FluentSectionTabs> {
                     top: height - 5,
                     length: 20,
                     duration: widget.duration,
-                    accent: FluentTheme.of(context).accentColor,
+                    accent: context.tokens.highContrast
+                        ? FluentTheme.of(context).accentColor
+                        : FluentTheme.of(context).accentColor.defaultBrushFor(
+                            FluentTheme.of(context).brightness,
+                          ),
                   ),
               ],
             ),

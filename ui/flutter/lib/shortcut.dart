@@ -1,6 +1,7 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart';
 import 'backend.dart' show Json;
+import 'brand.dart';
 import 'l10n/locale_policy.dart';
 import 'presentation/manager_text.dart';
 
@@ -104,6 +105,7 @@ class _ShortcutRecorderState extends State<ShortcutRecorder> {
   @override
   Widget build(BuildContext context) {
     final theme = FluentTheme.of(context);
+    final tokens = context.tokens;
     final captured = widget.value.isNotEmpty && widget.value != 'none';
     return Focus(
       focusNode: focus,
@@ -115,8 +117,8 @@ class _ShortcutRecorderState extends State<ShortcutRecorder> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(
-            spacing: 6,
-            runSpacing: 5,
+            spacing: 8,
+            runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (captured)
@@ -124,19 +126,23 @@ class _ShortcutRecorderState extends State<ShortcutRecorder> {
                   label: context.strings.recordedShortcut(widget.value),
                   child: ExcludeSemantics(
                     child: Wrap(
-                      spacing: 3,
+                      spacing: 4,
                       children: [
                         for (final cap in widget.value.split('+'))
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 3,
+                              horizontal: 8,
+                              vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: theme.resources.subtleFillColorSecondary,
+                              color: tokens.highContrast
+                                  ? tokens.cardFill
+                                  : theme.resources.subtleFillColorSecondary,
                               border: Border.all(
-                                color:
-                                    theme.resources.controlStrokeColorDefault,
+                                color: tokens.highContrast
+                                    ? tokens.cardStroke
+                                    : theme.resources.controlStrokeColorDefault,
+                                width: tokens.strokeWidth,
                               ),
                               borderRadius: BorderRadius.circular(4),
                             ),

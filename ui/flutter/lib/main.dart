@@ -10,6 +10,7 @@ import 'package:flutter/gestures.dart'
     show kPrimaryMouseButton, kDoubleTapTimeout, kDoubleTapTouchSlop;
 import 'package:flutter/services.dart'
     show
+        MethodCall,
         MethodChannel,
         Clipboard,
         ClipboardData,
@@ -103,7 +104,7 @@ Widget _readProgress(BuildContext context, {double? value, bool ring = false}) {
   if (value == null && _reducedMotion(context)) {
     return const WindowsIcon(WindowsIcons.sync, size: 13);
   }
-  return ring ? ProgressRing(value: value) : ProgressBar(value: value);
+  return ring ? ProgressRing(value: value) : ManagerProgressBar(value: value);
 }
 
 Future<void> _listenForWindowsMotion() async {
@@ -175,7 +176,85 @@ Future<Session> _takeManagedSession() async {
   );
 }
 
-class Launcher extends StatelessWidget {
+class _ModalBarrierObserver extends NavigatorObserver {
+  _ModalBarrierObserver(this.onChanged);
+
+  final ValueChanged<bool> onChanged;
+  final Set<Route<dynamic>> _active = <Route<dynamic>>{};
+
+  bool _isModalOverlay(Route<dynamic>? route) =>
+      route is PopupRoute || (route is ModalRoute && !route.opaque);
+
+  void _scheduleNotify() {
+    final open = _active.isNotEmpty;
+    scheduleMicrotask(() => onChanged(open));
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (_isModalOverlay(route)) {
+      _active.add(route);
+      _scheduleNotify();
+    }
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (_active.remove(route)) {
+      _scheduleNotify();
+    }
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (_active.remove(route)) {
+      _scheduleNotify();
+    }
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    var changed = false;
+    if (oldRoute != null && _active.remove(oldRoute)) {
+      changed = true;
+    }
+    if (newRoute != null && _isModalOverlay(newRoute)) {
+      _active.add(newRoute);
+      changed = true;
+    }
+    if (changed) _scheduleNotify();
+  }
+}
+
+class _FrameShellScope extends InheritedWidget {
+  const _FrameShellScope({
+    required this.zoomed,
+    required this.maxHover,
+    required this.maxPressed,
+    required this.windowActive,
+    required this.hasModalBarrier,
+    required super.child,
+  });
+
+  final bool zoomed;
+  final bool maxHover;
+  final bool maxPressed;
+  final bool windowActive;
+  final ValueNotifier<bool> hasModalBarrier;
+
+  static _FrameShellScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_FrameShellScope>();
+
+  @override
+  bool updateShouldNotify(_FrameShellScope oldWidget) =>
+      zoomed != oldWidget.zoomed ||
+      maxHover != oldWidget.maxHover ||
+      maxPressed != oldWidget.maxPressed ||
+      windowActive != oldWidget.windowActive ||
+      hasModalBarrier != oldWidget.hasModalBarrier;
+}
+
+class Launcher extends StatefulWidget {
   final Manager manager;
   final GlobalKey<ShellState>? shell;
   final bool initialTiles;
@@ -187,18 +266,125 @@ class Launcher extends StatelessWidget {
     this.initialTiles = false,
     this.onViewChanged,
   });
+
+  @override
+  State<Launcher> createState() => _LauncherState();
+}
+
+class _LauncherState extends State<Launcher> {
+  static const _frameChannel = MethodChannel('modavd/frame');
+  static Future<dynamic> Function(MethodCall)? _activeHandler;
+
+  bool _zoomed = false;
+  bool _maxHover = false;
+  bool _maxPressed = false;
+  bool _windowActive = true;
+  bool _osHighContrast = false;
+  bool _backdropActive = false;
+  Map<Object?, Object?>? _rawSystemColors;
+  bool? _lastAppearanceDark;
+  bool? _lastAppearanceHc;
+  final ValueNotifier<bool> _hasModalBarrier = ValueNotifier(false);
+  late final _ModalBarrierObserver _modalObserver = _ModalBarrierObserver((
+    open,
+  ) {
+    if (mounted && _hasModalBarrier.value != open) {
+      _hasModalBarrier.value = open;
+    }
+  });
+
+  @override
+  void initState() {
+    super.initState();
+    _activeHandler = _handleFrameCall;
+    _frameChannel.setMethodCallHandler(_handleFrameCall);
+    if (Platform.isWindows) {
+      unawaited(_requestInitialState());
+    }
+  }
+
+  Future<void> _requestInitialState() async {
+    try {
+      await _frameChannel.invokeMethod<void>('state');
+    } on MissingPluginException {
+      // Widget tests without native runner.
+    } on PlatformException {
+      // Keep default state on channel failure.
+    }
+  }
+
+  Future<dynamic> _handleFrameCall(MethodCall call) async {
+    if (call.method == 'state' && call.arguments is List && mounted) {
+      final a = call.arguments as List;
+      final zoomed = a.isNotEmpty && a[0] == true;
+      final hover = a.length > 1 && a[1] == true;
+      final pressed = a.length > 2 && a[2] == true;
+      final active = a.length > 3 ? a[3] == true : true;
+      final osHc = a.length > 4 ? a[4] == true : false;
+      final backdrop = a.length > 5 ? a[5] == true : _backdropActive;
+      final rawColors = a.length > 6 && a[6] is Map
+          ? a[6] as Map<Object?, Object?>
+          : null;
+      setState(() {
+        _zoomed = zoomed;
+        _maxHover = hover;
+        _maxPressed = pressed;
+        _windowActive = active;
+        _osHighContrast = osHc;
+        _backdropActive = backdrop;
+        _rawSystemColors = rawColors;
+      });
+    }
+    return null;
+  }
+
+  Future<void> _syncAppearance({
+    required bool dark,
+    required bool highContrast,
+  }) async {
+    try {
+      final active = await _frameChannel.invokeMethod<bool>('setAppearance', {
+        'dark': dark,
+        'highContrast': highContrast,
+        'backdrop': 'mica',
+      });
+      if (!mounted) return;
+      if (_lastAppearanceDark == dark &&
+          _lastAppearanceHc == highContrast &&
+          active != null &&
+          active != _backdropActive) {
+        setState(() => _backdropActive = active);
+      }
+    } on MissingPluginException {
+      // Widget tests without native runner.
+    } on PlatformException {
+      // Fall back to opaque WinUI 3 canvas.
+    }
+  }
+
+  @override
+  void dispose() {
+    if (identical(_activeHandler, _handleFrameCall)) {
+      _activeHandler = null;
+      _frameChannel.setMethodCallHandler(null);
+    }
+    _hasModalBarrier.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<UiPreferences>(
-    valueListenable: manager.uiPreferences,
+    valueListenable: widget.manager.uiPreferences,
     child: Shell(
-      key: shell,
-      manager: manager,
-      initialTiles: initialTiles,
-      onViewChanged: onViewChanged,
+      key: widget.shell,
+      manager: widget.manager,
+      initialTiles: widget.initialTiles,
+      onViewChanged: widget.onViewChanged,
     ),
     builder: (_, appearance, child) => FluentApp(
       title: 'ModAVD',
       debugShowCheckedModeBanner: false,
+      navigatorObservers: [_modalObserver],
       localizationsDelegates: const [
         AppLocalizations.delegate,
         FluentLocalizations.delegate,
@@ -221,34 +407,75 @@ class Launcher extends StatelessWidget {
       builder: (context, navigator) => ValueListenableBuilder<bool>(
         valueListenable: _windowsMotionDisabled,
         child: ManagerFocusMode(child: navigator ?? const SizedBox.shrink()),
-        builder: (context, _, navigator) {
-          final theme = FluentTheme.of(context);
+        builder: (context, _, focusManagedNavigator) {
+          final dark = FluentTheme.of(context).brightness == Brightness.dark;
+          final highContrast =
+              MediaQuery.highContrastOf(context) || _osHighContrast;
+          final systemColors = ModAvdSystemColors.tryParse(
+            _rawSystemColors,
+            dark: dark,
+          );
+          if (Platform.isWindows &&
+              (_lastAppearanceDark != dark ||
+                  _lastAppearanceHc != highContrast)) {
+            _lastAppearanceDark = dark;
+            _lastAppearanceHc = highContrast;
+            scheduleMicrotask(
+              () => _syncAppearance(dark: dark, highContrast: highContrast),
+            );
+          }
+          final effectiveBackdrop = !highContrast && _backdropActive;
+          final resolvedBase = ModAvdBrand.theme(
+            dark: dark,
+            backdropActive: effectiveBackdrop,
+            highContrast: highContrast,
+            systemColors: systemColors,
+          );
+          final tokens = ModAvdTokens.resolve(
+            dark: dark,
+            backdropActive: effectiveBackdrop,
+            highContrast: highContrast,
+            systemColors: systemColors,
+            resources: resolvedBase.resources,
+            accentColor: resolvedBase.accentColor,
+          );
           final reduce = _reducedMotion(context);
+          final resolvedTheme = reduce
+              ? resolvedBase.copyWith(
+                  fasterAnimationDuration: Duration.zero,
+                  fastAnimationDuration: Duration.zero,
+                  mediumAnimationDuration: Duration.zero,
+                  slowAnimationDuration: Duration.zero,
+                )
+              : resolvedBase.copyWith(
+                  fasterAnimationDuration: const Duration(
+                    milliseconds: MotionSpec.press,
+                  ),
+                  fastAnimationDuration: const Duration(
+                    milliseconds: MotionSpec.response,
+                  ),
+                  mediumAnimationDuration: const Duration(
+                    milliseconds: MotionSpec.flyoutIn,
+                  ),
+                  slowAnimationDuration: const Duration(
+                    milliseconds: MotionSpec.disclosure,
+                  ),
+                );
           return MediaQuery(
             data: MediaQuery.of(context).copyWith(disableAnimations: reduce),
             child: FluentTheme(
-              data: reduce
-                  ? theme.copyWith(
-                      fasterAnimationDuration: Duration.zero,
-                      fastAnimationDuration: Duration.zero,
-                      mediumAnimationDuration: Duration.zero,
-                      slowAnimationDuration: Duration.zero,
-                    )
-                  : theme.copyWith(
-                      fasterAnimationDuration: const Duration(
-                        milliseconds: MotionSpec.press,
-                      ),
-                      fastAnimationDuration: const Duration(
-                        milliseconds: MotionSpec.response,
-                      ),
-                      mediumAnimationDuration: const Duration(
-                        milliseconds: MotionSpec.flyoutIn,
-                      ),
-                      slowAnimationDuration: const Duration(
-                        milliseconds: MotionSpec.disclosure,
-                      ),
-                    ),
-              child: navigator ?? const SizedBox.shrink(),
+              data: resolvedTheme,
+              child: ModAvdTokensTheme(
+                tokens: tokens,
+                child: _FrameShellScope(
+                  zoomed: _zoomed,
+                  maxHover: _maxHover,
+                  maxPressed: _maxPressed,
+                  windowActive: _windowActive,
+                  hasModalBarrier: _hasModalBarrier,
+                  child: focusManagedNavigator!,
+                ),
+              ),
             ),
           );
         },
@@ -272,7 +499,8 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => ShellState();
 }
 
-class ShellState extends State<Shell> with TickerProviderStateMixin {
+class ShellState extends State<Shell>
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late AppLocalizations strings;
   void redraw(VoidCallback change) {
     if (mounted) setState(change);
@@ -280,10 +508,14 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
 
   Manager get m => widget.manager;
   bool get dark => FluentTheme.of(context).brightness == Brightness.dark;
-  Color get minor => dark ? const Color(0xffc8c8c8) : const Color(0xff5d5d5d);
-  Color get accent => ModAvdBrand.ink(dark);
-  Color get good => dark ? const Color(0xff70deb1) : const Color(0xff087349);
-  Color get bad => dark ? const Color(0xffffa89a) : const Color(0xffb22b21);
+  Color get minor => FluentTheme.of(context).resources.textFillColorSecondary;
+  Color get accent => context.tokens.highContrast
+      ? FluentTheme.of(
+          context,
+        ).accentColor.defaultBrushFor(FluentTheme.of(context).brightness)
+      : ModAvdBrand.ink(dark);
+  Color get good => context.tokens.successInk;
+  Color get bad => context.tokens.criticalInk;
   Color get hair => surfaceBorder(context);
   final rowFocus = FocusNode(debugLabel: 'Instance view');
   final _searchFlyout = FlyoutController();
@@ -291,6 +523,7 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
   CreationDraft? createDraft;
   final viewScroll = ScrollController();
   final galleryController = GalleryController();
+  final tableController = InstanceTableController();
   late bool tiles = widget.initialTiles;
   bool viewFocused = false;
   int tileRevision = 0;
@@ -499,8 +732,13 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
             excluding: !_inspectorTarget,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: dark ? const Color(0xff191919) : Colors.white,
-                border: BorderDirectional(start: BorderSide(color: hair)),
+                color: context.tokens.paneCanvasFill,
+                border: BorderDirectional(
+                  start: BorderSide(
+                    color: hair,
+                    width: context.tokens.strokeWidth,
+                  ),
+                ),
               ),
               child: AnimatedBuilder(
                 key: const ValueKey('inspector-content-motion'),
@@ -590,10 +828,25 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
     }
   }
 
-  bool zoomed = false, maxHover = false, maxPressed = false;
+  bool zoomed = false,
+      maxHover = false,
+      maxPressed = false,
+      _windowActive = true;
+  final _titleBarKey = GlobalKey(debugLabel: 'Shell title bar');
+  final _leftHeaderKey = GlobalKey(debugLabel: 'Title bar left header');
+  final _endHeaderKey = GlobalKey(debugLabel: 'Title bar end header');
+  final _minCaptionKey = GlobalKey(debugLabel: 'Title bar minimize');
+  final _maxCaptionKey = GlobalKey(debugLabel: 'Title bar maximize');
+  final _closeCaptionKey = GlobalKey(debugLabel: 'Title bar close');
+  ValueNotifier<bool>? _modalBarrierSource;
+  bool _metricsScheduled = false;
+  String? _lastMetricsSignature;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _searchFlyout.addListener(_scheduleTitleBarMetrics);
     ManagerLicenses.ensureRegistered();
     _exitListener = AppLifecycleListener(
       onExitRequested: requestEditorExit,
@@ -604,17 +857,99 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
         initial == AppLifecycleState.paused) {
       _visibilityChanged(initial!);
     }
-    frame.setMethodCallHandler((call) async {
-      if (call.method == 'state') {
-        final a = call.arguments as List;
-        redraw(() {
-          zoomed = a[0];
-          maxHover = a[1];
-          maxPressed = a[2];
-        });
-      }
+  }
+
+  @override
+  void didChangeMetrics() {
+    _scheduleTitleBarMetrics();
+  }
+
+  void _scheduleTitleBarMetrics() {
+    if (!Platform.isWindows || _metricsScheduled || !mounted) return;
+    _metricsScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _metricsScheduled = false;
+      if (!mounted) return;
+      _measureAndSendTitleBarMetrics();
     });
-    if (Platform.isWindows) unawaited(window('state'));
+  }
+
+  List<double>? _rectInTitleBar(GlobalKey key, RenderBox titleBarBox) {
+    final obj = key.currentContext?.findRenderObject();
+    if (obj is! RenderBox || !obj.attached || !obj.hasSize) return null;
+    final topLeft = obj.localToGlobal(Offset.zero, ancestor: titleBarBox);
+    if (!topLeft.isFinite) return null;
+    final size = obj.size;
+    if (size.width <= 0 || size.height <= 0) return null;
+    return [
+      topLeft.dx,
+      topLeft.dy,
+      topLeft.dx + size.width,
+      topLeft.dy + size.height,
+    ];
+  }
+
+  void _measureAndSendTitleBarMetrics() {
+    final titleBarObj = _titleBarKey.currentContext?.findRenderObject();
+    if (titleBarObj is! RenderBox ||
+        !titleBarObj.attached ||
+        !titleBarObj.hasSize) {
+      return;
+    }
+    final width = titleBarObj.size.width;
+    final height = titleBarObj.size.height;
+    if (!width.isFinite || !height.isFinite || width <= 0 || height <= 0) {
+      return;
+    }
+    final minRect = _rectInTitleBar(_minCaptionKey, titleBarObj);
+    final maxRect = _rectInTitleBar(_maxCaptionKey, titleBarObj);
+    final closeRect = _rectInTitleBar(_closeCaptionKey, titleBarObj);
+    final leftRect = _rectInTitleBar(_leftHeaderKey, titleBarObj);
+    final endRect = _rectInTitleBar(_endHeaderKey, titleBarObj);
+
+    final excluded = <(double, double)>[
+      for (final r in [leftRect, endRect, minRect, maxRect, closeRect])
+        if (r != null) (r[0].clamp(0.0, width), r[2].clamp(0.0, width)),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+
+    final dragRects = <List<double>>[];
+    var cursor = 0.0;
+    for (final (start, end) in excluded) {
+      if (start - cursor >= 4.0) {
+        dragRects.add([cursor, 0.0, start, height]);
+      }
+      if (end > cursor) cursor = end;
+    }
+    if (width - cursor >= 4.0) {
+      dragRects.add([cursor, 0.0, width, height]);
+    }
+
+    final modalBarrier =
+        (_modalBarrierSource?.value ?? false) || _searchFlyout.isOpen;
+    String fmt(List<double>? r) =>
+        r == null ? '-' : r.map((v) => v.toStringAsFixed(1)).join(',');
+    final signature =
+        '${height.toStringAsFixed(1)}|$modalBarrier|'
+        '${dragRects.map(fmt).join(';')}|'
+        '${fmt(minRect)}|${fmt(maxRect)}|${fmt(closeRect)}';
+    if (signature == _lastMetricsSignature) return;
+    _lastMetricsSignature = signature;
+
+    unawaited(
+      frame
+          .invokeMethod<void>('setTitleBarMetrics', {
+            'titleBarHeight': height,
+            'hasModalBarrier': modalBarrier,
+            'dragRects': dragRects,
+            'minRect': minRect,
+            'maxRect': maxRect,
+            'closeRect': closeRect,
+          })
+          .catchError(
+            (Object _) {},
+            test: (e) => e is MissingPluginException || e is PlatformException,
+          ),
+    );
   }
 
   // A native picker or an adjacent window only makes us inactive. Stop
@@ -646,7 +981,9 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    frame.setMethodCallHandler(null);
+    WidgetsBinding.instance.removeObserver(this);
+    _modalBarrierSource?.removeListener(_scheduleTitleBarMetrics);
+    _searchFlyout.removeListener(_scheduleTitleBarMetrics);
     _paneAbort.complete();
     cache.clear();
     layoutReveal = null;
@@ -781,6 +1118,16 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
 
   Widget caption(String cmd, String name, IconData glyph) {
     final max = cmd == 'maximize';
+    final isClose = cmd == 'close';
+    final tokens = context.tokens;
+    final baseInk = _windowActive
+        ? tokens.titleBarActiveInk
+        : tokens.titleBarInactiveInk;
+    final captionKey = switch (cmd) {
+      'minimize' => _minCaptionKey,
+      'maximize' => _maxCaptionKey,
+      _ => _closeCaptionKey,
+    };
     return Tooltip(
       message: name,
       child: _ShellHover(
@@ -789,33 +1136,41 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
           onPressed: () => window(cmd),
           builder: (context, states) {
             final down = states.isPressed || max && maxPressed;
-            final fill = down
-                ? (dark ? const Color(0x20ffffff) : const Color(0x22000000))
-                : active
-                ? (dark ? const Color(0x18ffffff) : const Color(0x0e000000))
-                : Colors.transparent;
-            // Top-align the paint while leaving the glyph on the title-bar centerline.
+            final hoveredOrDown = active || down;
+            final fill = isClose
+                ? (down
+                      ? tokens.captionClosePressedFill
+                      : active
+                      ? tokens.captionCloseHoverFill
+                      : Colors.transparent)
+                : (down
+                      ? tokens.captionNeutralPressedFill
+                      : active
+                      ? tokens.captionNeutralHoverFill
+                      : Colors.transparent);
+            final glyphColor = isClose
+                ? (hoveredOrDown ? tokens.captionCloseHoverInk : baseInk)
+                : (hoveredOrDown && tokens.highContrast
+                      ? tokens.captionNeutralHoverInk
+                      : baseInk);
+            // Fill the full 46x48 WinUI 3 caption rectangle while keeping the glyph centered.
             return SizedBox(
+              key: captionKey,
               width: 46,
               height: 48,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Align(
-                    alignment: Alignment.topCenter,
-                    child: DecoratedBox(
-                      key: const ValueKey('caption-plate'),
-                      decoration: BoxDecoration(
-                        color: fill,
-                        borderRadius: const BorderRadius.all(
-                          Radius.circular(4),
-                        ),
-                        boxShadow: active ? _ShellHover.shadow : null,
-                      ),
-                      child: const SizedBox(width: 46, height: 42),
+                  DecoratedBox(
+                    key: const ValueKey('caption-plate'),
+                    decoration: BoxDecoration(
+                      color: fill,
+                      borderRadius: BorderRadius.zero,
                     ),
                   ),
-                  Center(child: WindowsIcon(glyph, size: 10)),
+                  Center(
+                    child: WindowsIcon(glyph, size: 10, color: glyphColor),
+                  ),
                 ],
               ),
             );
@@ -829,58 +1184,69 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
     final editing = _editorBuilder != null && !_editorInline;
     final list = !editing && page == 0 && chosen == null && m.connected;
     final back = editing || m.connected && chosen != null;
+    final tokens = context.tokens;
+    final titleInk = _windowActive
+        ? tokens.titleBarActiveInk
+        : tokens.titleBarInactiveInk;
     return TitleBar(
+      key: _titleBarKey,
       height: 48,
       isBackButtonVisible: false,
       leftHeader: m.connected
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(width: 5),
-                if (!editing)
-                  Semantics(
-                    expanded: navExpanded,
-                    child: Tooltip(
-                      message: navExpanded
-                          ? strings.collapseSidebar
-                          : strings.expandSidebar,
-                      child: SizedBox(
-                        width: 38,
-                        height: 32,
-                        child: Listener(
-                          onPointerDown: (_) => _navPointer = true,
-                          onPointerCancel: (_) => _navPointer = false,
-                          onPointerUp: (_) =>
-                              scheduleMicrotask(() => _navPointer = false),
-                          child: Button(
-                            key: const ValueKey('navigation-toggle'),
-                            focusNode: _navToggleFocus,
-                            style: subtleCommand(context),
-                            onPressed: () {
-                              final byKeyboard = !_navPointer;
-                              if (!byKeyboard) _navToggleFocus.unfocus();
-                              toggleRail(width, byKeyboard: byKeyboard);
-                            },
-                            child: const WindowsIcon(
-                              WindowsIcons.global_nav_button,
-                              size: 16,
+          ? KeyedSubtree(
+              key: _leftHeaderKey,
+              child: IconTheme.merge(
+                data: IconThemeData(color: titleInk),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(width: 4),
+                    if (!editing)
+                      Semantics(
+                        expanded: navExpanded,
+                        child: Tooltip(
+                          message: navExpanded
+                              ? strings.collapseSidebar
+                              : strings.expandSidebar,
+                          child: SizedBox(
+                            width: 38,
+                            height: 32,
+                            child: Listener(
+                              onPointerDown: (_) => _navPointer = true,
+                              onPointerCancel: (_) => _navPointer = false,
+                              onPointerUp: (_) =>
+                                  scheduleMicrotask(() => _navPointer = false),
+                              child: Button(
+                                key: const ValueKey('navigation-toggle'),
+                                focusNode: _navToggleFocus,
+                                style: subtleCommand(context),
+                                onPressed: () {
+                                  final byKeyboard = !_navPointer;
+                                  if (!byKeyboard) _navToggleFocus.unfocus();
+                                  toggleRail(width, byKeyboard: byKeyboard);
+                                },
+                                child: const WindowsIcon(
+                                  WindowsIcons.global_nav_button,
+                                  size: 16,
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                if (back)
-                  PaneBackButton(
-                    onPressed: () {
-                      if (editing) {
-                        _closeEditor(null);
-                      } else {
-                        go(0);
-                      }
-                    },
-                  ),
-              ],
+                    if (back)
+                      PaneBackButton(
+                        onPressed: () {
+                          if (editing) {
+                            _closeEditor(null);
+                          } else {
+                            go(0);
+                          }
+                        },
+                      ),
+                  ],
+                ),
+              ),
             )
           : null,
       icon: Padding(
@@ -889,45 +1255,49 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
       ),
       title: GestureDetector(
         onDoubleTap: () => window('maximize'),
-        child: const Text(
+        child: Text(
           'ModAVD',
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w400,
             fontVariations: ManagerTypography.regular,
+            color: titleInk,
           ),
         ),
       ),
       endHeader: list
-          ? width >= 730
-                ? SizedBox(
-                    width: width > 950 ? 268 : 162,
-                    height: 32,
-                    child: _searchBox(),
-                  )
-                : FlyoutTarget(
-                    controller: _searchFlyout,
-                    child: icon(
-                      strings.searchEmulator,
-                      WindowsIcons.search,
-                      () {
-                        _searchFlyout.showFlyout(
-                          transitionDuration: motion(MotionSpec.flyoutIn),
-                          reverseTransitionDuration: motion(
-                            MotionSpec.flyoutOut,
-                          ),
-                          transitionCurve: Curves.linear,
-                          transitionBuilder: managerFlyoutTransition,
-                          builder: (_) => FlyoutContent(
-                            child: SizedBox(
-                              width: 244,
-                              child: _searchBox(autofocus: true),
+          ? KeyedSubtree(
+              key: _endHeaderKey,
+              child: width >= 730
+                  ? SizedBox(
+                      width: width > 950 ? 268 : 162,
+                      height: 32,
+                      child: _searchBox(),
+                    )
+                  : FlyoutTarget(
+                      controller: _searchFlyout,
+                      child: icon(
+                        strings.searchEmulator,
+                        WindowsIcons.search,
+                        () {
+                          _searchFlyout.showFlyout(
+                            transitionDuration: motion(MotionSpec.flyoutIn),
+                            reverseTransitionDuration: motion(
+                              MotionSpec.flyoutOut,
                             ),
-                          ),
-                        );
-                      },
+                            transitionCurve: Curves.linear,
+                            transitionBuilder: managerFlyoutTransition,
+                            builder: (_) => FlyoutContent(
+                              child: SizedBox(
+                                width: 244,
+                                child: _searchBox(autofocus: true),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                  )
+            )
           : null,
       onDragStarted: () => window('drag'),
       captionControls: Row(
@@ -953,24 +1323,29 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
     builder: (context, _) => _currentPage(context),
   );
 
-  Widget _searchBox({bool autofocus = false}) => TextBox(
-    controller: filter,
-    autofocus: autofocus,
-    placeholder: strings.searchEmulator,
-    onChanged: (value) => redraw(() => search = value),
-    suffix: search.isEmpty
-        ? const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10),
-            child: WindowsIcon(WindowsIcons.search, size: 15),
-          )
-        : icon(strings.clearText, WindowsIcons.chrome_close, () {
-            filter.clear();
-            redraw(() => search = '');
-          }),
+  Widget _searchBox({bool autofocus = false}) => FocusAccentFrame(
+    child: TextBox(
+      controller: filter,
+      autofocus: autofocus,
+      placeholder: strings.searchEmulator,
+      highlightColor: Colors.transparent,
+      onChanged: (value) => redraw(() => search = value),
+      suffix: search.isEmpty
+          ? const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10),
+              child: WindowsIcon(WindowsIcons.search, size: 15),
+            )
+          : icon(strings.clearText, WindowsIcons.chrome_close, () {
+              filter.clear();
+              redraw(() => search = '');
+            }),
+    ),
   );
 
   Widget _currentPage(BuildContext context) {
+    _scheduleTitleBarMetrics();
     final width = MediaQuery.sizeOf(context).width;
+    final tokens = context.tokens;
     final editor = _editorInline ? null : _editorBuilder;
     final editing = editor != null;
     final hasRail = !editing && m.connected;
@@ -982,6 +1357,14 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
     final railWidth = !hasRail
         ? 0.0
         : (expanded ? 204.0 : (width < 590 ? 0.0 : 48.0));
+    final showRoundedCanvas = hasRail && railWidth > 0;
+    final canvasRadius = showRoundedCanvas
+        ? const BorderRadiusDirectional.only(topStart: Radius.circular(8))
+        : BorderRadiusDirectional.zero;
+    final canvasBorderSide = BorderSide(
+      color: tokens.paneCanvasBorder,
+      width: tokens.strokeWidth,
+    );
     final exploring = !editing && m.connected && page == 0 && chosen == null;
     final canDock = width - railWidth >= _inspectorMin;
     final explorerItem = exploring
@@ -1045,73 +1428,112 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
       child: FocusScope(
         node: _shellShortcutsFocus,
         autofocus: true,
-        child: NavigationView(
-          titleBar: chrome(width, navExpanded: expanded || overlay),
-          content: Stack(
-            fit: StackFit.expand,
-            children: [
-              ExcludeFocus(
-                excluding: overlay,
-                child: ExcludeSemantics(
+        child: NavigationPaneTheme.merge(
+          data: NavigationPaneThemeData(backgroundColor: tokens.shellBackdrop),
+          child: NavigationView(
+            titleBar: chrome(width, navExpanded: expanded || overlay),
+            content: Stack(
+              fit: StackFit.expand,
+              children: [
+                ExcludeFocus(
                   excluding: overlay,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      AnimatedBuilder(
-                        animation: _railExtent,
-                        builder: (_, _) => SizedBox(
-                          width: railWidth == 0
-                              ? 0
-                              : 48 + 156 * _railExtent.value,
-                          child: railWidth == 0
-                              ? const SizedBox.shrink()
-                              : _rail(_railExtent.value),
+                  child: ExcludeSemantics(
+                    excluding: overlay,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        AnimatedBuilder(
+                          animation: _railExtent,
+                          builder: (_, _) => SizedBox(
+                            width: railWidth == 0
+                                ? 0
+                                : 48 + 156 * _railExtent.value,
+                            child: railWidth == 0
+                                ? const SizedBox.shrink()
+                                : _rail(_railExtent.value),
+                          ),
                         ),
-                      ),
-                      Expanded(
-                        child: Stack(
-                          key: _shellContentKey,
-                          fit: StackFit.expand,
-                          clipBehavior: Clip.hardEdge,
-                          children: [
-                            MotionRegion(
-                              key: const ValueKey('workspace-motion'),
-                              role: MotionRole.workspace,
-                              route: location,
-                              enterOnMount: true,
-                              stageChanges: !exploring,
-                              child: KeyedSubtree(
-                                key: ValueKey(
-                                  m.connected || editing ? route : 'connect',
+                        Expanded(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: tokens.paneCanvasFill,
+                              borderRadius: canvasRadius,
+                            ),
+                            child: DecoratedBox(
+                              position: DecorationPosition.foreground,
+                              decoration: BoxDecoration(
+                                borderRadius: canvasRadius,
+                                border: showRoundedCanvas
+                                    ? BorderDirectional(
+                                        top: canvasBorderSide,
+                                        start: canvasBorderSide,
+                                      )
+                                    : Border(top: canvasBorderSide),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: canvasRadius.resolve(
+                                  Directionality.of(context),
                                 ),
-                                child: scene,
+                                child: Stack(
+                                  key: _shellContentKey,
+                                  fit: StackFit.expand,
+                                  clipBehavior: Clip.hardEdge,
+                                  children: [
+                                    MotionRegion(
+                                      key: const ValueKey('workspace-motion'),
+                                      role: MotionRole.workspace,
+                                      route: location,
+                                      enterOnMount: true,
+                                      stageChanges: !exploring,
+                                      child: KeyedSubtree(
+                                        key: ValueKey(
+                                          m.connected || editing
+                                              ? route
+                                              : 'connect',
+                                        ),
+                                        child: scene,
+                                      ),
+                                    ),
+                                    _inspectorDock(),
+                                    if (m.connected &&
+                                        !editing &&
+                                        !_editorInline)
+                                      _feedbackOverlay(),
+                                    ?_secondClickTarget(),
+                                  ],
+                                ),
                               ),
                             ),
-                            _inspectorDock(),
-                            if (m.connected && !editing && !_editorInline)
-                              _feedbackOverlay(),
-                            ?_secondClickTarget(),
-                          ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              EdgeMotionDrawer(
-                enabled: hasRail && !docked,
-                open: overlay,
-                openTime: motion(MotionSpec.drawerIn),
-                closeTime: motion(MotionSpec.drawerOut),
-                dismissLabel: strings.collapseSidebar,
-                onDismiss: closeOverlayRail,
-                child: ColoredBox(
-                  key: const ValueKey('navigation-flyout'),
-                  color: _railColor,
-                  child: FocusScope(autofocus: _navKeyboard, child: _rail(1)),
+                EdgeMotionDrawer(
+                  enabled: hasRail && !docked,
+                  open: overlay,
+                  openTime: motion(MotionSpec.drawerIn),
+                  closeTime: motion(MotionSpec.drawerOut),
+                  dismissLabel: strings.collapseSidebar,
+                  onDismiss: closeOverlayRail,
+                  child: DecoratedBox(
+                    key: const ValueKey('navigation-flyout'),
+                    decoration: BoxDecoration(
+                      color: tokens.flyoutFill,
+                      border: BorderDirectional(
+                        end: BorderSide(
+                          color: tokens.flyoutStroke,
+                          width: tokens.strokeWidth,
+                        ),
+                      ),
+                      boxShadow: tokens.flyoutShadows,
+                    ),
+                    child: FocusScope(autofocus: _navKeyboard, child: _rail(1)),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1130,9 +1552,22 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
   void didChangeDependencies() {
     super.didChangeDependencies();
     strings = context.strings;
+    final frameScope = _FrameShellScope.maybeOf(context);
+    if (frameScope != null) {
+      zoomed = frameScope.zoomed;
+      maxHover = frameScope.maxHover;
+      maxPressed = frameScope.maxPressed;
+      _windowActive = frameScope.windowActive;
+      if (!identical(_modalBarrierSource, frameScope.hasModalBarrier)) {
+        _modalBarrierSource?.removeListener(_scheduleTitleBarMetrics);
+        _modalBarrierSource = frameScope.hasModalBarrier;
+        _modalBarrierSource!.addListener(_scheduleTitleBarMetrics);
+      }
+    }
     if (MediaQuery.sizeOf(context).width >= _railDockWidth) {
       _overlayRail = false;
     }
+    _scheduleTitleBarMetrics();
   }
 
   void toggleRail(double width, {required bool byKeyboard}) {
@@ -1155,9 +1590,6 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
     if (restoreFocus) _navToggleFocus.requestFocus();
   }
 
-  Color get _railColor =>
-      dark ? const Color(0xff202020) : const Color(0xfff1f1f1);
-
   late final _railExtent = AnimationController(vsync: this, value: 1);
   bool _railDocked = false, _railTarget = true;
 
@@ -1174,41 +1606,42 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
     _railTarget = expand;
   }
 
-  Widget _rail(double expansion) => ColoredBox(
-    color: _railColor,
-    child: LayoutBuilder(
-      builder: (context, size) {
-        const rowStep = 36.0, rowHeight = 33.0;
-        final selectedTop = page == navigation.length - 1
-            ? size.maxHeight - rowStep - 4
-            : page * rowStep;
-        return Stack(
-          children: [
-            Column(
-              key: ValueKey(
-                expansion == 0 ? 'navigation-compact' : 'navigation-expanded',
-              ),
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < 5; i++) _railItem(i, expansion),
-                const Spacer(),
-                _railItem(5, expansion),
-                const SizedBox(height: 4),
-              ],
+  Widget _rail(double expansion) => LayoutBuilder(
+    builder: (context, size) {
+      const rowHeight = 36.0, rowGap = 4.0, rowStep = rowHeight + rowGap;
+      final selectedTop = page == navigation.length - 1
+          ? size.maxHeight - rowStep
+          : page * rowStep;
+      final theme = FluentTheme.of(context);
+      final tokens = context.tokens;
+      return Stack(
+        children: [
+          Column(
+            key: ValueKey(
+              expansion == 0 ? 'navigation-compact' : 'navigation-expanded',
             ),
-            FluentSelectionTrack(
-              key: const ValueKey('navigation-selection-track'),
-              slot: page,
-              start: 6,
-              top: selectedTop + (rowHeight - 16) / 2,
-              length: 16,
-              accent: ModAvdBrand.ink(dark),
-              duration: motion(MotionSpec.selection),
-            ),
-          ],
-        );
-      },
-    ),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < 5; i++) _railItem(i, expansion),
+              const Spacer(),
+              _railItem(5, expansion),
+              const SizedBox(height: 4),
+            ],
+          ),
+          FluentSelectionTrack(
+            key: const ValueKey('navigation-selection-track'),
+            slot: page,
+            start: 6,
+            top: selectedTop + (rowHeight - 16) / 2,
+            length: 16,
+            accent: tokens.highContrast
+                ? theme.accentColor.defaultBrushFor(theme.brightness)
+                : ModAvdBrand.accent,
+            duration: motion(MotionSpec.selection),
+          ),
+        ],
+      );
+    },
   );
 
   Widget _railItem(int i, double expansion) {
@@ -1225,14 +1658,13 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
       selected: selected,
       label: entry.$1,
       child: SizedBox(
-        height: 33,
+        height: 36,
         child: Stack(
           fit: StackFit.expand,
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
               child: _ShellHover(
-                radius: const BorderRadius.all(Radius.circular(4)),
                 builder: (hovered) => Button(
                   style: subtleCommand(context, selected: selected || hovered),
                   autofocus: _overlayRail && _navKeyboard && selected,
@@ -1282,7 +1714,7 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
       ),
     );
     return Padding(
-      padding: const EdgeInsets.only(bottom: 3),
+      padding: const EdgeInsets.only(bottom: 4),
       child: labels ? control : Tooltip(message: entry.$1, child: control),
     );
   }
@@ -1314,16 +1746,13 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
                 constraints: const BoxConstraints(maxWidth: 428),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: dark ? const Color(0xff292929) : Colors.white,
-                    border: Border.all(color: hair),
-                    borderRadius: BorderRadius.circular(6),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x1f000000),
-                        blurRadius: 8,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
+                    color: context.tokens.flyoutFill,
+                    border: Border.all(
+                      color: context.tokens.flyoutStroke,
+                      width: context.tokens.strokeWidth,
+                    ),
+                    borderRadius: BorderRadius.circular(8),
+                    boxShadow: context.tokens.flyoutShadows,
                   ),
                   child: Padding(
                     padding: const EdgeInsetsDirectional.fromSTEB(12, 5, 4, 5),
@@ -1432,23 +1861,10 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
 /// ManagerFocusMode's pointer mode. Track mouse entry independently so
 /// hovering never has to enable a keyboard focus ring.
 class _ShellHover extends StatefulWidget {
-  const _ShellHover({
-    required this.builder,
-    this.nativeHover = false,
-    this.radius,
-  });
+  const _ShellHover({required this.builder, this.nativeHover = false});
 
   final Widget Function(bool hovered) builder;
   final bool nativeHover;
-  final BorderRadius? radius;
-  static const shadow = [
-    BoxShadow(
-      color: Color(0x30000000),
-      offset: Offset(0, 1),
-      blurRadius: 3,
-      blurStyle: BlurStyle.outer,
-    ),
-  ];
 
   @override
   State<_ShellHover> createState() => _ShellHoverState();
@@ -1463,15 +1879,7 @@ class _ShellHoverState extends State<_ShellHover> {
     return MouseRegion(
       onEnter: (_) => setState(() => _inside = true),
       onExit: (_) => setState(() => _inside = false),
-      child: widget.radius == null
-          ? widget.builder(hovered)
-          : DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: widget.radius,
-                boxShadow: hovered ? _ShellHover.shadow : null,
-              ),
-              child: widget.builder(hovered),
-            ),
+      child: widget.builder(hovered),
     );
   }
 }

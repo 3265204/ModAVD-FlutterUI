@@ -3,6 +3,7 @@ import 'dart:ui' as viewer_ui;
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/gestures.dart' show kPrimaryMouseButton, kTouchSlop;
 
+import '../../brand.dart';
 import '../../domain/instance_state.dart';
 import '../../explorer_motion.dart';
 import '../../l10n/locale_policy.dart';
@@ -21,11 +22,36 @@ IconData _powerIcon(PowerPhase phase) => switch (phase) {
   _ => WindowsIcons.info,
 };
 
-// Interpolate opaque neutral tones instead of lerping through transparent
-// black. Press/hover must not obscure the accent or imply a second selection.
-Color _choiceFill(bool dark, bool selected, bool hovered) {
-  if (selected) return dark ? const Color(0xff2d2d2d) : const Color(0xffeeeeee);
-  final hover = dark ? const Color(0xff232323) : const Color(0xfff6f6f6);
+// Interpolate WinUI 3 subtle fill tokens with matching RGB alpha=0 at rest so
+// hover/press transitions never lerp through black or double-blend the canvas.
+Color _choiceFill(
+  BuildContext context,
+  bool selected,
+  bool hovered, {
+  bool gallery = false,
+}) {
+  final res = FluentTheme.of(context).resources;
+  final tokens = context.tokens;
+  if (tokens.highContrast) {
+    return tokens.cardFill.withValues(alpha: selected || hovered ? 1 : 0);
+  }
+  final canvasOpaque = Color.alphaBlend(
+    tokens.paneCanvasFill,
+    res.solidBackgroundFillColorBase,
+  );
+  final surfaceOpaque = gallery
+      ? Color.alphaBlend(tokens.cardFill, canvasOpaque)
+      : canvasOpaque;
+  final hover = tokens.backdropActive
+      ? res.subtleFillColorSecondary
+      : Color.alphaBlend(res.subtleFillColorSecondary, surfaceOpaque);
+  if (selected) {
+    return hovered
+        ? (tokens.backdropActive
+              ? res.subtleFillColorTertiary
+              : Color.alphaBlend(res.subtleFillColorTertiary, surfaceOpaque))
+        : hover;
+  }
   return hovered ? hover : hover.withValues(alpha: 0);
 }
 
@@ -41,7 +67,7 @@ class PowerMark extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           WindowsIcon(_powerIcon(phase), size: 12, color: color),
-          const SizedBox(width: 5),
+          const SizedBox(width: 4),
           Flexible(
             child: Text(
               context.strings.powerLabel(phase),
@@ -149,16 +175,34 @@ class _HitState extends State<InstanceHit> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = FluentTheme.of(context).brightness == Brightness.dark;
+    final theme = FluentTheme.of(context);
+    final res = theme.resources;
+    final tokens = context.tokens;
     final pressed = _pointer != null;
     final motion = widget.selectionMotion;
     final id = widget.selectionId;
     final shared = motion != null && id != null;
     final reduced = MotionSpec.reduced(context);
     final immediate = pressed || !shared && widget.selected || reduced;
+    final canvasOpaque = Color.alphaBlend(
+      tokens.paneCanvasFill,
+      res.solidBackgroundFillColorBase,
+    );
+    final surfaceOpaque = widget.gallery
+        ? Color.alphaBlend(tokens.cardFill, canvasOpaque)
+        : canvasOpaque;
     final fill = pressed
-        ? (dark ? const Color(0xff313131) : const Color(0xffebebeb))
-        : _choiceFill(dark, !shared && widget.selected, _hovered);
+        ? (tokens.highContrast
+              ? tokens.cardFill
+              : tokens.backdropActive
+              ? res.subtleFillColorTertiary
+              : Color.alphaBlend(res.subtleFillColorTertiary, surfaceOpaque))
+        : _choiceFill(
+            context,
+            !shared && widget.selected,
+            _hovered,
+            gallery: widget.gallery,
+          );
     final previous = _lastFill;
     _lastFill = fill;
     // A new row or tile is usually idle. Keep its ink static until it
@@ -166,26 +210,44 @@ class _HitState extends State<InstanceHit> {
     _animateFill =
         !reduced &&
         (_animateFill || !immediate && previous != null && previous != fill);
+    final hcBorderColor = pressed || _hovered || (!shared && widget.selected)
+        ? theme.accentColor.defaultBrushFor(theme.brightness)
+        : null;
     Widget ink(Color color, Widget? child) => DecoratedBox(
       decoration: BoxDecoration(
         color: color,
         borderRadius: const BorderRadius.all(Radius.circular(4)),
+        border: tokens.highContrast && hcBorderColor != null
+            ? Border.all(color: hcBorderColor, width: tokens.strokeWidth)
+            : null,
       ),
       child: child,
     );
 
+    final selectedBase = _choiceFill(
+      context,
+      true,
+      false,
+      gallery: widget.gallery,
+    );
     final tint = shared && !pressed && motion.paints(id)
         ? AnimatedBuilder(
             animation: motion,
             builder: (_, _) => DecoratedBox(
               key: const ValueKey('explorer-selection-tint'),
               decoration: BoxDecoration(
-                color: _choiceFill(
-                  dark,
-                  true,
-                  false,
-                ).withValues(alpha: motion.tint(id)),
+                color: selectedBase.withValues(
+                  alpha: selectedBase.a * motion.tint(id),
+                ),
                 borderRadius: const BorderRadius.all(Radius.circular(4)),
+                border: tokens.highContrast
+                    ? Border.all(
+                        color: theme.accentColor
+                            .defaultBrushFor(theme.brightness)
+                            .withValues(alpha: motion.tint(id)),
+                        width: tokens.strokeWidth,
+                      )
+                    : null,
               ),
             ),
           )

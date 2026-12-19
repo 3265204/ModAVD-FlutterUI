@@ -1,5 +1,6 @@
 import 'package:fluent_ui/fluent_ui.dart';
 
+import '../../brand.dart';
 import '../../domain/values.dart';
 import '../../instance_activity.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -154,8 +155,7 @@ class InstanceInspector extends StatelessWidget {
   Widget build(BuildContext context) {
     final x = item;
     final strings = context.strings;
-    final dark = FluentTheme.of(context).brightness == Brightness.dark;
-    final hair = surfaceBorder(context);
+    final tokens = context.tokens;
     final c = obj(x['config']);
     final index = x['index'] as int;
     final condition = source.power(x);
@@ -177,21 +177,21 @@ class InstanceInspector extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: dark
-                      ? const Color(0xff292929)
-                      : const Color(0xffefefef),
-                  borderRadius: BorderRadius.circular(6),
+                  color: tokens.cardFill,
+                  border: Border.all(
+                    color: tokens.cardStroke,
+                    width: tokens.strokeWidth,
+                  ),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 alignment: Alignment.center,
                 child: DeviceOutline(
                   portrait: c['orientation'] == 'portrait',
-                  color: dark
-                      ? const Color(0xffb8b8b8)
-                      : const Color(0xff636363),
+                  color: tokens.neutralBadgeInk,
                   scale: .74,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,7 +217,7 @@ class InstanceInspector extends StatelessWidget {
           if (activity != null) InstanceStep(activity: activity),
           if (condition.phase.changing && condition.progress != null) ...[
             gap8,
-            ProgressBar(value: condition.progress! * 100),
+            ManagerProgressBar(value: condition.progress! * 100),
           ],
           gap12,
           Row(
@@ -241,7 +241,7 @@ class InstanceInspector extends StatelessWidget {
             ],
           ),
           gap20,
-          Container(height: 1, color: hair),
+          Container(height: tokens.strokeWidth, color: tokens.dividerStroke),
           gap12,
           for (final (label, value) in details)
             Padding(
@@ -250,7 +250,7 @@ class InstanceInspector extends StatelessWidget {
                 children: [
                   SizedBox(width: 58, child: muted(label, 13)),
                   Expanded(
-                    child: Text(value, style: const TextStyle(fontSize: 13)),
+                    child: Text(value, style: const TextStyle(fontSize: 12)),
                   ),
                 ],
               ),

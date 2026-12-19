@@ -4,7 +4,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import '../../l10n/locale_policy.dart';
 import '../../motion_overlays.dart';
 import 'creation_flow.dart';
-import '../../presentation/manager_typography.dart';
+import '../../presentation/manager_controls.dart';
 
 enum MissingProgramChoice { official }
 
@@ -18,7 +18,7 @@ Future<MissingProgramChoice?> chooseMissingProgram(
       const SingleActivator(LogicalKeyboardKey.escape): () =>
           Navigator.pop(dialog),
     },
-    child: ContentDialog(
+    child: ManagerDialog(
       constraints: const BoxConstraints(maxWidth: 480),
       title: Text(
         requirements.engine == 'next'
@@ -65,31 +65,27 @@ Future<CreationName?> chooseInstanceName(
   return showManagerDialog<CreationName>(
     onClosed: input.dispose,
     context: context,
-    builder: (dialog) => ContentDialog(
+    builder: (dialog) => ManagerDialog(
       constraints: const BoxConstraints(maxWidth: 362),
-      title: Text(
-        dialog.strings.createEmulator,
-        style: TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-          fontVariations: ManagerTypography.semibold,
-        ),
-      ),
+      title: Text(dialog.strings.createEmulator),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(dialog.strings.name),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           SizedBox(
-            height: MediaQuery.textScalerOf(dialog).scale(14) + 20,
-            child: TextBox(
-              controller: input,
-              autofocus: true,
-              maxLines: 1,
-              minLines: 1,
-              placeholder: dialog.strings.automaticName,
-              onSubmitted: (_) => Navigator.pop(dialog, selection()),
+            height: MediaQuery.textScalerOf(dialog).scale(14) + 18,
+            child: FocusAccentFrame(
+              child: TextBox(
+                controller: input,
+                autofocus: true,
+                maxLines: 1,
+                minLines: 1,
+                highlightColor: Colors.transparent,
+                placeholder: dialog.strings.automaticName,
+                onSubmitted: (_) => Navigator.pop(dialog, selection()),
+              ),
             ),
           ),
           if (canCustomize) ...[
