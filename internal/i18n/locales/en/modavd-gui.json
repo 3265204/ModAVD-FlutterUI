@@ -34,7 +34,6 @@
   "本机通道不是这个目录的管理器，已拒绝连接。": "The local channel does not belong to this installation. Connection refused.",
   "根目录": "root folder",
   "检查更新交接失败": "Update handoff check failed",
-  "此预览不会替换官方整包；请使用同一版本的 Flutter 完整包": "This preview will not replace the official installation. Use the full Flutter package for this version.",
   "没能请管理器开实例 %d：\n\n%v": "Could not ask the manager to start instance %d:\n\n%v",
   "状态文件内容不对: %v": "Invalid state file content: %v",
   "用法：ModAVD [--root 根目录] [--port 端口] [--no-window] [--chrome-window] [--dev] [--start 实例编号 [--launch 包名[/Activity]]]": "Usage: ModAVD [--root root-folder] [--port port] [--no-window] [--chrome-window] [--dev] [--start instance-number [--launch PACKAGE[/ACTIVITY]]]",

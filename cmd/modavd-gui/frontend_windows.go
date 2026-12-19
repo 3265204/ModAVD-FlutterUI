@@ -25,6 +25,7 @@ import (
 	"modavd/internal/logx"
 	"modavd/internal/root"
 	"modavd/internal/ui"
+	"modavd/internal/update"
 	"modavd/internal/win"
 )
 
@@ -176,10 +177,11 @@ func pipeIdentity(dir string) (string, string, error) {
 }
 
 type peerRequest struct {
-	Version  int     `json:"version"`
-	NoWindow bool    `json:"no_window,omitempty"`
-	Start    *string `json:"start,omitempty"`
-	Launch   *string `json:"launch,omitempty"`
+	Version   int     `json:"version"`
+	NoWindow  bool    `json:"no_window,omitempty"`
+	HandoffID string  `json:"handoff_id,omitempty"`
+	Start     *string `json:"start,omitempty"`
+	Launch    *string `json:"launch,omitempty"`
 }
 type peerReply struct {
 	Error string `json:"error,omitempty"`
@@ -261,7 +263,6 @@ func configureFrontend(r *root.Root, _ *logx.Logger, opt *ui.Options) (func(), e
 		},
 		Change: flutterWindows, Close: closeFlutterWindows,
 	}
-	opt.Reopen = nil // current upstream updater distributes the WebView2 package, not this preview.
 	return func() { cancel(); _ = listener.Close() }, nil
 }
 
@@ -292,6 +293,15 @@ func listenFrontend(ctx context.Context, r *root.Root, l net.Listener, st state)
 }
 
 func executePeer(st state, q peerRequest) error {
+	if q.HandoffID != "" {
+		id, err := update.ParseHandoffID(q.HandoffID)
+		if err != nil {
+			return err
+		}
+		if err := forwardHandoff(st, id); err != nil {
+			return err
+		}
+	}
 	arg := func(s *string) string {
 		if s == nil {
 			return ""
@@ -320,10 +330,6 @@ func executePeer(st state, q peerRequest) error {
 }
 
 func reopenFrontend(r *root.Root, a guiArgs, log *logx.Logger) int {
-	if a.handoffID != "" {
-		fatal("此预览不会替换官方整包；请使用同一版本的 Flutter 完整包")
-		return 2
-	}
 	pipe, _, err := pipeIdentity(r.Dir)
 	if err != nil {
 		fatalErr("读取本机管理器通道失败", err)
@@ -341,7 +347,7 @@ func reopenFrontend(r *root.Root, a guiArgs, log *logx.Logger) int {
 		fatal("本机通道不是这个目录的管理器，已拒绝连接。")
 		return 1
 	}
-	q := peerRequest{Version: bootVersion, NoWindow: a.noWindow}
+	q := peerRequest{Version: bootVersion, NoWindow: a.noWindow, HandoffID: string(a.handoffID)}
 	if a.start != nil {
 		idx := strconv.Itoa(a.start.Index)
 		q.Start = &idx

@@ -78,7 +78,15 @@ class UpdateSettingsPanel extends StatelessWidget {
             status.latest.isEmpty ? '' : strings.latestVersion(status.latest),
           ),
           summary,
-          action: button(strings.checkUpdates, canChange ? onCheck : null),
+          action: status.hasCandidate && status.installOffered
+              ? button(
+                  status.staged
+                      ? strings.installDownloaded
+                      : strings.downloadInstall,
+                  canChange && status.canInstall ? onInstall : null,
+                  primary: true,
+                )
+              : button(strings.checkUpdates, canChange ? onCheck : null),
         ),
         line(
           FluentIcons.cloud_download,
@@ -139,27 +147,15 @@ class UpdateSettingsPanel extends StatelessWidget {
             ],
           ),
         ),
-        if (status.hasCandidate)
-          if (status.installOffered)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: button(
-                status.staged
-                    ? strings.installDownloaded
-                    : strings.downloadInstall,
-                canChange && status.canInstall ? onInstall : null,
-                primary: true,
-              ),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-              child: muted(
-                status.unsupported.isEmpty
-                    ? strings.checkOnlyBuild
-                    : status.unsupported,
-              ),
+        if (status.hasCandidate && !status.installOffered)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: muted(
+              status.unsupported.isEmpty
+                  ? strings.checkOnlyBuild
+                  : status.unsupported,
             ),
+          ),
         if (onHomepage != null)
           Align(
             alignment: AlignmentDirectional.centerStart,
