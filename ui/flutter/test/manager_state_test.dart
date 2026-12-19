@@ -855,6 +855,52 @@ void main() {
     },
   );
 
+  testWidgets('Next live FPS switch changes only the overlay preference', (
+    t,
+  ) async {
+    final manager = _Session();
+    manager.api.current = {
+      ...manager.api.current,
+      'engine': 'next',
+      'engine_caps': {...limits, 'known': true},
+      'config': {
+        'cpu': 3,
+        'memory_mb': 1536,
+        'fps': 240,
+        'show_window_fps': false,
+      },
+    };
+    manager.instances = [manager.api.current];
+    addTearDown(manager.api.close);
+    await t.pumpWidget(Launcher(manager: manager));
+    await t.pumpAndSettle();
+    final shell = t.state<ShellState>(find.byType(Shell));
+    shell.openInstance(2);
+    await t.pumpAndSettle();
+    shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+    final operation = shell.editInstance(manager.instances.single);
+    await t.pumpAndSettle();
+
+    final toggle = find.byKey(const ValueKey('show-window-fps'));
+    await t.ensureVisible(toggle);
+    expect(t.widget<ToggleSwitch>(toggle).checked, false);
+    await t.tap(toggle);
+    await t.pumpAndSettle();
+    expect(t.widget<ToggleSwitch>(toggle).checked, true);
+    final save = find.text(shell.strings.save);
+    await t.ensureVisible(save);
+    await t.tap(save);
+    await t.pumpAndSettle();
+    expect(manager.api.writes.single.$1, 'PATCH');
+    expect(manager.api.writes.single.$2, {'show_window_fps': true});
+
+    shell.go(0);
+    await t.pumpAndSettle();
+    await operation;
+    await t.pumpWidget(const SizedBox.shrink());
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets(
     'choosing the displayed default repairs an invalid saved Next frame rate',
     (t) async {

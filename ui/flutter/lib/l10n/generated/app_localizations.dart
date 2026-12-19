@@ -4467,6 +4467,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Setup complete. Shutting down the emulator'**
   String get stageShutdown;
+
+  /// No description provided for @showWindowFps.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Android FPS'**
+  String get showWindowFps;
+
+  /// No description provided for @showWindowFpsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts frames submitted to the Android primary display, not the refresh rate. Hidden until the first sample; shows 0FPS after a full second with no new frame submissions.'**
+  String get showWindowFpsHint;
 }
 
 class _AppLocalizationsDelegate

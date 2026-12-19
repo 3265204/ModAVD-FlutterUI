@@ -686,6 +686,11 @@ extension InstancePage on ShellState {
     var repairFps = false;
     final initialSmartMemory = smartMemorySetting(item);
     var smartMemory = initialSmartMemory;
+    final initialWindowFps =
+        item['engine'] == 'next' && c['show_window_fps'] is bool
+        ? c['show_window_fps'] as bool
+        : null;
+    var windowFps = initialWindowFps;
     final device = item['engine'] == 'next' ? DeviceDraft.from(item) : null;
     final values = await form(
       strings.instanceSettingsTitle(strings.instanceLabel(item)),
@@ -799,6 +804,8 @@ extension InstancePage on ShellState {
         }),
         onFpsSelected: () => repairFps = fpsInvalid,
         onTune: (value) => update(() => tuned = value),
+        windowFps: windowFps,
+        onWindowFps: (value) => update(() => windowFps = value),
         smartMemory: smartMemory,
         onSmartMemory: (value) => update(() => smartMemory = value),
         additionalRow: device == null
@@ -820,6 +827,8 @@ extension InstancePage on ShellState {
         if (tuned.cpu != original.cpu) 'cpu': tuned.cpu,
         if (tuned.ram != original.ram) 'memory_mb': tuned.ram,
         if (repairFps || tuned.fps != original.fps) 'fps': tuned.fps,
+        if (windowFps != null && windowFps != initialWindowFps)
+          'show_window_fps': windowFps,
         if (smartMemory != null && smartMemory != initialSmartMemory)
           'smart_memory_optimization': smartMemory,
       },

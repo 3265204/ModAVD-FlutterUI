@@ -727,5 +727,7 @@
   "stageIme": "正在配置输入法",
   "stageGraphics": "正在调整图形兼容性",
   "stageSetup": "正在完成 Android 初始化",
-  "stageShutdown": "初始化完成，正在关闭模拟器"
+  "stageShutdown": "初始化完成，正在关闭模拟器",
+  "showWindowFps": "显示 Android 帧率",
+  "showWindowFpsHint": "统计 Android 主屏提交的帧，不是屏幕刷新率。首次统计前不显示；有过统计后，满一秒未提交新帧则显示 0FPS。"
 }

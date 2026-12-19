@@ -2332,4 +2332,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get stageShutdown => '初始化完成，正在关闭模拟器';
+
+  @override
+  String get showWindowFps => '显示 Android 帧率';
+
+  @override
+  String get showWindowFpsHint => '统计 Android 主屏提交的帧，不是屏幕刷新率。首次统计前不显示；有过统计后，满一秒未提交新帧则显示 0FPS。';
 }

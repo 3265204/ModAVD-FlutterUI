@@ -1273,5 +1273,7 @@
   "stageIme": "Setting up the keyboard",
   "stageGraphics": "Adjusting graphics compatibility",
   "stageSetup": "Finishing Android setup",
-  "stageShutdown": "Setup complete. Shutting down the emulator"
+  "stageShutdown": "Setup complete. Shutting down the emulator",
+  "showWindowFps": "Show Android FPS",
+  "showWindowFpsHint": "Counts frames submitted to the Android primary display, not the refresh rate. Hidden until the first sample; shows 0FPS after a full second with no new frame submissions."
 }

@@ -2530,4 +2530,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stageShutdown => 'Setup complete. Shutting down the emulator';
+
+  @override
+  String get showWindowFps => 'Show Android FPS';
+
+  @override
+  String get showWindowFpsHint =>
+      'Counts frames submitted to the Android primary display, not the refresh rate. Hidden until the first sample; shows 0FPS after a full second with no new frame submissions.';
 }
