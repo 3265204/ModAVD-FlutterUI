@@ -2536,5 +2536,5 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showWindowFpsHint =>
-      'Counts frames submitted to the Android primary display, not the refresh rate. Hidden until the first sample; shows 0FPS after a full second with no new frame submissions.';
+      'Shows the actual Android frame rate in the top-left corner of the emulator window. Takes effect the next time the window opens.';
 }

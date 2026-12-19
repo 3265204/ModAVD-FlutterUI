@@ -2337,5 +2337,5 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showWindowFps => '显示 Android 帧率';
 
   @override
-  String get showWindowFpsHint => '统计 Android 主屏提交的帧，不是屏幕刷新率。首次统计前不显示；有过统计后，满一秒未提交新帧则显示 0FPS。';
+  String get showWindowFpsHint => '在模拟器窗口左上角显示安卓画面的实际帧率，下次打开窗口时生效。';
 }
