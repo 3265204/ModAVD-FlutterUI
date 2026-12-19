@@ -1,8 +1,4 @@
 {
-  "机型": "Device profile",
-  "正在读取机型…": "Loading device profiles…",
-  "镜像默认机型": "Image default",
-  "机型列表读取失败": "Could not load device profiles",
   "有新版本 {latest}，但须先升级到 {min}": "Version {latest} is available, but first update to {min}",
   "普通权限读不了，导入时改用游戏自己的身份再读，仍读不了的才跳过：{list}": "Not readable with normal permissions; the import retries as the game's own user and skips only what is still unreadable: {list}",
   "源端无权读取，已跳过目录：{list}": "The source could not read these directories and skipped them: {list}",
@@ -1018,5 +1014,9 @@
   "继续": "Continue",
   "请先开机一台安卓 17 实例，再从它的「更多操作」里导入游戏。": "Start an Android 17 instance, then import games from its More actions menu.",
   "请先新建并开机一台安卓 17 实例，再从它的「更多操作」里导入游戏。": "Create and start an Android 17 instance, then import games from its More actions menu.",
-  "选择要导入游戏的安卓 17 实例。": "Choose the Android 17 instance to import games into."
+  "选择要导入游戏的安卓 17 实例。": "Choose the Android 17 instance to import games into.",
+  "机型": "Device profile",
+  "正在读取机型…": "Loading device profiles…",
+  "镜像默认机型": "Image default",
+  "机型列表读取失败": "Could not load device profiles"
 }

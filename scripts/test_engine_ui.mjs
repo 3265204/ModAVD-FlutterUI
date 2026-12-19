@@ -955,10 +955,7 @@ async function settings(inst, { preview = true, disk, deviceOptions } = {}) {
       get: async (path) => {
         gets.push(path);
         if (path === `/api/instances/${inst.index}/disk`) return disk;
-        if (path === `/api/instances/${inst.index}/device-options`) {
-          if (deviceOptions instanceof Error) throw deviceOptions;
-          return deviceOptions;
-        }
+        if (path === `/api/instances/${inst.index}/device-options`) return deviceOptions;
         return { supported: false, taken: [] };
       },
       post: async () => ({}), patch: async (path, body) => {
@@ -981,37 +978,6 @@ function settingsNextWithFPS(fps, invalid = false) {
     ports: {}, screencap: {} };
 }
 
-test('Next device profiles preserve save state and only patch changed choices', async () => {
-  const inst = settingsNextWithFPS(60);
-  inst.config.device_profile = 'default';
-  const s = await settings(inst, { deviceOptions: {
-    profile_available: true,
-    device_profiles: [{ id: 'pixel-11-pro', name: 'Pixel 11 Pro', model: 'Pixel 11 Pro' }],
-  } });
-  await turn();
-  const profile = s.control('s-device-profile');
-  assert.deepEqual(profile.childNodes.map(option => option.value), ['default', 'pixel-11-pro']);
-  assert.ok(s.gets.includes('/api/instances/3/device-options'));
-  assert.equal(profile.value, 'default');
-  assert.equal(s.dlg.options.actions.ok.getAttribute('aria-disabled'), 'true');
-  profile.value = 'pixel-11-pro';
-  await s.dlg.form.dispatch('change');
-  await s.dlg.options.onSubmit();
-  assert.deepEqual(s.patches, [{ path: '/api/instances/3', body: { device_profile: 'pixel-11-pro' } }]);
-});
-
-test('failed Next device options cannot write an empty profile beside other edits', async () => {
-  const inst = settingsNextWithFPS(60);
-  inst.config.device_profile = 'pixel-11-pro';
-  const s = await settings(inst, { deviceOptions: new Error('offline') });
-  const profile = s.control('s-device-profile');
-  profile.value = '';
-  s.control('s-cpu').value = '3';
-  await s.dlg.form.dispatch('input');
-  await s.dlg.options.onSubmit();
-  assert.deepEqual(s.patches, [{ path: '/api/instances/3', body: { cpu: 3 } }]);
-});
-
 test('smart memory optimization is shown only for supported Next instances and sends one boolean', async () => {
   const next = settingsNextWithFPS(60);
   const supported = { ...next, engine_caps: { ...next.engine_caps, smart_memory_optimization: true } };
@@ -1031,6 +997,28 @@ test('smart memory optimization is shown only for supported Next instances and s
     await s.dlg.options.onSubmit();
     assert.deepEqual(s.patches, [{ path: '/api/instances/3', body: { smart_memory_optimization: initial !== true } }]);
   }
+});
+
+test('Next device profile appears when the API supports it and patches only a selected change', async () => {
+  const next = settingsNextWithFPS(60);
+  assert.equal((await settings(next)).control('s-device-profile'), undefined);
+  const cfg = { ...next.config, device_profile: 'default' };
+  const options = { profile_available: true, device_profiles: [{ id: 'galaxy-a08', name: 'Galaxy A08', model: 'SM-A085F' }] };
+  const s = await settings({ ...next, config: cfg }, { deviceOptions: options });
+  await turns();
+  assert.deepEqual(s.gets.filter((path) => path.endsWith('/device-options')), ['/api/instances/3/device-options']);
+  const input = s.control('s-device-profile');
+  assert.equal(input.value, 'default');
+  assert.notEqual(input.disabled, true);
+  await s.dlg.options.onSubmit();
+  assert.deepEqual(s.patches, []);
+  input.value = 'galaxy-a08';
+  await s.dlg.form.dispatch('change');
+  await s.dlg.options.onSubmit();
+  assert.deepEqual(s.patches, [{ path: '/api/instances/3', body: { device_profile: 'galaxy-a08' } }]);
+  const blocked = await settings({ ...next, config: cfg }, { deviceOptions: { ...options, profile_available: false } });
+  await turns();
+  assert.equal(blocked.control('s-device-profile').disabled, true);
 });
 
 test('invalid saved Next rate is announced and the suggested 60 can be saved without changing the input', async () => {

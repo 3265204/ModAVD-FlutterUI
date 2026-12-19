@@ -67,7 +67,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() }}
     runs-on: windows-2025
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       # 'false' when the PR only changes documentation: the Go and Node steps are skipped, the repository checks still run
       FULL: ${{ needs.changes.outputs.docs_only != 'true' }}
@@ -78,6 +78,8 @@ jobs:
       # The cheap repository checks first: they take a second or two and fail early.
       - name: privacy scan
         run: python -B -I -X utf8 scripts/privacy.py . --allowlist scripts/privacy-allowlist.json
+      - name: offline component release tests
+        run: python -B -I -X utf8 scripts/test_component_release.py
       - name: trim measurement tests
         run: python -B -I -X utf8 scripts/test_measure_trim.py
       # go.mod's go line is "go 1.26", which setup-go resolves to the newest 1.26.x; build.ps1 wants the exact
