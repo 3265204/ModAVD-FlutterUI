@@ -1,4 +1,6 @@
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:modavd_fluent/brand.dart';
@@ -64,6 +66,26 @@ Finder refreshTrack() =>
     find.descendant(of: find.byKey(refresh), matching: find.byType(Slider));
 
 void main() {
+  testWidgets(
+    'only Linux Next high refresh targets sync at boot',
+    (tester) async {
+      final hint = find.text('Syncs to Android at startup');
+      await pumpPicker(tester, 60, (_) {}, () {});
+      expect(hint, findsNothing);
+      await pumpPicker(tester, 144, (_) {}, () {});
+      expect(
+        hint,
+        defaultTargetPlatform == TargetPlatform.linux
+            ? findsOneWidget
+            : findsNothing,
+      );
+    },
+    variant: TargetPlatformVariant(<TargetPlatform>{
+      TargetPlatform.linux,
+      TargetPlatform.windows,
+    }),
+  );
+
   testWidgets(
     'refresh wheel keeps saved non-preset until a detent is changed',
     (tester) async {

@@ -1745,6 +1745,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customizeResources => 'Customize settings';
 
   @override
+  String get syncAndroidRefresh => 'Syncs to Android at startup';
+
+  @override
   String get refreshTarget => 'Target refresh rate';
 
   @override
