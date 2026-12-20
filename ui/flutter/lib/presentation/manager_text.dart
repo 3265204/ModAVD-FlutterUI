@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import '../backend.dart';
 import '../domain/instance_state.dart';
@@ -9,6 +10,31 @@ import '../l10n/generated/app_localizations.dart';
 /// Pure presentation of typed session/instance state. Unknown server fields,
 /// user data and remote diagnostics are not translation keys.
 extension ManagerText on AppLocalizations {
+  String get managerExecutable =>
+      Platform.isWindows ? 'ModAVD.exe' : 'modavd-gui';
+
+  String get installExamplePath =>
+      Platform.isWindows ? r'D:\ModAVD' : '/opt/ModAVD';
+
+  String get packageEntryOnlyText => packageEntryOnly(managerExecutable);
+
+  String get sessionInvalidText => sessionInvalid(managerExecutable);
+
+  String get incompleteInstallText => incompleteInstall(managerExecutable);
+
+  String get serviceMissingText => serviceMissing(managerExecutable);
+
+  String get bootstrapMissingText => bootstrapMissing(managerExecutable);
+
+  String launchServiceWarningText(String directory) =>
+      launchServiceWarning(managerExecutable, directory);
+
+  String get startupHintText => startupHint(managerExecutable);
+
+  String get selectInstallHintText => selectInstallHint(managerExecutable);
+
+  String get installExampleText => installExample(installExamplePath);
+
   String errorText(Object e) {
     if (e is TimeoutException) return operationTimeout;
     if (e is! Problem) return safe(e);
@@ -28,14 +54,14 @@ extension ManagerText on AppLocalizations {
       ManagerFault.adbCaptureRejected => adbCaptureRejected,
       ManagerFault.adbImageTooLarge => adbImageTooLarge,
       ManagerFault.sessionRootMismatch => sessionRootMismatch,
-      ManagerFault.sessionInvalid => sessionInvalid,
-      ManagerFault.packageEntryOnly => packageEntryOnly,
+      ManagerFault.sessionInvalid => sessionInvalidText,
+      ManagerFault.packageEntryOnly => packageEntryOnlyText,
       ManagerFault.windowsRequired => windowsRequired,
       ManagerFault.selectLocalDrive => selectLocalDrive,
-      ManagerFault.incompleteInstall => incompleteInstall,
+      ManagerFault.incompleteInstall => incompleteInstallText,
       ManagerFault.appDataNotFound => appDataNotFound,
       ManagerFault.sessionFileInvalid => sessionFileInvalid,
-      ManagerFault.serviceMissing => serviceMissing,
+      ManagerFault.serviceMissing => serviceMissingText,
       ManagerFault.serviceStartTimeout => serviceStartTimeout,
       ManagerFault.routeUnsupported => routeUnsupported,
       ManagerFault.responseTooLarge => responseTooLarge,
@@ -53,7 +79,7 @@ extension ManagerText on AppLocalizations {
       ManagerFault.unsupportedSnapshot => unsupportedSnapshot,
       ManagerFault.protocolMismatch => protocolMismatch,
       ManagerFault.streamUnavailable => streamUnavailable,
-      ManagerFault.bootstrapMissing => bootstrapMissing,
+      ManagerFault.bootstrapMissing => bootstrapMissingText,
       ManagerFault.connectFirst => connectFirst,
       ManagerFault.reconnectToChange => reconnectToChange,
       ManagerFault.invalidInstanceList => invalidInstanceList,

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:modavd_fluent/backend.dart';
 import 'package:modavd_fluent/domain/manager_launch.dart';
 import 'package:modavd_fluent/main.dart';
+import 'package:modavd_fluent/presentation/manager_text.dart';
 import 'package:modavd_fluent/model.dart';
 
 import '../tool/motion_preview.dart';
@@ -100,12 +101,12 @@ void main() {
         expect(advanced, findsOneWidget);
         await t.tap(advanced);
         await t.pumpAndSettle();
-        expect(find.text(shell.strings.selectInstallHint), findsOneWidget);
+        expect(find.text(shell.strings.selectInstallHintText), findsOneWidget);
         expect(find.text(shell.strings.connectExisting), findsOneWidget);
         expect(find.text(shell.strings.launchAndConnect), findsOneWidget);
       } else {
         expect(advanced, findsNothing);
-        expect(find.text(shell.strings.packageEntryOnly), findsOneWidget);
+        expect(find.text(shell.strings.packageEntryOnlyText), findsOneWidget);
         await expectLater(
           model.connect(r'D:\unrelated'),
           throwsA(

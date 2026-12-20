@@ -1149,7 +1149,7 @@ class ShellState extends State<Shell>
     if (launch &&
         !await confirm(
           strings.launchServiceTitle,
-          strings.launchServiceWarning(selected),
+          strings.launchServiceWarningText(selected),
           ok: strings.launchAndConnect,
         )) {
       return;

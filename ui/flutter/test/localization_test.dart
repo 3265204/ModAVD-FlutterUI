@@ -117,7 +117,18 @@ void main() {
     expect(en.errorText(const Problem('关闭')), '关闭');
     expect(en.instanceLabel({'title': '关闭'}), '关闭');
     expect(en.shutdownTitle('关闭'), 'Shut down “关闭”?');
-    expect(en.launchServiceWarning(r'D:\关闭\应用设置'), endsWith(r'D:\关闭\应用设置'));
+    expect(
+      en.launchServiceWarning('ModAVD.exe', r'D:\关闭\应用设置'),
+      endsWith(r'D:\关闭\应用设置'),
+    );
+    expect(
+      zh.installExample('/opt/ModAVD'),
+      '例如 /opt/ModAVD',
+    );
+    expect(
+      en.packageEntryOnly('modavd-gui'),
+      contains('modavd-gui'),
+    );
   });
 
   testWidgets('vCPU uses instance cores and fits the responsive table', (

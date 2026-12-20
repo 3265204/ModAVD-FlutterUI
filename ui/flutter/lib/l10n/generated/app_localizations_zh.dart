@@ -51,28 +51,36 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sessionRootMismatch => '会话与所选安装目录不匹配。请从原管理器重新启动。';
 
   @override
-  String get packageEntryOnly => '请双击这个安装目录里的 ModAVD.exe。它会直接打开管理器，无需手动连接。';
+  String packageEntryOnly(String executable) {
+    return '请打开这个安装目录里的 $executable。它会直接启动管理器，无需手动连接。';
+  }
 
   @override
-  String get sessionInvalid => '同包会话无效。请重新双击完整安装目录里的 ModAVD.exe。';
+  String sessionInvalid(String executable) {
+    return '同包会话无效。请重新打开完整安装目录里的 $executable。';
+  }
 
   @override
-  String get windowsRequired => '本地管理器连接需要 Windows。';
+  String get windowsRequired => '当前平台不支持本地管理器连接。';
 
   @override
-  String get selectLocalDrive => '请选择本地磁盘上的 ModAVD 安装目录。';
+  String get selectLocalDrive => '请选择有效的 ModAVD 安装目录。';
 
   @override
-  String get incompleteInstall => '需要包含 ModAVD.exe 和 sdk 的完整安装目录。';
+  String incompleteInstall(String executable) {
+    return '需要包含 $executable 和 sdk 的完整安装目录。';
+  }
 
   @override
-  String get appDataNotFound => '无法找到当前 Windows 用户的应用数据目录。';
+  String get appDataNotFound => '无法找到当前用户的应用配置目录。';
 
   @override
   String get sessionFileInvalid => '会话文件异常。';
 
   @override
-  String get serviceMissing => '未找到由该目录的 ModAVD.exe 持有的本机服务。请先启动，或选择「启动并连接」。';
+  String serviceMissing(String executable) {
+    return '未找到由该目录的 $executable 持有的本机服务。请先启动，或选择「启动并连接」。';
+  }
 
   @override
   String get serviceStartTimeout => '等待服务超时，请检查所选目录的 ModAVD 管理器是否能独立启动。';
@@ -1065,7 +1073,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get bootstrapMissing => '没有收到本机管理器会话。请关闭此窗口并双击同包的 ModAVD.exe。';
+  String bootstrapMissing(String executable) {
+    return '没有收到本机管理器会话。请关闭此窗口并打开同包的 $executable。';
+  }
 
   @override
   String get engineComponents => '引擎组件';
@@ -1101,8 +1111,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get launchServiceTitle => '启动本机管理器？';
 
   @override
-  String launchServiceWarning(String directory) {
-    return '将运行所选目录的 ModAVD.exe（--no-window）。仅选择可信的安装，关闭本窗口不会结束原管理器或正在运行的实例。\n\n$directory';
+  String launchServiceWarning(String executable, String directory) {
+    return '将运行所选目录的 $executable（--no-window）。仅选择可信的安装，关闭本窗口不会结束原管理器或正在运行的实例。\n\n$directory';
   }
 
   @override
@@ -1118,20 +1128,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loadingInstances => '正在读取同包的模拟器实例…';
 
   @override
-  String get startupHint => '平时直接双击完整安装目录里的 ModAVD.exe。这里的高级连接仅用于诊断独立运行的管理器。';
+  String startupHint(String executable) {
+    return '平时直接打开完整安装目录里的 $executable。这里的高级连接仅用于诊断独立运行的管理器。';
+  }
 
   @override
   String get advancedConnection => '高级连接';
 
   @override
-  String get selectInstallHint =>
-      '仅用于诊断提供本机会话文件的旧版管理器。使用 Flutter 整包时，请直接双击安装目录里的 ModAVD.exe。';
+  String selectInstallHint(String executable) {
+    return '仅用于诊断提供本机会话文件的旧版管理器。使用 Flutter 整包时，请直接打开安装目录里的 $executable。';
+  }
 
   @override
   String get installDirectory => '安装目录';
 
   @override
-  String get installExample => '例如 D:\\ModAVD';
+  String installExample(String example) {
+    return '例如 $example';
+  }
 
   @override
   String get chooseInstallation => '选择安装目录';
