@@ -181,15 +181,19 @@ jobs:
           TITLE: ${{ inputs.title }}
           SHA: ${{ github.sha }}
         run: |
+          SHORT_SHA="${SHA:0:7}"
+          cat > /tmp/release-notes.md <<EOF
+          由 GitHub Actions 自动构建并发布（commit \`${SHORT_SHA}\`）。
+
+          包含：
+          - Windows x64 完整 FlutterUI 预览包（\`win-x64.zip\`）
+          - Linux x64 Flutter GTK 运行包（\`linux-x64.tar.gz\`）
+          - \`SHA256SUMS.txt\` 校验表
+          EOF
           gh release create "$TAG" \
             --repo "${{ github.repository }}" \
             --target "$SHA" \
             --prerelease \
             --title "$TITLE" \
-            --notes "由 GitHub Actions 自动构建并发布（commit \`${SHA:0:7}\`）。
-
-包含：
-- Windows x64 完整 FlutterUI 预览包（\`win-x64.zip\`）
-- Linux x64 Flutter GTK 运行包（\`linux-x64.tar.gz\`）
-- \`SHA256SUMS.txt\` 校验表" \
+            --notes-file /tmp/release-notes.md \
             release-assets/*
