@@ -920,7 +920,6 @@
   },
   "performance": "Performance",
   "customizeResources": "Customize settings",
-  "syncAndroidRefresh": "Syncs to Android at startup",
   "refreshTarget": "Target refresh rate",
   "resourceRange": "Enter a whole number between {low} and {high} for {label}.",
   "@resourceRange": {

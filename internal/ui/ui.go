@@ -53,7 +53,7 @@ type StartRefusedError struct {
 func (e *StartRefusedError) Error() string { return e.Err.Error() }
 func (e *StartRefusedError) Unwrap() error { return e.Err }
 
-// NativeWindowOptions lets a bundled distribution supply a separate frontend
+// NativeWindowOptions lets the Windows distribution supply a separate frontend
 // without changing HTTP authentication, tray ownership or the default window.
 type NativeWindowOptions struct {
 	Open   func(baseURL, token string) (*Window, error)

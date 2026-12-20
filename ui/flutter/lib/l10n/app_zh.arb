@@ -495,7 +495,6 @@
   "performanceSummary": "{cores} 核   ·   {memory} GB   ·   {fps} FPS",
   "performance": "性能",
   "customizeResources": "自定义配置",
-  "syncAndroidRefresh": "开机时自动同步到 Android",
   "refreshTarget": "目标刷新率",
   "resourceRange": "{label} 请输入 {low} 到 {high} 之间的整数。",
   "saveResources": "省资源",

@@ -490,9 +490,11 @@ The Linux x64 manager schedules animations at the current monitor’s refresh ra
 
 To show the ModAVD icon in the application menu and taskbar, put the extracted directory in its final location and run `./install-desktop.sh` once without sudo. Search for ModAVD in the application menu to launch it or pin it to the taskbar. Run the script again if you move the directory. Run `./install-desktop.sh --uninstall` to remove the current user’s menu entry and keep the program and instances.
 
-The archive includes the `modavd` CLI and Flutter runtime. The host needs GTK 3. Supply the Android SDK and system image as described below. To check the SDK, open Engine components or run `./modavd --root "$PWD" check` in the extracted directory. The browser mode described below applies with `--browser`, `--no-window` or no display session.
+The archive includes the `modavd` CLI and Flutter runtime. The host needs GTK 3. Supply the Android SDK and system image as described below. To check the SDK, open Engine components or run `./modavd --root "$PWD" check` in the extracted directory. ModAVD builds the separate Next instance window (Fishtank) independently. The FlutterUI preview archive does not include it.
 
-To build from source, also install Flutter (CI uses 3.50.2), Clang, CMake, Ninja, pkg-config and GTK 3 development files. Run `./build.sh flutter` to build into `out/flutter-linux-x64/`. WebKitGTK is not required.
+Run `./modavd-gui --browser` to open the same manager in the default browser, even while the Flutter window is open. With `--no-window` or no display session, the command only prints the local login file URI. Keep this file private. The manager deletes it on exit.
+
+To build from source, install Go 1.26.5 or later, Flutter (CI uses 3.50.2), Clang, CMake, Ninja, pkg-config and GTK 3 development files. Run `./build.sh flutter` to build into `out/flutter-linux-x64/`. WebKitGTK is not required.
 
 ### CLI, Wails desktop and SDK setup
 
@@ -514,7 +516,7 @@ Run `./modavd-gui --root <directory>` to open the desktop manager. Running it ag
 
 With the instance off, set `hw.gpu.mode=host` (default) or `hw.gpu.mode=software` in its `config.ini`. Both windowed and headless launches use this setting. Run `info 0` after a cold boot to check the detected renderer. Linux allows resetting the device profile to the default but cannot apply a custom profile.
 
-Linux launches the official SDK `emulator` in its own window. Under X11 or XWayland, the manager restores the title bar Close button for emulator windows that support the standard close request. Clicking it lets the emulator shut down while the manager stays open. There is no full Linux x64 distribution yet. The execution bridge, KernelSU, guest library patches, cloning and offline disk tools are unavailable.
+There is no full Linux x64 distribution yet. The execution bridge, KernelSU, guest library patches, cloning and offline disk tools are unavailable.
 
 ## Building
 

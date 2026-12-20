@@ -86,8 +86,5 @@ func Spawn(ctx context.Context, runtime *root.Root, i int, plan SpawnPlan, fx Sp
 		return host.Process{}, errs.Wrap(errs.LaunchFailed, err,
 			fmt.Sprintf("ModAVD 实例 %d 启动失败（%s 没能运行）: %v", i, filepath.Base(exe), err))
 	}
-	if root.CurrentPlatform().Linux() && !slices.Contains(plan.Args, "-no-window") {
-		enableWindowClose(p, i, runtime.Ports().Console(i))
-	}
 	return p, nil
 }

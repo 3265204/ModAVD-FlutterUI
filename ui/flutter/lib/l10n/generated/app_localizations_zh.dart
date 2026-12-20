@@ -1607,9 +1607,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get customizeResources => '自定义配置';
 
   @override
-  String get syncAndroidRefresh => '开机时自动同步到 Android';
-
-  @override
   String get refreshTarget => '目标刷新率';
 
   @override

@@ -3070,12 +3070,6 @@ abstract class AppLocalizations {
   /// **'Customize settings'**
   String get customizeResources;
 
-  /// No description provided for @syncAndroidRefresh.
-  ///
-  /// In en, this message translates to:
-  /// **'Syncs to Android at startup'**
-  String get syncAndroidRefresh;
-
   /// No description provided for @refreshTarget.
   ///
   /// In en, this message translates to:

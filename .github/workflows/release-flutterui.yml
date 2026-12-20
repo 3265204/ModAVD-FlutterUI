@@ -147,9 +147,11 @@ jobs:
           flutter config --no-analytics --enable-linux-desktop
           flutter pub get --enforce-lockfile
           flutter analyze --no-pub
-          flutter test --no-pub test/manager_launch_test.dart test/managed_owner_test.dart test/creation_flow_test.dart test/backend_test.dart
+          flutter test --no-pub test/manager_launch_test.dart test/managed_owner_test.dart \
+            test/creation_flow_test.dart test/backend_test.dart test/windows_frame_bench_test.dart
       - name: Test and build Linux manager
         run: |
+          python3 -I scripts/test_install_desktop.py
           go test -tags modavd_flutter ./cmd/modavd-gui
           ./build.sh flutter
       - name: Package Linux tar.gz
@@ -194,7 +196,7 @@ jobs:
 
           包含：
           - Windows x64 完整 FlutterUI 预览包（\`win-x64.zip\`）
-          - Linux x64 Flutter 管理器与命令行（不含 Android SDK）（\`linux-x64.tar.gz\`）
+          - Linux x64 Flutter 管理器与命令行（不含 Android SDK 和 Next 独立窗口）（\`linux-x64.tar.gz\`）
           - \`SHA256SUMS.txt\` 校验表
           EOF
           gh release create "$TAG" \

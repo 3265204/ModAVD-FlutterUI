@@ -4,7 +4,6 @@ package main
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -36,7 +35,7 @@ func frontendRoot(flag string) (*root.Root, error) {
 		}
 		resolved, err := filepath.EvalSymlinks(other)
 		if err != nil || resolved != own {
-			return nil, errors.New("请运行目标目录中的 modavd-gui")
+			return nil, fmt.Errorf("同包文件位置无效：%s。请检查目录链接", other)
 		}
 	}
 	return root.New(own)
@@ -146,7 +145,7 @@ func configureFrontend(r *root.Root, log *logx.Logger, opt *ui.Options) (func(),
 			child = &ui.Window{Native: true, PID: uint32(cmd.Process.Pid), Started: time.Now(), Done: done}
 			go func() {
 				if err := cmd.Wait(); err != nil {
-					log.Warnf("Flutter 窗口异常退出: %v", err)
+					log.Warnf("modavd_fluent: %v", err)
 				}
 				mu.Lock()
 				defer mu.Unlock()

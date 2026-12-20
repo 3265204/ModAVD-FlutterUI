@@ -12,6 +12,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"modavd/internal/logx"
@@ -42,12 +43,14 @@ func bootstrapPacket(session state) ([]byte, error) {
 type peerRequest struct {
 	Version   int     `json:"version"`
 	NoWindow  bool    `json:"no_window,omitempty"`
+	Browser   bool    `json:"browser,omitempty"`
 	HandoffID string  `json:"handoff_id,omitempty"`
 	Start     *string `json:"start,omitempty"`
 	Launch    *string `json:"launch,omitempty"`
 }
 type peerReply struct {
-	Error string `json:"error,omitempty"`
+	Error     string `json:"error,omitempty"`
+	LoginFile string `json:"login_file,omitempty"`
 }
 
 func readPeer(conn net.Conn, body any) error {
@@ -58,16 +61,39 @@ func readPeer(conn net.Conn, body any) error {
 
 func serveFrontend(r *root.Root, opt *ui.Options, listener net.Listener, window *ui.NativeWindowOptions) (func(), error) {
 	ctx, cancel := context.WithCancel(context.Background())
+	// Only an explicit browser or headless request needs a login file. Serialize
+	// publication with teardown so it cannot reappear after instance.release.
+	var loginMu sync.Mutex
+	var page string
+	if browserFile {
+		page = loginPath(statePath(r))
+	}
+	publishLogin := func(st state) (string, error) {
+		loginMu.Lock()
+		defer loginMu.Unlock()
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		if err := prepareBrowserDir(); err != nil {
+			return "", err
+		}
+		return page, writeBrowserFile(page, st.URL, st.Token, st.Port)
+	}
 	opt.Ready = func(base, token string) {
 		p, _ := strconv.Atoi(strings.TrimSuffix(strings.TrimPrefix(base, "http://127.0.0.1:"), "/"))
 		st := state{URL: base, Port: p, Token: token, PID: os.Getpid(), Root: r.Dir}
-		go listenFrontend(ctx, r, listener, st)
+		go listenFrontend(ctx, r, listener, st, publishLogin)
 	}
 	opt.NativeWindow = window
-	return func() { cancel(); _ = listener.Close() }, nil
+	return func() {
+		loginMu.Lock()
+		cancel()
+		loginMu.Unlock()
+		_ = listener.Close()
+	}, nil
 }
 
-func listenFrontend(ctx context.Context, r *root.Root, l net.Listener, st state) {
+func listenFrontend(ctx context.Context, r *root.Root, l net.Listener, st state, publishLogin func(state) (string, error)) {
 	for {
 		c, err := l.Accept()
 		if err != nil {
@@ -80,11 +106,14 @@ func listenFrontend(ctx context.Context, r *root.Root, l net.Listener, st state)
 				return
 			}
 			var q peerRequest
-			if readPeer(c, &q) != nil || q.Version != bootVersion {
+			if readPeer(c, &q) != nil || q.Version != bootVersion || (q.Browser && !browserFile) {
 				return
 			}
 			err := executePeer(st, q)
 			answer := peerReply{}
+			if err == nil && q.Browser {
+				answer.LoginFile, err = publishLogin(st)
+			}
 			if err != nil {
 				answer.Error = err.Error()
 			}
@@ -118,7 +147,7 @@ func executePeer(st state, q peerRequest) error {
 			return err
 		}
 	}
-	if !q.NoWindow {
+	if !q.NoWindow && !q.Browser {
 		status, _, err := postManagerWithin(st, "api/window", struct{}{}, 12*time.Second)
 		if err != nil {
 			return err
@@ -131,7 +160,10 @@ func executePeer(st state, q peerRequest) error {
 }
 
 func sendFrontend(c net.Conn, a guiArgs, log *logx.Logger) int {
-	q := peerRequest{Version: bootVersion, NoWindow: a.noWindow, HandoffID: string(a.handoffID)}
+	q := peerRequest{
+		Version: bootVersion, NoWindow: a.noWindow, HandoffID: string(a.handoffID),
+		Browser: browserFile && !useDesktop(a.noWindow, a.browser),
+	}
 	if a.start != nil {
 		idx := strconv.Itoa(a.start.Index)
 		q.Start = &idx
@@ -152,6 +184,14 @@ func sendFrontend(c net.Conn, a guiArgs, log *logx.Logger) int {
 	if reply.Error != "" {
 		fatal(reply.Error)
 		return 1
+	}
+	if q.Browser {
+		// Open in the caller's desktop session. No token travels over this channel.
+		if reply.LoginFile == "" {
+			fatal("管理器地址不对")
+			return 1
+		}
+		showBrowserFile(reply.LoginFile, a.noWindow)
 	}
 	log.Infof("已由同一目录的管理器接收打开请求")
 	return 0

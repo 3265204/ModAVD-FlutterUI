@@ -14,7 +14,6 @@ import (
 
 	"modavd/internal/avd"
 	"modavd/internal/emu/precheck"
-	emuwindow "modavd/internal/emu/window"
 	"modavd/internal/engine"
 	"modavd/internal/errs"
 	"modavd/internal/host"
@@ -27,7 +26,6 @@ const adbServerStartTimeout = 20 * time.Second
 
 // launchPlan is what prepareLaunch settled before emulator.exe is started.
 type launchPlan struct {
-	linuxWindow  bool
 	engine       engine.Kind
 	args         []string
 	env          []string // added to emulatorEnv: KeepGuestTimeZoneEnv (regionalLaunch), modavd.toml's (EmulatorEnv), the keymap's
@@ -179,15 +177,6 @@ func (m *Manager) launchPlanFor(ctx context.Context, inst *avd.Instance, setting
 		return nil, err
 	}
 	o := presentation.ArgsOptions
-	// Keep the user's audio policy and the SDK launch path. Only the
-	// presentation moves into the optional Linux player.
-	linuxWindow := window && k == engine.Next && m.Root.WindowProgramLayout().Linux
-	if linuxWindow {
-		if err := emuwindow.Problem(m.Root); err != nil {
-			return nil, err
-		}
-		o.Headless = true
-	}
 	o.NextRamdisk = ramdisk
 	o.NextServiceID = serviceID
 	o.NextDeviceProfile = inst.DeviceProfile()
@@ -225,7 +214,7 @@ func (m *Manager) launchPlanFor(ctx context.Context, inst *avd.Instance, setting
 	}
 
 	env := presentation.LogAndEnvironment(inst, k, memoryMB, settings, regionalEnv, args, m.Log)
-	return &launchPlan{engine: k, linuxWindow: linuxWindow, args: args, env: env, logPath: logPath, memoryMB: memoryMB, nextServices: nextServices}, nil
+	return &launchPlan{engine: k, args: args, env: env, logPath: logPath, memoryMB: memoryMB, nextServices: nextServices}, nil
 }
 
 // Only the Play KernelSU module can load the guest driver. Even a

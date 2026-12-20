@@ -493,9 +493,11 @@ Linux x64 管理器窗口会按所在显示器的刷新率绘制动画，不改�
 
 要在应用菜单和任务栏显示 ModAVD 图标，把解压目录放到固定位置，运行一次 `./install-desktop.sh`（无需 sudo）。从应用菜单搜索 ModAVD 即可启动，也可将它固定到任务栏。移动目录后在新位置重新运行脚本。运行 `./install-desktop.sh --uninstall` 可移除当前用户的菜单入口，保留程序和实例。
 
-包内有命令行 `modavd` 和 Flutter 运行库，宿主需要 GTK 3。Android SDK 和系统镜像需按下文准备。可以先打开「引擎组件」核对 SDK，或在包内运行 `./modavd --root "$PWD" check`。加 `--browser`、`--no-window` 或没有显示会话时沿用下文的浏览器模式。
+包内有命令行 `modavd` 和 Flutter 运行库，宿主需要 GTK 3。Android SDK 和系统镜像需按下文准备。可以先打开「引擎组件」核对 SDK，或在包内运行 `./modavd --root "$PWD" check`。Next 实例的独立窗口组件（Fishtank）由 ModAVD 单独构建，不在 FlutterUI 预览包内。
 
-自行编译需另装 Flutter（CI 用 3.50.2）、Clang、CMake、Ninja、pkg-config 和 GTK 3 开发文件。运行 `./build.sh flutter`，输出到 `out/flutter-linux-x64/`，无需 WebKitGTK。
+即使 Flutter 窗口已经打开，运行 `./modavd-gui --browser` 也会在系统浏览器打开同一管理器。加 `--no-window` 或没有显示会话时只打印本地登录文件地址。不要分享该文件，管理器退出时会自动删除它。
+
+自行编译需安装 Go 1.26.5 或更新版本、Flutter（CI 用 3.50.2）、Clang、CMake、Ninja、pkg-config 和 GTK 3 开发文件。运行 `./build.sh flutter`，输出到 `out/flutter-linux-x64/`，无需 WebKitGTK。
 
 ### 命令行、Wails 桌面版和 SDK 准备
 
@@ -517,7 +519,7 @@ Linux x64 管理器窗口会按所在显示器的刷新率绘制动画，不改�
 
 关闭实例后可在实例目录的 `config.ini` 设置 `hw.gpu.mode=host`（默认）或 `hw.gpu.mode=software`。带窗口和无头启动都使用该配置。下次冷启动后可用 `info 0` 核对实际渲染器。Linux 不支持自定义机型预设，可恢复默认机型。
 
-Linux 直接调用官方 SDK 的 `emulator`，模拟器与管理器各用自己的窗口。在 X11 或 XWayland 下，管理器会为支持关闭请求的模拟器主窗口恢复标题栏关闭键。点它会让模拟器自行关机，管理器保持打开。Linux x64 暂无整包，尚不支持执行桥、KernelSU、客体库补丁、克隆和离线磁盘工具。
+Linux x64 暂无整包，尚不支持执行桥、KernelSU、客体库补丁、克隆和离线磁盘工具。
 
 ## 构建
 

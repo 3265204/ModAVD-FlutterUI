@@ -1,6 +1,4 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, TargetPlatform;
 
 import 'domain/engine_resources.dart';
 import 'brand.dart';
@@ -359,13 +357,6 @@ class PerformancePicker extends StatelessWidget {
                     row(
                       limits.next ? strings.refreshTarget : strings.frameRate,
                       refreshControl(),
-                      hint:
-                          limits.next &&
-                              defaultTargetPlatform == TargetPlatform.linux &&
-                              !fpsInvalid &&
-                              selected.fps > 60
-                          ? strings.syncAndroidRefresh
-                          : null,
                     ),
                   ],
                 )
