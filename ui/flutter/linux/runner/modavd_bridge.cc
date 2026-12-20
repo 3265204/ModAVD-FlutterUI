@@ -25,6 +25,234 @@ pid_t g_parent_pid = 0;
 FlMethodChannel* g_frame_channel = nullptr;
 FlMethodChannel* g_owner_channel = nullptr;
 GtkWindow* g_window = nullptr;
+bool g_prefer_dark = false;
+
+std::string TrimWhitespace(const std::string& s) {
+  size_t start = 0;
+  while (start < s.size() &&
+         (s[start] == ' ' || s[start] == '\t' || s[start] == '\n' ||
+          s[start] == '\r')) {
+    ++start;
+  }
+  size_t end = s.size();
+  while (end > start &&
+         (s[end - 1] == ' ' || s[end - 1] == '\t' || s[end - 1] == '\n' ||
+          s[end - 1] == '\r')) {
+    --end;
+  }
+  return s.substr(start, end - start);
+}
+
+std::string UnquoteAndDecodeUri(std::string raw) {
+  raw = TrimWhitespace(raw);
+  if (raw.size() >= 2 &&
+      ((raw.front() == '\'' && raw.back() == '\'') ||
+       (raw.front() == '"' && raw.back() == '"'))) {
+    raw = raw.substr(1, raw.size() - 2);
+  }
+  if (raw.rfind("file://", 0) == 0) {
+    gchar* path = g_filename_from_uri(raw.c_str(), nullptr, nullptr);
+    if (path) {
+      std::string out(path);
+      g_free(path);
+      return out;
+    }
+    raw = raw.substr(7);
+  }
+  return raw;
+}
+
+bool ReadableFile(const std::string& path) {
+  if (path.empty() || path.front() != '/') return false;
+  struct stat st{};
+  return stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode) &&
+         access(path.c_str(), R_OK) == 0;
+}
+
+std::string RunSingleLineCommand(const char* cmd) {
+  gchar* stdout_buf = nullptr;
+  gint exit_status = 0;
+  if (!g_spawn_command_line_sync(cmd, &stdout_buf, nullptr, &exit_status,
+                                 nullptr)) {
+    return {};
+  }
+  std::string out;
+  if (stdout_buf && exit_status == 0) {
+    out = TrimWhitespace(stdout_buf);
+  }
+  g_free(stdout_buf);
+  return out;
+}
+
+bool EndsWithInsensitive(const std::string& s, const char* suffix) {
+  const size_t n = std::strlen(suffix);
+  if (s.size() < n) return false;
+  return g_ascii_strcasecmp(s.c_str() + (s.size() - n), suffix) == 0;
+}
+
+bool IsSupportedImage(const std::string& path) {
+  return EndsWithInsensitive(path, ".png") ||
+         EndsWithInsensitive(path, ".jpg") ||
+         EndsWithInsensitive(path, ".jpeg") ||
+         EndsWithInsensitive(path, ".webp") ||
+         EndsWithInsensitive(path, ".bmp") ||
+         EndsWithInsensitive(path, ".gif") ||
+         EndsWithInsensitive(path, ".svg") ||
+         EndsWithInsensitive(path, ".svgz");
+}
+
+std::string DetectGnomeWallpaper() {
+  const char* cmds_dark[] = {
+      "gsettings get org.gnome.desktop.background picture-uri-dark",
+      "gsettings get org.gnome.desktop.background picture-uri",
+  };
+  const char* cmds_light[] = {
+      "gsettings get org.gnome.desktop.background picture-uri",
+      "gsettings get org.gnome.desktop.background picture-uri-dark",
+  };
+  const auto& cmds = g_prefer_dark ? cmds_dark : cmds_light;
+  for (const char* cmd : cmds) {
+    std::string path = UnquoteAndDecodeUri(RunSingleLineCommand(cmd));
+    if (IsSupportedImage(path) && ReadableFile(path)) return path;
+  }
+  return {};
+}
+
+std::string DetectXfceWallpaper() {
+  std::string props = RunSingleLineCommand("xfconf-query -c xfce4-desktop -l");
+  if (props.empty()) return {};
+  std::istringstream iss(props);
+  std::string line;
+  while (std::getline(iss, line)) {
+    line = TrimWhitespace(line);
+    if (line.find("last-image") == std::string::npos) continue;
+    std::string cmd = "xfconf-query -c xfce4-desktop -p " + line;
+    std::string path = UnquoteAndDecodeUri(RunSingleLineCommand(cmd.c_str()));
+    if (IsSupportedImage(path) && ReadableFile(path)) return path;
+  }
+  return {};
+}
+
+std::string DetectKdeWallpaper() {
+  const char* home = g_get_home_dir();
+  if (!home) return {};
+  const std::string cfg =
+      std::string(home) + "/.config/plasma-org.kde.plasma.desktop-appletsrc";
+  std::ifstream in(cfg);
+  if (!in.is_open()) return {};
+  std::string line;
+  while (std::getline(in, line)) {
+    if (line.rfind("Image=", 0) == 0) {
+      std::string path = UnquoteAndDecodeUri(line.substr(6));
+      if (IsSupportedImage(path) && ReadableFile(path)) return path;
+    }
+  }
+  return {};
+}
+
+std::string EnsureRasterWallpaper(const std::string& path) {
+  if (!EndsWithInsensitive(path, ".svg") &&
+      !EndsWithInsensitive(path, ".svgz")) {
+    return path;
+  }
+  const char* cache_dir = g_get_user_cache_dir();
+  if (!cache_dir) return {};
+  g_autofree gchar* hash =
+      g_compute_checksum_for_string(G_CHECKSUM_SHA256, path.c_str(), -1);
+  if (!hash) return {};
+  const std::string out_dir = std::string(cache_dir) + "/modavd";
+  g_mkdir_with_parents(out_dir.c_str(), 0700);
+  const std::string out_path =
+      out_dir + "/wallpaper-" + std::string(hash).substr(0, 16) + ".png";
+  struct stat src_st{};
+  struct stat dst_st{};
+  if (stat(path.c_str(), &src_st) == 0 && stat(out_path.c_str(), &dst_st) == 0 &&
+      dst_st.st_mtime >= src_st.st_mtime && dst_st.st_size > 0) {
+    return out_path;
+  }
+  g_autoptr(GError) err = nullptr;
+  g_autoptr(GdkPixbuf) pixbuf =
+      gdk_pixbuf_new_from_file_at_scale(path.c_str(), 256, -1, TRUE, &err);
+  if (!pixbuf) return {};
+  if (!gdk_pixbuf_save(pixbuf, out_path.c_str(), "png", &err, nullptr)) {
+    return {};
+  }
+  return out_path;
+}
+
+std::string DetectWallpaperPath() {
+  if (auto p = DetectGnomeWallpaper(); !p.empty()) {
+    if (auto r = EnsureRasterWallpaper(p); !r.empty()) return r;
+  }
+  if (auto p = DetectXfceWallpaper(); !p.empty()) {
+    if (auto r = EnsureRasterWallpaper(p); !r.empty()) return r;
+  }
+  if (auto p = DetectKdeWallpaper(); !p.empty()) {
+    if (auto r = EnsureRasterWallpaper(p); !r.empty()) return r;
+  }
+  return {};
+}
+
+void SendGeometry() {
+  if (!g_frame_channel || !g_window) return;
+  GdkWindow* gdk_win = gtk_widget_get_window(GTK_WIDGET(g_window));
+  if (!gdk_win) return;
+  GdkDisplay* display = gdk_window_get_display(gdk_win);
+  GdkMonitor* monitor =
+      display ? gdk_display_get_monitor_at_window(display, gdk_win) : nullptr;
+  if (!monitor) return;
+  gint ox = 0;
+  gint oy = 0;
+  gtk_window_get_position(g_window, &ox, &oy);
+  GdkRectangle rect{};
+  gdk_monitor_get_geometry(monitor, &rect);
+  const gint scale = std::max<gint>(1, gtk_widget_get_scale_factor(GTK_WIDGET(g_window)));
+  g_autoptr(FlValue) args = fl_value_new_list();
+  fl_value_append_take(args, fl_value_new_int(static_cast<int64_t>(ox * scale)));
+  fl_value_append_take(args, fl_value_new_int(static_cast<int64_t>(oy * scale)));
+  fl_value_append_take(args, fl_value_new_int(static_cast<int64_t>(rect.x * scale)));
+  fl_value_append_take(args, fl_value_new_int(static_cast<int64_t>(rect.y * scale)));
+  fl_value_append_take(args, fl_value_new_int(static_cast<int64_t>(rect.width * scale)));
+  fl_value_append_take(args, fl_value_new_int(static_cast<int64_t>(rect.height * scale)));
+  fl_method_channel_invoke_method(g_frame_channel, "geometry", args, nullptr,
+                                  nullptr, nullptr);
+}
+
+void SendWindowState() {
+  if (!g_frame_channel || !g_window) return;
+  const bool zoomed = gtk_window_is_maximized(g_window);
+  const bool active = gtk_window_is_active(g_window);
+  g_autoptr(FlValue) args = fl_value_new_list();
+  fl_value_append_take(args, fl_value_new_bool(zoomed));
+  fl_value_append_take(args, fl_value_new_bool(FALSE));
+  fl_value_append_take(args, fl_value_new_bool(FALSE));
+  fl_value_append_take(args, fl_value_new_bool(active));
+  fl_value_append_take(args, fl_value_new_bool(FALSE));
+  fl_value_append_take(args, fl_value_new_bool(FALSE));
+  fl_method_channel_invoke_method(g_frame_channel, "state", args, nullptr,
+                                  nullptr, nullptr);
+}
+
+gboolean OnConfigureEvent(GtkWidget* /*widget*/,
+                          GdkEventConfigure* /*event*/,
+                          gpointer /*user_data*/) {
+  SendGeometry();
+  return FALSE;
+}
+
+gboolean OnWindowStateEvent(GtkWidget* /*widget*/,
+                            GdkEventWindowState* /*event*/,
+                            gpointer /*user_data*/) {
+  SendWindowState();
+  SendGeometry();
+  return FALSE;
+}
+
+void OnActiveNotify(GObject* /*obj*/,
+                    GParamSpec* /*pspec*/,
+                    gpointer /*user_data*/) {
+  SendWindowState();
+}
 
 std::string ReadExePath(pid_t pid) {
   if (pid <= 0) return {};
@@ -217,15 +445,59 @@ void HandleFrameCall(FlMethodChannel* /*channel*/,
     fl_method_call_respond_success(call, nullptr, nullptr);
     return;
   }
+  if (std::strcmp(method, "drag") == 0 && g_window) {
+    GdkDisplay* display = gtk_widget_get_display(GTK_WIDGET(g_window));
+    GdkSeat* seat = display ? gdk_display_get_default_seat(display) : nullptr;
+    GdkDevice* pointer = seat ? gdk_seat_get_pointer(seat) : nullptr;
+    gint root_x = 0;
+    gint root_y = 0;
+    if (pointer) {
+      gdk_device_get_position(pointer, nullptr, &root_x, &root_y);
+      gtk_window_begin_move_drag(g_window, 1, root_x, root_y, GDK_CURRENT_TIME);
+    }
+    fl_method_call_respond_success(call, nullptr, nullptr);
+    return;
+  }
   if (std::strcmp(method, "setAppearance") == 0) {
+    FlValue* args = fl_method_call_get_args(call);
+    if (args && fl_value_get_type(args) == FL_VALUE_TYPE_MAP) {
+      FlValue* v_dark = fl_value_lookup_string(args, "dark");
+      if (v_dark && fl_value_get_type(v_dark) == FL_VALUE_TYPE_BOOL) {
+        const bool next_dark = fl_value_get_bool(v_dark);
+        if (next_dark != g_prefer_dark) {
+          g_prefer_dark = next_dark;
+          if (g_frame_channel) {
+            fl_method_channel_invoke_method(g_frame_channel, "wallpaperChanged",
+                                            nullptr, nullptr, nullptr, nullptr);
+          }
+        }
+      }
+    }
     g_autoptr(FlValue) result = fl_value_new_bool(FALSE);
     fl_method_call_respond_success(call, result, nullptr);
     return;
   }
-  if (std::strcmp(method, "wallpaper") == 0 ||
-      std::strcmp(method, "geometry") == 0 ||
-      std::strcmp(method, "state") == 0 ||
-      std::strcmp(method, "setTitleBarMetrics") == 0) {
+  if (std::strcmp(method, "wallpaper") == 0) {
+    const std::string path = DetectWallpaperPath();
+    if (path.empty()) {
+      fl_method_call_respond_success(call, nullptr, nullptr);
+    } else {
+      g_autoptr(FlValue) result = fl_value_new_string(path.c_str());
+      fl_method_call_respond_success(call, result, nullptr);
+    }
+    return;
+  }
+  if (std::strcmp(method, "geometry") == 0) {
+    SendGeometry();
+    fl_method_call_respond_success(call, nullptr, nullptr);
+    return;
+  }
+  if (std::strcmp(method, "state") == 0) {
+    SendWindowState();
+    fl_method_call_respond_success(call, nullptr, nullptr);
+    return;
+  }
+  if (std::strcmp(method, "setTitleBarMetrics") == 0) {
     fl_method_call_respond_success(call, nullptr, nullptr);
     return;
   }
@@ -274,4 +546,10 @@ void modavd_install_channels(GtkWindow* window, FlBinaryMessenger* messenger) {
                                           FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(g_frame_channel, HandleFrameCall,
                                             nullptr, nullptr);
+  g_signal_connect(G_OBJECT(window), "configure-event",
+                   G_CALLBACK(OnConfigureEvent), nullptr);
+  g_signal_connect(G_OBJECT(window), "window-state-event",
+                   G_CALLBACK(OnWindowStateEvent), nullptr);
+  g_signal_connect(G_OBJECT(window), "notify::is-active",
+                   G_CALLBACK(OnActiveNotify), nullptr);
 }

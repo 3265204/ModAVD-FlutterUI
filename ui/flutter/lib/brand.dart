@@ -682,6 +682,7 @@ abstract final class ModAvdBrand {
     final brightness = dark ? Brightness.dark : Brightness.light;
     final base = FluentThemeData(
       brightness: brightness,
+      fontFamily: ManagerTypography.latin,
       resources: res,
       accentColor: effectiveAccent,
       inactiveBackgroundColor: highContrast

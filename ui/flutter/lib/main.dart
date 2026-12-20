@@ -302,7 +302,7 @@ class _LauncherState extends State<Launcher> {
     super.initState();
     _activeHandler = _handleFrameCall;
     _frameChannel.setMethodCallHandler(_handleFrameCall);
-    if (Platform.isWindows) {
+    if (Platform.isWindows || Platform.isLinux) {
       unawaited(_requestInitialState());
     }
   }
@@ -494,6 +494,35 @@ class _LauncherState extends State<Launcher> {
                     milliseconds: MotionSpec.disclosure,
                   ),
                 );
+          final shell = effectiveBackdrop
+              ? MicaBackdrop(
+                  path: _wallpaperPath,
+                  geometry: _micaGeometry,
+                  base: resolvedBase.micaBackgroundColor,
+                  dark: dark,
+                  active: _windowActive,
+                  child: focusManagedNavigator!,
+                )
+              : focusManagedNavigator!;
+          final framed = Platform.isLinux && !_zoomed
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: tokens.highContrast
+                            ? tokens.titleBarActiveInk
+                            : dark
+                            ? const Color(0x2effffff)
+                            : const Color(0x1f000000),
+                      ),
+                    ),
+                    child: shell,
+                  ),
+                )
+              : shell;
           return MediaQuery(
             data: MediaQuery.of(context).copyWith(disableAnimations: reduce),
             child: FluentTheme(
@@ -506,16 +535,7 @@ class _LauncherState extends State<Launcher> {
                   maxPressed: _maxPressed,
                   windowActive: _windowActive,
                   hasModalBarrier: _hasModalBarrier,
-                  child: effectiveBackdrop
-                      ? MicaBackdrop(
-                          path: _wallpaperPath,
-                          geometry: _micaGeometry,
-                          base: resolvedBase.micaBackgroundColor,
-                          dark: dark,
-                          active: _windowActive,
-                          child: focusManagedNavigator!,
-                        )
-                      : focusManagedNavigator!,
+                  child: framed,
                 ),
               ),
             ),
@@ -1341,8 +1361,10 @@ class ShellState extends State<Shell>
                     ),
             )
           : null,
-      onDragStarted: Platform.isWindows ? () => window('drag') : null,
-      captionControls: Platform.isWindows
+      onDragStarted: Platform.isWindows || Platform.isLinux
+          ? () => window('drag')
+          : null,
+      captionControls: Platform.isWindows || Platform.isLinux
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
