@@ -57,6 +57,23 @@ void main() {
     expect(frameStats(frames.take(1), 144)['vsyncIntervalUs'], isNull);
   });
 
+  test('144 Hz accepts both rounded intervals but counts a missed tick', () {
+    final frames = [
+      for (final t in [0, 6944, 13889, 27778])
+        ui.FrameTiming(
+          vsyncStart: t,
+          buildStart: t,
+          buildFinish: t + 10,
+          rasterStart: t + 10,
+          rasterFinish: t + 30,
+          rasterFinishWallTime: t + 30,
+        ),
+    ];
+    final intervals = frameStats(frames, 144)['vsyncIntervalUs']! as Map;
+    expect(intervals['p50'], 6945);
+    expect(intervals['over'], 1);
+  });
+
   testWidgets('fixture exercises offline phases, not GPU timings', (t) async {
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     t.view.devicePixelRatio = 1;

@@ -486,6 +486,8 @@ The ModAVD release package does not include adb (platform-tools 37.0.1) or Googl
 
 Extract the Linux x64 FlutterUI preview archive into a new writable directory with an ASCII-only path. Run `./modavd-gui` at the top of that directory to launch the bundled Flutter window. Run it again to bring the window forward. The manager connects automatically and manages its own directory only. If supplied, `--root` must name that directory. Normal desktop launches pass the session through an anonymous pipe without writing a browser login file.
 
+The Linux x64 manager schedules animations at the current monitor’s refresh rate. This leaves the emulator frame rate unchanged. The integration uses a private GTK interface in Flutter 3.50.2 and 3.50.3. Other engine versions keep Flutter’s default scheduling. If you see display issues, exit the manager and run `MODAVD_FLUTTER_VSYNC=default ./modavd-gui` to use the default scheduler for that session.
+
 The archive includes the `modavd` CLI and Flutter runtime. The host needs GTK 3. Supply the Android SDK and system image as described below. To check the SDK, open Engine components or run `./modavd --root "$PWD" check` in the extracted directory. The browser mode described below applies with `--browser`, `--no-window` or no display session.
 
 To build from source, also install Flutter (CI uses 3.50.2), Clang, CMake, Ninja, pkg-config and GTK 3 development files. Run `./build.sh flutter` to build into `out/flutter-linux-x64/`. WebKitGTK is not required.

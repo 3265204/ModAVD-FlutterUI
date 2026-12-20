@@ -489,6 +489,8 @@ ModAVD 的发布包里没有 adb（平台工具 37.0.1）和 Google 系统镜像
 
 将 Linux x64 FlutterUI 预览包解压到一个可写、路径只含英文字符和数字等 ASCII 字符的新目录。运行目录顶层的 `./modavd-gui`，它会启动同一目录的 Flutter 窗口。再次运行会唤回已有窗口。无需手工连接服务。管理器只管理所在目录，`--root` 只能指定同一目录。正常桌面启动通过匿名管道交接会话，不写浏览器登录文件。
 
+Linux x64 管理器窗口会按所在显示器的刷新率绘制动画，不改变模拟器帧率。高刷适配使用 Flutter 3.50.2 和 3.50.3 的 GTK 私有接口。其他引擎版本保留 Flutter 默认调度。如果出现显示异常，退出管理器后运行 `MODAVD_FLUTTER_VSYNC=default ./modavd-gui` 可临时恢复默认调度。
+
 包内有命令行 `modavd` 和 Flutter 运行库，宿主需要 GTK 3。Android SDK 和系统镜像需按下文准备。可以先打开「引擎组件」核对 SDK，或在包内运行 `./modavd --root "$PWD" check`。加 `--browser`、`--no-window` 或没有显示会话时沿用下文的浏览器模式。
 
 自行编译需另装 Flutter（CI 用 3.50.2）、Clang、CMake、Ninja、pkg-config 和 GTK 3 开发文件。运行 `./build.sh flutter`，输出到 `out/flutter-linux-x64/`，无需 WebKitGTK。

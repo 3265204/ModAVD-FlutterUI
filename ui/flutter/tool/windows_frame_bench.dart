@@ -142,7 +142,7 @@ Map<String, Object?> frameStats(Iterable<ui.FrameTiming> sample, double hz) {
     if (build.last > budget || raster.last > budget) over++;
   }
 
-  Map<String, int>? stats(List<int> us) {
+  Map<String, int>? stats(List<int> us, {double? limit}) {
     if (us.isEmpty) return null;
     us.sort();
     return {
@@ -150,14 +150,16 @@ Map<String, Object?> frameStats(Iterable<ui.FrameTiming> sample, double hz) {
       'p95': us[(us.length * .95).ceil() - 1],
       'max': us.last,
       'sum': us.fold(0, (sum, value) => sum + value),
-      'over': us.where((value) => value > budget).length,
+      'over': us.where((value) => value > (limit ?? budget)).length,
     };
   }
 
   return {
     'frames': build.length,
     // Pauses between actions are included, so this is not display FPS.
-    'vsyncIntervalUs': stats(intervals),
+    // Timestamps are quantized to whole microseconds. At 144 Hz a
+    // single refresh can therefore span either 6944 or 6945 us.
+    'vsyncIntervalUs': stats(intervals, limit: budget.ceilToDouble()),
     'buildUs': stats(build),
     'rasterUs': stats(raster),
     'spanUs': stats(span),
