@@ -94,7 +94,7 @@ func main() {
 var newDesktop func(fallback func()) ui.Desktop
 
 func useDesktop(noWindow, browser bool) bool {
-	return newDesktop != nil && !noWindow && !browser && !ui.HeadlessHost()
+	return (newDesktop != nil || (flutterDistribution && runtime.GOOS == "linux")) && !noWindow && !browser && !ui.HeadlessHost()
 }
 
 var usage = func() string {

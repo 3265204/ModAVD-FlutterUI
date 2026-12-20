@@ -104,6 +104,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
       - name: Install Linux desktop build dependencies
         run: |
           sudo apt-get update
@@ -138,20 +141,24 @@ jobs:
             exit 1
           fi
           echo "$sdk/bin" >> "$GITHUB_PATH"
-      - name: Check Dart and build Linux release
+      - name: Check Flutter frontend
         working-directory: ui/flutter
         run: |
           flutter config --no-analytics --enable-linux-desktop
           flutter pub get --enforce-lockfile
           flutter analyze --no-pub
-          flutter build linux --release --no-pub
+          flutter test --no-pub test/manager_launch_test.dart test/managed_owner_test.dart test/creation_flow_test.dart test/backend_test.dart
+      - name: Test and build Linux manager
+        run: |
+          go test -tags modavd_flutter ./cmd/modavd-gui
+          ./build.sh flutter
       - name: Package Linux tar.gz
         run: |
           ver="${{ inputs.tag }}"
           ver="${ver#v}"
           mkdir -p dist
           tar -czf "dist/ModAVD-FlutterUI-${ver}-linux-x64.tar.gz" \
-            -C ui/flutter/build/linux/x64/release/bundle .
+            -C out/flutter-linux-x64 .
           ls -lh dist/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
         with:
@@ -187,7 +194,7 @@ jobs:
 
           包含：
           - Windows x64 完整 FlutterUI 预览包（\`win-x64.zip\`）
-          - Linux x64 Flutter GTK 运行包（\`linux-x64.tar.gz\`）
+          - Linux x64 Flutter 管理器与命令行（不含 Android SDK）（\`linux-x64.tar.gz\`）
           - \`SHA256SUMS.txt\` 校验表
           EOF
           gh release create "$TAG" \

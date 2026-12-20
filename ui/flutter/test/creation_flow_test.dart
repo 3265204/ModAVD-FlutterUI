@@ -104,6 +104,27 @@ class _CreationTransport extends Backend {
 }
 
 void main() {
+  test('official Linux SDK uses installation status without a ModAVD build', () {
+    final emulator = <String, dynamic>{
+      'id': 'emulator',
+      'installed': true,
+      'version': '37.3.10',
+      'build': '',
+    };
+    final response = <String, dynamic>{
+      'components': [
+        emulator,
+        {'id': 'launcher', 'optional': true, 'installed': false},
+      ],
+    };
+    CreationRequirements check() =>
+        CreationRequirements.read('next', response, manualSdk: true)!;
+    expect(check().missing, isEmpty);
+    expect(CreationRequirements.read('next', response)!.requiresPackage, isTrue);
+    emulator['installed'] = false;
+    expect(check().missing.single['id'], 'emulator');
+  });
+
   test(
     'license preflight rejects malformed data and stops at an expired lease',
     () async {

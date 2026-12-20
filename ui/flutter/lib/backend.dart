@@ -41,8 +41,12 @@ class Session {
   static String normalize(String path) => Platform.isWindows
       ? win.normalize(path).toLowerCase()
       : posix.normalize(path);
-  static String key(String path) =>
-      sha256.convert(utf8.encode(normalize(path))).toString().substring(0, 16);
+  // Only Windows keys sessions by path. Linux uses the directory's device
+  // and inode via the native rootKey method.
+  static String key(String path) {
+    final identity = win.normalize(path).toLowerCase();
+    return sha256.convert(utf8.encode(identity)).toString().substring(0, 16);
+  }
 
   factory Session.parse(String root, Json state) => Session._parse(
     root,
@@ -83,10 +87,14 @@ class Session {
     final parentOk = isWindows
         ? win.isAbsolute(parentImagePath) &&
               win.extension(parentImagePath).toLowerCase() == '.exe' &&
-              normalize(win.dirname(parentImagePath)) == normalize(ownRoot ?? '')
+              normalize(win.dirname(parentImagePath)) ==
+                  normalize(ownRoot ?? '')
         : posix.isAbsolute(parentImagePath) &&
               posix.dirname(parentImagePath) == ownRoot;
-    if (packet.length > 8192 || parentPid <= 0 || ownRoot == null || !parentOk) {
+    if (packet.length > 8192 ||
+        parentPid <= 0 ||
+        ownRoot == null ||
+        !parentOk) {
       throw failure;
     }
     try {
@@ -99,8 +107,9 @@ class Session {
   }
 
   Future<bool> validOwner() async =>
-      (await const MethodChannel('modavd/owner')
-          .invokeMethod<bool>('check', [pid, port, _ownerImagePath])) ==
+      (await const MethodChannel(
+        'modavd/owner',
+      ).invokeMethod<bool>('check', [pid, port, _ownerImagePath])) ==
       true;
 
   static Future<Session> open(String selected, {required bool launch}) async {
@@ -135,19 +144,27 @@ class Session {
       throw const Problem.local(ManagerFault.packageEntryOnly);
     }
     final String? dir;
+    final String? rootKey;
     if (isWindows) {
       dir = Platform.environment['LOCALAPPDATA'];
+      rootKey = key(root);
     } else {
-      final stateHome = Platform.environment['XDG_STATE_HOME'];
+      rootKey = await const MethodChannel(
+        'modavd/owner',
+      ).invokeMethod<String>('rootKey', root);
+      final cacheHome = Platform.environment['XDG_CACHE_HOME'];
       final home = Platform.environment['HOME'];
-      dir = (stateHome != null && posix.isAbsolute(stateHome))
-          ? stateHome
+      dir = (cacheHome != null && posix.isAbsolute(cacheHome))
+          ? cacheHome
           : (home != null && posix.isAbsolute(home))
-          ? posix.join(home, '.local', 'state')
+          ? posix.join(home, '.cache')
           : null;
     }
     if (dir == null) throw const Problem.local(ManagerFault.appDataNotFound);
-    final file = File(ctx.join(dir, 'ModAVD', 'ui-${key(root)}.json'));
+    if (rootKey == null || !RegExp(r'^[0-9a-f]{16}$').hasMatch(rootKey)) {
+      throw const Problem.local(ManagerFault.sessionRootMismatch);
+    }
+    final file = File(ctx.join(dir, 'ModAVD', 'ui-$rootKey.json'));
     Future<Session?> available() async {
       if (!await file.exists()) return null;
       try {

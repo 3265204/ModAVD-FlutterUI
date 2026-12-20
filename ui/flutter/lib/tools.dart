@@ -77,7 +77,51 @@ extension Tools on ShellState {
     await mutate(route, files: files.map((f) => f.path).toList());
   }
 
+  Widget _requiredComponent(String engine, Json item) => line(
+    item['installed'] == true ? WindowsIcons.check_mark : WindowsIcons.package,
+    _componentName(engine, item),
+    val(item['version']),
+    color: item['installed'] == true ? good : minor,
+    action: muted(item['installed'] == true ? strings.ready : strings.missing),
+  );
+
   List<Widget> components() {
+    if (m.manualSdkAdvice.isNotEmpty) {
+      final engine = m.next ? 'next' : 'classic';
+      final key = 'components:manual:$engine';
+      return [
+        heading(
+          strings.engineComponents,
+          right: icon(
+            strings.refreshComponents,
+            WindowsIcons.refresh,
+            () => redraw(() => cache.remove(key)),
+          ),
+        ),
+        SelectableText(val(m.root['sdk'])),
+        gap12,
+        remote(key, () => m.api.get('/components', {'engine': engine}), (
+          result,
+        ) {
+          final requirements = CreationRequirements.read(
+            engine,
+            result,
+            manualSdk: true,
+          );
+          if (requirements == null) {
+            return muted(strings.requirementsUnavailable);
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (requirements.missing.isNotEmpty) Text(m.manualSdkAdvice),
+              for (final item in rows(result['components']))
+                if (item['optional'] != true) _requiredComponent(engine, item),
+            ],
+          );
+        }),
+      ];
+    }
     final history = m.jobs
         .where(
           (j) =>
@@ -217,20 +261,7 @@ extension Tools on ShellState {
                   gap8,
                 ],
                 _componentProgress(requiredJob),
-                for (final item in required)
-                  line(
-                    item['installed'] == true
-                        ? WindowsIcons.check_mark
-                        : WindowsIcons.package,
-                    _componentName(platform, item),
-                    val(item['version']),
-                    color: item['installed'] == true ? good : minor,
-                    action: muted(
-                      item['installed'] == true
-                          ? strings.ready
-                          : strings.missing,
-                    ),
-                  ),
+                for (final item in required) _requiredComponent(platform, item),
                 if (bundled.isNotEmpty) ...[
                   gap12,
                   ManagerExpander(
