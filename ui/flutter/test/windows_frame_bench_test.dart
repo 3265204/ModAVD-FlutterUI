@@ -38,6 +38,25 @@ void main() {
     expect(() => frameStats(sample, 0), throwsArgumentError);
   });
 
+  test('frame clock reports intervals independently of display refresh', () {
+    final frames = [
+      for (final t in [100, 16767, 33434, 66768])
+        ui.FrameTiming(
+          vsyncStart: t,
+          buildStart: t,
+          buildFinish: t + 200,
+          rasterStart: t + 200,
+          rasterFinish: t + 1500,
+          rasterFinishWallTime: t + 1500,
+        ),
+    ];
+    final report = frameStats(frames, 144);
+    expect((report['vsyncIntervalUs']! as Map)['p50'], 16667);
+    expect((report['vsyncIntervalUs']! as Map)['max'], 33334);
+    expect(report['eitherStageOver'], 0);
+    expect(frameStats(frames.take(1), 144)['vsyncIntervalUs'], isNull);
+  });
+
   testWidgets('fixture exercises offline phases, not GPU timings', (t) async {
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     t.view.devicePixelRatio = 1;
