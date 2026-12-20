@@ -492,6 +492,8 @@ To show the ModAVD icon in the application menu and taskbar, put the extracted d
 
 The archive includes the `modavd` CLI and Flutter runtime. The host needs GTK 3. Supply the Android SDK and system image as described below. To check the SDK, open Engine components or run `./modavd --root "$PWD" check` in the extracted directory. ModAVD builds the separate Next instance window (Fishtank) independently. The FlutterUI preview archive does not include it.
 
+When the manager reports the Next instance window, check its installation status under Engine components → Optional components. Select Refresh components after installation. Headless instances run without this component.
+
 Run `./modavd-gui --browser` to open the same manager in the default browser, even while the Flutter window is open. With `--no-window` or no display session, the command only prints the local login file URI. Keep this file private. The manager deletes it on exit.
 
 To build from source, install Go 1.26.5 or later, Flutter (CI uses 3.50.2), Clang, CMake, Ninja, pkg-config and GTK 3 development files. Run `./build.sh flutter` to build into `out/flutter-linux-x64/`. WebKitGTK is not required.

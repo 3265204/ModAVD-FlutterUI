@@ -333,6 +333,7 @@
   "engineComponents": "引擎组件",
   "componentEmulator": "模拟器程序",
   "componentNextEmulator": "Next 模拟器程序",
+  "componentNextWindow": "Next 实例窗口（Fishtank）",
   "componentAndroidImage": "Android 系统镜像",
   "componentPlatformTools": "平台工具",
   "storageSpace": "存储空间",

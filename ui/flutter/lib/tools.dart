@@ -95,7 +95,7 @@ extension Tools on ShellState {
           right: icon(
             strings.refreshComponents,
             WindowsIcons.refresh,
-            () => redraw(() => cache.remove(key)),
+            () => refreshRemote(key),
           ),
         ),
         SelectableText(val(m.root['sdk'])),
@@ -111,12 +111,31 @@ extension Tools on ShellState {
           if (requirements == null) {
             return muted(strings.requirementsUnavailable);
           }
+          final items = rows(result['components']);
+          final window = items
+              .where(
+                (item) => item['id'] == 'window' && item['optional'] == true,
+              )
+              .firstOrNull;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (requirements.missing.isNotEmpty) Text(m.manualSdkAdvice),
-              for (final item in rows(result['components']))
+              for (final item in items)
                 if (item['optional'] != true) _requiredComponent(engine, item),
+              if (engine == 'next' && window != null) ...[
+                title(strings.optionalComponents),
+                line(
+                  WindowsIcons.package,
+                  strings.componentNextWindow,
+                  val(window['version']),
+                  action: muted(
+                    window['installed'] == true
+                        ? strings.installed
+                        : strings.notInstalled,
+                  ),
+                ),
+              ],
             ],
           );
         }),
@@ -155,7 +174,7 @@ extension Tools on ShellState {
             icon(
               strings.refreshComponents,
               WindowsIcons.refresh,
-              () => redraw(() => cache.remove(cacheKey)),
+              () => refreshRemote(cacheKey),
             ),
           ],
         ),

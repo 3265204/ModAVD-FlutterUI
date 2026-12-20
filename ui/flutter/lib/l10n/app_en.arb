@@ -630,6 +630,7 @@
   "engineComponents": "Engine components",
   "componentEmulator": "Emulator",
   "componentNextEmulator": "Next emulator",
+  "componentNextWindow": "Next instance window (Fishtank)",
   "componentAndroidImage": "Android system image",
   "componentPlatformTools": "Platform tools",
   "storageSpace": "Storage",

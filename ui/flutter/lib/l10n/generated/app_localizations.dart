@@ -2093,6 +2093,12 @@ abstract class AppLocalizations {
   /// **'Next emulator'**
   String get componentNextEmulator;
 
+  /// No description provided for @componentNextWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Next instance window (Fishtank)'**
+  String get componentNextWindow;
+
   /// No description provided for @componentAndroidImage.
   ///
   /// In en, this message translates to:

@@ -495,6 +495,8 @@ Linux x64 管理器窗口会按所在显示器的刷新率绘制动画，不改�
 
 包内有命令行 `modavd` 和 Flutter 运行库，宿主需要 GTK 3。Android SDK 和系统镜像需按下文准备。可以先打开「引擎组件」核对 SDK，或在包内运行 `./modavd --root "$PWD" check`。Next 实例的独立窗口组件（Fishtank）由 ModAVD 单独构建，不在 FlutterUI 预览包内。
 
+当管理器报告 Next 实例窗口的安装状态时，可在「引擎组件」的「可选组件」中查看。安装后点击「刷新组件」即可更新状态。无头运行无需安装窗口组件。
+
 即使 Flutter 窗口已经打开，运行 `./modavd-gui --browser` 也会在系统浏览器打开同一管理器。加 `--no-window` 或没有显示会话时只打印本地登录文件地址。不要分享该文件，管理器退出时会自动删除它。
 
 自行编译需安装 Go 1.26.5 或更新版本、Flutter（CI 用 3.50.2）、Clang、CMake、Ninja、pkg-config 和 GTK 3 开发文件。运行 `./build.sh flutter`，输出到 `out/flutter-linux-x64/`，无需 WebKitGTK。
