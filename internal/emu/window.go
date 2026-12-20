@@ -9,6 +9,7 @@ import (
 	"modavd/internal/engine"
 	"modavd/internal/errs"
 	"modavd/internal/host"
+	"modavd/internal/root"
 	"modavd/internal/windowrec"
 )
 
@@ -62,7 +63,7 @@ func (m *Manager) SetWindowVisible(ctx context.Context, i int, visible bool) (*W
 	if !ok {
 		return res, nil
 	}
-	managed := in.Engine.Runtime().Window == engine.WindowManager
+	managed := m.useWindowProgram(in.Engine)
 	pid, windowed, _ := m.windowTargetOf(i, p)
 	// A managed window is a separate program: a running headless instance can get
 	// one afterwards (the SDK launcher cannot switch without a restart).
@@ -166,6 +167,11 @@ func (m *Manager) windowProgramWindowClosing(i int, q host.Process) bool {
 // to, or qemu itself), else q's own (when a running instance is adopted or its window
 // attached, q is the qemu startFindQemu handed over).
 func (m *Manager) windowBootIdentity(i int, q host.Process) windowrec.Record {
+	// The Linux SDK launcher execs QEMU in place. Its PID and start time
+	// already identify QEMU, not a parent that QEMU must descend from.
+	if root.CurrentPlatform().Linux() {
+		return windowrec.Record{QemuPID: q.PID, QemuCreated: q.Created}
+	}
 	if mk, ok := m.readSetupMarker(i); ok {
 		sameLauncher := mk.EmulatorPID != 0 && mk.EmulatorPID == q.PID && mk.EmulatorCreated == q.Created
 		if sameLauncher || mk.Matches(q) {
@@ -199,9 +205,14 @@ var (
 	windowProgramWindowGrace = emuwindow.DefaultWindowGrace
 )
 
+func (m *Manager) useWindowProgram(kind engine.Kind) bool {
+	return kind.Runtime().Window == engine.WindowManager ||
+		(kind == engine.Next && m.Root.WindowProgramLayout().Linux)
+}
+
 func (m *Manager) managedWindow(i int) bool {
 	k, ok := instanceEngine(m.Root, i)
-	return ok && k.Runtime().Window == engine.WindowManager
+	return ok && m.useWindowProgram(k)
 }
 
 // A managed window has a separate close event from the QEMU process.
@@ -216,7 +227,7 @@ func (m *Manager) bootWindowClosingFor(i int, q host.Process) bool {
 // already has one or the engine is not the new one). It returns the window program process when one
 // runs afterwards.
 func (m *Manager) attachWindow(ctx context.Context, in *avd.Instance, q host.Process) (host.Process, bool) {
-	if in.Engine.Runtime().Window != engine.WindowManager {
+	if !m.useWindowProgram(in.Engine) {
 		return host.Process{}, false
 	}
 	return m.startWindowProgram(ctx, in, q)
@@ -227,6 +238,12 @@ func (m *Manager) attachWindow(ctx context.Context, in *avd.Instance, q host.Pro
 // when that cannot be told.
 func (m *Manager) windowTargetOf(i int, p host.Process) (pid uint32, windowed, known bool) {
 	if m.managedWindow(i) {
+		// A player may be installed while an older SDK window is still running.
+		if root.CurrentPlatform().Linux() {
+			if shown, known := qemuWindowed(p); known && shown {
+				return p.PID, true, true
+			}
+		}
 		wp, ok := m.windowProgramOf(i, &p)
 		return wp.PID, ok, true
 	}
