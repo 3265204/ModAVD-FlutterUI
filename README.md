@@ -513,7 +513,7 @@ ModAVD 的发布包里没有 adb（平台工具 37.0.1）和 Google 系统镜像
 
 关闭实例后可在实例目录的 `config.ini` 设置 `hw.gpu.mode=host`（默认）或 `hw.gpu.mode=software`。带窗口和无头启动都使用该配置。下次冷启动后可用 `info 0` 核对实际渲染器。Linux 不支持自定义机型预设，可恢复默认机型。
 
-Linux 直接调用官方 SDK 的 `emulator`，模拟器与管理器各用自己的窗口。Linux x64 暂无整包，尚不支持执行桥、KernelSU、客体库补丁、克隆和离线磁盘工具。
+Linux 直接调用官方 SDK 的 `emulator`，模拟器与管理器各用自己的窗口。在 X11 或 XWayland 下，管理器会为支持关闭请求的模拟器主窗口恢复标题栏关闭键。点它会让模拟器自行关机，管理器保持打开。Linux x64 暂无整包，尚不支持执行桥、KernelSU、客体库补丁、克隆和离线磁盘工具。
 
 ## 构建
 

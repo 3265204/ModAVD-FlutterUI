@@ -510,7 +510,7 @@ Run `./modavd-gui --root <directory>` to open the desktop manager. Running it ag
 
 With the instance off, set `hw.gpu.mode=host` (default) or `hw.gpu.mode=software` in its `config.ini`. Both windowed and headless launches use this setting. Run `info 0` after a cold boot to check the detected renderer. Linux allows resetting the device profile to the default but cannot apply a custom profile.
 
-Linux launches the official SDK `emulator` in its own window. There is no full Linux x64 distribution yet. The execution bridge, KernelSU, guest library patches, cloning and offline disk tools are unavailable.
+Linux launches the official SDK `emulator` in its own window. Under X11 or XWayland, the manager restores the title bar Close button for emulator windows that support the standard close request. Clicking it lets the emulator shut down while the manager stays open. There is no full Linux x64 distribution yet. The execution bridge, KernelSU, guest library patches, cloning and offline disk tools are unavailable.
 
 ## Building
 
