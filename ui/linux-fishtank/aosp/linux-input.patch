@@ -1,0 +1,256 @@
+diff --git a/android/android-ui/apps/fishtank/CMakeLists.txt b/android/android-ui/apps/fishtank/CMakeLists.txt
+index 05c65ac7..b8fae715 100644
+--- a/android/android-ui/apps/fishtank/CMakeLists.txt
++++ b/android/android-ui/apps/fishtank/CMakeLists.txt
+@@ -27,6 +27,19 @@ android_add_executable(
+       fishtank_window_agent.cpp
+       grpc/FishtankGrpcServer.cpp
+       opengles.cpp
++      attach.cpp
++      mapped-display.h
++      profile-store.cpp
++      android/lean-title-bar-logic.cpp
++      android/lean-window-frame.cpp
++      android/skin/qt/lean-title-bar.cpp
++      android/skin/qt/lean-title-bar.h
++      android/skin/qt/modavd-keymap-capture.cpp
++      android/skin/qt/modavd-keymap-editor.cpp
++      app-tabs/modavd-app-task-model.cpp
++      app-tabs/modavd-app-tasks.cpp
++      app-tabs/fishtank-app-tabs.cpp
++      modavd-keymap.cpp
+       main.cpp)
+ 
+ target_compile_options(fishtank PRIVATE -Wmissing-field-initializers -Werror=missing-field-initializers)
+diff --git a/android/android-ui/apps/fishtank/agents/user_event_agent.cpp b/android/android-ui/apps/fishtank/agents/user_event_agent.cpp
+index 4766ea97..e22f74f9 100644
+--- a/android/android-ui/apps/fishtank/agents/user_event_agent.cpp
++++ b/android/android-ui/apps/fishtank/agents/user_event_agent.cpp
+@@ -283,3 +283,16 @@ const QAndroidUserEventAgent sFishtankQAndroidUserEventAgent = {
+                     return 0;
+                 },
+ };
++
++void mappedKey(int code, bool down) { grpc_sendKey(code, down); }
++void mappedTouch(int id, int x, int y, bool down) {
++    if (auto* writer = getWriter()) {
++        InputEvent ev;
++        auto* touch = ev.mutable_touch_event()->add_touches();
++        touch->set_identifier(id);
++        touch->set_x(x);
++        touch->set_y(y);
++        touch->set_pressure(down ? 1024 : 0);
++        writer->Write(ev);
++    }
++}
+diff --git a/android/android-ui/apps/fishtank/main.cpp b/android/android-ui/apps/fishtank/main.cpp
+index 3570fbe6..e7ed8060 100644
+--- a/android/android-ui/apps/fishtank/main.cpp
++++ b/android/android-ui/apps/fishtank/main.cpp
+@@ -626,6 +626,8 @@ int main(int argc, char* argv[]) {
+     EmulatorQtWindow* window = EmulatorQtWindow::getInstance();
+     if (window) {
+         syncDisplayModeWithBackend(window);
++        extern void attachMappings(EmulatorQtWindow*, int, const std::string&);
++        attachMappings(window, android_serial_number_port, avdId);
+         // Connect outbound UI resizable display switches to setDisplayMode. When the user
+         // selects a new preset size in the local UI tool window, this signal automatically
+         // updates the remote emulator backend to reflect the newly chosen form factor.
+diff --git a/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/emulator-container.cpp b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/emulator-container.cpp
+index e093f246..8a3b5760 100644
+--- a/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/emulator-container.cpp
++++ b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/emulator-container.cpp
+@@ -179,6 +179,7 @@ EmulatorContainer::~EmulatorContainer() {
+ }
+ 
+ bool EmulatorContainer::event(QEvent* e) {
++    if (property("modavdLean").toBool()) return QScrollArea::event(e);
+     // Ignore MetaCall and UpdateRequest events, and don't snap in zoom mode.
+     if (mEmulatorWindow->isInZoomMode() || e->type() == QEvent::MetaCall ||
+         e->type() == QEvent::UpdateRequest) {
+@@ -388,6 +389,7 @@ void EmulatorContainer::moveEvent(QMoveEvent* event) {
+ 
+ void EmulatorContainer::resizeEvent(QResizeEvent* event) {
+     QScrollArea::resizeEvent(event);
++    if (property("modavdLean").toBool()) return;
+     mEmulatorWindow->simulateZoomedWindowResized(this->viewportSize());
+     adjustModalOverlayGeometry();
+     adjustVirtualSceneDialogGeometry();
+@@ -540,6 +542,7 @@ static int numHeldMouseButtons() {
+ #endif
+ 
+ void EmulatorContainer::slot_resizeDone() {
++    if (property("modavdLean").toBool()) return;
+     if (mEmulatorWindow->isInZoomMode()) {
+         return;
+     }
+diff --git a/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/emulator-container.h b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/emulator-container.h
+index dd8b62c3..1bfea06c 100644
+--- a/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/emulator-container.h
++++ b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/emulator-container.h
+@@ -63,6 +63,7 @@ public:
+     void show();
+     void showMinimized();
+ 
++    void reserveTitleBar(int height) { setViewportMargins(0, height, 0, 0); }
+     void stopResizeTimer();
+     QSize viewportSize() const;
+ 
+diff --git a/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/emulator-qt-window.cpp b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/emulator-qt-window.cpp
+index a3ddd57b..c6d64f89 100644
+--- a/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/emulator-qt-window.cpp
++++ b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/emulator-qt-window.cpp
+@@ -1592,6 +1592,7 @@ void EmulatorQtWindow::tabletEvent(QTabletEvent* event) {
+ // are running frameless.
+ 
+ void EmulatorQtWindow::maskWindowFrame() {
++    if (property("modavdLean").toBool()) return;
+     bool haveFrame = hasFrame();
+     Qt::WindowFlags flags = mContainer.windowFlags();
+ 
+@@ -1735,6 +1736,18 @@ void EmulatorQtWindow::paintEvent(QPaintEvent*) {
+     QPainter painter(this);
+     QRect bg(QPoint(0, 0), this->size());
+     painter.fillRect(bg, Qt::black);
++    if (property("modavdLean").toBool()) {
++        const int turns = property("modavdQuarterTurns").toInt();
++        auto bounds = bg.size();
++        if (turns % 2) bounds.transpose();
++        const auto size = mGuestScreenPixmap.size().scaled(bounds, Qt::KeepAspectRatio);
++        painter.translate(bg.width()*0.5, bg.height()*0.5);
++        painter.rotate(-90 * turns);
++        const QRectF target(-size.width()*0.5, -size.height()*0.5, size.width(), size.height());
++        painter.setRenderHint(QPainter::SmoothPixmapTransform);
++        if (!mGuestScreenPixmap.isNull()) painter.drawPixmap(target, mGuestScreenPixmap, mGuestScreenPixmap.rect());
++        return;
++    }
+ 
+     if (mBackingSurface) {
+         double dpr = 1.0;
+@@ -1826,6 +1839,12 @@ void EmulatorQtWindow::initializeStreamer(std::string_view shm_handle,
+                     return;
+                 }
+                 mActiveDisplayId = image->format().display();
++                const auto& fmt = image->format();
++                const QRect spec(int(fmt.rotation().rotation()), 0, fmt.width(), fmt.height());
++                if (spec != mMappingFrame) {
++                    mMappingFrame = spec;
++                    QMetaObject::invokeMethod(this, [this, spec]() { setProperty("mappingFrame", spec); }, Qt::QueuedConnection);
++                }
+                 if (transport_type == StreamTransport::MMAP) {
+                     mSharedMemoryRenderer->update(image->format().width(),
+                                                   image->format().height());
+@@ -2442,7 +2461,7 @@ void EmulatorQtWindow::slot_setWindowPos(int x, int y, QSemaphore* semaphore) {
+ 
+ void EmulatorQtWindow::slot_setWindowSize(int w, int h, QSemaphore* semaphore) {
+     QSemaphoreReleaser semReleaser(semaphore);
+-    mContainer.resize(w, h);
++    if (!property("modavdLean").toBool()) mContainer.resize(w, h);
+ }
+ 
+ void EmulatorQtWindow::slot_paintWindowOverlayForResize(int mouseX,
+@@ -2519,6 +2538,14 @@ void EmulatorQtWindow::slot_showWindow(SkinSurface* surface,
+         }
+     }
+ 
++    if (property("modavdLean").toBool()) {
++        if (mFirstShowWindowCall) {
++            mFirstShowWindowCall = false;
++            mContainer.show();
++            QFrame::show();
++        }
++        return;
++    }
+     showNormal();
+     setFixedSize(rect.size());
+ 
+diff --git a/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/emulator-qt-window.h b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/emulator-qt-window.h
+index 65ba4671..b6bc8d62 100644
+--- a/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/emulator-qt-window.h
++++ b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/emulator-qt-window.h
+@@ -529,6 +529,7 @@ private:
+     CarClusterConnector* mCarClusterConnector;
+ 
+     QRect mDeviceGeometry;
++    QRect mMappingFrame;
+ 
+     std::unordered_set<int> mHeldModifiers;
+ 
+diff --git a/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/images/dark/ic_window_maximize_white_48dp.svg b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/images/dark/ic_window_maximize_white_48dp.svg
+new file mode 100644
+index 00000000..28646923
+--- /dev/null
++++ b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/images/dark/ic_window_maximize_white_48dp.svg
+@@ -0,0 +1,4 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="48px" height="48px" viewBox="0 0 48 48" fill="#FFFFFF">
++    <path fill-rule="evenodd" d="M11 11h26v26H11z M14 14v20h20V14z"/>
++    <path d="M0 0h48v48H0z" fill="none"/>
++</svg>
+diff --git a/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/images/dark/ic_window_restore_white_48dp.svg b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/images/dark/ic_window_restore_white_48dp.svg
+new file mode 100644
+index 00000000..0ee45a41
+--- /dev/null
++++ b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/images/dark/ic_window_restore_white_48dp.svg
+@@ -0,0 +1,5 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="48px" height="48px" viewBox="0 0 48 48" fill="#FFFFFF">
++    <path fill-rule="evenodd" d="M11 17h20v20H11z M14 20v14h14V20z"/>
++    <path d="M17 11h20v20h-6v-3h3V14H20v3h-3z"/>
++    <path d="M0 0h48v48H0z" fill="none"/>
++</svg>
+diff --git a/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/images/light/ic_window_maximize_678_48dp.svg b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/images/light/ic_window_maximize_678_48dp.svg
+new file mode 100644
+index 00000000..0969c699
+--- /dev/null
++++ b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/images/light/ic_window_maximize_678_48dp.svg
+@@ -0,0 +1,4 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="48px" height="48px" viewBox="0 0 48 48" fill="#617D8A">
++    <path fill-rule="evenodd" d="M11 11h26v26H11z M14 14v20h20V14z"/>
++    <path d="M0 0h48v48H0z" fill="none"/>
++</svg>
+diff --git a/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/images/light/ic_window_restore_678_48dp.svg b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/images/light/ic_window_restore_678_48dp.svg
+new file mode 100644
+index 00000000..4714cf99
+--- /dev/null
++++ b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/images/light/ic_window_restore_678_48dp.svg
+@@ -0,0 +1,5 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="48px" height="48px" viewBox="0 0 48 48" fill="#617D8A">
++    <path fill-rule="evenodd" d="M11 17h20v20H11z M14 20v14h14V20z"/>
++    <path d="M17 11h20v20h-6v-3h3V14H20v3h-3z"/>
++    <path d="M0 0h48v48H0z" fill="none"/>
++</svg>
+diff --git a/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/resources.qrc b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/resources.qrc
+index d3cbe52d..4f4b5bda 100644
+--- a/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/resources.qrc
++++ b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/resources.qrc
+@@ -59,6 +59,9 @@
+         <file alias="home">images/light/System_Home_678.svg</file>
+         <file alias="laptop_mode">images/light/laptop_mode.svg</file>
+         <file alias="minimize">images/light/ic_remove_678_48dp.svg</file>
++        <!-- The lean title bar's maximize / restore button in the light theme (ModAVD#386) -->
++        <file alias="window_maximize">images/light/ic_window_maximize_678_48dp.svg</file>
++        <file alias="window_restore">images/light/ic_window_restore_678_48dp.svg</file>
+         <file alias="more">images/light/ic_more_horiz_678_48dp.svg</file>
+         <file alias="overview">images/light/System_Overview_678.svg</file>
+         <file alias="meta">images/light/meta.svg</file>
+@@ -286,6 +289,9 @@
+         <file alias="home">images/dark/System_Home_white.svg</file>
+         <file alias="laptop_mode">images/dark/laptop_mode_dark.svg</file>
+         <file alias="minimize">images/dark/ic_remove_white_48dp.svg</file>
++        <!-- The lean title bar's maximize / restore button (ModAVD#185) -->
++        <file alias="window_maximize">images/dark/ic_window_maximize_white_48dp.svg</file>
++        <file alias="window_restore">images/dark/ic_window_restore_white_48dp.svg</file>
+         <file alias="more">images/dark/ic_more_horiz_white_48dp.svg</file>
+         <file alias="overview">images/dark/System_Overview_white.svg</file>
+         <file alias="meta">images/dark/meta.svg</file>
+diff --git a/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/tool-window.cpp b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/tool-window.cpp
+index fd5f7738..e6983078 100644
+--- a/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/tool-window.cpp
++++ b/android/android-ui/modules/aemu-ui-qt/src/android/skin/qt/tool-window.cpp
+@@ -849,6 +849,7 @@ void ToolWindow::hideEvent(QHideEvent*) {
+ }
+ 
+ void ToolWindow::show() {
++    if (property("modavdLean").toBool()) return;
+     QFrame::show();
+     setFixedSize(size());
+ 
