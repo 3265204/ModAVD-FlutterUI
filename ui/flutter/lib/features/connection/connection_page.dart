@@ -77,11 +77,11 @@ class ConnectionPage extends StatelessWidget {
                       gap12,
                       Button(onPressed: onClose, child: Text(strings.close)),
                     ] else if (!legacy) ...[
-                      _muted(context, strings.packageEntryOnly, 14),
+                      _muted(context, strings.packageEntryOnlyText, 14),
                       gap12,
                       Button(onPressed: onClose, child: Text(strings.close)),
                     ] else ...[
-                      _muted(context, strings.startupHint, 14),
+                      _muted(context, strings.startupHintText, 14),
                       gap12,
                       Button(
                         onPressed: () => onAdvanced(true),
@@ -118,7 +118,7 @@ class ConnectionPage extends StatelessWidget {
                 ),
               ),
               gap8,
-              _muted(context, strings.selectInstallHint, 14),
+              _muted(context, strings.selectInstallHintText, 14),
               const SizedBox(height: 24),
               surface(
                 Column(
@@ -138,7 +138,7 @@ class ConnectionPage extends StatelessWidget {
                           child: FocusAccentFrame(
                             child: TextBox(
                               controller: folder,
-                              placeholder: strings.installExample,
+                              placeholder: strings.installExampleText,
                               enabled: !connecting,
                               highlightColor: Colors.transparent,
                             ),

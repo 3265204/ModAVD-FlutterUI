@@ -182,37 +182,37 @@ abstract class AppLocalizations {
   /// No description provided for @packageEntryOnly.
   ///
   /// In en, this message translates to:
-  /// **'Double-click ModAVD.exe in this installation folder. It opens the manager directly, without an advanced connection.'**
-  String get packageEntryOnly;
+  /// **'Open {executable} in this installation folder. It launches the manager directly, without an advanced connection.'**
+  String packageEntryOnly(String executable);
 
   /// No description provided for @sessionInvalid.
   ///
   /// In en, this message translates to:
-  /// **'The bundled session is invalid. Double-click ModAVD.exe in the installation folder.'**
-  String get sessionInvalid;
+  /// **'The bundled session is invalid. Open {executable} in the installation folder again.'**
+  String sessionInvalid(String executable);
 
   /// No description provided for @windowsRequired.
   ///
   /// In en, this message translates to:
-  /// **'The local manager launch requires Windows.'**
+  /// **'Local manager launch is not supported on this platform.'**
   String get windowsRequired;
 
   /// No description provided for @selectLocalDrive.
   ///
   /// In en, this message translates to:
-  /// **'Select a ModAVD installation folder on a local drive.'**
+  /// **'Select a valid ModAVD installation folder.'**
   String get selectLocalDrive;
 
   /// No description provided for @incompleteInstall.
   ///
   /// In en, this message translates to:
-  /// **'Select a folder containing both ModAVD.exe and the SDK.'**
-  String get incompleteInstall;
+  /// **'Select a folder containing both {executable} and the SDK.'**
+  String incompleteInstall(String executable);
 
   /// No description provided for @appDataNotFound.
   ///
   /// In en, this message translates to:
-  /// **'Could not find the current Windows user\'s configuration folder.'**
+  /// **'Could not find the current user\'s configuration folder.'**
   String get appDataNotFound;
 
   /// No description provided for @sessionFileInvalid.
@@ -224,8 +224,8 @@ abstract class AppLocalizations {
   /// No description provided for @serviceMissing.
   ///
   /// In en, this message translates to:
-  /// **'No manager is running from ModAVD.exe in this folder. Open it first or choose Start and connect.'**
-  String get serviceMissing;
+  /// **'No manager is running from {executable} in this folder. Open it first or choose Start and connect.'**
+  String serviceMissing(String executable);
 
   /// No description provided for @serviceStartTimeout.
   ///
@@ -2072,8 +2072,8 @@ abstract class AppLocalizations {
   /// No description provided for @bootstrapMissing.
   ///
   /// In en, this message translates to:
-  /// **'No local manager session was received. Close this window and double-click ModAVD.exe in the same installation.'**
-  String get bootstrapMissing;
+  /// **'No local manager session was received. Close this window and open {executable} in the same installation.'**
+  String bootstrapMissing(String executable);
 
   /// No description provided for @engineComponents.
   ///
@@ -2144,8 +2144,8 @@ abstract class AppLocalizations {
   /// No description provided for @launchServiceWarning.
   ///
   /// In en, this message translates to:
-  /// **'This runs ModAVD.exe (--no-window) from the selected folder. Only choose a trusted installation. Closing this window will not stop the original manager or running instances.\n\n{directory}'**
-  String launchServiceWarning(String directory);
+  /// **'This runs {executable} (--no-window) from the selected folder. Only choose a trusted installation. Closing this window will not stop the original manager or running instances.\n\n{directory}'**
+  String launchServiceWarning(String executable, String directory);
 
   /// No description provided for @launchAndConnect.
   ///
@@ -2174,8 +2174,8 @@ abstract class AppLocalizations {
   /// No description provided for @startupHint.
   ///
   /// In en, this message translates to:
-  /// **'For normal use, double-click ModAVD.exe in the full installation folder. Use Advanced connection only to troubleshoot a separately running manager.'**
-  String get startupHint;
+  /// **'For normal use, open {executable} in the full installation folder. Use Advanced connection only to troubleshoot a separately running manager.'**
+  String startupHint(String executable);
 
   /// No description provided for @advancedConnection.
   ///
@@ -2186,8 +2186,8 @@ abstract class AppLocalizations {
   /// No description provided for @selectInstallHint.
   ///
   /// In en, this message translates to:
-  /// **'For diagnostics only. Select an installation that provides a local session file. For a bundled Flutter installation, open ModAVD.exe instead.'**
-  String get selectInstallHint;
+  /// **'For diagnostics only. Select an installation that provides a local session file. For a bundled Flutter installation, open {executable} instead.'**
+  String selectInstallHint(String executable);
 
   /// No description provided for @installDirectory.
   ///
@@ -2198,8 +2198,8 @@ abstract class AppLocalizations {
   /// No description provided for @installExample.
   ///
   /// In en, this message translates to:
-  /// **'For example, D:\\ModAVD'**
-  String get installExample;
+  /// **'For example, {example}'**
+  String installExample(String example);
 
   /// No description provided for @chooseInstallation.
   ///

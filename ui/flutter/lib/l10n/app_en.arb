@@ -14,14 +14,42 @@
   "adbCaptureRejected": "The dedicated ADB service rejected the read-only capture.",
   "adbImageTooLarge": "The ADB screenshot exceeds the read limit.",
   "sessionRootMismatch": "The session does not match the selected installation. Reopen the manager and try again.",
-  "packageEntryOnly": "Double-click ModAVD.exe in this installation folder. It opens the manager directly, without an advanced connection.",
-  "sessionInvalid": "The bundled session is invalid. Double-click ModAVD.exe in the installation folder.",
-  "windowsRequired": "The local manager launch requires Windows.",
-  "selectLocalDrive": "Select a ModAVD installation folder on a local drive.",
-  "incompleteInstall": "Select a folder containing both ModAVD.exe and the SDK.",
-  "appDataNotFound": "Could not find the current Windows user's configuration folder.",
+  "packageEntryOnly": "Open {executable} in this installation folder. It launches the manager directly, without an advanced connection.",
+  "@packageEntryOnly": {
+    "placeholders": {
+      "executable": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionInvalid": "The bundled session is invalid. Open {executable} in the installation folder again.",
+  "@sessionInvalid": {
+    "placeholders": {
+      "executable": {
+        "type": "String"
+      }
+    }
+  },
+  "windowsRequired": "Local manager launch is not supported on this platform.",
+  "selectLocalDrive": "Select a valid ModAVD installation folder.",
+  "incompleteInstall": "Select a folder containing both {executable} and the SDK.",
+  "@incompleteInstall": {
+    "placeholders": {
+      "executable": {
+        "type": "String"
+      }
+    }
+  },
+  "appDataNotFound": "Could not find the current user's configuration folder.",
   "sessionFileInvalid": "The session file is invalid.",
-  "serviceMissing": "No manager is running from ModAVD.exe in this folder. Open it first or choose Start and connect.",
+  "serviceMissing": "No manager is running from {executable} in this folder. Open it first or choose Start and connect.",
+  "@serviceMissing": {
+    "placeholders": {
+      "executable": {
+        "type": "String"
+      }
+    }
+  },
   "serviceStartTimeout": "Timed out waiting for a connection. Check that ModAVD in the selected folder can start on its own.",
   "routeUnsupported": "Unsupported manager path.",
   "responseTooLarge": "This data is too large. Browse the original file in its local folder.",
@@ -591,7 +619,14 @@
       }
     }
   },
-  "bootstrapMissing": "No local manager session was received. Close this window and double-click ModAVD.exe in the same installation.",
+  "bootstrapMissing": "No local manager session was received. Close this window and open {executable} in the same installation.",
+  "@bootstrapMissing": {
+    "placeholders": {
+      "executable": {
+        "type": "String"
+      }
+    }
+  },
   "engineComponents": "Engine components",
   "componentEmulator": "Emulator",
   "componentNextEmulator": "Next emulator",
@@ -603,9 +638,12 @@
   "appSettings": "App settings",
   "officialPackages": "Official packages",
   "launchServiceTitle": "Start the local manager?",
-  "launchServiceWarning": "This runs ModAVD.exe (--no-window) from the selected folder. Only choose a trusted installation. Closing this window will not stop the original manager or running instances.\n\n{directory}",
+  "launchServiceWarning": "This runs {executable} (--no-window) from the selected folder. Only choose a trusted installation. Closing this window will not stop the original manager or running instances.\n\n{directory}",
   "@launchServiceWarning": {
     "placeholders": {
+      "executable": {
+        "type": "String"
+      },
       "directory": {
         "type": "String"
       }
@@ -615,11 +653,32 @@
   "openingModAvd": "Opening ModAVD",
   "launchModAvd": "Start ModAVD",
   "loadingInstances": "Reading emulator instances from this installation…",
-  "startupHint": "For normal use, double-click ModAVD.exe in the full installation folder. Use Advanced connection only to troubleshoot a separately running manager.",
+  "startupHint": "For normal use, open {executable} in the full installation folder. Use Advanced connection only to troubleshoot a separately running manager.",
+  "@startupHint": {
+    "placeholders": {
+      "executable": {
+        "type": "String"
+      }
+    }
+  },
   "advancedConnection": "Advanced connection",
-  "selectInstallHint": "For diagnostics only. Select an installation that provides a local session file. For a bundled Flutter installation, open ModAVD.exe instead.",
+  "selectInstallHint": "For diagnostics only. Select an installation that provides a local session file. For a bundled Flutter installation, open {executable} instead.",
+  "@selectInstallHint": {
+    "placeholders": {
+      "executable": {
+        "type": "String"
+      }
+    }
+  },
   "installDirectory": "Installation folder",
-  "installExample": "For example, D:\\ModAVD",
+  "installExample": "For example, {example}",
+  "@installExample": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
   "chooseInstallation": "Select installation folder",
   "browse": "Browse…",
   "connectExisting": "Connect to running service",

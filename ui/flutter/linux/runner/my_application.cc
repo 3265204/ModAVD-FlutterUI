@@ -31,6 +31,41 @@ static void my_application_activate(GApplication* application) {
   gtk_window_set_default_size(window, 1144, 702);
 
   gtk_window_set_title(window, "ModAVD");
+  g_autofree gchar* exe_path = g_file_read_link("/proc/self/exe", nullptr);
+  if (exe_path) {
+    g_autofree gchar* exe_dir = g_path_get_dirname(exe_path);
+    g_autofree gchar* icon_path = g_build_filename(
+        exe_dir, "data", "flutter_assets", "assets", "modavd-icon-256.png",
+        nullptr);
+    if (g_file_test(icon_path, G_FILE_TEST_IS_REGULAR)) {
+      gtk_window_set_icon_from_file(window, icon_path, nullptr);
+    }
+  }
+  // Force client-side decorations across X11 and Wayland compositors
+  // (KWin/KDE, Mutter/GNOME, Muffin/Cinnamon, Marco/MATE, Xfwm4, wlroots).
+  // A zero-height GtkHeaderBar with the "csd" style class prevents KWin from
+  // adding server-side borders while keeping the Flutter title bar intact.
+  GtkWidget* header = gtk_header_bar_new();
+  gtk_header_bar_set_show_close_button(GTK_HEADER_BAR(header), FALSE);
+  gtk_header_bar_set_title(GTK_HEADER_BAR(header), "");
+  gtk_style_context_add_class(gtk_widget_get_style_context(header),
+                              "modavd-empty-titlebar");
+  gtk_style_context_add_class(gtk_widget_get_style_context(GTK_WIDGET(window)),
+                              "csd");
+  gtk_widget_set_size_request(header, 0, 0);
+  gtk_widget_show(header);
+  g_autoptr(GtkCssProvider) css = gtk_css_provider_new();
+  gtk_css_provider_load_from_data(
+      css,
+      "headerbar.modavd-empty-titlebar {"
+      " min-height: 0; min-width: 0; margin: 0; padding: 0;"
+      " border: none; box-shadow: none; background: transparent; }"
+      " window.csd { box-shadow: none; }",
+      -1, nullptr);
+  gtk_style_context_add_provider_for_screen(
+      gtk_widget_get_screen(GTK_WIDGET(window)), GTK_STYLE_PROVIDER(css),
+      GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+  gtk_window_set_titlebar(window, header);
   gtk_window_set_decorated(window, FALSE);
   GdkScreen* screen = gtk_widget_get_screen(GTK_WIDGET(window));
   GdkVisual* visual = screen ? gdk_screen_get_rgba_visual(screen) : nullptr;

@@ -60,34 +60,38 @@ class AppLocalizationsEn extends AppLocalizations {
       'The session does not match the selected installation. Reopen the manager and try again.';
 
   @override
-  String get packageEntryOnly =>
-      'Double-click ModAVD.exe in this installation folder. It opens the manager directly, without an advanced connection.';
+  String packageEntryOnly(String executable) {
+    return 'Open $executable in this installation folder. It launches the manager directly, without an advanced connection.';
+  }
 
   @override
-  String get sessionInvalid =>
-      'The bundled session is invalid. Double-click ModAVD.exe in the installation folder.';
+  String sessionInvalid(String executable) {
+    return 'The bundled session is invalid. Open $executable in the installation folder again.';
+  }
 
   @override
-  String get windowsRequired => 'The local manager launch requires Windows.';
+  String get windowsRequired =>
+      'Local manager launch is not supported on this platform.';
 
   @override
-  String get selectLocalDrive =>
-      'Select a ModAVD installation folder on a local drive.';
+  String get selectLocalDrive => 'Select a valid ModAVD installation folder.';
 
   @override
-  String get incompleteInstall =>
-      'Select a folder containing both ModAVD.exe and the SDK.';
+  String incompleteInstall(String executable) {
+    return 'Select a folder containing both $executable and the SDK.';
+  }
 
   @override
   String get appDataNotFound =>
-      'Could not find the current Windows user\'s configuration folder.';
+      'Could not find the current user\'s configuration folder.';
 
   @override
   String get sessionFileInvalid => 'The session file is invalid.';
 
   @override
-  String get serviceMissing =>
-      'No manager is running from ModAVD.exe in this folder. Open it first or choose Start and connect.';
+  String serviceMissing(String executable) {
+    return 'No manager is running from $executable in this folder. Open it first or choose Start and connect.';
+  }
 
   @override
   String get serviceStartTimeout =>
@@ -1168,8 +1172,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get bootstrapMissing =>
-      'No local manager session was received. Close this window and double-click ModAVD.exe in the same installation.';
+  String bootstrapMissing(String executable) {
+    return 'No local manager session was received. Close this window and open $executable in the same installation.';
+  }
 
   @override
   String get engineComponents => 'Engine components';
@@ -1205,8 +1210,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get launchServiceTitle => 'Start the local manager?';
 
   @override
-  String launchServiceWarning(String directory) {
-    return 'This runs ModAVD.exe (--no-window) from the selected folder. Only choose a trusted installation. Closing this window will not stop the original manager or running instances.\n\n$directory';
+  String launchServiceWarning(String executable, String directory) {
+    return 'This runs $executable (--no-window) from the selected folder. Only choose a trusted installation. Closing this window will not stop the original manager or running instances.\n\n$directory';
   }
 
   @override
@@ -1223,21 +1228,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Reading emulator instances from this installation…';
 
   @override
-  String get startupHint =>
-      'For normal use, double-click ModAVD.exe in the full installation folder. Use Advanced connection only to troubleshoot a separately running manager.';
+  String startupHint(String executable) {
+    return 'For normal use, open $executable in the full installation folder. Use Advanced connection only to troubleshoot a separately running manager.';
+  }
 
   @override
   String get advancedConnection => 'Advanced connection';
 
   @override
-  String get selectInstallHint =>
-      'For diagnostics only. Select an installation that provides a local session file. For a bundled Flutter installation, open ModAVD.exe instead.';
+  String selectInstallHint(String executable) {
+    return 'For diagnostics only. Select an installation that provides a local session file. For a bundled Flutter installation, open $executable instead.';
+  }
 
   @override
   String get installDirectory => 'Installation folder';
 
   @override
-  String get installExample => 'For example, D:\\ModAVD';
+  String installExample(String example) {
+    return 'For example, $example';
+  }
 
   @override
   String get chooseInstallation => 'Select installation folder';

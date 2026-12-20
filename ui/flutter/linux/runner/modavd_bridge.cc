@@ -102,6 +102,21 @@ bool IsSupportedImage(const std::string& path) {
          EndsWithInsensitive(path, ".svgz");
 }
 
+std::string ResolveReadableImage(const std::string& path) {
+  if (!ReadableFile(path)) return {};
+  char resolved[PATH_MAX];
+  const std::string actual =
+      realpath(path.c_str(), resolved) ? std::string(resolved) : path;
+  if (!IsSupportedImage(actual)) return {};
+  return actual;
+}
+
+std::string Unquote(std::string raw);
+std::string RenderColorWallpaperPng(const std::string& cache_key,
+                                    const std::string& c1_str,
+                                    const std::string& c2_str,
+                                    const std::string& shading);
+
 std::string DetectGnomeWallpaper() {
   const char* cmds_dark[] = {
       "gsettings get org.gnome.desktop.background picture-uri-dark",
@@ -113,8 +128,18 @@ std::string DetectGnomeWallpaper() {
   };
   const auto& cmds = g_prefer_dark ? cmds_dark : cmds_light;
   for (const char* cmd : cmds) {
-    std::string path = UnquoteAndDecodeUri(RunSingleLineCommand(cmd));
-    if (IsSupportedImage(path) && ReadableFile(path)) return path;
+    std::string path =
+        ResolveReadableImage(UnquoteAndDecodeUri(RunSingleLineCommand(cmd)));
+    if (!path.empty()) return path;
+  }
+  const std::string shading = Unquote(RunSingleLineCommand(
+      "gsettings get org.gnome.desktop.background color-shading-type"));
+  const std::string c1 = Unquote(RunSingleLineCommand(
+      "gsettings get org.gnome.desktop.background primary-color"));
+  const std::string c2 = Unquote(RunSingleLineCommand(
+      "gsettings get org.gnome.desktop.background secondary-color"));
+  if (!c1.empty()) {
+    return RenderColorWallpaperPng("gnome", c1, c2, shading);
   }
   return {};
 }
@@ -128,10 +153,125 @@ std::string DetectXfceWallpaper() {
     line = TrimWhitespace(line);
     if (line.find("last-image") == std::string::npos) continue;
     std::string cmd = "xfconf-query -c xfce4-desktop -p " + line;
-    std::string path = UnquoteAndDecodeUri(RunSingleLineCommand(cmd.c_str()));
-    if (IsSupportedImage(path) && ReadableFile(path)) return path;
+    std::string path =
+        ResolveReadableImage(UnquoteAndDecodeUri(RunSingleLineCommand(cmd.c_str())));
+    if (!path.empty()) return path;
   }
   return {};
+}
+
+std::string DetectCinnamonWallpaper() {
+  std::string path = ResolveReadableImage(UnquoteAndDecodeUri(
+      RunSingleLineCommand("gsettings get org.cinnamon.desktop.background picture-uri")));
+  if (!path.empty()) return path;
+  const std::string shading = Unquote(RunSingleLineCommand(
+      "gsettings get org.cinnamon.desktop.background color-shading-type"));
+  const std::string c1 = Unquote(RunSingleLineCommand(
+      "gsettings get org.cinnamon.desktop.background primary-color"));
+  const std::string c2 = Unquote(RunSingleLineCommand(
+      "gsettings get org.cinnamon.desktop.background secondary-color"));
+  if (!c1.empty()) {
+    return RenderColorWallpaperPng("cinnamon", c1, c2, shading);
+  }
+  return {};
+}
+
+std::string Unquote(std::string raw) {
+  raw = TrimWhitespace(raw);
+  if (raw.size() >= 2 &&
+      ((raw.front() == '\'' && raw.back() == '\'') ||
+       (raw.front() == '"' && raw.back() == '"'))) {
+    raw = raw.substr(1, raw.size() - 2);
+  }
+  return raw;
+}
+
+std::string RenderColorWallpaperPng(const std::string& cache_key,
+                                    const std::string& c1_str,
+                                    const std::string& c2_str,
+                                    const std::string& shading) {
+  GdkRGBA c1{};
+  GdkRGBA c2{};
+  if (!gdk_rgba_parse(&c1, c1_str.c_str())) return {};
+  if (c2_str.empty() || !gdk_rgba_parse(&c2, c2_str.c_str())) c2 = c1;
+  const char* cache_dir = g_get_user_cache_dir();
+  if (!cache_dir) return {};
+  g_autofree gchar* hash = g_compute_checksum_for_string(
+      G_CHECKSUM_SHA256,
+      (cache_key + "|" + c1_str + "|" + c2_str + "|" + shading).c_str(), -1);
+  if (!hash) return {};
+  const std::string out_dir = std::string(cache_dir) + "/modavd";
+  g_mkdir_with_parents(out_dir.c_str(), 0700);
+  const std::string out_path =
+      out_dir + "/wallpaper-" + std::string(hash).substr(0, 16) + ".png";
+  struct stat st{};
+  if (stat(out_path.c_str(), &st) == 0 && st.st_size > 0) return out_path;
+  constexpr int kW = 128;
+  constexpr int kH = 72;
+  g_autoptr(GdkPixbuf) pixbuf =
+      gdk_pixbuf_new(GDK_COLORSPACE_RGB, FALSE, 8, kW, kH);
+  if (!pixbuf) return {};
+  guchar* pixels = gdk_pixbuf_get_pixels(pixbuf);
+  const int rowstride = gdk_pixbuf_get_rowstride(pixbuf);
+  const bool horiz = shading == "horizontal-gradient";
+  const bool solid = shading == "solid";
+  for (int y = 0; y < kH; ++y) {
+    guchar* row = pixels + y * rowstride;
+    for (int x = 0; x < kW; ++x) {
+      const double t = solid
+                           ? 0.0
+                           : horiz ? static_cast<double>(x) / (kW - 1)
+                                   : static_cast<double>(y) / (kH - 1);
+      row[x * 3 + 0] = static_cast<guchar>(
+          std::clamp((c1.red * (1.0 - t) + c2.red * t) * 255.0, 0.0, 255.0));
+      row[x * 3 + 1] = static_cast<guchar>(
+          std::clamp((c1.green * (1.0 - t) + c2.green * t) * 255.0, 0.0, 255.0));
+      row[x * 3 + 2] = static_cast<guchar>(
+          std::clamp((c1.blue * (1.0 - t) + c2.blue * t) * 255.0, 0.0, 255.0));
+    }
+  }
+  g_autoptr(GError) err = nullptr;
+  if (!gdk_pixbuf_save(pixbuf, out_path.c_str(), "png", &err, nullptr)) {
+    return {};
+  }
+  return out_path;
+}
+
+std::string DetectMateWallpaper() {
+  std::string path = ResolveReadableImage(UnquoteAndDecodeUri(
+      RunSingleLineCommand("gsettings get org.mate.background picture-filename")));
+  if (!path.empty()) return path;
+  const std::string shading =
+      Unquote(RunSingleLineCommand("gsettings get org.mate.background color-shading-type"));
+  const std::string c1 =
+      Unquote(RunSingleLineCommand("gsettings get org.mate.background primary-color"));
+  const std::string c2 =
+      Unquote(RunSingleLineCommand("gsettings get org.mate.background secondary-color"));
+  if (!c1.empty()) {
+    return RenderColorWallpaperPng("mate", c1, c2, shading);
+  }
+  return {};
+}
+
+std::string PickKdeWallpaperFromDir(const std::string& dir_path) {
+  const std::string images_dir = dir_path + "/contents/images";
+  DIR* dir = opendir(images_dir.c_str());
+  if (!dir) return {};
+  std::string best;
+  off_t best_size = 0;
+  while (struct dirent* entry = readdir(dir)) {
+    if (entry->d_name[0] == '.') continue;
+    const std::string candidate =
+        ResolveReadableImage(images_dir + "/" + entry->d_name);
+    if (candidate.empty()) continue;
+    struct stat st{};
+    if (stat(candidate.c_str(), &st) == 0 && st.st_size > best_size) {
+      best_size = st.st_size;
+      best = candidate;
+    }
+  }
+  closedir(dir);
+  return best;
 }
 
 std::string DetectKdeWallpaper() {
@@ -144,8 +284,14 @@ std::string DetectKdeWallpaper() {
   std::string line;
   while (std::getline(in, line)) {
     if (line.rfind("Image=", 0) == 0) {
-      std::string path = UnquoteAndDecodeUri(line.substr(6));
-      if (IsSupportedImage(path) && ReadableFile(path)) return path;
+      const std::string raw = UnquoteAndDecodeUri(line.substr(6));
+      if (auto file = ResolveReadableImage(raw); !file.empty()) return file;
+      struct stat st{};
+      if (stat(raw.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) {
+        if (auto picked = PickKdeWallpaperFromDir(raw); !picked.empty()) {
+          return picked;
+        }
+      }
     }
   }
   return {};
@@ -182,15 +328,36 @@ std::string EnsureRasterWallpaper(const std::string& path) {
 }
 
 std::string DetectWallpaperPath() {
-  if (auto p = DetectGnomeWallpaper(); !p.empty()) {
-    if (auto r = EnsureRasterWallpaper(p); !r.empty()) return r;
+  const char* raw_desktop = g_getenv("XDG_CURRENT_DESKTOP");
+  g_autofree gchar* lower_desktop =
+      raw_desktop ? g_ascii_strdown(raw_desktop, -1) : nullptr;
+  auto is_desktop = [&](const char* name) {
+    return lower_desktop && std::strstr(lower_desktop, name) != nullptr;
+  };
+  auto try_raster = [](const std::string& p) -> std::string {
+    return p.empty() ? std::string{} : EnsureRasterWallpaper(p);
+  };
+  if (is_desktop("cinnamon")) {
+    return try_raster(DetectCinnamonWallpaper());
   }
-  if (auto p = DetectXfceWallpaper(); !p.empty()) {
-    if (auto r = EnsureRasterWallpaper(p); !r.empty()) return r;
+  if (is_desktop("mate")) {
+    return try_raster(DetectMateWallpaper());
   }
-  if (auto p = DetectKdeWallpaper(); !p.empty()) {
-    if (auto r = EnsureRasterWallpaper(p); !r.empty()) return r;
+  if (is_desktop("xfce")) {
+    return try_raster(DetectXfceWallpaper());
   }
+  if (is_desktop("kde")) {
+    return try_raster(DetectKdeWallpaper());
+  }
+  if (is_desktop("gnome")) {
+    return try_raster(DetectGnomeWallpaper());
+  }
+  // Fallback across supported desktops only when XDG_CURRENT_DESKTOP is unset or unknown.
+  if (auto r = try_raster(DetectGnomeWallpaper()); !r.empty()) return r;
+  if (auto r = try_raster(DetectCinnamonWallpaper()); !r.empty()) return r;
+  if (auto r = try_raster(DetectMateWallpaper()); !r.empty()) return r;
+  if (auto r = try_raster(DetectKdeWallpaper()); !r.empty()) return r;
+  if (auto r = try_raster(DetectXfceWallpaper()); !r.empty()) return r;
   return {};
 }
 
