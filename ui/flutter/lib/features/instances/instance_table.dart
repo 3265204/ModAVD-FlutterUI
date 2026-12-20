@@ -180,6 +180,8 @@ class InstanceTableRow extends StatefulWidget {
     required this.powerAction,
     this.onRefreshScreen,
     this.onManualScreenshot,
+    this.onInstallApk,
+    this.onDelete,
   });
 
   final InstanceTableController? controller;
@@ -193,6 +195,8 @@ class InstanceTableRow extends StatefulWidget {
   final VoidCallback? Function(Json) powerAction;
   final VoidCallback? onRefreshScreen;
   final VoidCallback? onManualScreenshot;
+  final VoidCallback? onInstallApk;
+  final VoidCallback? onDelete;
 
   @override
   State<InstanceTableRow> createState() => _InstanceTableRowState();
@@ -297,6 +301,17 @@ class _InstanceTableRowState extends State<InstanceTableRow> {
                   WindowsIcons.tablet,
                   widget.onManualScreenshot,
                 ),
+              command(
+                strings.installApk,
+                WindowsIcons.package,
+                widget.onInstallApk,
+              ),
+              const MenuFlyoutSeparator(),
+              command(
+                strings.deleteMenu,
+                WindowsIcons.delete,
+                widget.onDelete,
+              ),
             ],
           );
         },

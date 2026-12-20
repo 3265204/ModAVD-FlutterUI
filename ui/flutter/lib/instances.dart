@@ -74,6 +74,15 @@ extension InstancePage on ShellState {
                 go(1);
               },
               powerAction: powerAction,
+              onInstallApk: (x) => apkReady(x) ? () => installApk(x) : null,
+              onDelete: (x) {
+                final phase = m.power(x).phase;
+                final idleRow =
+                    val(x['busy']).isEmpty && x['status'] != 'creating';
+                return !phase.active && idleRow
+                    ? () => remove(x, '/instances/${x['index']}')
+                    : null;
+              },
               freezePreviewSize: () =>
                   _explorerMotion.dockMoving || _railExtent.isAnimating,
             )
@@ -105,6 +114,8 @@ extension InstancePage on ShellState {
                   x['status'] == 'online';
               final rowCanCapture =
                   rowPhase.active && x['booted'] == true && m.live;
+              final rowNotBusy =
+                  val(x['busy']).isEmpty && x['status'] != 'creating';
               return InstanceTableRow(
                 controller: tableController,
                 layout: table,
@@ -119,6 +130,10 @@ extension InstancePage on ShellState {
                 onRefreshScreen: rowIdle ? () => openLiveViewer(rowId) : null,
                 onManualScreenshot: rowCanCapture
                     ? () => captureInstanceScreenshot(x)
+                    : null,
+                onInstallApk: apkReady(x) ? () => installApk(x) : null,
+                onDelete: !rowPhase.active && rowNotBusy
+                    ? () => remove(x, '/instances/$rowId')
                     : null,
               );
             },

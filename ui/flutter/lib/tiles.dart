@@ -94,7 +94,7 @@ class _InstanceTile extends StatefulWidget {
   final bool Function() freezePreviewSize;
   final VoidCallback select, open, openComponents;
   final ValueChanged<TapUpDetails> activate;
-  final VoidCallback? power, showScreen;
+  final VoidCallback? power, showScreen, installApk, delete;
 
   final ExplorerMotion selectionMotion;
 
@@ -117,6 +117,8 @@ class _InstanceTile extends StatefulWidget {
     required this.openComponents,
     required this.power,
     required this.showScreen,
+    this.installApk,
+    this.delete,
   });
 
   @override
@@ -551,6 +553,17 @@ class _InstanceTileState extends State<_InstanceTile>
                   WindowsIcons.tablet,
                   _captureBusy ? null : _captureOnce,
                 ),
+              command(
+                context.strings.installApk,
+                WindowsIcons.package,
+                widget.installApk,
+              ),
+              const MenuFlyoutSeparator(),
+              command(
+                context.strings.deleteMenu,
+                WindowsIcons.delete,
+                widget.delete,
+              ),
             ],
           );
         },
@@ -983,6 +996,8 @@ class GalleryGrid extends StatelessWidget {
     required this.onShowScreen,
     required this.onComponents,
     required this.powerAction,
+    this.onInstallApk,
+    this.onDelete,
   });
   final List<Json> rows;
   final int? selected;
@@ -998,6 +1013,8 @@ class GalleryGrid extends StatelessWidget {
   final ValueChanged<String> onComponents;
   final void Function(int, TapUpDetails) onActivate;
   final VoidCallback? Function(Json) powerAction;
+  final VoidCallback? Function(Json)? onInstallApk;
+  final VoidCallback? Function(Json)? onDelete;
 
   _PreviewState _mode(Json row, InstancePower power) {
     if (!source.live || row['running'] != true) return _PreviewState.waiting;
@@ -1058,6 +1075,8 @@ class GalleryGrid extends StatelessWidget {
         showScreen: mode == _PreviewState.idle
             ? () => onShowScreen(index)
             : null,
+        installApk: onInstallApk?.call(row),
+        delete: onDelete?.call(row),
       );
     },
   );
