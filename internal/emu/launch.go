@@ -71,6 +71,16 @@ func (m *Manager) prepareLaunch(ctx context.Context, inst *avd.Instance, setting
 	}); err != nil {
 		return nil, err
 	}
+	if k == engine.Next {
+		if err := m.prepareNextKeyDisk(ctx, inst, spec, false); err != nil {
+			return nil, err
+		}
+	}
+	if repaired, err := avd.RepairMovedRegistration(m.Root, i); err != nil {
+		return nil, errs.Wrap(errs.CodeOf(err), err, fmt.Sprintf("无法检查或更新实例 %d 的登记路径：%v", i, err))
+	} else if repaired {
+		m.Log.Infof("根目录已移动，实例 %d 的登记路径已更新为 %s", i, inst.Dir)
+	}
 	// Classic grows its own image at launch. Next only reads the size on first creation;
 	// an existing disk needs a checked offline rewrite before handing it to the launcher.
 	if k == engine.Next {
@@ -120,7 +130,8 @@ func (m *Manager) launchPlanFor(ctx context.Context, inst *avd.Instance, setting
 	}
 	var ramdisk, serviceID string
 	var nextServices *nextServiceExpect
-	if inst.NextPlay() {
+	modules := spec.Setup == engine.SetupModules && inst.NextPlay()
+	if modules {
 		profile, err := m.readNextServices(i)
 		if err != nil {
 			return nil, err
@@ -134,7 +145,7 @@ func (m *Manager) launchPlanFor(ctx context.Context, inst *avd.Instance, setting
 			nextServices = &expect
 		}
 	}
-	if inst.NextPlay() && settings.NextKernelSU != "off" {
+	if modules && settings.NextKernelSU != "off" {
 		ramdisk, err = m.nextRamdisk()
 		if err != nil {
 			return nil, err
@@ -230,7 +241,7 @@ func (m *Manager) qemuPassthroughArgs(k engine.Kind, inst *avd.Instance, setting
 }
 
 // launchArgsFor is the per-engine dispatcher: the classic branch calls
-// hostlaunch.ClassicArgs unchanged, the new engine builds its list in launch_next.go.
+// hostlaunch.SDKArgs for SDK runtimes and hostlaunch.NextArgs for bundled Next.
 // k comes from strictEngine; opsFor still keeps its nil check for the day a
 // known engine has no ops yet.
 func launchArgsFor(k engine.Kind, inst *avd.Instance, console, memoryMB int, o hostlaunch.ArgsOptions, qemuExtra ...string) ([]string, error) {

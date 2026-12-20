@@ -61,6 +61,13 @@ type NativeWindowOptions struct {
 	Close  func(pid uint32) error
 }
 
+// Desktop is an optional window host supplied by the GUI entry point.
+// Open presents an existing window or creates one for the local manager.
+type Desktop interface {
+	Open(pageURL string) (*Window, error)
+	Close() error
+}
+
 // Options of Run.
 type Options struct {
 	Root *root.Root
@@ -68,12 +75,13 @@ type Options struct {
 	Log *logx.Logger
 	// Addr to listen on, "127.0.0.1:<port>"; "" = "127.0.0.1:0" (a free port).
 	Addr string
-	// OpenWindow opens the page after listening: Edge app mode on Windows, the
-	// default browser on macOS, or Chrome app mode when ChromeWindow is set.
+	// OpenWindow opens the manager after listening. Desktop overrides the
+	// platform defaults for initial launch, subsequent opens and shutdown.
 	OpenWindow bool
 	// NativeWindow is optional. A native child receives credentials out-of-band
 	// and is the only window that this frontend may show, hide or close.
 	NativeWindow *NativeWindowOptions
+	Desktop      Desktop
 	// ChromeWindow uses Chrome's app mode on macOS instead of its default browser.
 	ChromeWindow bool
 	// Dev also serves web/dev/ (the page's mock backend).
@@ -322,6 +330,10 @@ func newServer(opt Options) (*server, error) {
 		}
 		return closeManagerWindows(opt.Root.Dir)
 	}
+	if opt.Desktop != nil {
+		s.launch = opt.Desktop.Open
+		s.closeWindow = opt.Desktop.Close
+	}
 	if s.removeOld == nil {
 		s.removeOld = func(l *logx.Logger) { removeOldEdgeProfiles(AppDataDir(), opt.Root.Dir, l) }
 	}
@@ -443,7 +455,7 @@ func Run(ctx context.Context, opt Options) error {
 		} else if w != nil && (w.Wails || w.Native) {
 			s.log.Infof("已用 Wails 原生窗口打开管理器")
 		} else {
-			if runtime.GOOS == "darwin" {
+			if runtime.GOOS == "darwin" || runtime.GOOS == "linux" {
 				s.log.Infof("已用默认浏览器打开管理器")
 			} else {
 				s.log.Infof("没找到 Edge，已用默认浏览器打开管理器")
