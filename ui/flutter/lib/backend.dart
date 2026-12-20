@@ -37,12 +37,20 @@ class Session {
   final String _ownerImagePath;
   Session._(this.root, this.pid, this.port, this._token, this._ownerImagePath);
   static final win = paths.Context(style: paths.Style.windows);
-  static String normalize(String path) => win.normalize(path).toLowerCase();
+  static final posix = paths.Context(style: paths.Style.posix);
+  static String normalize(String path) => Platform.isWindows
+      ? win.normalize(path).toLowerCase()
+      : posix.normalize(path);
   static String key(String path) =>
       sha256.convert(utf8.encode(normalize(path))).toString().substring(0, 16);
 
-  factory Session.parse(String root, Json state) =>
-      Session._parse(root, state, win.join(root, 'ModAVD.exe'));
+  factory Session.parse(String root, Json state) => Session._parse(
+    root,
+    state,
+    Platform.isWindows
+        ? win.join(root, 'ModAVD.exe')
+        : posix.join(root, 'modavd-gui'),
+  );
 
   static Session _parse(String root, Json state, String ownerImagePath) {
     final pid = state['pid'], port = state['port'], token = state['token'];
@@ -70,13 +78,15 @@ class Session {
     required String packet,
   }) {
     const failure = Problem.local(ManagerFault.sessionInvalid);
-    final ownRoot = ManagerLaunch.packageRoot(executable);
-    if (packet.length > 8192 ||
-        parentPid <= 0 ||
-        ownRoot == null ||
-        !win.isAbsolute(parentImagePath) ||
-        win.extension(parentImagePath).toLowerCase() != '.exe' ||
-        normalize(win.dirname(parentImagePath)) != normalize(ownRoot)) {
+    final isWindows = !executable.startsWith('/');
+    final ownRoot = ManagerLaunch.packageRoot(executable, windows: isWindows);
+    final parentOk = isWindows
+        ? win.isAbsolute(parentImagePath) &&
+              win.extension(parentImagePath).toLowerCase() == '.exe' &&
+              normalize(win.dirname(parentImagePath)) == normalize(ownRoot ?? '')
+        : posix.isAbsolute(parentImagePath) &&
+              posix.dirname(parentImagePath) == ownRoot;
+    if (packet.length > 8192 || parentPid <= 0 || ownRoot == null || !parentOk) {
       throw failure;
     }
     try {
@@ -94,33 +104,50 @@ class Session {
       true;
 
   static Future<Session> open(String selected, {required bool launch}) async {
-    if (!Platform.isWindows) {
+    if (!Platform.isWindows && !Platform.isLinux) {
       throw const Problem.local(ManagerFault.windowsRequired);
     }
-    final root = win.normalize(selected.trim());
-    if (!RegExp(r'^[a-zA-Z]:\\').hasMatch(root) ||
-        root.contains('"') ||
-        root.contains('\n') ||
-        root.length <= 3) {
+    final isWindows = Platform.isWindows;
+    final ctx = isWindows ? win : posix;
+    final root = ctx.normalize(selected.trim());
+    if (isWindows
+        ? (!RegExp(r'^[a-zA-Z]:\\').hasMatch(root) ||
+              root.contains('"') ||
+              root.contains('\n') ||
+              root.length <= 3)
+        : (!posix.isAbsolute(root) ||
+              root.contains('\n') ||
+              root.length <= 1)) {
       throw const Problem.local(ManagerFault.selectLocalDrive);
     }
-    final exe = win.join(root, 'ModAVD.exe');
+    final exe = ctx.join(root, isWindows ? 'ModAVD.exe' : 'modavd-gui');
     if (!await File(exe).exists() ||
-        !await Directory(win.join(root, 'sdk')).exists()) {
+        !await Directory(ctx.join(root, 'sdk')).exists()) {
       throw const Problem.local(ManagerFault.incompleteInstall);
     }
     // Do not read stale credentials or start a headless manager that will
     // never publish a diagnostic file. The same-package entry owns startup.
     if (await FileSystemEntity.type(
-          ManagerLaunch.runnerFor(root),
+          ManagerLaunch.runnerFor(root, windows: isWindows),
           followLinks: false,
         ) !=
         FileSystemEntityType.notFound) {
       throw const Problem.local(ManagerFault.packageEntryOnly);
     }
-    final dir = Platform.environment['LOCALAPPDATA'];
+    final String? dir;
+    if (isWindows) {
+      dir = Platform.environment['LOCALAPPDATA'];
+    } else {
+      final stateHome = Platform.environment['XDG_STATE_HOME'];
+      final home = Platform.environment['HOME'];
+      dir = (stateHome != null && posix.isAbsolute(stateHome))
+          ? stateHome
+          : (home != null && posix.isAbsolute(home))
+          ? posix.join(home, '.local', 'state')
+          : null;
+    }
     if (dir == null) throw const Problem.local(ManagerFault.appDataNotFound);
-    final file = File(win.join(dir, 'ModAVD', 'ui-${key(root)}.json'));
+    final file = File(ctx.join(dir, 'ModAVD', 'ui-${key(root)}.json'));
     Future<Session?> available() async {
       if (!await file.exists()) return null;
       try {

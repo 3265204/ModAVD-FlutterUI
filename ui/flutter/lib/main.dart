@@ -138,6 +138,7 @@ Future<void> main(List<String> args) async {
   imageCache.maximumSizeBytes = 8 << 20;
   final entry = ManagerLaunch.detect(
     windows: Platform.isWindows,
+    linux: Platform.isLinux,
     executable: Platform.resolvedExecutable,
     arguments: args,
   );
@@ -1340,19 +1341,27 @@ class ShellState extends State<Shell>
                     ),
             )
           : null,
-      onDragStarted: () => window('drag'),
-      captionControls: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          caption('minimize', strings.minimize, WindowsIcons.chrome_minimize),
-          caption(
-            'maximize',
-            zoomed ? strings.restore : strings.maximize,
-            zoomed ? WindowsIcons.chrome_restore : WindowsIcons.chrome_maximize,
-          ),
-          caption('close', strings.close, WindowsIcons.chrome_close),
-        ],
-      ),
+      onDragStarted: Platform.isWindows ? () => window('drag') : null,
+      captionControls: Platform.isWindows
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                caption(
+                  'minimize',
+                  strings.minimize,
+                  WindowsIcons.chrome_minimize,
+                ),
+                caption(
+                  'maximize',
+                  zoomed ? strings.restore : strings.maximize,
+                  zoomed
+                      ? WindowsIcons.chrome_restore
+                      : WindowsIcons.chrome_maximize,
+                ),
+                caption('close', strings.close, WindowsIcons.chrome_close),
+              ],
+            )
+          : null,
     );
   }
 

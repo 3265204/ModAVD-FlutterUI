@@ -6,8 +6,14 @@ abstract final class ManagerTypography {
   static const han = 'Microsoft YaHei UI';
   static const mono = 'JetBrains Mono';
   // Windows chooses a system face for Chinese instead of loading a bundled
-  // CJK font. The engine may continue to its platform fallback if needed.
-  static const fallback = [han, 'Microsoft YaHei'];
+  // CJK font. Linux/macOS fall back to common system CJK faces after YaHei.
+  static const fallback = [
+    han,
+    'Microsoft YaHei',
+    'Noto Sans CJK SC',
+    'Source Han Sans SC',
+    'WenQuanYi Micro Hei',
+  ];
 
   // Tune the actual outlines, not just Flutter's 100-step weight labels.
   // Small labels retain a readable regular floor; headings stay semibold.

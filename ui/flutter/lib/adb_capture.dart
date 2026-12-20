@@ -4,7 +4,10 @@ part of 'backend.dart';
 // subprocess, no server startup, no scanned ports and no caller-provided command.
 extension PrivateAdbCapture on Backend {
   Future<Uint8List> captureManually(int index) async {
-    if (!Platform.isWindows || index < 0 || index > 9 || index == 5) {
+    if ((!Platform.isWindows && !Platform.isLinux) ||
+        index < 0 ||
+        index > 9 ||
+        index == 5) {
       throw const Problem.local(ManagerFault.captureUnavailable);
     }
     final data = await Future.wait([
@@ -19,7 +22,7 @@ extension PrivateAdbCapture on Backend {
       session.root,
       'sdk',
       'platform-tools',
-      'adb.exe',
+      Platform.isWindows ? 'adb.exe' : 'adb',
     );
     if (host is! int ||
         host < 1024 ||

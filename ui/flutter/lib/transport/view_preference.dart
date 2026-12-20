@@ -6,10 +6,23 @@ import 'package:path/path.dart' as path;
 /// Per-user, client-only setting. Never reads/writes the selected manager root.
 abstract final class ViewPreference {
   static File? get _file {
-    if (!Platform.isWindows) return null;
-    final appData = Platform.environment['LOCALAPPDATA'];
-    if (appData == null || !path.isAbsolute(appData)) return null;
-    return File(path.join(appData, 'ModAVDFluent', 'layout.txt'));
+    if (Platform.isWindows) {
+      final appData = Platform.environment['LOCALAPPDATA'];
+      if (appData == null || !path.isAbsolute(appData)) return null;
+      return File(path.join(appData, 'ModAVDFluent', 'layout.txt'));
+    }
+    if (Platform.isLinux) {
+      final xdg = Platform.environment['XDG_CONFIG_HOME'];
+      final home = Platform.environment['HOME'];
+      final base = (xdg != null && path.isAbsolute(xdg))
+          ? xdg
+          : (home != null && path.isAbsolute(home))
+          ? path.join(home, '.config')
+          : null;
+      if (base == null) return null;
+      return File(path.join(base, 'ModAVDFluent', 'layout.txt'));
+    }
+    return null;
   }
 
   static Future<bool> read() async {
