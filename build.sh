@@ -31,6 +31,7 @@ build_flutter() {
     CGO_ENABLED=0 go build -trimpath -tags modavd_flutter -o "$out/modavd-gui" ./cmd/modavd-gui
     mkdir -p "$out/ui/flutter" "$out/sdk"
     cp -a ui/flutter/build/linux/x64/release/bundle/. "$out/ui/flutter/"
+    install -m 755 scripts/install-desktop.sh "$out/install-desktop.sh"
     cp LICENSE NOTICE "$out/"
 }
 
