@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:fluent_ui/fluent_ui.dart';
 
@@ -146,7 +147,9 @@ Widget _dialogTransition(
 ) {
   final height = MediaQuery.sizeOf(context).height;
   final maxHeight = (height - 72).clamp(240.0, 640.0);
-  return _OverlaySurface(
+  final reduced = MotionSpec.reduced(context);
+  final highContrast = context.tokens.highContrast;
+  final dialog = _OverlaySurface(
     animation: animation,
     child: Center(
       child: Padding(
@@ -157,6 +160,24 @@ Widget _dialogTransition(
         ),
       ),
     ),
+  );
+  if (highContrast) return dialog;
+  return AnimatedBuilder(
+    animation: animation,
+    child: dialog,
+    builder: (_, content) {
+      final t = reduced ? 1.0 : Curves.easeOutCubic.transform(animation.value);
+      final sigma = 10.0 * t;
+      if (sigma <= 0.01) return content!;
+      return BackdropFilter(
+        filter: ImageFilter.blur(
+          sigmaX: sigma,
+          sigmaY: sigma,
+          tileMode: TileMode.clamp,
+        ),
+        child: content,
+      );
+    },
   );
 }
 

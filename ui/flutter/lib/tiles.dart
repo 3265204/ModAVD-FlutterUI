@@ -156,10 +156,15 @@ class _InstanceTileState extends State<_InstanceTile>
     return (tile.localToGlobal(Offset.zero) & tile.size).overlaps(viewport);
   }
 
+  void _highlightModeChanged(FocusHighlightMode _) {
+    if (mounted && widget.focused) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    FocusManager.instance.addHighlightModeListener(_highlightModeChanged);
     widget.manager.viewSuspended.addListener(_presentationChanged);
     _schedule();
   }
@@ -485,6 +490,7 @@ class _InstanceTileState extends State<_InstanceTile>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    FocusManager.instance.removeHighlightModeListener(_highlightModeChanged);
     widget.manager.viewSuspended.removeListener(_presentationChanged);
     _reset();
     _menu.dispose();
@@ -730,7 +736,11 @@ class _InstanceTileState extends State<_InstanceTile>
       focused: selected && widget.focused,
       onTap: widget.select,
       child: FocusBorder(
-        focused: selected && widget.focused,
+        focused:
+            selected &&
+            widget.focused &&
+            FocusManager.instance.highlightMode ==
+                FocusHighlightMode.traditional,
         renderOutside: false,
         style: FocusTheme.of(
           context,
@@ -861,7 +871,14 @@ class _InstanceTileState extends State<_InstanceTile>
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Flexible(child: PowerMark(widget.condition)),
+                        Flexible(
+                          fit: FlexFit.loose,
+                          flex: 0,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 88),
+                            child: PowerMark(widget.condition),
+                          ),
+                        ),
                         FlyoutTarget(
                           controller: _menu,
                           child: Tooltip(

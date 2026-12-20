@@ -50,12 +50,9 @@ extension InstancePage on ShellState {
       final galleryWidth = shellWidth >= ShellState._railDockWidth
           ? (shellWidth - 204).clamp(0.0, c.maxWidth).toDouble()
           : c.maxWidth;
-      // Reserve the compact picture height before a dock opens. Otherwise a
-      // wide first row can push a second row's controls below the window.
-      final heightBasis = galleryWidth >= ShellState._inspectorMin
-          ? galleryWidth - ShellState._inspectorWidth
-          : galleryWidth;
-      final geometry = GalleryGeometry.layout(galleryWidth, heightBasis);
+      // Match the true 16:9 preview aspect ratio of the docked gallery width
+      // instead of shrinking cards down for an unopened inspector dock.
+      final geometry = GalleryGeometry.layout(galleryWidth, galleryWidth);
       final columns = geometry.columns, extent = geometry.extent;
       final gallery = tiles && list.isNotEmpty
           ? GalleryGrid(

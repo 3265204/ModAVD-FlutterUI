@@ -627,23 +627,26 @@ class ManagerExpanderState extends State<ManagerExpander>
             SizeTransition(
               sizeFactor: curved,
               alignment: Alignment.topCenter,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: tokens.cardSecondaryFill,
-                  border: Border(
-                    top: BorderSide(
-                      color: tokens.dividerStroke,
-                      width: tokens.strokeWidth,
+              child: SizedBox(
+                width: double.infinity,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: tokens.cardSecondaryFill,
+                    border: Border(
+                      top: BorderSide(
+                        color: tokens.dividerStroke,
+                        width: tokens.strokeWidth,
+                      ),
                     ),
                   ),
-                ),
-                child: Padding(
-                  padding: widget.contentPadding,
-                  child: ExcludeFocus(
-                    excluding: !_isExpanded,
-                    child: ExcludeSemantics(
+                  child: Padding(
+                    padding: widget.contentPadding,
+                    child: ExcludeFocus(
                       excluding: !_isExpanded,
-                      child: widget.content,
+                      child: ExcludeSemantics(
+                        excluding: !_isExpanded,
+                        child: widget.content,
+                      ),
                     ),
                   ),
                 ),

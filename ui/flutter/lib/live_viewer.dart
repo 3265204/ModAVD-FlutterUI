@@ -323,136 +323,141 @@ class _LiveViewerState extends State<LiveViewer> with WidgetsBindingObserver {
       child: ManagerDialog(
         constraints: const BoxConstraints(maxWidth: liveViewerMaxWidth),
         title: Text(widget.title),
-        content: SingleChildScrollView(
-          primary: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(context.strings.screenControlHint),
-              const SizedBox(height: 8),
-              AspectRatio(
-                aspectRatio: liveViewerAspect,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: tokens.thumbnailViewportFill,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(
-                      color: tokens.thumbnailViewportBorder,
-                      width: tokens.strokeWidth,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(context.strings.screenControlHint),
+            const SizedBox(height: 8),
+            Flexible(
+              child: Center(
+                child: AspectRatio(
+                  aspectRatio: liveViewerAspect,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: tokens.thumbnailViewportFill,
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(
+                        color: tokens.thumbnailViewportBorder,
+                        width: tokens.strokeWidth,
+                      ),
                     ),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: ValueListenableBuilder(
-                      valueListenable: _frames,
-                      builder: (context, frame, child) {
-                        if (frame == null) {
-                          return Center(
-                            child: Text(
-                              row == null
-                                  ? context.strings.instanceChanged
-                                  : error ??
-                                        (run != null
-                                            ? context.strings.loadingScreen
-                                            : phase.changing
-                                            ? context.strings.powerLabel(phase)
-                                            : context.strings.screenAfterBoot),
-                              style: TextStyle(
-                                color: theme.resources.textFillColorPrimary,
-                              ),
-                            ),
-                          );
-                        }
-                        return LayoutBuilder(
-                          builder: (_, bounds) {
-                            final fit = frame.fit.fit(bounds.biggest);
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: ValueListenableBuilder(
+                        valueListenable: _frames,
+                        builder: (context, frame, child) {
+                          if (frame == null) {
                             return Center(
-                              child: SizedBox.fromSize(
-                                size: fit,
-                                child: GestureDetector(
-                                  onTapUp: !canInput
-                                      ? null
-                                      : (event) {
-                                          if (!identical(
-                                            frame.image,
-                                            _frames.value?.image,
-                                          )) {
-                                            return;
-                                          }
-                                          final tap = frame.fit.tapInSource(
-                                            event.localPosition,
-                                            fit,
-                                          );
-                                          if (tap == null) return;
-                                          unawaited(
-                                            send({
-                                              'type': 'tap',
-                                              'x': tap.dx.toInt(),
-                                              'y': tap.dy.toInt(),
-                                            }),
-                                          );
-                                        },
-                                  child: RotatedBox(
-                                    quarterTurns: frame.fit.turns,
-                                    child: RawImage(
-                                      image: frame.image,
-                                      fit: BoxFit.fill,
-                                    ),
-                                  ),
+                              child: Text(
+                                row == null
+                                    ? context.strings.instanceChanged
+                                    : error ??
+                                          (run != null
+                                              ? context.strings.loadingScreen
+                                              : phase.changing
+                                              ? context.strings.powerLabel(
+                                                  phase,
+                                                )
+                                              : context
+                                                    .strings
+                                                    .screenAfterBoot),
+                                style: TextStyle(
+                                  color: theme.resources.textFillColorPrimary,
                                 ),
                               ),
                             );
-                          },
-                        );
-                      },
+                          }
+                          return LayoutBuilder(
+                            builder: (_, bounds) {
+                              final fit = frame.fit.fit(bounds.biggest);
+                              return Center(
+                                child: SizedBox.fromSize(
+                                  size: fit,
+                                  child: GestureDetector(
+                                    onTapUp: !canInput
+                                        ? null
+                                        : (event) {
+                                            if (!identical(
+                                              frame.image,
+                                              _frames.value?.image,
+                                            )) {
+                                              return;
+                                            }
+                                            final tap = frame.fit.tapInSource(
+                                              event.localPosition,
+                                              fit,
+                                            );
+                                            if (tap == null) return;
+                                            unawaited(
+                                              send({
+                                                'type': 'tap',
+                                                'x': tap.dx.toInt(),
+                                                'y': tap.dy.toInt(),
+                                              }),
+                                            );
+                                          },
+                                    child: RotatedBox(
+                                      quarterTurns: frame.fit.turns,
+                                      child: RawImage(
+                                        image: frame.image,
+                                        fit: BoxFit.fill,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
               ),
-              if (inputError != null)
-                Text(inputError!, maxLines: 2, overflow: TextOverflow.ellipsis),
-              if (_frames.value != null && error != null)
-                Text(error!, maxLines: 2, overflow: TextOverflow.ellipsis),
-              const SizedBox(height: 8),
-              if (run == null && row?['status'] == 'offline')
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Button(
-                    onPressed: m.live && !m.expired ? widget.start : null,
-                    child: Text(context.strings.start),
-                  ),
+            ),
+            if (inputError != null)
+              Text(inputError!, maxLines: 2, overflow: TextOverflow.ellipsis),
+            if (_frames.value != null && error != null)
+              Text(error!, maxLines: 2, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 8),
+            if (run == null && row?['status'] == 'offline')
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Button(
+                  onPressed: m.live && !m.expired ? widget.start : null,
+                  child: Text(context.strings.start),
                 ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final (label, key) in [
-                    (context.strings.back, 'back'),
-                    (context.strings.home, 'home'),
-                    (context.strings.recentApps, 'recents'),
-                  ])
-                    Button(
-                      onPressed: !canInput
-                          ? null
-                          : () => send({'type': 'key', 'key': key}),
-                      child: Text(label),
-                    ),
-                ],
               ),
-              if (raw) ...[
-                const SizedBox(height: 8),
-                Text(context.strings.targetFps(fps)),
-                Slider(
-                  min: 2,
-                  max: 30,
-                  divisions: 28,
-                  value: fps.toDouble(),
-                  onChanged: (x) => setState(() => fps = x.round()),
-                ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (label, key) in [
+                  (context.strings.back, 'back'),
+                  (context.strings.home, 'home'),
+                  (context.strings.recentApps, 'recents'),
+                ])
+                  Button(
+                    onPressed: !canInput
+                        ? null
+                        : () => send({'type': 'key', 'key': key}),
+                    child: Text(label),
+                  ),
               ],
+            ),
+            if (raw) ...[
+              const SizedBox(height: 8),
+              Text(context.strings.targetFps(fps)),
+              Slider(
+                min: 2,
+                max: 30,
+                divisions: 28,
+                value: fps.toDouble(),
+                onChanged: (x) => setState(() => fps = x.round()),
+              ),
             ],
-          ),
+          ],
         ),
         actions: [
           Button(

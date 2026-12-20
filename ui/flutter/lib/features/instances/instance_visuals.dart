@@ -216,7 +216,9 @@ class _HitState extends State<InstanceHit> {
     Widget ink(Color color, Widget? child) => DecoratedBox(
       decoration: BoxDecoration(
         color: color,
-        borderRadius: const BorderRadius.all(Radius.circular(4)),
+        borderRadius: BorderRadius.all(
+          Radius.circular(widget.gallery ? 8 : 4),
+        ),
         border: tokens.highContrast && hcBorderColor != null
             ? Border.all(color: hcBorderColor, width: tokens.strokeWidth)
             : null,
@@ -290,11 +292,10 @@ class _HitState extends State<InstanceHit> {
             fit: StackFit.passthrough,
             children: [
               Positioned(
-                left: widget.gallery ? 6 : 0,
-                right: widget.gallery ? 6 : 0,
-                top: widget.gallery ? null : 1,
-                bottom: widget.gallery ? 2 : 1,
-                height: widget.gallery ? 49 : null,
+                left: 0,
+                right: 0,
+                top: widget.gallery ? 0 : 1,
+                bottom: widget.gallery ? 0 : 1,
                 child: _animateFill
                     ? TweenAnimationBuilder<Color?>(
                         tween: ColorTween(begin: previous ?? fill, end: fill),

@@ -291,6 +291,56 @@ void ShowSystemMenuAt(HWND hwnd, int screen_x, int screen_y) {
   }
 }
 
+std::string WallpaperPath() {
+  wchar_t buffer[MAX_PATH * 2] = {};
+  if (!SystemParametersInfoW(SPI_GETDESKWALLPAPER,
+                             static_cast<UINT>(_countof(buffer)), buffer, 0) ||
+      buffer[0] == 0) {
+    wchar_t appdata[MAX_PATH] = {};
+    const DWORD length = GetEnvironmentVariableW(L"APPDATA", appdata, MAX_PATH);
+    if (length == 0 || length >= MAX_PATH) return {};
+    const std::wstring fallback =
+        std::wstring(appdata) +
+        L"\\Microsoft\\Windows\\Themes\\TranscodedWallpaper";
+    if (GetFileAttributesW(fallback.c_str()) == INVALID_FILE_ATTRIBUTES) {
+      return {};
+    }
+    wcsncpy_s(buffer, fallback.c_str(), _TRUNCATE);
+  }
+  const int bytes = WideCharToMultiByte(CP_UTF8, 0, buffer, -1, nullptr, 0,
+                                        nullptr, nullptr);
+  if (bytes <= 1) return {};
+  std::string utf8(static_cast<size_t>(bytes - 1), '\0');
+  WideCharToMultiByte(CP_UTF8, 0, buffer, -1, utf8.data(), bytes, nullptr,
+                      nullptr);
+  return utf8;
+}
+
+// Physical pixels: client origin, then the monitor the window is on. Flutter
+// uses these to draw a wallpaper-based Mica backdrop at the right offset.
+void ReportGeometry(HWND window) {
+  if (!channel || !window || IsIconic(window)) return;
+  POINT origin{0, 0};
+  ClientToScreen(window, &origin);
+  MONITORINFO monitor{};
+  monitor.cbSize = sizeof(monitor);
+  if (!GetMonitorInfo(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST),
+                      &monitor)) {
+    return;
+  }
+  const RECT& area = monitor.rcMonitor;
+  channel->InvokeMethod(
+      "geometry",
+      std::make_unique<Value>(flutter::EncodableList{
+          Value(static_cast<int32_t>(origin.x)),
+          Value(static_cast<int32_t>(origin.y)),
+          Value(static_cast<int32_t>(area.left)),
+          Value(static_cast<int32_t>(area.top)),
+          Value(static_cast<int32_t>(area.right - area.left)),
+          Value(static_cast<int32_t>(area.bottom - area.top)),
+      }));
+}
+
 void ApplyAppearance(HWND window) {
   if (!window) {
     backdrop_active = false;
@@ -312,7 +362,12 @@ void ApplyAppearance(HWND window) {
   const bool effective_hc = requested_high_contrast || high_contrast;
   const bool wants_mica = backdrop_mode == "mica";
   const bool wants_acrylic = backdrop_mode == "acrylic";
-  const bool wants_backdrop = !effective_hc && (wants_mica || wants_acrylic);
+  // Native DWM Mica extends the frame over the whole window, which makes
+  // Windows paint its own caption and buttons under the Flutter title bar.
+  // Keep it off; the shell paints its own Mica-style backdrop in Flutter.
+  constexpr bool kNativeBackdrop = false;
+  const bool wants_backdrop =
+      kNativeBackdrop && !effective_hc && (wants_mica || wants_acrylic);
   const DWORD build = WindowsBuildNumber();
 
   bool next_backdrop = false;
@@ -553,6 +608,18 @@ void InstallFrame(HWND frame, HWND child, flutter::BinaryMessenger* messenger) {
       ApplyAppearance(frame);
       result->Success(Value(backdrop_active));
       return;
+    } else if (name == "wallpaper") {
+      const std::string path = WallpaperPath();
+      if (path.empty()) {
+        result->Success();
+      } else {
+        result->Success(Value(path));
+      }
+      return;
+    } else if (name == "geometry") {
+      ReportGeometry(frame);
+      result->Success();
+      return;
     } else if (name == "setTitleBarMetrics") {
       const auto* args =
           call.arguments()
@@ -631,15 +698,9 @@ void InstallFrame(HWND frame, HWND child, flutter::BinaryMessenger* messenger) {
     }
   });
   SetWindowSubclass(child, ChildProc, 1, reinterpret_cast<DWORD_PTR>(frame));
-  // Strip WS_CAPTION so DWM does not paint native caption buttons behind the
-  // transparent Flutter client surface, while keeping WS_THICKFRAME,
-  // WS_SYSMENU, WS_MINIMIZEBOX, and WS_MAXIMIZEBOX for resize, Snap, and
-  // system menu support.
-  const LONG_PTR style = GetWindowLongPtrW(frame, GWL_STYLE);
-  if ((style & WS_CAPTION) != 0) {
-    SetWindowLongPtrW(frame, GWL_STYLE,
-                      style & ~static_cast<LONG_PTR>(WS_CAPTION));
-  }
+  // Keep the original WS_OVERLAPPEDWINDOW style: native animations, Snap
+  // Layouts and the system menu stay Win32, and with only a 1px frame extension
+  // DWM paints no caption of its own. Mica is drawn by Flutter, not by DWM.
   ApplyCornerPreference(frame);
   MARGINS margin{0, 0, 1, 0};
   DwmExtendFrameIntoClientArea(frame, &margin);
@@ -670,24 +731,6 @@ std::optional<LRESULT> FrameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_ERASEBKGND:
       if (backdrop_active) {
         return 1;
-      }
-      break;
-    case WM_NCPAINT:
-      if (!IsIconic(hwnd)) {
-        return 0;
-      }
-      break;
-    case 0x00AE:  // WM_NCUAHDRAWCAPTION
-    case 0x00AF:  // WM_NCUAHDRAWFRAME
-      if (!IsIconic(hwnd)) {
-        return 0;
-      }
-      break;
-    case WM_NCACTIVATE:
-      if (!IsIconic(hwnd)) {
-        // Passing -1 prevents DefWindowProc from repainting classic Win32
-        // non-client caption/frame chrome on blur and refocus.
-        return DefWindowProc(hwnd, msg, wp, -1);
       }
       break;
     case WM_NCHITTEST: return HitAt(hwnd, lp);
@@ -775,7 +818,11 @@ std::optional<LRESULT> FrameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         current_dpi = HIWORD(wp);
       }
       break;
+    case WM_MOVE:
+      ReportGeometry(hwnd);
+      break;
     case WM_SIZE:
+      ReportGeometry(hwnd);
       if (zoomed != (IsZoomed(hwnd) != FALSE)) {
         ApplyCornerPreference(hwnd);
         Report(hwnd);
@@ -800,6 +847,9 @@ std::optional<LRESULT> FrameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
       break;
     }
     case WM_SETTINGCHANGE: {
+      if (wp == SPI_SETDESKWALLPAPER && channel) {
+        channel->InvokeMethod("wallpaperChanged", nullptr);
+      }
       ReportClientMotion();
       const bool prev_hc = high_contrast;
       const auto prev_colors = system_colors;

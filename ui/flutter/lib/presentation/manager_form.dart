@@ -157,11 +157,10 @@ final class ManagerForm {
         primary: false,
         child: LayoutBuilder(
           builder: (_, bounds) {
-            Widget input(Field f) {
+            Widget input(Field f, [double? availableWidth]) {
               final ed = editors[f.name]!;
-              final width = wide && !f.wide && bounds.maxWidth > 430
-                  ? (bounds.maxWidth - 14) / 2
-                  : bounds.maxWidth;
+              final max = availableWidth ?? bounds.maxWidth;
+              final width = wide && !f.wide && max > 430 ? (max - 14) / 2 : max;
               return SizedBox(
                 width: width,
                 key: ValueKey(f.name),
@@ -243,13 +242,15 @@ final class ManagerForm {
                           update(() => _advanced = value),
                       content: ExcludeSemantics(
                         excluding: !_advanced,
-                        child: Wrap(
-                          spacing: 12,
-                          runSpacing: 12,
-                          children: present
-                              .where((f) => f.name != 'title')
-                              .map(input)
-                              .toList(),
+                        child: LayoutBuilder(
+                          builder: (_, inner) => Wrap(
+                            spacing: 12,
+                            runSpacing: 12,
+                            children: present
+                                .where((f) => f.name != 'title')
+                                .map((f) => input(f, inner.maxWidth))
+                                .toList(),
+                          ),
                         ),
                       ),
                     ),

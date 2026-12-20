@@ -26,6 +26,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:path/path.dart' as path;
 
 import 'backend.dart';
+import 'presentation/mica_backdrop.dart';
 import 'model.dart';
 import 'live_viewer.dart';
 import 'features/keymap/keymap_editor.dart';
@@ -281,6 +282,8 @@ class _LauncherState extends State<Launcher> {
   bool _windowActive = true;
   bool _osHighContrast = false;
   bool _backdropActive = false;
+  String? _wallpaperPath;
+  final ValueNotifier<MicaGeometry?> _micaGeometry = ValueNotifier(null);
   Map<Object?, Object?>? _rawSystemColors;
   bool? _lastAppearanceDark;
   bool? _lastAppearanceHc;
@@ -306,6 +309,8 @@ class _LauncherState extends State<Launcher> {
   Future<void> _requestInitialState() async {
     try {
       await _frameChannel.invokeMethod<void>('state');
+      await _loadWallpaper();
+      await _frameChannel.invokeMethod<void>('geometry');
     } on MissingPluginException {
       // Widget tests without native runner.
     } on PlatformException {
@@ -313,7 +318,32 @@ class _LauncherState extends State<Launcher> {
     }
   }
 
+  Future<void> _loadWallpaper() async {
+    try {
+      final path = await _frameChannel.invokeMethod<String>('wallpaper');
+      final usable = path != null && path.isNotEmpty && File(path).existsSync();
+      if (mounted && _wallpaperPath != (usable ? path : null)) {
+        setState(() => _wallpaperPath = usable ? path : null);
+      }
+    } on MissingPluginException {
+      // Widget tests without native runner.
+    } on PlatformException {
+      // Mica falls back to a solid color.
+    }
+  }
+
   Future<dynamic> _handleFrameCall(MethodCall call) async {
+    if (call.method == 'geometry' && mounted) {
+      final next = MicaGeometry.parse(call.arguments);
+      if (next != null && next != _micaGeometry.value) {
+        _micaGeometry.value = next;
+      }
+      return null;
+    }
+    if (call.method == 'wallpaperChanged' && mounted) {
+      unawaited(_loadWallpaper());
+      return null;
+    }
     if (call.method == 'state' && call.arguments is List && mounted) {
       final a = call.arguments as List;
       final zoomed = a.isNotEmpty && a[0] == true;
@@ -369,6 +399,7 @@ class _LauncherState extends State<Launcher> {
       _frameChannel.setMethodCallHandler(null);
     }
     _hasModalBarrier.dispose();
+    _micaGeometry.dispose();
     super.dispose();
   }
 
@@ -424,7 +455,8 @@ class _LauncherState extends State<Launcher> {
               () => _syncAppearance(dark: dark, highContrast: highContrast),
             );
           }
-          final effectiveBackdrop = !highContrast && _backdropActive;
+          final effectiveBackdrop =
+              !highContrast && (_backdropActive || _wallpaperPath != null);
           final resolvedBase = ModAvdBrand.theme(
             dark: dark,
             backdropActive: effectiveBackdrop,
@@ -473,7 +505,16 @@ class _LauncherState extends State<Launcher> {
                   maxPressed: _maxPressed,
                   windowActive: _windowActive,
                   hasModalBarrier: _hasModalBarrier,
-                  child: focusManagedNavigator!,
+                  child: effectiveBackdrop
+                      ? MicaBackdrop(
+                          path: _wallpaperPath,
+                          geometry: _micaGeometry,
+                          base: resolvedBase.micaBackgroundColor,
+                          dark: dark,
+                          active: _windowActive,
+                          child: focusManagedNavigator!,
+                        )
+                      : focusManagedNavigator!,
                 ),
               ),
             ),
