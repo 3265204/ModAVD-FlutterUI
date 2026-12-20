@@ -1,0 +1,169 @@
+// Copyright 2026 ModAVD contributors. SPDX-License-Identifier: Apache-2.0
+// Linux port: select the active package in memory.
+#pragma once
+
+#include <QFileSystemWatcher>
+#include <QHash>
+#include <QJsonObject>
+#include <QMap>
+#include <QPointF>
+#include <optional>
+#include <array>
+#include <QSize>
+#include <QSet>
+#include <QTimer>
+#include <functional>
+
+std::optional<int> modavdKeymapSequenceRemainingMs(const QJsonObject& action);
+QString modavdKeymapCodeForScan(int scan);
+bool modavdKeymapGuestKeyTrigger(const QJsonObject& trigger);
+int modavdKeymapGuestKeyCode(const QString& key);
+QSet<int> modavdKeymapGuestKeys(const QJsonObject& capabilities, const QString& operation);
+bool modavdKeymapViewportMatches(const QJsonObject& viewport, QSize size,
+                                 int rotation);
+
+class ModavdKeymap final {
+public:
+    enum class Touch { Down, Move, Up };
+    enum Modifier { Shift = 1, Control = 2, Alt = 4 };
+    struct Output {
+        std::function<void(Touch, int, QPointF)> touch;
+        std::function<void(int, bool)> key;
+        std::function<void()> changed;
+        std::function<void(int, QPointF)> nativeUp;
+        std::function<void()> nativePenUp;
+        std::function<void(int, bool)> guestKey;
+    };
+
+    using Clock = qint64 (*)();  // monotonic milliseconds
+    ModavdKeymap(QString path, Output output, Clock clock = nullptr);
+    bool reload();
+    void setPackage(const QString& package);
+    void viewportChanged(QSize size, int rotation);
+    void setCapabilities(const QJsonObject& capabilities);
+    void setEditing(bool editing);
+    void setPaused(bool paused);
+    void setTextMode(bool textMode);
+    void prepareNativeInput();
+    std::optional<int> nativeTouch(quintptr device, int id, Touch phase, QPointF position);
+    bool nativePen(Touch phase, bool inContact);
+    void cancelNativeTouches(std::optional<quintptr> device = {});
+    void inputLost();
+    void guestState(bool running, bool reset);
+    void setGuestKeyReplayWindow(int ms) { mGuestKeyReplayMs = ms; }
+    void cancel();
+    bool editing() const { return mEditing; }
+    bool active() const { return ready() && !mTextMode; }
+    const QJsonObject& profile() const { return mProfile; }
+    bool compatible() const;
+    bool hintsVisible() const { return ready() && !mTextMode && mDocument["showHints"].toBool(); }
+    const QJsonObject& document() const { return mDocument; }
+    QString status(bool chinese) const;
+
+    // id identifies the physical switch, including left/right modifiers.
+    // Mouse ids are negative. Only a new press in the content area can bind.
+    bool input(int id, const QString& code, int mods, bool down, bool repeat,
+               bool inContent, bool reserved, bool otherHeld = false);
+
+private:
+    enum class Action { Tap, Hold, Sequence, Swipe, Joystick, LdPlayerJoystick, Back, Home, GuestKeyHold, GuestKeyPulse };
+    struct Step {
+        std::optional<QPointF> point;  // empty for a wait
+        int duration;
+    };
+    struct SequenceRun {
+        int nextStep = 0;
+        qint64 due = 0;
+    };
+    struct Rule {
+        QString code;
+        QStringList directions;  // up, down, left, right
+        int mods = 0;
+        int modifier = 0;
+        int guestKey = 0;
+        bool immediate = false;
+        Action action = Action::Tap;
+        QVector<Step> steps;
+        QPointF from, to;
+        double radius = 0;
+        int duration = 0;
+    };
+    enum class Owner { Native, Action, Modifier, Wait };
+    struct Press {
+        Owner owner = Owner::Native;
+        int rule = -1;
+        int modifier = 0;
+        int direction = -1;
+        quint64 order = 0;
+        bool guestDown = false;
+        bool isolated = false;
+    };
+    struct WheelMotion {
+        enum class Phase { Opening, Turning, Settled };
+        Phase phase = Phase::Opening;
+        QPointF heading, requested, turnFrom;  // offsets from the center
+        int frame = 0, settleFrame = 0;
+        bool pendingDown = true;
+        qint64 due = 0, settleDue = 0;
+    };
+    struct Contact {
+        int id;
+        QPointF position;
+        qint64 start;
+        std::optional<WheelMotion> wheel;
+    };
+
+    bool readDocument(bool retryOnReadError);
+    bool parseRules(const QJsonObject& profile, QVector<Rule>* rules) const;
+    bool ready() const;
+    int match(const QString& code, int mods, int* direction) const;
+    void start(int rule);
+    bool beginContact(int rule, QPointF position, qint64 now);
+    void advanceSequence(int rule, qint64 now);
+    void end(int rule);
+    void releaseGuestKey(int key);
+    void move(int rule, QPointF position);
+    void updateJoystick(int rule);
+    void advanceWheel(int rule, qint64 now);
+    void tick();
+    bool release(int id, bool complete);
+    void setError(const QString& error);
+
+    QString mPath;
+    QString mPackage;
+    Output mOutput;
+    QFileSystemWatcher mWatcher;
+    QTimer mReadRetry;
+    QTimer mTimer;
+    Clock mNow;
+    qint64 mNextTick = 0;
+    QJsonObject mDocument, mProfile;
+    QVector<Rule> mRules;
+    QHash<int, Press> mPresses;
+    struct NativeContact {
+        quintptr device = 0;
+        int point = 0;
+        QPointF pos;
+    };
+    std::array<NativeContact, 10> mNativeTouches{};
+    QVector<std::pair<int, QPointF>> mPendingNativeUps;
+    bool mNativePenDown = false;
+    bool mPendingPenUp = false;
+    QHash<int, Contact> mContacts;
+    QMap<int, SequenceRun> mSequences;  // binding order breaks ties for touch slots
+    QHash<int, qint64> mEarliestWheelDown;
+    QVector<Contact> mPendingTouchUps;
+    QVector<int> mPendingKeyUps;
+    QSet<int> mRequiredGuestKeys, mAvailableGuestKeys;
+    QHash<int, QSet<int>> mGuestKeyHolds;  // guest key -> active rules
+    QVector<int> mPendingGuestKeyUps;
+    QHash<int, qint64> mRecentGuestKeyUps;
+    int mGuestKeyReplayMs = 0;
+    QSize mSize;
+    int mRotation = 0;
+    int mDeferredModifiers = 0;
+    quint64 mOrder = 0;
+    bool mEditing = false, mPaused = false, mTextMode = false;
+    bool mGuestRunning = true;
+    QString mError;
+};

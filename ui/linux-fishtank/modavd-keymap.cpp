@@ -1,0 +1,965 @@
+// Copyright 2026 ModAVD contributors. SPDX-License-Identifier: Apache-2.0
+// Linux port: use evdev, route by foreground package without rewriting the file.
+#include "modavd-keymap.h"
+
+#include <linux/input-event-codes.h>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QSet>
+#include <algorithm>
+#include <cmath>
+#include <chrono>
+
+namespace {
+qint64 monotonicMilliseconds() {
+    using namespace std::chrono;
+    return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+}
+
+qint64 nextWheelSample(qint64 now) {
+    return now + 8 - now % 8;
+}
+
+int modifier(const QString& code) {
+    if (code == "Control") return ModavdKeymap::Control;
+    if (code == "Alt") return ModavdKeymap::Alt;
+    if (code == "Shift") return ModavdKeymap::Shift;
+    return 0;
+}
+
+int modifierKey(int scan) {
+    switch (scan) {
+        case 0x2a: return KEY_LEFTSHIFT;
+        case 0x36: return KEY_RIGHTSHIFT;
+        case 0x1d: return KEY_LEFTCTRL;
+        case 0x11d: return KEY_RIGHTCTRL;
+        case 0x38: return KEY_LEFTALT;
+        case 0x138: return KEY_RIGHTALT;
+    }
+    return 0;
+}
+
+bool ordinaryKey(const QString& code) {
+    if (code.size() == 4 && code.startsWith("Key"))
+        return code.back() >= 'A' && code.back() <= 'Z';
+    if (code.size() == 6 && code.startsWith("Digit"))
+        return code.back() >= '0' && code.back() <= '9';
+    static const QSet<QString> keys = {"Space", "Enter", "Tab", "Escape",
+        "Backspace", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"};
+    return keys.contains(code);
+}
+
+bool mouseKey(const QString& code) {
+    return code == "MouseBack" || code == "MouseForward" || code == "MouseRight";
+}
+
+bool point(const QJsonValue& value, QPointF* out) {
+    const auto a = value.toArray();
+    if (a.size() != 2) return false;
+    const double x = a[0].toDouble(-1), y = a[1].toDouble(-1);
+    if (x < 0 || x > 1 || y < 0 || y > 1) return false;
+    *out = QPointF(x, y);
+    return true;
+}
+
+bool validRotation(int rotation) {
+    return rotation == 0 || rotation == 90 || rotation == 180 || rotation == 270;
+}
+}  // namespace
+
+std::optional<int> modavdKeymapSequenceRemainingMs(const QJsonObject& action) {
+    const auto steps = action["steps"].toArray();
+    if (action["type"] != "sequence" || action.size() != 2 || steps.isEmpty() || steps.size() > 64)
+        return std::nullopt;
+    int remaining = 60000;
+    bool hasTap = false;
+    for (const auto entry : steps) {
+        const auto step = entry.toObject();
+        const int duration = step["durationMs"].toInt();
+        if (duration < 1 || duration > 10000 || duration > remaining) return std::nullopt;
+        remaining -= duration;
+        if (step["type"] == "tap") {
+            QPointF position;
+            if (step.size() != 3 || !point(step["point"], &position)) return std::nullopt;
+            hasTap = true;
+        } else if (step["type"] != "wait" || step.size() != 2) return std::nullopt;
+    }
+    if (!hasTap) return std::nullopt;
+    return remaining;
+}
+
+QString modavdKeymapCodeForScan(int scan) {
+    const char* row = nullptr;
+    if (scan >= 0x10 && scan <= 0x19) row = "QWERTYUIOP" + (scan - 0x10);
+    if (scan >= 0x1e && scan <= 0x26) row = "ASDFGHJKL" + (scan - 0x1e);
+    if (scan >= 0x2c && scan <= 0x32) row = "ZXCVBNM" + (scan - 0x2c);
+    if (row) return QStringLiteral("Key") + QLatin1Char(*row);
+    if (scan >= 2 && scan <= 11)
+        return QStringLiteral("Digit") + QString::number((scan - 1) % 10);
+    switch (scan) {
+        case 0x1: return "Escape";
+        case 0xe: return "Backspace";
+        case 0xf: return "Tab";
+        case 0x1c: return "Enter";
+        case 0x39: return "Space";
+        case 0x148: return "ArrowUp";
+        case 0x150: return "ArrowDown";
+        case 0x14b: return "ArrowLeft";
+        case 0x14d: return "ArrowRight";
+        case 0x2a: case 0x36: return "Shift";
+        case 0x1d: case 0x11d: return "Control";
+        case 0x38: case 0x138: return "Alt";
+        default: return {};
+    }
+}
+
+int modavdKeymapGuestKeyCode(const QString& key) {
+    return key == "ESCAPE" ? KEY_ESC : 0;
+}
+
+QSet<int> modavdKeymapGuestKeys(const QJsonObject& capabilities, const QString& operation) {
+    QSet<int> keys;
+    if (capabilities["protocol"] != 1 ||
+        !capabilities[operation].toArray().contains("guestKey.v1")) return keys;
+    for (const auto name : capabilities["guestKeys"].toArray()) {
+        if (const int code = modavdKeymapGuestKeyCode(name.toString())) keys.insert(code);
+    }
+    return keys;
+}
+
+bool modavdKeymapGuestKeyTrigger(const QJsonObject& trigger) {
+    const auto code = trigger["code"].toString();
+    const auto mods = trigger["modifiers"];
+    return trigger["type"] == "button" && trigger["device"] == "keyboard" &&
+           (mods.isUndefined() || (mods.isArray() && mods.toArray().isEmpty())) &&
+           ordinaryKey(code) && (code.startsWith("Key") || code.startsWith("Digit") || code == "Space");
+}
+
+bool modavdKeymapViewportMatches(const QJsonObject& v, QSize size, int rotation) {
+    const int w = v["width"].toInt(), h = v["height"].toInt();
+    if (w < 1 || h < 1 || size.isEmpty() || !validRotation(rotation) ||
+        v["displayId"].toInt(-1) != 0 || v["rotation"].toInt(-1) != rotation)
+        return false;
+    // At most one pixel of rounding on the scaled short edge.
+    return std::abs(qint64(w) * size.height() - qint64(h) * size.width()) <=
+           std::max(w, h);
+}
+
+ModavdKeymap::ModavdKeymap(QString path, Output output, Clock clock)
+    : mPath(std::move(path)), mOutput(std::move(output)), mNow(clock ? clock : monotonicMilliseconds) {
+    mTimer.setTimerType(Qt::PreciseTimer);
+    QObject::connect(&mTimer, &QTimer::timeout, &mTimer, [this] { tick(); });
+    if (!mPath.isEmpty()) {
+        mReadRetry.setSingleShot(true);
+        QObject::connect(&mReadRetry, &QTimer::timeout, &mReadRetry,
+                         [this] { readDocument(false); });
+        mWatcher.addPath(QFileInfo(mPath).absolutePath());
+        QObject::connect(&mWatcher, &QFileSystemWatcher::fileChanged, &mWatcher,
+                         [this] { reload(); });
+        QObject::connect(&mWatcher, &QFileSystemWatcher::directoryChanged, &mWatcher,
+                         [this] {
+            if (!mWatcher.files().contains(mPath) && QFileInfo::exists(mPath)) reload();
+        });
+    }
+}
+
+bool ModavdKeymap::parseRules(const QJsonObject& p, QVector<Rule>* rules) const {
+    const auto viewport = p["viewport"].toObject();
+    const QSize size(viewport["width"].toInt(), viewport["height"].toInt());
+    if (!modavdKeymapViewportMatches(viewport, size, viewport["rotation"].toInt(-1)))
+        return false;
+    if (!p["bindings"].isArray() || p["bindings"].toArray().size() > 256) return false;
+    QSet<QString> triggers, ids;
+    int immediateMods = 0, chordMods = 0;
+    for (const auto entry : p["bindings"].toArray()) {
+        const auto binding = entry.toObject();
+        const QString id = binding["id"].toString();
+        if (id.isEmpty() || ids.contains(id)) return false;
+        ids.insert(id);
+        const auto a = binding["action"].toObject(), t = binding["trigger"].toObject();
+        const QString type = a["type"].toString(), trigger = t["type"].toString();
+        Rule r;
+        if (type == "tap" || type == "hold") {
+            r.action = type == "tap" ? Action::Tap : Action::Hold;
+            if (!point(a["point"], &r.from)) return false;
+        } else if (type == "sequence") {
+            if (trigger != "button" || !modavdKeymapSequenceRemainingMs(a)) return false;
+            r.action = Action::Sequence;
+            for (const auto entry : a["steps"].toArray()) {
+                const auto step = entry.toObject();
+                std::optional<QPointF> position;
+                if (step["type"] == "tap") {
+                    const auto coords = step["point"].toArray();
+                    position = QPointF(coords[0].toDouble(), coords[1].toDouble());
+                }
+                r.steps.append(Step{position, step["durationMs"].toInt()});
+            }
+        } else if (type == "swipe") {
+            r.action = Action::Swipe;
+            if (!point(a["from"], &r.from) || !point(a["to"], &r.to)) return false;
+        } else if (type == "joystick" || type == "ldPlayerJoystick") {
+            r.action = type == "joystick" ? Action::Joystick : Action::LdPlayerJoystick;
+            r.radius = a["radius"].toDouble();
+            if (!point(a["center"], &r.from) || r.radius <= 0 || r.radius > .5)
+                return false;
+            const double pixels = r.radius * std::min(size.width(), size.height());
+            if (pixels / size.width() > std::min(r.from.x(), 1-r.from.x()) + 1e-12 ||
+                pixels / size.height() > std::min(r.from.y(), 1-r.from.y()) + 1e-12)
+                return false;
+        } else if (type == "guestKey") {
+            r.guestKey = modavdKeymapGuestKeyCode(a["key"].toString());
+            if (a.size() != 3 || !r.guestKey || !modavdKeymapGuestKeyTrigger(t)) return false;
+            if (a["mode"] == "hold") r.action = Action::GuestKeyHold;
+            else if (a["mode"] == "pulse") r.action = Action::GuestKeyPulse;
+            else return false;
+        } else if (type == "systemKey") {
+            if (a["key"] == "BACK") r.action = Action::Back;
+            else if (a["key"] == "HOME") r.action = Action::Home;
+            else return false;
+        } else return false;
+        if (r.action == Action::Tap || r.action == Action::Swipe) {
+            r.duration = a["durationMs"].toInt();
+            if (r.duration < 1 || r.duration > 10000) return false;
+        }
+
+        if ((r.action == Action::Joystick || r.action == Action::LdPlayerJoystick) != (trigger == "directional")) return false;
+        QStringList codes;
+        if (trigger == "button") {
+            r.code = t["code"].toString();
+            if (t["device"] == "mouse" ? !mouseKey(r.code) :
+                t["device"] != "keyboard" || !ordinaryKey(r.code)) return false;
+            if (t.contains("modifiers") && !t["modifiers"].isArray()) return false;
+            for (const auto v : t["modifiers"].toArray()) {
+                const int bit = modifier(v.toString());
+                if (!bit || (r.mods & bit)) return false;
+                r.mods |= bit;
+            }
+            chordMods |= r.mods;
+            codes.append(r.code);
+        } else if (trigger == "directional") {
+            for (const auto* name : {"up", "down", "left", "right"}) {
+                const auto code = t[name].toString();
+                if (!ordinaryKey(code)) return false;
+                r.directions.append(code);
+            }
+            codes = r.directions;
+        } else if (trigger == "modifier") {
+            r.code = t["key"].toString();
+            r.modifier = modifier(r.code);
+            if (!r.modifier) return false;
+            r.immediate = t["mode"] == "immediateHold";
+            if (!r.immediate && t["mode"] != "isolatedTap") return false;
+            if (r.immediate != (r.action == Action::Hold)) return false;
+            if (r.immediate) immediateMods |= r.modifier;
+            codes.append(r.code);
+        } else return false;
+        for (const auto& code : codes) {
+            const QString key = QString::number(r.mods) + code;
+            if (triggers.contains(key)) return false;
+            triggers.insert(key);
+        }
+        rules->append(r);
+    }
+    return !(immediateMods & chordMods);
+}
+
+void ModavdKeymap::setError(const QString& error) {
+    if (mError != error) {
+        mError = error;
+        mOutput.changed();
+    }
+}
+
+void ModavdKeymap::setPackage(const QString& package) {
+    if (mPackage == package) return;
+    inputLost();
+    mPackage = package;
+    readDocument(false);
+}
+
+bool ModavdKeymap::reload() {
+    return readDocument(true);
+}
+
+bool ModavdKeymap::readDocument(bool retryOnReadError) {
+    QFile file(mPath);
+    QJsonObject doc;
+    if (mPath.isEmpty() || !file.exists()) {
+        doc = {{"schemaVersion", 1}, {"revision", 0}, {"enabled", false},
+               {"activeProfileId", ""}, {"profiles", QJsonArray()}};
+    } else {
+        if (!mWatcher.files().contains(mPath)) mWatcher.addPath(mPath);
+        if (file.open(QIODevice::ReadOnly) && file.size() <= 8 * 1024 * 1024) {
+            const auto bytes = file.read(8 * 1024 * 1024 + 1);
+            if (file.error() == QFileDevice::NoError) doc = QJsonDocument::fromJson(bytes).object();
+        }
+        if (retryOnReadError && file.error() != QFileDevice::NoError) {
+            if (!mReadRetry.isActive()) mReadRetry.start(200);
+            return false;
+        }
+    }
+    mReadRetry.stop();
+    // An instance's active ID only breaks ties *within* this package.
+    // No unscoped fallback: a desktop or system dialog must never inherit a game.
+    if (!doc.isEmpty() && doc["enabled"].isBool() && doc["activeProfileId"].isString()) {
+        const auto selected = doc["activeProfileId"].toString();
+        QStringList matches;
+        QSet<QString> ids;
+        for (const auto value : doc["profiles"].toArray()) {
+            const auto profile = value.toObject();
+            const auto id = profile["id"].toString();
+            if (id.isEmpty() || ids.contains(id)) {
+                doc = {};
+                break;
+            }
+            ids.insert(id);
+            if (!mPackage.isEmpty() &&
+                profile["application"].toObject()["packageName"].toString() == mPackage)
+                matches.append(id);
+        }
+        if (!doc.isEmpty()) {
+            const QString id = matches.contains(selected) ? selected :
+                               matches.size() == 1 ? matches.first() : QString();
+            doc["activeProfileId"] = id;
+            doc["enabled"] = doc["enabled"].toBool() && !id.isEmpty();
+        }
+    }
+    if (!doc.isEmpty() && mDocument == doc) return true;
+    cancel();
+    QJsonObject active;
+    const auto activeId = doc["activeProfileId"].toString();
+    for (const auto p : doc["profiles"].toArray()) {
+        if (!activeId.isEmpty() && p.toObject()["id"] == activeId) active = p.toObject();
+    }
+    QVector<Rule> rules;
+    const auto rev = doc["revision"].toInteger(-1);
+    const bool valid = doc["schemaVersion"].toInt() == 1 && rev >= 0 &&
+        rev <= 9007199254740991LL && doc["profiles"].isArray() &&
+        doc["profiles"].toArray().size() <= 128 && doc["enabled"].isBool() &&
+        doc["activeProfileId"].isString() &&
+        (active.isEmpty() ? (activeId.isEmpty() && !doc["enabled"].toBool())
+                          : parseRules(active, &rules));
+    if (!valid) {
+        // A mixed or unreadable document cannot identify the desired profile.
+        mRules.clear();
+        mProfile = {};
+        mDocument = {};
+        mError = "file";
+        mOutput.changed();
+        return false;
+    }
+    mDocument = doc;
+    mProfile = active;
+    mRules = std::move(rules);
+    mError.clear();
+    mDeferredModifiers = 0;
+    mRequiredGuestKeys.clear();
+    for (const auto& r : mRules) {
+        mDeferredModifiers |= r.modifier | r.mods;
+        if (r.guestKey) mRequiredGuestKeys.insert(r.guestKey);
+    }
+    mOutput.changed();
+    return true;
+}
+
+bool ModavdKeymap::compatible() const {
+    return !mDocument["enabled"].toBool() ||
+        modavdKeymapViewportMatches(mProfile["viewport"].toObject(), mSize, mRotation);
+}
+
+bool ModavdKeymap::ready() const {
+    return mDocument["enabled"].toBool() && mGuestRunning && !mPaused && !mEditing &&
+           mAvailableGuestKeys.contains(mRequiredGuestKeys) && compatible();
+}
+
+QString ModavdKeymap::status(bool zh) const {
+    if (mError == "file") return zh ? QStringLiteral("已暂停，无法读取或应用方案") : "Paused: invalid or unreadable profile";
+    if (mEditing) return zh ? QStringLiteral("编辑中") : "Editing";
+    if (mPaused || !mDocument["enabled"].toBool())
+        return zh ? QStringLiteral("已暂停") : "Paused";
+    if (!mGuestRunning) return zh ? QStringLiteral("模拟器已暂停") : "Guest paused";
+    if (!mAvailableGuestKeys.contains(mRequiredGuestKeys))
+        return zh ? QStringLiteral("已暂停，当前设备不支持所需的 Android 按键") : "Paused: Android key unavailable";
+    if (!ready()) return zh ? QStringLiteral("已暂停，请适配当前画面") : "Paused: adapt to the current display";
+    if (mTextMode) return zh ? QStringLiteral("文字输入") : "Text input";
+    if (mError == "slots") return zh ? QStringLiteral("触点已满") : "No free touch point";
+    return zh ? QStringLiteral("已生效 · %1（版本 %2）").arg(mProfile["name"].toString()).arg(mDocument["revision"].toInteger())
+              : QStringLiteral("Active · %1 (revision %2)").arg(mProfile["name"].toString()).arg(mDocument["revision"].toInteger());
+}
+
+void ModavdKeymap::viewportChanged(QSize size, int rotation) {
+    if (size == mSize && rotation == mRotation) return;
+    cancel();
+    mSize = size;
+    mRotation = rotation;
+    mOutput.changed();
+}
+
+void ModavdKeymap::setCapabilities(const QJsonObject& capabilities) {
+    const auto available = modavdKeymapGuestKeys(capabilities, "execute");
+    if (mAvailableGuestKeys == available) return;
+    if (!available.contains(mRequiredGuestKeys)) cancel();
+    mAvailableGuestKeys = available;
+    mOutput.changed();
+}
+
+void ModavdKeymap::setEditing(bool value) {
+    if (mEditing == value) return;
+    cancel();
+    mEditing = value;
+    mOutput.changed();
+}
+
+void ModavdKeymap::setPaused(bool value) {
+    if (mPaused == value) return;
+    cancel();
+    mPaused = value;
+    mOutput.changed();
+}
+
+void ModavdKeymap::setTextMode(bool value) {
+    if (mTextMode == value) return;
+    cancel();
+    mTextMode = value;
+    mOutput.changed();
+}
+
+void ModavdKeymap::guestState(bool running, bool reset) {
+    if (!reset && running == mGuestRunning) return;
+    mGuestRunning = running;
+    if (!running && mGuestKeyReplayMs > 0) {
+        const qint64 now = mNow();
+        for (auto it = mRecentGuestKeyUps.cbegin(); it != mRecentGuestKeyUps.cend(); ++it) {
+            if (now - it.value() <= mGuestKeyReplayMs && !mPendingGuestKeyUps.contains(it.key()))
+                mPendingGuestKeyUps.append(it.key());
+        }
+        mRecentGuestKeyUps.clear();
+    }
+    inputLost();
+    if (running) {
+        // QEMU drops keyboard input while the VM is stopped. Release the old
+        // guest contacts and modifiers before accepting any new press.
+        for (const auto& c : std::as_const(mPendingTouchUps))
+            mOutput.touch(Touch::Up, c.id, c.position);
+        for (int key : std::as_const(mPendingKeyUps)) mOutput.key(key, false);
+        for (const auto& raw : std::as_const(mPendingNativeUps))
+            mOutput.nativeUp(raw.first, raw.second);
+        mPendingNativeUps.clear();
+        if (mPendingPenUp) {
+            mPendingPenUp = false;
+            mOutput.nativePenUp();
+        }
+        mPendingTouchUps.clear();
+        mPendingKeyUps.clear();
+        for (int key : std::as_const(mPendingGuestKeyUps)) mOutput.guestKey(key, false);
+        mPendingGuestKeyUps.clear();
+    }
+    mOutput.changed();
+}
+
+void ModavdKeymap::inputLost() {
+    cancelNativeTouches();
+    if (mNativePenDown) {
+        mNativePenDown = false;
+        if (mGuestRunning) mOutput.nativePenUp();
+        else mPendingPenUp = true;
+    }
+    cancel();
+}
+
+void ModavdKeymap::cancel() {
+    for (int key : mGuestKeyHolds.keys()) releaseGuestKey(key);
+    mSequences.clear();
+    mEarliestWheelDown.clear();
+    const auto ids = mContacts.keys();
+    for (int i : ids) end(i);
+    for (auto it = mPresses.begin(); it != mPresses.end();) {
+        if (it->owner == Owner::Native) {
+            it = mPresses.erase(it);
+            continue;
+        }
+        if (it->guestDown) {
+            if (mGuestRunning) mOutput.key(modifierKey(it.key()), false);
+            else mPendingKeyUps.append(modifierKey(it.key()));
+        }
+        it->owner = Owner::Wait;
+        it->isolated = it->guestDown = false;
+        ++it;
+    }
+    mTimer.stop();
+}
+
+int ModavdKeymap::match(const QString& code, int mods, int* direction) const {
+    int plain = -1;
+    for (int i = 0; i < mRules.size(); ++i) {
+        const auto& r = mRules[i];
+        if (r.code == code && !r.modifier && !code.isEmpty()) {
+            if (r.mods == mods) { *direction = -1; return i; }
+            if (!r.mods) { plain = i; *direction = -1; }
+        }
+        const int d = r.directions.indexOf(code);
+        if (d >= 0) { plain = i; *direction = d; }
+    }
+    return plain;
+}
+
+std::optional<int> ModavdKeymap::nativeTouch(quintptr device, int id, Touch phase, QPointF position) {
+    auto point = std::find_if(mNativeTouches.begin(), mNativeTouches.end(),
+        [=](const NativeContact& p) { return p.device == device && p.point == id; });
+    if (phase == Touch::Down) {
+        if (mEditing || !mGuestRunning || point != mNativeTouches.end()) return {};
+        point = std::find_if(mNativeTouches.begin(), mNativeTouches.end(),
+                             [](const NativeContact& p) { return !p.device; });
+        if (point == mNativeTouches.end()) return {};
+        *point = {device, id, position};
+    } else {
+        if (point == mNativeTouches.end()) return {};
+        if (phase == Touch::Up) {
+            *point = {};
+        } else {
+            if (mEditing) return {};
+            point->pos = position;
+        }
+    }
+    prepareNativeInput();
+    // Mouse uses source ids 0 and 1. Host device point ids can overlap across devices.
+    return 16 + int(point - mNativeTouches.begin());
+}
+
+bool ModavdKeymap::nativePen(Touch phase, bool inContact) {
+    if (!mGuestRunning) return false;
+    if (phase == Touch::Down) {
+        if (mEditing || mNativePenDown) return false;
+        mNativePenDown = true;
+    } else if (phase == Touch::Up) {
+        if (!mNativePenDown) return false;
+        mNativePenDown = false;
+    } else {
+        if (mEditing) return false;
+        if (!mNativePenDown) return !inContact;  // Ordinary pen hover.
+    }
+    prepareNativeInput();
+    return true;
+}
+
+void ModavdKeymap::cancelNativeTouches(std::optional<quintptr> device) {
+    for (unsigned i = 0; i < mNativeTouches.size(); ++i) {
+        auto& point = mNativeTouches[i];
+        if (!point.device || (device && point.device != *device)) continue;
+        const int id = 16 + i;
+        if (mGuestRunning) mOutput.nativeUp(id, point.pos);
+        else mPendingNativeUps.append({id, point.pos});
+        point = {};
+    }
+}
+
+void ModavdKeymap::prepareNativeInput() {
+    for (auto it = mPresses.begin(); it != mPresses.end(); ++it) {
+        if (it->owner == Owner::Modifier && !it->guestDown &&
+            !(it->rule >= 0 && mRules[it->rule].immediate)) {
+            it->isolated = false;
+            it->guestDown = true;
+            mOutput.key(modifierKey(it.key()), true);
+        }
+    }
+}
+
+bool ModavdKeymap::input(int id, const QString& code, int mods, bool down,
+                         bool repeat, bool inContent, bool reserved, bool otherHeld) {
+    // A physical re-press can arrive before the timer event for an expired UP.
+    if (mTimer.isActive() && mNow() >= mNextTick) tick();
+    const int bit = modifier(code);
+    if (!down) {
+        const bool consumed = release(id, !(mods & bit));
+        // The modifier can have gone down before this window received focus.
+        // Windows clears the aggregate bit only on release of the last side.
+        if (bit && !(mods & bit)) {
+            for (auto& held : mPresses) {
+                if (held.owner == Owner::Action && (mRules[held.rule].mods & bit) &&
+                    mRules[held.rule].action == Action::Hold) {
+                    end(held.rule);
+                    held.owner = Owner::Wait;
+                }
+            }
+        }
+        return consumed;
+    }
+    if (repeat) {
+        auto it = mPresses.constFind(id);
+        if (it != mPresses.cend()) return it->owner != Owner::Native;
+        // Windows sets bit 30 on the second side's first WM_KEYDOWN because
+        // VK_SHIFT, VK_CONTROL and VK_MENU describe both physical switches.
+        if (!bit || !std::any_of(mPresses.cbegin(), mPresses.cend(), [bit](const Press& p) {
+                return p.modifier == bit && p.owner == Owner::Modifier;
+            })) return false;
+    }
+    if (mPresses.contains(id)) release(id, false);  // Key up went to another app.
+    if (!inContent || !ready()) return false;
+    if (mTextMode && !(mouseKey(code) && !mods && !reserved)) return false;
+    int waitingMods = 0;
+    bool nativeHeld = mNativePenDown || std::any_of(mNativeTouches.begin(), mNativeTouches.end(),
+                                  [](const NativeContact& p) { return p.device != 0; });
+    bool alone = !otherHeld && !nativeHeld;
+    bool sameModifierDown = false;
+    bool siblingIsolated = false;
+    for (auto& held : mPresses) {
+        if (held.owner == Owner::Wait) {
+            waitingMods |= held.modifier;
+            continue;
+        }
+        nativeHeld |= held.owner == Owner::Native || held.guestDown;
+        if (bit && held.modifier == bit && held.owner == Owner::Modifier) {
+            sameModifierDown = true;
+            siblingIsolated |= held.isolated;
+        } else {
+            alone = false;
+            held.isolated = false;
+        }
+    }
+    Press p;
+    p.modifier = bit;
+    p.order = ++mOrder;
+    if (!reserved && bit && (bit & mDeferredModifiers)) {
+        p.owner = Owner::Modifier;
+        for (int i = 0; i < mRules.size(); ++i)
+            if (mRules[i].modifier == bit) { p.rule = i; break; }
+        p.isolated = sameModifierDown ? siblingIsolated : alone;
+        mPresses[id] = p;
+        if (p.rule >= 0 && mRules[p.rule].immediate) {
+            if (!sameModifierDown) start(p.rule);
+        } else if (nativeHeld) {
+            prepareNativeInput();
+        }
+        return true;
+    }
+    p.rule = reserved ? -1 : match(code, mods, &p.direction);
+    if (p.rule >= 0 && mTextMode &&
+        mRules[p.rule].action != Action::Back && mRules[p.rule].action != Action::Home)
+        p.rule = -1;
+    if (p.rule < 0) {
+        prepareNativeInput();
+        mPresses[id] = p;
+        return false;
+    }
+    if (mRules[p.rule].mods & waitingMods) {
+        p.owner = Owner::Wait;
+        mPresses[id] = p;
+        return true;
+    }
+    p.owner = Owner::Action;
+    mPresses[id] = p;
+    start(p.rule);
+    return true;
+}
+
+bool ModavdKeymap::release(int id, bool complete) {
+    const auto it = mPresses.find(id);
+    if (it == mPresses.end()) return false;
+    const auto p = it.value();
+    mPresses.erase(it);
+    if (p.guestDown) mOutput.key(modifierKey(id), false);
+    if (p.owner == Owner::Native || p.owner == Owner::Wait)
+        return p.owner == Owner::Wait;
+    if (p.owner == Owner::Modifier) {
+        bool last = true;
+        for (const auto& other : mPresses)
+            if (other.owner == Owner::Modifier && other.modifier == p.modifier)
+                last = false;
+        if (last && p.rule >= 0) {
+            if (mRules[p.rule].immediate) end(p.rule);
+            else if (p.isolated && complete) start(p.rule);
+        } else if (last && p.rule < 0 && !p.guestDown && p.isolated && complete) {
+            mOutput.key(modifierKey(id), true);
+            mOutput.key(modifierKey(id), false);
+        }
+        if (!last) return true;
+    } else if (mRules[p.rule].action == Action::Hold || mRules[p.rule].action == Action::GuestKeyHold) end(p.rule);
+    else if (p.direction >= 0) updateJoystick(p.rule);
+    return true;
+}
+
+void ModavdKeymap::start(int rule) {
+    const auto& r = mRules[rule];
+    if (r.guestKey) {
+        auto& owners = mGuestKeyHolds[r.guestKey];
+        if (owners.isEmpty()) mOutput.guestKey(r.guestKey, true);
+        // A pulse releases the shared key immediately, including any earlier holds.
+        if (r.action == Action::GuestKeyPulse) releaseGuestKey(r.guestKey);
+        else owners.insert(rule);
+        return;
+    }
+    if (r.action == Action::Back || r.action == Action::Home) {
+        cancel();
+        const int key = r.action == Action::Home ? KEY_HOME : KEY_BACK;
+        mOutput.key(key, true);
+        mOutput.key(key, false);
+        return;
+    }
+    if (r.action == Action::Sequence) {
+        if (!mSequences.contains(rule)) {
+            mSequences.insert(rule, SequenceRun{});
+            tick();
+        }
+        return;
+    }
+    if (mContacts.contains(rule)) {
+        if (!r.directions.isEmpty()) updateJoystick(rule);
+        return;
+    }
+    if (!beginContact(rule, r.from, mNow())) return;
+    if (r.action == Action::LdPlayerJoystick) {
+        auto& c = mContacts[rule];
+        c.start = std::max(nextWheelSample(c.start), mEarliestWheelDown.value(rule));
+        c.wheel.emplace();
+        c.wheel->due = c.start;
+    } else mOutput.touch(Touch::Down, mContacts[rule].id, r.from);
+    if (!r.directions.isEmpty()) updateJoystick(rule);
+    if (r.duration || r.action == Action::LdPlayerJoystick) tick();
+}
+
+void ModavdKeymap::advanceSequence(int rule, qint64 now) {
+    auto run = mSequences.find(rule);
+    const auto& steps = mRules[rule].steps;
+    if (run->nextStep == steps.size()) {
+        mSequences.erase(run);
+        return;
+    }
+    const auto& step = steps[run->nextStep++];
+    run->due = now + step.duration;
+    if (step.point) {
+        if (!beginContact(rule, *step.point, now)) {
+            mSequences.erase(run);
+            return;
+        }
+        mOutput.touch(Touch::Down, mContacts[rule].id, *step.point);
+    }
+}
+
+bool ModavdKeymap::beginContact(int rule, QPointF position, qint64 now) {
+    // The guest has ten slots. Keep its primary and secondary mouse fingers
+    // available; negative source ids are distinct from Qt touch-screen ids.
+    int id = -16;
+    for (; id > -24; --id) {
+        bool taken = false;
+        for (const auto& contact : mContacts) taken |= contact.id == id;
+        if (!taken) break;
+    }
+    if (id == -24) { setError("slots"); return false; }
+    mContacts[rule] = {id, position, now, {}};
+    return true;
+}
+
+void ModavdKeymap::releaseGuestKey(int key) {
+    mGuestKeyHolds.remove(key);
+    if (mGuestRunning) {
+        if (mGuestKeyReplayMs > 0) mRecentGuestKeyUps.insert(key, mNow());
+        mOutput.guestKey(key, false);
+    } else if (!mPendingGuestKeyUps.contains(key)) {
+        mPendingGuestKeyUps.append(key);
+    }
+}
+
+void ModavdKeymap::end(int rule) {
+    if (const int key = mRules[rule].guestKey) {
+        auto owners = mGuestKeyHolds.find(key);
+        if (owners != mGuestKeyHolds.end() && owners->remove(rule) && owners->isEmpty())
+            releaseGuestKey(key);
+        return;
+    }
+    auto it = mContacts.find(rule);
+    if (it == mContacts.end()) return;
+    const Contact c = it.value();
+    mContacts.erase(it);
+    if (!c.wheel || !c.wheel->pendingDown) {
+        if (mGuestRunning) mOutput.touch(Touch::Up, c.id, c.position);
+        else mPendingTouchUps.append(c);
+    }
+    if (mError == "slots") setError({});
+}
+
+void ModavdKeymap::move(int rule, QPointF position) {
+    auto it = mContacts.find(rule);
+    if (it == mContacts.end() || it->position == position) return;
+    it->position = position;
+    mOutput.touch(Touch::Move, it->id, position);
+}
+
+void ModavdKeymap::updateJoystick(int rule) {
+    if (!mContacts.contains(rule)) return;
+    std::array<quint64, 4> order{};  // up, down, left, right
+    for (const auto& p : std::as_const(mPresses)) {
+        if (p.owner == Owner::Action && p.rule == rule)
+            order[p.direction] = std::max(order[p.direction], p.order);
+    }
+    const auto& r = mRules[rule];
+    int x = (order[3] > order[2]) - (order[3] < order[2]);
+    int y = (order[1] > order[0]) - (order[1] < order[0]);
+    if (r.action == Action::LdPlayerJoystick) {
+        // With both horizontal keys and one vertical key, the vertical key
+        // wins. Otherwise only the two most recent held keys contribute.
+        if (order[2] && order[3] && bool(order[0]) != bool(order[1])) x = 0;
+        else if (std::min(order[2], order[3]) > std::max(order[0], order[1])) y = 0;
+        else if (std::min(order[0], order[1]) > std::max(order[2], order[3])) x = 0;
+    }
+    const double radius = r.radius * std::min(mSize.width(), mSize.height()) /
+                          (x && y ? std::sqrt(2.) : 1.);
+    const QPointF offset(x * radius / mSize.width(), y * radius / mSize.height());
+    auto& c = mContacts[rule];
+    if (!c.wheel) {
+        if (offset.isNull()) end(rule);
+        else move(rule, r.from + offset);
+        return;
+    }
+    auto& wheel = *c.wheel;
+    if (wheel.requested == offset) return;
+    if (wheel.pendingDown && offset.isNull()) {
+        end(rule);  // Both edges fell between two samples.
+        tick();
+        return;
+    }
+    wheel.requested = offset;
+    wheel.settleDue = 0;
+    if (!wheel.due) {
+        wheel.due = nextWheelSample(mNow());
+        tick();
+    }
+}
+
+void ModavdKeymap::advanceWheel(int rule, qint64 now) {
+    auto& contact = mContacts[rule];
+    auto& w = *contact.wheel;
+    const QPointF center = mRules[rule].from;
+    if (w.pendingDown) {
+        w.pendingDown = false;
+        mEarliestWheelDown.remove(rule);
+        w.heading = w.requested;
+        mOutput.touch(Touch::Down, contact.id, center);
+        w.due += 8;
+        if (now < w.due) return;
+    }
+    const qint64 elapsedFrames = 1 + (now - w.due) / 8;
+    int steps = int(std::min<qint64>(16, elapsedFrames));
+    const qint64 sampleTime = w.due + (elapsedFrames - 1) * 8;
+    w.due = sampleTime + 8;
+    QPointF from = contact.position - center;
+    // The first five 8 ms samples move slowly in the starting direction,
+    // even if the physical key has already been released or replaced.
+    if (w.phase == WheelMotion::Phase::Opening && w.frame < 5) {
+        const int leading = std::min(5 - w.frame, steps);
+        w.frame += leading;
+        steps -= leading;
+        from = w.heading * (w.frame * .022);
+        w.turnFrom = from;
+        if (!steps) { move(rule, center + from); return; }
+    }
+    const bool released = w.requested.isNull();
+    if (!released && w.requested != w.heading) {
+        // Compare compass directions before scaling either axis to the viewport.
+        const auto sign = [](double v) { return (v > 0) - (v < 0); };
+        const bool reverse = sign(w.heading.x() * w.requested.x()) +
+                             sign(w.heading.y() * w.requested.y()) < 0;
+        // A rapid opposite re-press starts from the last held sample.
+        // The release curve moves the finger independently of that origin.
+        if (w.phase != WheelMotion::Phase::Opening) w.turnFrom = from;
+        w.heading = w.requested;
+        w.phase = reverse ? WheelMotion::Phase::Turning : WheelMotion::Phase::Settled;
+        w.frame = 0;
+    }
+    if (released && (w.phase != WheelMotion::Phase::Opening || w.frame + steps >= 14)) {
+        // A new contact can start six samples after a natural lift, if the
+        // next key is still down. No timer runs during an unoccupied gap.
+        mEarliestWheelDown.insert(rule, sampleTime + 48);
+        end(rule);
+        return;
+    }
+    if (w.phase == WheelMotion::Phase::Opening) {
+        // A short press still reaches the edge. A held key stops at frame
+        // ten and resumes on the release curve when the physical key lifts.
+        if (released) {
+            w.frame += steps;
+            move(rule, center + w.heading * ((w.frame - 4) / 9.));
+        } else {
+            w.frame = std::max(w.frame, std::min(10, w.frame + steps));
+            w.turnFrom = w.heading * std::min(1., (w.frame - 3) / 7.);
+            if (w.frame >= 10) w.due = 0;
+            else move(rule, center + w.turnFrom);
+        }
+    } else if (w.phase == WheelMotion::Phase::Turning) {
+        w.frame = std::min(5, w.frame + steps);
+        if (w.frame == 5) { w.phase = WheelMotion::Phase::Settled; w.due = 0; }
+        else move(rule, center + w.turnFrom + (w.heading - w.turnFrom) * (w.frame / 5.));
+    } else {
+        w.due = 0;
+    }
+    if (!w.due) {
+        // Android extrapolates the last two touch samples. Approach the last
+        // two guest pixels separately so a game cannot retain a point beyond
+        // the edge while the physical key is held.
+        const QPointF endpoint = center + w.heading;
+        const QPointF remaining = endpoint - contact.position;
+        const double pixels = std::hypot(remaining.x() * mSize.width(),
+                                         remaining.y() * mSize.height());
+        if (pixels > 2) move(rule, endpoint - remaining * (2 / pixels));
+        w.settleFrame = 0;
+        w.settleDue = now + 2;
+    }
+}
+
+void ModavdKeymap::tick() {
+    const qint64 now = mNow();
+    int next = 10001;
+    for (int rule : mContacts.keys()) {
+        const auto& r = mRules[rule];
+        auto& c = mContacts[rule];
+        if (c.wheel) {
+            if (c.wheel->settleDue && now >= c.wheel->settleDue) {
+                auto& w = *c.wheel;
+                const double pixels = r.radius * std::min(mSize.width(), mSize.height());
+                const double inset = std::min(.2, 1.5 / pixels);
+                // Finish with two nearby samples separated by a quiet period,
+                // as the source does. Android then reports the actual endpoint.
+                const double scale = w.settleFrame == 1 ? 1. - inset : 1.;
+                move(rule, r.from + w.heading * scale);
+                ++w.settleFrame;
+                w.settleDue = w.settleFrame == 1 ? now + 8 :
+                              w.settleFrame == 2 ? now + 32 : 0;
+            }
+            if (c.wheel->due && now >= c.wheel->due) advanceWheel(rule, now);
+            const auto it = mContacts.constFind(rule);
+            if (it != mContacts.cend()) {
+                for (auto due : {it->wheel->due, it->wheel->settleDue})
+                    if (due) next = std::min(next, int(due - now));
+            }
+        }
+        if (!r.duration) continue;
+        const qint64 age = now - mContacts[rule].start;
+        if (r.action == Action::Swipe) {
+            const double t = std::min(1., double(age) / r.duration);
+            move(rule, r.from + (r.to - r.from) * t);
+        }
+        if (age >= r.duration) end(rule);
+        else next = std::min(next, std::min(r.action == Action::Swipe ? 16 : 10000,
+                                             int(r.duration - age)));
+    }
+    // Release every expired tap before allocating fingers for the next steps.
+    QVector<int> dueRules;
+    for (auto run = mSequences.cbegin(); run != mSequences.cend(); ++run) {
+        if (run->due > now) {
+            next = std::min(next, int(run->due - now));
+            continue;
+        }
+        dueRules.append(run.key());
+        end(run.key());
+    }
+    for (int rule : dueRules) {
+        advanceSequence(rule, now);
+        const auto run = mSequences.constFind(rule);
+        if (run != mSequences.cend()) next = std::min(next, int(run->due - now));
+    }
+    if (next <= 10000) {
+        mNextTick = now + next;
+        mTimer.start(next);
+    } else mTimer.stop();
+}
