@@ -482,9 +482,27 @@ The ModAVD release package does not include adb (platform-tools 37.0.1) or Googl
 
 ## Linux x64 (experimental)
 
+### Flutter desktop
+
+Extract the Linux x64 FlutterUI preview archive into a new writable directory with an ASCII-only path. Run `./modavd-gui` at the top of that directory to launch the bundled Flutter window. Run it again to bring the window forward. The manager connects automatically and manages its own directory only. If supplied, `--root` must name that directory. Normal desktop launches pass the session through an anonymous pipe without writing a browser login file.
+
+The Linux x64 manager schedules animations at the current monitor’s refresh rate. This leaves the emulator frame rate unchanged. The integration uses a private GTK interface in Flutter 3.50.2 and 3.50.3. Other engine versions keep Flutter’s default scheduling. If you see display issues, exit the manager and run `MODAVD_FLUTTER_VSYNC=default ./modavd-gui` to use the default scheduler for that session.
+
+To show the ModAVD icon in the application menu and taskbar, put the extracted directory in its final location and run `./install-desktop.sh` once without sudo. Search for ModAVD in the application menu to launch it or pin it to the taskbar. Run the script again if you move the directory. Run `./install-desktop.sh --uninstall` to remove the current user’s menu entry and keep the program and instances.
+
+The archive includes the `modavd` CLI and Flutter runtime. The host needs GTK 3. Supply the Android SDK and system image as described below. To check the SDK, open Engine components or run `./modavd --root "$PWD" check` in the extracted directory. ModAVD builds the separate Next instance window (Fishtank) independently. The FlutterUI preview archive does not include it.
+
+When the manager reports the Next instance window, check its installation status under Engine components → Optional components. Select Refresh components after installation. Headless instances run without this component.
+
+Run `./modavd-gui --browser` to open the same manager in the default browser, even while the Flutter window is open. With `--no-window` or no display session, the command only prints the local login file URI. Keep this file private. The manager deletes it on exit.
+
+To build from source, install Go 1.26.5 or later, Flutter (CI uses 3.50.2), Clang, CMake, Ninja, pkg-config and GTK 3 development files. Run `./build.sh flutter` to build into `out/flutter-linux-x64/`. WebKitGTK is not required.
+
+### CLI, Wails desktop and SDK setup
+
 Choose a [manager release](https://github.com/ModAVD/ModAVDManager/releases) with a `linux-x64.zip` attachment, verify it against the same release's `SHA256SUMS.txt` and unpack it. Start with `./modavd-gui --root <existing-root>`, or check the setup with `./modavd --root <existing-root> check`. The desktop executable also accepts `--browser`, but both modes need the GTK 3 and WebKitGTK 4.1 runtime libraries. Use the CLI if they are missing. The ZIP does not include the SDK, engine, image or Fishtank. A manual SDK has no package version: the home page does not substitute the SDK or Preview engine build, and Linux does not check for or install package updates.
 
-To build from source on Linux x64, use Go 1.26.5 or later. The CLI and desktop manager are independent programs. You can build and run either one on its own.
+Build on Linux x64 with Go 1.26.5 or later. The CLI and desktop manager are independent programs. You can build and run either one on its own.
 
 ```sh
 ./build.sh cli      # out/linux-x64/modavd

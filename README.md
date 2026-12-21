@@ -485,9 +485,27 @@ ModAVD 的发布包里没有 adb（平台工具 37.0.1）和 Google 系统镜像
 
 ## Linux x64（实验性）
 
+### Flutter 桌面版
+
+将 Linux x64 FlutterUI 预览包解压到一个可写、路径只含英文字符和数字等 ASCII 字符的新目录。运行目录顶层的 `./modavd-gui`，它会启动同一目录的 Flutter 窗口。再次运行会唤回已有窗口。无需手工连接服务。管理器只管理所在目录，`--root` 只能指定同一目录。正常桌面启动通过匿名管道交接会话，不写浏览器登录文件。
+
+Linux x64 管理器窗口会按所在显示器的刷新率绘制动画，不改变模拟器帧率。高刷适配使用 Flutter 3.50.2 和 3.50.3 的 GTK 私有接口。其他引擎版本保留 Flutter 默认调度。如果出现显示异常，退出管理器后运行 `MODAVD_FLUTTER_VSYNC=default ./modavd-gui` 可临时恢复默认调度。
+
+要在应用菜单和任务栏显示 ModAVD 图标，把解压目录放到固定位置，运行一次 `./install-desktop.sh`（无需 sudo）。从应用菜单搜索 ModAVD 即可启动，也可将它固定到任务栏。移动目录后在新位置重新运行脚本。运行 `./install-desktop.sh --uninstall` 可移除当前用户的菜单入口，保留程序和实例。
+
+包内有命令行 `modavd` 和 Flutter 运行库，宿主需要 GTK 3。Android SDK 和系统镜像需按下文准备。可以先打开「引擎组件」核对 SDK，或在包内运行 `./modavd --root "$PWD" check`。Next 实例的独立窗口组件（Fishtank）由 ModAVD 单独构建，不在 FlutterUI 预览包内。
+
+当管理器报告 Next 实例窗口的安装状态时，可在「引擎组件」的「可选组件」中查看。安装后点击「刷新组件」即可更新状态。无头运行无需安装窗口组件。
+
+即使 Flutter 窗口已经打开，运行 `./modavd-gui --browser` 也会在系统浏览器打开同一管理器。加 `--no-window` 或没有显示会话时只打印本地登录文件地址。不要分享该文件，管理器退出时会自动删除它。
+
+自行编译需安装 Go 1.26.5 或更新版本、Flutter（CI 用 3.50.2）、Clang、CMake、Ninja、pkg-config 和 GTK 3 开发文件。运行 `./build.sh flutter`，输出到 `out/flutter-linux-x64/`，无需 WebKitGTK。
+
+### 命令行、Wails 桌面版和 SDK 准备
+
 在[管理器 Releases](https://github.com/ModAVD/ModAVDManager/releases) 选择提供 `linux-x64.zip` 的版本，按同一 Release 的 `SHA256SUMS.txt` 核对后解压。用 `./modavd-gui --root <已有根目录>` 启动，或用 `./modavd --root <已有根目录> check` 检查环境。GTK 桌面版也接受 `--browser` 参数，但两种方式都需要 GTK 3 和 WebKitGTK 4.1 运行库；没有这些库可直接用 CLI。ZIP 不带 SDK、引擎、镜像或 Fishtank。手工准备的 SDK 没有整包版本，主页不会把 SDK 或 Preview 引擎号当作整包号，Linux 不检查或安装整包更新。
 
-从源码构建：在 Linux x64 上用 Go 1.26.5 或更新版本。命令行和桌面管理器是两个独立程序，可以单独构建和运行。
+在 Linux x64 上用 Go 1.26.5 或更新版本构建。命令行和桌面管理器是两个独立程序，可以单独构建和运行。
 
 ```sh
 ./build.sh cli      # out/linux-x64/modavd

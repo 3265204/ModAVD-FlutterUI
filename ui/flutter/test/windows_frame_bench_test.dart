@@ -38,6 +38,42 @@ void main() {
     expect(() => frameStats(sample, 0), throwsArgumentError);
   });
 
+  test('frame clock reports intervals independently of display refresh', () {
+    final frames = [
+      for (final t in [100, 16767, 33434, 66768])
+        ui.FrameTiming(
+          vsyncStart: t,
+          buildStart: t,
+          buildFinish: t + 200,
+          rasterStart: t + 200,
+          rasterFinish: t + 1500,
+          rasterFinishWallTime: t + 1500,
+        ),
+    ];
+    final report = frameStats(frames, 144);
+    expect((report['vsyncIntervalUs']! as Map)['p50'], 16667);
+    expect((report['vsyncIntervalUs']! as Map)['max'], 33334);
+    expect(report['eitherStageOver'], 0);
+    expect(frameStats(frames.take(1), 144)['vsyncIntervalUs'], isNull);
+  });
+
+  test('144 Hz accepts both rounded intervals but counts a missed tick', () {
+    final frames = [
+      for (final t in [0, 6944, 13889, 27778])
+        ui.FrameTiming(
+          vsyncStart: t,
+          buildStart: t,
+          buildFinish: t + 10,
+          rasterStart: t + 10,
+          rasterFinish: t + 30,
+          rasterFinishWallTime: t + 30,
+        ),
+    ];
+    final intervals = frameStats(frames, 144)['vsyncIntervalUs']! as Map;
+    expect(intervals['p50'], 6945);
+    expect(intervals['over'], 1);
+  });
+
   testWidgets('fixture exercises offline phases, not GPU timings', (t) async {
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     t.view.devicePixelRatio = 1;

@@ -4,6 +4,9 @@
 
 #include "flutter/generated_plugin_registrant.h"
 #include "modavd_bridge.h"
+#ifdef MODAVD_MONITOR_VSYNC
+void modavd_install_monitor_vsync(FlView* view);
+#endif
 
 struct _MyApplication {
   GtkApplication parent_instance;
@@ -21,6 +24,8 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
 
+  // Match StartupWMClass after GTK has initialized its default class.
+  gdk_set_program_class(APPLICATION_ID);
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
   gtk_window_set_default_size(window, 1144, 702);
@@ -74,6 +79,9 @@ static void my_application_activate(GApplication* application) {
       project, self->dart_entrypoint_arguments);
 
   FlView* view = fl_view_new(project);
+#ifdef MODAVD_MONITOR_VSYNC
+  modavd_install_monitor_vsync(view);
+#endif
   GdkRGBA background_color;
   // Transparent background so the Flutter shell can clip rounded corners.
   gdk_rgba_parse(&background_color, "#00000000");

@@ -2,6 +2,7 @@
 
 #include <dirent.h>
 #include <errno.h>
+#include <glib-unix.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <sys/stat.h>
@@ -514,11 +515,43 @@ pid_t FindListenerPid(int port, const std::string& expected_exe) {
   return found;
 }
 
+// The packaged manager owns the write end. EOF also covers a parent crash.
+gboolean OnManagerControl(gint fd, GIOCondition condition, gpointer data) {
+  auto* window = GTK_WINDOW(data);
+  char requests[64];
+  if (condition & G_IO_IN) {
+    const ssize_t n = read(fd, requests, sizeof(requests));
+    if (n > 0) {
+      if (std::memchr(requests, 'F', n)) gtk_window_present(window);
+      return G_SOURCE_CONTINUE;
+    }
+    if (n < 0 && errno == EINTR) return G_SOURCE_CONTINUE;
+  }
+  close(fd);
+  gtk_window_close(window);
+  return G_SOURCE_REMOVE;
+}
+
 void HandleOwnerCall(FlMethodChannel* /*channel*/,
                      FlMethodCall* call,
                      gpointer /*user_data*/) {
   const gchar* method = fl_method_call_get_name(call);
   FlValue* args = fl_method_call_get_args(call);
+  // Match host.ManagerRootKey on Linux, including alternate paths to one root.
+  if (std::strcmp(method, "rootKey") == 0) {
+    struct stat st{};
+    if (!args || fl_value_get_type(args) != FL_VALUE_TYPE_STRING ||
+        stat(fl_value_get_string(args), &st) != 0 || !S_ISDIR(st.st_mode)) {
+      fl_method_call_respond_success(call, nullptr, nullptr);
+      return;
+    }
+    const auto id = std::to_string(st.st_dev) + ":" + std::to_string(st.st_ino);
+    g_autofree gchar* hash =
+        g_compute_checksum_for_string(G_CHECKSUM_SHA256, id.c_str(), -1);
+    g_autoptr(FlValue) result = fl_value_new_string_sized(hash, 16);
+    fl_method_call_respond_success(call, result, nullptr);
+    return;
+  }
   if (std::strcmp(method, "check") == 0) {
     bool ok = false;
     if (args && fl_value_get_type(args) == FL_VALUE_TYPE_LIST &&
@@ -704,6 +737,12 @@ void modavd_receive_bootstrap() {
 
 void modavd_install_channels(GtkWindow* window, FlBinaryMessenger* messenger) {
   g_window = window;
+  struct stat control{};
+  if (g_parent_pid > 0 && fstat(3, &control) == 0 && S_ISFIFO(control.st_mode)) {
+    fcntl(3, F_SETFD, FD_CLOEXEC);
+    g_unix_fd_add(3, static_cast<GIOCondition>(G_IO_IN | G_IO_HUP | G_IO_ERR),
+                  OnManagerControl, window);
+  }
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
   g_owner_channel = fl_method_channel_new(messenger, "modavd/owner",
                                           FL_METHOD_CODEC(codec));

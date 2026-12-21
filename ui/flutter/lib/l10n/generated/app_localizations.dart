@@ -2093,6 +2093,12 @@ abstract class AppLocalizations {
   /// **'Next emulator'**
   String get componentNextEmulator;
 
+  /// No description provided for @componentNextWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Next instance window (Fishtank)'**
+  String get componentNextWindow;
+
   /// No description provided for @componentAndroidImage.
   ///
   /// In en, this message translates to:
@@ -4473,6 +4479,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show Android FPS'**
   String get showWindowFps;
+
+  /// No description provided for @showWindowFpsLinuxHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The top-left counter measures the Android display stream. Compatible Linux windows update as soon as you save.'**
+  String get showWindowFpsLinuxHint;
 
   /// No description provided for @showWindowFpsHint.
   ///

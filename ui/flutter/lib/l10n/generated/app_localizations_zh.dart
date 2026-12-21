@@ -1087,6 +1087,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get componentNextEmulator => 'Next 模拟器程序';
 
   @override
+  String get componentNextWindow => 'Next 实例窗口（Fishtank）';
+
+  @override
   String get componentAndroidImage => 'Android 系统镜像';
 
   @override
@@ -2350,6 +2353,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get showWindowFps => '显示 Android 帧率';
+
+  @override
+  String get showWindowFpsLinuxHint =>
+      '在窗口左上角显示 Android 画面流的帧率。支持实时切换的 Linux 窗口会在保存后更新。';
 
   @override
   String get showWindowFpsHint => '在模拟器窗口左上角显示安卓画面的实际帧率，下次打开窗口时生效。';

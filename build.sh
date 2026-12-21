@@ -4,6 +4,9 @@
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
 out=${OUT_DIR:-out/linux-x64}
+if [[ ${1:-all} == flutter ]]; then
+    out=${OUT_DIR:-out/flutter-linux-x64}
+fi
 mkdir -p "$out"
 
 build_cli() {
@@ -18,10 +21,25 @@ build_gui() {
     CGO_ENABLED=1 go build -trimpath -buildvcs=false -tags gtk3 -o "$out/modavd-gui" ./cmd/modavd-gui
 }
 
+build_flutter() {
+    (
+        cd ui/flutter
+        flutter pub get --enforce-lockfile
+        flutter build linux --release --no-pub
+    )
+    build_cli
+    CGO_ENABLED=0 go build -trimpath -tags modavd_flutter -o "$out/modavd-gui" ./cmd/modavd-gui
+    mkdir -p "$out/ui/flutter" "$out/sdk"
+    cp -a ui/flutter/build/linux/x64/release/bundle/. "$out/ui/flutter/"
+    install -m 755 scripts/install-desktop.sh "$out/install-desktop.sh"
+    cp LICENSE NOTICE "$out/"
+}
+
 case "${1:-all}" in
+    flutter) build_flutter ;;
     all) build_cli; build_gui ;;
     cli) build_cli ;;
     gui) build_gui ;;
     browser) CGO_ENABLED=0 go build -trimpath -buildvcs=false -o "$out/modavd-gui-browser" ./cmd/modavd-gui ;;
-    *) echo "Usage: $0 [all|cli|gui|browser]" >&2; exit 2 ;;
+    *) echo "Usage: $0 [all|cli|gui|browser|flutter]" >&2; exit 2 ;;
 esac

@@ -26,7 +26,11 @@ final class CreationRequirements {
   static const bundled = {'emulator', 'next-emulator', 'fishtank'};
   bool get requiresPackage => missing.any((row) => bundled.contains(row['id']));
 
-  static CreationRequirements? read(String engine, Json response) {
+  static CreationRequirements? read(
+    String engine,
+    Json response, {
+    bool manualSdk = false,
+  }) {
     final components = response['components'];
     if (components is! List ||
         components.any((row) => row is! Json || row['id'] is! String)) {
@@ -38,7 +42,8 @@ final class CreationRequirements {
         (row) =>
             row['optional'] != true &&
             (row['installed'] != true ||
-                (engine == 'next' &&
+                (!manualSdk &&
+                    engine == 'next' &&
                     bundled.contains(row['id']) &&
                     val(row['build']).isEmpty)),
       ),
@@ -117,11 +122,14 @@ final class CreationReceipt extends CreationResult {
 final class CreationGateway {
   const CreationGateway(this._backend);
   final Backend _backend;
-  Future<CreationRequirements?> check(String engine) async =>
-      CreationRequirements.read(
-        engine,
-        await _backend.get('/components', {'engine': engine}),
-      );
+  Future<CreationRequirements?> check(
+    String engine, {
+    bool manualSdk = false,
+  }) async => CreationRequirements.read(
+    engine,
+    await _backend.get('/components', {'engine': engine}),
+    manualSdk: manualSdk,
+  );
 
   Future<CreationResult> submit(CreationDraft draft) async {
     try {

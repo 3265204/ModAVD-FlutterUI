@@ -1186,6 +1186,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get componentNextEmulator => 'Next emulator';
 
   @override
+  String get componentNextWindow => 'Next instance window (Fishtank)';
+
+  @override
   String get componentAndroidImage => 'Android system image';
 
   @override
@@ -2542,6 +2545,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showWindowFps => 'Show Android FPS';
+
+  @override
+  String get showWindowFpsLinuxHint =>
+      'The top-left counter measures the Android display stream. Compatible Linux windows update as soon as you save.';
 
   @override
   String get showWindowFpsHint =>

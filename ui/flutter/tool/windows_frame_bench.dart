@@ -1,6 +1,8 @@
 // Build in a disposable output tree, never package this target:
 //   flutter build windows --profile --no-pub -t tool/windows_frame_bench.dart
 //   modavd_fluent.exe --bench [refreshHz]
+// Linux: flutter build linux --release --no-pub -t tool/windows_frame_bench.dart
+//   build/linux/x64/release/bundle/modavd_fluent --bench
 // Compare matching mode, display, DPR, window, focus and workload counts.
 // Collect Windows GPU engines independently for the recorded PID and UTC
 // intervals. Raster thread time is not GPU utilization or presentation time.
@@ -127,15 +129,20 @@ Map<String, Object?> frameStats(Iterable<ui.FrameTiming> sample, double hz) {
   if (!hz.isFinite || hz <= 0) throw ArgumentError.value(hz, 'hz');
   final budget = 1000000 / hz;
   final build = <int>[], raster = <int>[], span = <int>[];
+  final intervals = <int>[];
+  int? lastVsync;
   var over = 0;
   for (final frame in sample) {
+    final now = frame.timestampInMicroseconds(ui.FramePhase.vsyncStart);
+    if (lastVsync != null && now > lastVsync) intervals.add(now - lastVsync);
+    lastVsync = now;
     build.add(frame.buildDuration.inMicroseconds);
     raster.add(frame.rasterDuration.inMicroseconds);
     span.add(frame.totalSpan.inMicroseconds);
     if (build.last > budget || raster.last > budget) over++;
   }
 
-  Map<String, int>? stats(List<int> us) {
+  Map<String, int>? stats(List<int> us, {double? limit}) {
     if (us.isEmpty) return null;
     us.sort();
     return {
@@ -143,12 +150,16 @@ Map<String, Object?> frameStats(Iterable<ui.FrameTiming> sample, double hz) {
       'p95': us[(us.length * .95).ceil() - 1],
       'max': us.last,
       'sum': us.fold(0, (sum, value) => sum + value),
-      'over': us.where((value) => value > budget).length,
+      'over': us.where((value) => value > (limit ?? budget)).length,
     };
   }
 
   return {
     'frames': build.length,
+    // Pauses between actions are included, so this is not display FPS.
+    // Timestamps are quantized to whole microseconds. At 144 Hz a
+    // single refresh can therefore span either 6944 or 6945 us.
+    'vsyncIntervalUs': stats(intervals, limit: budget.ceilToDouble()),
     'buildUs': stats(build),
     'rasterUs': stats(raster),
     'spanUs': stats(span),
@@ -224,6 +235,15 @@ Future<Map<String, Object?>> _run(
     final state = shell.currentState!;
     final features = binding.platformDispatcher.accessibilityFeatures;
     final reduced = features.disableAnimations || features.accessibleNavigation;
+    if (Platform.isLinux) {
+      // Measure the engine clock separately from animations with idle gaps.
+      await phase('frameClock', () async {
+        final clock = Stopwatch()..start();
+        while (clock.elapsedMilliseconds < 2000) {
+          await binding.endOfFrame;
+        }
+      });
+    }
     await exercise(
       state,
       fixture,

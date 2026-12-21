@@ -44,6 +44,7 @@ class _CreationTransport extends Backend {
         () async => true,
       );
   final requests = <(String, Object?)>[];
+  final extraComponents = <Json>[];
   String? missing;
   Json settings = {'source': 'auto'};
   String digest = 'a' * 64;
@@ -57,6 +58,7 @@ class _CreationTransport extends Backend {
         'components': [
           {'id': 'emulator', 'installed': true, 'build': 'ok'},
           {'id': 'system-image', 'installed': true},
+          ...extraComponents,
         ],
       },
       '/components/source' => settings,
@@ -104,6 +106,91 @@ class _CreationTransport extends Backend {
 }
 
 void main() {
+  test(
+    'official Linux SDK uses installation status without a ModAVD build',
+    () {
+      final emulator = <String, dynamic>{
+        'id': 'emulator',
+        'installed': true,
+        'version': '37.3.10',
+        'build': '',
+      };
+      final response = <String, dynamic>{
+        'components': [
+          emulator,
+          {'id': 'launcher', 'optional': true, 'installed': false},
+          {'id': 'window', 'optional': true, 'installed': false},
+        ],
+      };
+      CreationRequirements check() =>
+          CreationRequirements.read('next', response, manualSdk: true)!;
+      expect(check().missing, isEmpty);
+      expect(
+        CreationRequirements.read('next', response)!.requiresPackage,
+        isTrue,
+      );
+      emulator['installed'] = false;
+      expect(check().missing.single['id'], 'emulator');
+    },
+  );
+
+  testWidgets('manual SDK shows the optional Next window only when reported', (
+    t,
+  ) async {
+    final manager = _CreationManager();
+    addTearDown(manager.api.close);
+    addTearDown(manager.dispose);
+    manager.info['root'] = {
+      ...manager.root,
+      'manual_sdk_advice': 'Install missing SDK components',
+      'sdk': '/example/sdk',
+    };
+    manager.api.extraComponents.add({
+      'id': 'launcher',
+      'optional': true,
+      'installed': false,
+    });
+    await t.pumpWidget(Launcher(manager: manager));
+    await t.pumpAndSettle();
+    final shell = t.state<ShellState>(find.byType(Shell));
+    shell.go(1);
+    await t.pumpAndSettle();
+    expect(find.text(shell.strings.optionalComponents), findsNothing);
+
+    for (final installed in [false, true]) {
+      manager.api.extraComponents.removeWhere((row) => row['id'] == 'window');
+      manager.api.extraComponents.add({
+        'id': 'window',
+        'name': '窗口程序',
+        'optional': true,
+        'installed': installed,
+      });
+      await t.tap(
+        find.byWidgetPredicate(
+          (w) => w is Tooltip && w.message == shell.strings.refreshComponents,
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text(shell.strings.optionalComponents), findsOneWidget);
+      expect(find.text('Next instance window (Fishtank)'), findsOneWidget);
+      expect(find.text('launcher'), findsNothing);
+      expect(
+        find.text(
+          installed ? shell.strings.installed : shell.strings.notInstalled,
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(manager.manualSdkAdvice), findsNothing);
+      expect(find.text(shell.strings.getFullPackage), findsNothing);
+    }
+    expect(manager.api.requests, hasLength(3));
+    for (final (route, query) in manager.api.requests) {
+      expect(route, '/components');
+      expect(query, {'engine': 'next'});
+    }
+    await t.pumpWidget(const SizedBox.shrink());
+  });
+
   test(
     'license preflight rejects malformed data and stops at an expired lease',
     () async {

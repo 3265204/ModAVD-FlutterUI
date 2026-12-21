@@ -15,7 +15,9 @@ extension CreateInstance on ShellState {
   String get _defaultCreateEngine => m.next ? 'next' : 'classic';
 
   Future<CreationRequirements> _createRequirements(String engine) async {
-    final result = await CreationGateway(m.api).check(engine);
+    final result = await CreationGateway(
+      m.api,
+    ).check(engine, manualSdk: m.manualSdkAdvice.isNotEmpty);
     if (result == null) throw Problem(strings.requirementsUnavailable);
     return result;
   }
@@ -103,6 +105,9 @@ extension CreateInstance on ShellState {
         resume?.engine ?? engine ?? _defaultCreateEngine,
       );
       if (!mounted || !stillHere()) return;
+      if (requirements.missing.isNotEmpty && m.manualSdkAdvice.isNotEmpty) {
+        throw Problem(m.manualSdkAdvice);
+      }
       if (promptMissing && requirements.requiresPackage) {
         final choice = await chooseMissingProgram(context, requirements);
         if (!stillHere()) return;
@@ -138,6 +143,7 @@ extension CreateInstance on ShellState {
       final result = await CreationGateway(backend).submit(draft);
       if (!sameSession()) return;
       if (result case ComponentsChanged(:final requirements)) {
+        if (m.manualSdkAdvice.isNotEmpty) throw Problem(m.manualSdkAdvice);
         preserve(requirements);
         if (requirements.requiresPackage) {
           notice(
@@ -328,6 +334,13 @@ extension CreateInstance on ShellState {
     CreationRequirements requirements, {
     VoidCallback? open,
   }) {
+    if (m.manualSdkAdvice.isNotEmpty) {
+      return line(
+        WindowsIcons.package,
+        strings.componentsMissing,
+        m.manualSdkAdvice,
+      );
+    }
     final detail = requirements.missing
         .map((item) => _componentName(requirements.engine, item))
         .where((name) => name.isNotEmpty)
