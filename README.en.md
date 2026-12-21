@@ -28,7 +28,7 @@ Usage instructions and guidance for contributing are on the ModAVD documentation
 
 ## How it relates to ModAVD
 
-- CI releases the manager and command line from this repository at the same version as the full ModAVD package. Publish that manager release first, then pin it in the package configuration.
+- The manager and CLI share an independent version. Multiple ModAVD packages can pin the same published manager; a manager release does not trigger a package update. The home page and instance list show the selected root's locally installed package version, or no version if it is unknown. They do not need a network lookup. `modavd version --json` identifies the running manager, not the package.
 - The ModAVD package still ships `ModAVD.exe` and `tools\modavd.exe`; the package manifest records their file hashes.
 - The standalone download works from any folder: pass `--root` or set `MODAVD_ROOT` to point it at the ModAVD root folder, and check the download against the hashes below. Do not unpack it into the ModAVD root folder over the files from the package.
 
@@ -273,7 +273,7 @@ On Apple Silicon macOS, downloads and imports use Android 15 Google Play `arm64-
 | `[emulator] whpx_kernel_irqchip` | hand it to the hypervisor (Windows 10 and 11 alike) | `ANDROID_EMU_WHPX_KERNEL_IRQCHIP` | Whether the local APIC goes to the Windows hypervisor: `auto` and `on` set `2` (Windows 10 and 11 alike), `off` sets `0` (keeps it in the emulator; the way back if an instance does not start or hangs) (ModAVD/ModAVD#487) |
 | `[emulator] sync_io` | on | `MODAVD_SYNC_IO=0` | Whether a start gets the two disk I/O arguments above |
 | `[host] qos_boost` | on | `MODAVD_QOS_BOOST=0` | Keeps Windows from slowing qemu down (EcoQoS) |
-| `[host] data_prefetch` | on | `MODAVD_DATA_PREFETCH=0` | While starting, reads the first 2 GB of the data disk file into the Windows file cache in the background (skipped below 4 GB of available memory) |
+| `[host] data_prefetch` | on | `MODAVD_DATA_PREFETCH=0` | Reads the first 2 GB of the data disk into the Windows file cache at startup. The immediate restart during creation skips this by default. Set true to keep it. Skipped below 4 GB of available memory. |
 | `[guest] download_disk` | on | `MODAVD_DL_DISK=0` | The download disk above |
 | `[guest] resource_watch` | on | `MODAVD_RES_WATCH=0` | The resource file watch above |
 | `[guest] bridge_games` | Onmyoji (7 channel packages), Ruyuan China server | `MODAVD_BRIDGE_GAMES=<package>,<package>`, `0` for none | Which games the execution bridge works for (ModAVD/ModAVD#506), see below |
@@ -482,7 +482,9 @@ The ModAVD release package does not include adb (platform-tools 37.0.1) or Googl
 
 ## Linux x64 (experimental)
 
-Build on Linux x64 with Go 1.26.5 or later. The CLI and desktop manager are independent programs. You can build and run either one on its own.
+Choose a [manager release](https://github.com/ModAVD/ModAVDManager/releases) with a `linux-x64.zip` attachment, verify it against the same release's `SHA256SUMS.txt` and unpack it. Start with `./modavd-gui --root <existing-root>`, or check the setup with `./modavd --root <existing-root> check`. The desktop executable also accepts `--browser`, but both modes need the GTK 3 and WebKitGTK 4.1 runtime libraries. Use the CLI if they are missing. The ZIP does not include the SDK, engine, image or Fishtank. A manual SDK has no package version: the home page does not substitute the SDK or Preview engine build, and Linux does not check for or install package updates.
+
+To build from source on Linux x64, use Go 1.26.5 or later. The CLI and desktop manager are independent programs. You can build and run either one on its own.
 
 ```sh
 ./build.sh cli      # out/linux-x64/modavd
@@ -494,13 +496,40 @@ Run `./build.sh` to build both the CLI and desktop manager. Only the desktop bui
 
 Use a separate, writable root directory that already exists. Under its `sdk/`, install the official Linux Emulator 37.3.10, platform-tools and the Android 17 (API 37) Google Play x86_64 system image at `system-images/android-37.0/google_apis_playstore/x86_64/`, or point `sdkRoot` in `mas-avd.json` at that SDK. You need readable `/proc`, KVM access and enough free disk space. Forced termination also requires `pidfd_open` and `pidfd_send_signal` (Linux 5.3 or later, permitted by system policy). Without them the manager refuses to force termination rather than signalling a numeric PID.
 
+Linux Next also requires the official Linux x64 Android Emulator Preview 37.1.11 (SDK package `emulators;17204250`, QEMU 11.0.2). Copy the entire contents of the preview archive's `emulator/` directory into `sdk/emulator/engine-next/`, preserving the directory structure and executable permissions. Use the same layout under `sdkRoot` for an external SDK. The manager launches only Preview. The regular SDK supplies dependencies such as `qemu-img`.
+
+```text
+sdk/emulator/
+├── emulator
+├── qemu-img
+├── source.properties
+└── engine-next/
+    ├── emulator
+    ├── emulator-check
+    ├── source.properties
+    ├── bin/qemu-system-x86_64
+    └── …
+```
+
+**Keep existing instances when upgrading.** Shut them down with the previous manager and back up their data. Preview uses `userdata.img` and cannot directly boot older instances with `userdata-qemu.img` or its overlay. Create a new Next instance. The manager leaves old disks in place without converting or deleting them.
+
 In `out/linux-x64/`, run `./modavd --root <directory> check` first, then use `create`, `list`, `set`, `start 0 --headless`, `status 0` and `stop 0` to manage instances. Linux supports only `next`, which is selected automatically. The root uses private ADB by default and does not register with port 5037.
 
 Run `./modavd-gui --root <directory>` to open the desktop manager. Running it again requests focus for the existing window. Use `--browser` to open the default browser. With no desktop or with `--no-window` the manager prints the local login file URI without opening it. With neither an X11 nor a Wayland display, starting an instance from the page also selects headless mode. The current user must own `${XDG_CACHE_HOME:-$HOME/.cache}/ModAVD` with mode 0700. Do not share the login file. The manager removes it on exit.
 
-With the instance off, set `hw.gpu.mode=host` (default) or `hw.gpu.mode=software` in its `config.ini`. Both windowed and headless launches use this setting. Run `info 0` after a cold boot to check the detected renderer. Linux allows resetting the device profile to the default but cannot apply a custom profile.
+With the instance off, set `hw.gpu.mode=host` (default) or `hw.gpu.mode=software` in its `config.ini`. Both windowed and headless launches use this setting. Run `info 0` after a cold boot to check the detected renderer.
 
-Linux launches the official SDK `emulator` in its own window. There is no full Linux x64 distribution yet. The execution bridge, KernelSU, guest library patches, cloning and offline disk tools are unavailable.
+Linux Next uses the system model by default. Experimental device profiles require a Play image, a matching kernel and verified KernelSU files. Place `ksuinit`, `ksud` and `kernelsu.ko` in `<root>/sdk/emulator/engine-next/kernelsu/3.3.2/android16-6.12/` for the current profile. Device profiles do not require `manager.apk`.
+
+Back up the instance and explicitly set `next_kernelsu = "on"` under `[guest]` in its `modavd.toml`, then choose a preset. First use takes one extra cold boot. Selecting the system default and cold booting restores the stock boot image and leaves installed guest files in place. With a preset active, KernelSU gives elevated access to the guest ADB shell only. Games may restrict this environment. A preset changes the reported Android manufacturer, brand and model. It cannot change hardware or guarantee higher frame rates.
+
+Linux Next launches Preview with `-no-window -no-qt`. To open an instance window from the manager or with `start 0 --window`, install Linux Fishtank and its bundled files including `lib64/` under `<root>/ui/fishtank/`. The `fishtank` file must be executable and X11 or XWayland must be available. A windowed start reports an error if the component is missing. You can still create instances and use `start 0 --headless`. If the instance is already running, `start 0 --window` opens or reuses its separate window. Run `info 0` to see the engine and window process IDs.
+
+To edit key mappings in the window, install the CLI from this build as `<root>/modavd` and keep it executable. Open the target app, press F10 or click the keyboard button in the title bar, add a control and choose Save and enable. Fishtank calls the manager to save the instance's `modavd-keymap.json`. Use `keymap get 0` to verify the result.
+
+A target above 60 Hz, such as `set 0 --fps 144`, sets both the minimum and peak Android refresh rates at the next cold boot. Returning to 60 Hz or lower restores the original settings at the next cold boot. Reopening a window does not apply pending changes. Actual frame rates depend on the app and hardware.
+
+There is no full Linux x64 distribution yet. The execution bridge, app root grants, guest library patches, cloning and offline disk tools are unavailable.
 
 ## Building
 
@@ -514,7 +543,7 @@ pwsh -NoProfile -File build.ps1 -Out <dir> -Go <go.exe of go1.26.5>
 
 - Which go: `-Go`; if not given, the environment variable `MODAVD_GO`; otherwise the go on PATH. If the version differs from the `toolchain` in `go.mod`, it reports an error and never quietly builds with another version.
 - It uses `-trimpath -buildvcs=false` and does not use `-X` to write the version number: the same source gives byte-identical results on any machine and in any directory.
-- It does not pass `-s -w`, so the exes keep their symbol table; both carry version information (product name, description, version) from the committed `rsrc_windows_amd64.syso` files (one in the root for `modavd.exe`, one in `cmd/modavd-gui/` for `ModAVD.exe`). Unsigned, stripped Go programs are what the machine-learning rules of antivirus programs flag most. After changing the version in `internal/buildinfo`, the icon or the manifest, run `go generate ./cmd/modavd-gui` and commit both .syso files; a unit test fails until then.
+- It does not pass `-s -w`, so the exes keep their symbol table; both carry version information (product name, description, version) from the committed `rsrc_windows_amd64.syso` files (one in the root for `modavd.exe`, one in `cmd/modavd-gui/` for `ModAVD.exe`). Unsigned, stripped Go programs are what the machine-learning rules of antivirus programs flag most. After changing the development baseline version, icon or manifest, run `go generate ./cmd/modavd-gui` and commit both .syso files; a unit test fails until then.
 - Its only third-party dependency is go-toml (`github.com/pelletier/go-toml/v2`, MIT), pinned by version and hash in `go.mod` and `go.sum`. `build.ps1` runs `go mod download` first (no network when the module cache has it), then builds with `GOPROXY=off`.
 - `.gitattributes` makes all text files in the repository LF (binary files such as icons excepted): `go:embed` embeds the bytes in the working tree, and an exe built from CRLF files would differ.
 
@@ -546,14 +575,11 @@ The 4 KiB guest helper in `internal/guest/regional/Regional.java` includes its c
 
 ## Standalone download and hashes
 
-- Each GitHub Release attaches `ModAVDManager-<version>-win-x64.zip` and `SHA256SUMS.txt`. CI generates both for new releases; do not commit a new release checksum file.
-- The zip has no top-level folder. It contains `ModAVD.exe`, `tools\modavd.exe`, `LICENSE`, `NOTICE`, `LICENSES\Go-LICENSE.txt`, and `modavd-manager.json`, the marker for standalone download packages (the version number and the SHA-256 of each of the other files).
-- To verify: compare `Get-FileHash .\ModAVDManager-0.54.1-win-x64.zip -Algorithm SHA256` with `SHA256SUMS.txt`; after unpacking, use the hashes in `modavd-manager.json`.
-- To build the same bytes yourself: Go 1.26.5, `GOTOOLCHAIN=local`, `pwsh -NoProfile -File build.ps1 -Out out`, then `go run ./internal/tools/mkzip -dir out -version <version>` to make the zip.
-- When using it standalone, pass `--root` or set `MODAVD_ROOT`; otherwise it will say it cannot find the ModAVD root folder. Do not unpack the zip into the ModAVD root folder over the files from the package.
-- The standalone manager does not update itself; download the new version and replace it by hand. The one in the ModAVD package is updated with ModAVD (see "Updating ModAVD").
-
-- When preparing a full ModAVD package release, set the manager to that same version and regenerate the Windows resources. After merging to `main`, manually dispatch `release.yml` in the organization repository with the same version, without a leading v.
+- Check the [manager Release](https://github.com/ModAVD/ModAVDManager/releases) for available assets. Windows x64 is required; macOS ARM64 and experimental Linux x64 are built independently and only ship when verified. A manager ZIP is not a full emulator package.
+- On Windows choose `ModAVDManager-<M>-win-x64.zip`. Compare `Get-FileHash <ZIP-path> -Algorithm SHA256` with `SHA256SUMS.txt` from that release. After extraction, `modavd-manager.json` identifies manager version M and the file hashes; the executables are `ModAVD.exe` and `tools\modavd.exe`.
+- Extract the standalone download into its own folder. Select an existing root with `--root` or `MODAVD_ROOT`; do not overwrite the package files. The macOS component is ad-hoc signed for integrity, without Developer ID signing or notarization.
+- A manager release does not change an installed root. On supported hosts, updates install only full packages from the main project. Replacing just the manager cannot satisfy a minimum package prerequisite. Windows and Mac configuration and problem reports identify both the installed package and the running manager.
+- See [manager component releases](docs/component-release.en.md) to reproduce and verify the platform assets from a tag. The source baseline is a development default, not proof of a release. Release builds inject the tag version into disposable source snapshots and regenerate Windows resources there.
 
 ## Contributing
 

@@ -13,8 +13,80 @@ import (
 	"testing"
 	"time"
 
+	"modavd/internal/buildinfo"
 	"modavd/internal/root"
 )
+
+func TestDarwinReportPackageAndRunningManager(t *testing.T) {
+	old := buildinfo.Version
+	buildinfo.Version = "1.0.0"
+	t.Cleanup(func() { buildinfo.Version = old })
+	r := &root.Root{Dir: t.TempDir()}
+	writeConfigFile(t, r.Dir, "sdk/emulator/source.properties", "Pkg.Revision=37.2.13\nPkg.BuildId=0.55.0\n")
+	writeConfigFile(t, r.Dir, root.ManifestFile, `{"version":"0.56.1","build":"0.55.0","components":{"manager":{"version":"0.99.0"}}}`)
+	h := configHost(t)
+	cfg := buildDarwinConfig(t.Context(), r, h, nil, CollectOptions{})
+	result, err := collectDarwin(t.Context(), r, h, CollectOptions{OutDir: t.TempDir(), StageDir: t.TempDir(), NoExplorer: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	z, err := zip.OpenReader(result.ZipPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer z.Close()
+	content, err := fs.ReadFile(&z.Reader, "summary.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, txt := range []string{cfg.Text, string(content)} {
+		if strings.Count(txt, "ModAVD 整包：0.56.1") != 1 || strings.Count(txt, "管理器：1.0.0") != 1 || !strings.Contains(txt, "Build=0.55.0") {
+			t.Fatalf("incorrect diagnostic identity: %s", txt)
+		}
+	}
+	if err := os.Rename(r.ManifestPath(), filepath.Join(r.Dir, "moved.json")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("moved.json", r.ManifestPath()); err != nil {
+		t.Fatal(err)
+	}
+	cfg = buildDarwinConfig(t.Context(), r, h, nil, CollectOptions{})
+	if cfg.PackageVersion != "" || !strings.Contains(cfg.Text, "ModAVD 整包：未知") {
+		t.Fatalf("unverified manifest: %+v", cfg)
+	}
+}
+
+func TestDarwinReportUsesBoundCore(t *testing.T) {
+	r, err := root.OpenWorkspaceDir(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(r.SDK(), 0700); err != nil {
+		t.Fatal(err)
+	}
+	parent := t.TempDir()
+	core := filepath.Join(parent, "payload")
+	writeConfigFile(t, core, "source.properties", "Pkg.Revision=37.2.13\nPkg.BuildId=0.55.0\n")
+	bound, err := r.WithProgram("test", strings.Repeat("a", 64), core)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := configHost(t)
+	build := func() string { return buildDarwinConfig(t.Context(), bound, h, nil, CollectOptions{}).EmulatorBuild }
+	if got := build(); got != "0.55.0" {
+		t.Fatalf("wrong core: %q", got)
+	}
+	moved := filepath.Join(parent, "moved")
+	if err := os.Rename(core, moved); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(moved, core); err != nil {
+		t.Fatal(err)
+	}
+	if build() == "0.55.0" {
+		t.Fatal("followed a replaced core directory")
+	}
+}
 
 func TestDarwinCollectInstanceSelection(t *testing.T) {
 	r, err := root.New(t.TempDir())

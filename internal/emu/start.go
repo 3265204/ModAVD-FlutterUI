@@ -14,7 +14,9 @@ import (
 	"modavd/internal/engine"
 	"modavd/internal/errs"
 	"modavd/internal/host"
+	"modavd/internal/instsettings"
 	"modavd/internal/logx"
+	"modavd/internal/root"
 )
 
 // startFindQemu is how Start looks for the instance's qemu (m.findQemu, always the real scan); a test replaces it to
@@ -24,6 +26,13 @@ var startFindQemu = (*Manager).findQemu
 // Tests stand in for the host checks, launcher and detached watch on a cold start.
 var startPrepareLaunch = (*Manager).prepareLaunch
 var spawnBootProcess = host.StartOrphan
+
+// The immediate second boot of a Play create has just written and synced
+// this overlay. Don't reread its first 2 GiB by default. A normal start or
+// the first boot of a resumed create can still encounter a cold disk.
+func (opt StartOptions) skipWarmPrefetch(settings instsettings.Settings) bool {
+	return opt.creating && opt.nextRestarted && settings.Source(instsettings.KeyDataPrefetch) == instsettings.Auto
+}
 
 // Start boots instance i (or adopts it when already running), runs the per-boot setup and, once, the first-boot
 // setup, and returns when the instance is online. See StartOptions / StartResult.
@@ -92,8 +101,16 @@ func (m *Manager) startBooted(ctx context.Context, i int, opt StartOptions) (res
 	if err := requireBootableEngine(inst); err != nil {
 		return nil, err
 	}
+	// Require the Linux window before either starting QEMU or attaching
+	// to a running instance. Headless boots (including create) need no Qt.
+	rt := inst.Engine.Runtime()
+	if opt.Window && rt.Window == engine.WindowManager && root.CurrentPlatform().Linux() {
+		if err := emuwindow.Problem(m.Root); err != nil {
+			return nil, err
+		}
+	}
 	trace := bootTiming(ctx)
-	moduleSetup := inst.Engine.Runtime().Setup == engine.SetupModules
+	moduleSetup := rt.Setup == engine.SetupModules
 	if trace != nil && (!moduleSetup || trace.Instance() != i) {
 		trace = nil
 		ctx = context.WithValue(ctx, bootTraceKey{}, trace)
@@ -445,7 +462,9 @@ func (m *Manager) start(ctx context.Context, inst *avd.Instance, opt StartOption
 			m.startDiagnosticArchive(i)
 			// the data disk's start into the host's file cache while qemu starts (dataprefetch.go): not waited for
 			endDataPrefetch()
-			endDataPrefetch = m.startDataPrefetch(ctx, inst, settings)
+			if !opt.skipWarmPrefetch(settings) {
+				endDataPrefetch = m.startDataPrefetch(ctx, inst, settings)
+			}
 			spawn := trace.Begin("launch")
 			p, err := m.startEmulator(ctx, i, plan, newStop, spawnBootProcess)
 			spawn.Finish(err)
@@ -470,7 +489,7 @@ func (m *Manager) start(ctx context.Context, inst *avd.Instance, opt StartOption
 				NextServices: (*emuboot.ServiceExpectation)(nextIntent)}
 			bootRound.published = m.writeSetupMarker(i, *marker) == nil
 			bootRound.cover(launchWindow, host.Process{})
-			if launchWindow && rt.Window == engine.WindowManager {
+			if launchWindow && rt.Window == engine.WindowManager && !root.CurrentPlatform().Linux() {
 				// The engine is headless; the window is the manager's own program. Not waited
 				// for: the boot goes on whether it starts or not (a failure is only a warning).
 				m.startWindowProgram(ctx, inst, p)
@@ -488,6 +507,11 @@ func (m *Manager) start(ctx context.Context, inst *avd.Instance, opt StartOption
 					opt.bridgeBoot.keepCloseEvent(q)
 				}
 				onQemu(q)
+				// The Linux launcher owns the console. Only its QEMU child
+				// publishes gRPC, and Fishtank must track that exact process.
+				if changed && res.launchWindow && rt.Window == engine.WindowManager && root.CurrentPlatform().Linux() {
+					m.startWindowProgram(ctx, inst, q)
+				}
 			},
 			Watch: func(ctx context.Context, q host.Process, cancel context.CancelCauseFunc) {
 				m.watchBootProcess(ctx, i, q, cancel, false)
@@ -684,7 +708,7 @@ func (m *Manager) start(ctx context.Context, inst *avd.Instance, opt StartOption
 	if mode == setupOwed && previous.Names(qemu) && marker.Orientation == "" {
 		orientation = ""
 	}
-	if moduleSetup && mode == setupOwed && rebooted {
+	if inst.Engine == engine.Next && mode == setupOwed && rebooted {
 		mode = setupNextRebooted
 	}
 	// A reclaim boot does its own trim after the setup, so the automatic one is left out (autotrim.go).
