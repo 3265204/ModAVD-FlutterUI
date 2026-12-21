@@ -730,5 +730,6 @@
   "stageSetup": "正在完成 Android 初始化",
   "stageShutdown": "初始化完成，正在关闭模拟器",
   "showWindowFps": "显示 Android 帧率",
+  "showWindowFpsLinuxHint": "在窗口左上角显示 Android 画面流的帧率。支持实时切换的 Linux 窗口会在保存后更新。",
   "showWindowFpsHint": "在模拟器窗口左上角显示安卓画面的实际帧率，下次打开窗口时生效。"
 }

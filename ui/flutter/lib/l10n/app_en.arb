@@ -1335,5 +1335,6 @@
   "stageSetup": "Finishing Android setup",
   "stageShutdown": "Setup complete. Shutting down the emulator",
   "showWindowFps": "Show Android FPS",
+  "showWindowFpsLinuxHint": "The top-left counter measures the Android display stream. Compatible Linux windows update as soon as you save.",
   "showWindowFpsHint": "Shows the actual Android frame rate in the top-left corner of the emulator window. Takes effect the next time the window opens."
 }
