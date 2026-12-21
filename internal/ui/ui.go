@@ -219,7 +219,7 @@ func newServer(opt Options) (*server, error) {
 	newBackend := opt.newBackend
 	if newBackend == nil {
 		r := opt.Root
-		newBackend = func(l *logx.Logger) backend { return managerBackend{emu.New(r, l)} }
+		newBackend = func(l *logx.Logger) backend { return newDefaultBackend(r, l) }
 	}
 	newDiagBackend := opt.newDiagBackend
 	if newDiagBackend == nil {
