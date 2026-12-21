@@ -4474,6 +4474,12 @@ abstract class AppLocalizations {
   /// **'Show Android FPS'**
   String get showWindowFps;
 
+  /// No description provided for @showWindowFpsLinuxHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The top-left counter measures the Android display stream. Compatible Linux windows update as soon as you save.'**
+  String get showWindowFpsLinuxHint;
+
   /// No description provided for @showWindowFpsHint.
   ///
   /// In en, this message translates to:
