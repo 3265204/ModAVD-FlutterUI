@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:ui' show AppExitResponse;
 
 import 'package:fluent_ui/fluent_ui.dart';
@@ -883,6 +884,10 @@ void main() {
 
     final toggle = find.byKey(const ValueKey('show-window-fps'));
     await t.ensureVisible(toggle);
+    final hint = Platform.isLinux
+        ? shell.strings.showWindowFpsLinuxHint
+        : shell.strings.showWindowFpsHint;
+    expect(find.text(hint), findsOneWidget);
     expect(t.widget<ToggleSwitch>(toggle).checked, false);
     await t.tap(toggle);
     await t.pumpAndSettle();

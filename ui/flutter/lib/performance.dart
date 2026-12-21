@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:fluent_ui/fluent_ui.dart';
 
 import 'domain/engine_resources.dart';
@@ -454,7 +456,9 @@ class PerformancePicker extends StatelessWidget {
                         onChanged: onWindowFps,
                       ),
                     ),
-                    hint: strings.showWindowFpsHint,
+                    hint: Platform.isLinux
+                        ? strings.showWindowFpsLinuxHint
+                        : strings.showWindowFpsHint,
                     toggle: true,
                   ),
                 ),

@@ -2355,5 +2355,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showWindowFps => '显示 Android 帧率';
 
   @override
+  String get showWindowFpsLinuxHint =>
+      '在窗口左上角显示 Android 画面流的帧率。支持实时切换的 Linux 窗口会在保存后更新。';
+
+  @override
   String get showWindowFpsHint => '在模拟器窗口左上角显示安卓画面的实际帧率，下次打开窗口时生效。';
 }
