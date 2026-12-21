@@ -53,6 +53,9 @@ class _LogApi extends Backend {
       );
 
   final reads = <String>[];
+  final lineCounts = <String>[];
+  String crashLog = '';
+  Completer<String>? pendingCrash;
 
   @override
   Future<Json> get(String route, [Json? query]) async {
@@ -75,14 +78,13 @@ class _LogApi extends Backend {
     bool binary = false,
     bool plain = false,
   }) async {
-    if (method != 'GET' ||
-        route != '/instances/3/log' ||
-        !plain ||
-        query?['lines'] != '300') {
+    if (method != 'GET' || route != '/instances/3/log' || !plain) {
       throw StateError('Unexpected log request: $method $route $query');
     }
     final kind = query!['kind'] as String;
     reads.add(kind);
+    lineCounts.add(query['lines'] as String);
+    if (kind == 'crash') return pendingCrash?.future ?? crashLog;
     return kind == 'emulator'
         ? _emulator
         : '10-28 11:00:04.331  1001  1002 W LogTag: fixture logcat';
@@ -130,7 +132,8 @@ void main() {
       shell.redraw(() => shell.detailTab = DeviceTab.logs);
       await t.pumpAndSettle();
       expect(api.reads, isEmpty);
-      for (final (index, kind) in LogKind.values.indexed) {
+      expect(find.text('Android crash log'), findsNothing);
+      for (final (index, kind) in [LogKind.emulator, LogKind.logcat].indexed) {
         await t.tap(find.text('View').at(index));
         await t.pumpAndSettle();
         expect(
@@ -147,6 +150,7 @@ void main() {
         await t.pumpAndSettle();
       }
       expect(api.reads, ['emulator', 'logcat']);
+      expect(api.lineCounts, ['300', '300']);
 
       shell.go(4);
       await t.pumpAndSettle();
@@ -162,6 +166,81 @@ void main() {
       await t.pumpAndSettle();
     },
   );
+
+  testWidgets('live logcat reads recent Android and crash logs on demand', (
+    t,
+  ) async {
+    final api = _LogApi();
+    final manager = _LogManager(api);
+    manager.info['root'] = {'live_logcat_supported': true};
+    manager.instances.single.addAll({
+      'status': 'online',
+      'running': true,
+      'booted': true,
+    });
+    addTearDown(api.close);
+    addTearDown(manager.dispose);
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(840, 530);
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(Launcher(manager: manager));
+    await t.pumpAndSettle();
+    final shell = t.state<ShellState>(find.byType(Shell));
+    shell.openInstance(3);
+    await t.pumpAndSettle();
+    shell.redraw(() => shell.detailTab = DeviceTab.logs);
+    await t.pumpAndSettle();
+    expect(find.text('Android crash log'), findsOneWidget);
+    expect(find.textContaining('crash buffer and Unity CRASH'), findsOneWidget);
+    expect(api.reads, isEmpty);
+
+    Future<void> view(int index, LogKind kind) async {
+      final button = find.text('View').at(index);
+      await t.ensureVisible(button);
+      await t.pumpAndSettle();
+      await t.tap(button);
+      await t.pumpAndSettle();
+      expect(
+        t.widget<InstanceLogView>(find.byType(InstanceLogView)).kind,
+        kind,
+      );
+    }
+
+    Future<void> close() async {
+      await t.tap(find.text('Close'));
+      await t.pumpAndSettle();
+    }
+
+    await view(0, LogKind.emulator);
+    await close();
+    await view(1, LogKind.logcat);
+    await close();
+    await view(2, LogKind.crash);
+    expect(find.textContaining('No recent crash reports'), findsOneWidget);
+    await close();
+    api.crashLog = '10-28 11:00:04.331  1001  1002 E CRASH: signal 11';
+    await view(2, LogKind.crash);
+    expect(find.textContaining('No recent crash reports'), findsNothing);
+    expect(
+      t
+          .widget<SelectableText>(find.byType(SelectableText))
+          .textSpan!
+          .toPlainText(),
+      api.crashLog,
+    );
+    await close();
+    expect(api.reads, ['emulator', 'logcat', 'crash', 'crash']);
+    expect(api.lineCounts, ['300', '2000', '2000', '2000']);
+    final pending = api.pendingCrash = Completer<String>();
+    await t.tap(find.text('View').at(2));
+    await t.pump();
+    expect(api.reads.length, 5);
+    shell.go(4);
+    pending.complete(api.crashLog);
+    await t.pumpAndSettle();
+    expect(find.byType(InstanceLogView), findsNothing);
+  });
 
   test(
     'emulator lines retain raw shape and attach only stack continuations',
@@ -196,6 +275,7 @@ void main() {
         '1111 2111 W partial line has no timestamp\n'
         '10-28 11:00:03 I partial line has no tag delimiter\n';
     final log = LogBuffer(text, LogKind.logcat);
+    expect(LogBuffer(text, LogKind.crash).lines, log.lines);
     expect(log.lines.map((l) => l.text).join(), text);
     expect(log.lines.map((l) => l.level), [
       null,

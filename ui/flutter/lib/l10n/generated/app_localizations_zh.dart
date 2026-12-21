@@ -399,6 +399,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recentLogcat => '显示最近的 Logcat 输出。';
 
   @override
+  String get liveLogcatHint => '点击查看时，从运行中的实例读取最近 2000 行 logcat。';
+
+  @override
+  String get androidCrashLog => 'Android 崩溃日志';
+
+  @override
+  String get androidCrashLogHint =>
+      '点击查看时，从运行中的实例读取 crash 缓冲区和 Unity CRASH 日志。';
+
+  @override
+  String get crashLogIsEmpty => '未找到最近的崩溃记录。应用闪退后可再次查看。';
+
+  @override
   String get logsDirectory => '日志目录';
 
   @override

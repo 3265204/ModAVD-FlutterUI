@@ -109,6 +109,7 @@ extension Device on ShellState {
               InstanceLogs(
                 onEmulator: () => logs(route, LogKind.emulator),
                 onAndroid: () => logs(route, LogKind.logcat),
+                onCrash: _liveLogcat ? () => logs(route, LogKind.crash) : null,
                 onFolder: () => mutate('/open', body: {'what': 'logs'}),
                 diagnosticsAvailable: allowed(x, 'diagnostics'),
                 diagnosticsEnabled: x['diagnostics'] is bool
@@ -358,20 +359,32 @@ extension Device on ShellState {
     if (values != null) await mutate('$route/start', body: values);
   }
 
+  bool get _liveLogcat => m.root['live_logcat_supported'] == true;
+
   Future<void> logs(String route, LogKind kind) => run(() async {
+    final page = _paneAbort;
     final session = m.sessionKey;
     final result = await m.api.request(
       'GET',
       '$route/log',
-      query: {'kind': kind.name, 'lines': '300'},
+      query: {
+        'kind': kind.name,
+        'lines': _liveLogcat && kind != LogKind.emulator ? '2000' : '300',
+      },
       plain: true,
     );
-    if (!mounted || !identical(m.sessionKey, session)) return;
+    if (!mounted ||
+        !identical(m.sessionKey, session) ||
+        !identical(page, _paneAbort)) {
+      return;
+    }
     await showInstanceLog(
       context,
-      title: kind == LogKind.emulator
-          ? strings.emulatorLog
-          : strings.androidLog,
+      title: switch (kind) {
+        LogKind.emulator => strings.emulatorLog,
+        LogKind.logcat => strings.androidLog,
+        LogKind.crash => strings.androidCrashLog,
+      },
       text: result is String ? result : '',
       kind: kind,
     );
