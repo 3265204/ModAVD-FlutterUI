@@ -7,6 +7,26 @@ import 'package:modavd_fluent/backend.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('Linux accepts only a managed session for the local package', () {
+    const root = '/tmp/Flutter test';
+    Session launch(String image, int pid) => Session.managed(
+      executable: '$root/ui/flutter/modavd_fluent',
+      parentPid: pid,
+      parentImagePath: image,
+      packet: jsonEncode({
+        'bootstrap': 1,
+        'pid': 12,
+        'port': 3456,
+        'url': 'http://127.0.0.1:3456/',
+        'root': root,
+        'token': 'b' * 64,
+      }),
+    );
+    expect(launch('$root/modavd-gui', 12).root, root);
+    expect(() => launch('/tmp/modavd-gui', 12), throwsA(isA<Problem>()));
+    expect(() => launch('$root/modavd-gui', 13), throwsA(isA<Problem>()));
+  });
+
   test(
     'managed bootstrap pins the renamed OS parent in the same package',
     () async {

@@ -1,4 +1,4 @@
-//go:build !windows || !modavd_flutter
+//go:build !modavd_flutter || (!windows && !(linux && amd64))
 
 package main
 

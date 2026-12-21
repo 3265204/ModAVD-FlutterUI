@@ -340,6 +340,11 @@ extension Controls on ShellState {
     );
     await inspect(title, result, technical: plain);
   });
+
+  void refreshRemote(String id) => redraw(() {
+    cache.remove(id);
+  });
+
   Widget remote(
     String id,
     Future<Json> Function() load,
@@ -411,10 +416,7 @@ extension Controls on ShellState {
               strings.unavailable,
               strings.errorText(s.error!),
               color: bad,
-              action: button(
-                strings.retry,
-                () => redraw(() => cache.remove(id)),
-              ),
+              action: button(strings.retry, () => refreshRemote(id)),
             ),
             error: true,
           );

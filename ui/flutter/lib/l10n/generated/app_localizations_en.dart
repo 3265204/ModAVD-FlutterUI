@@ -1186,6 +1186,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get componentNextEmulator => 'Next emulator';
 
   @override
+  String get componentNextWindow => 'Next instance window (Fishtank)';
+
+  @override
   String get componentAndroidImage => 'Android system image';
 
   @override

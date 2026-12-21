@@ -127,6 +127,7 @@ class Manager extends ChangeNotifier implements GallerySource {
       )
       .length;
   int get pending => jobs.where((e) => JobSnapshot(e).active).length;
+  String get manualSdkAdvice => val(root['manual_sdk_advice']);
   bool get next => rows(root['engines']).any((x) => x['kind'] == 'next');
   static UiPreferences _appearanceValues(
     UiPreferences old, {

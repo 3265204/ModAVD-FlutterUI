@@ -111,7 +111,7 @@ func TestLinuxWindowModes(t *testing.T) {
 		args    []string
 		desktop bool
 	}{
-		{nil, newDesktop != nil},
+		{nil, newDesktop != nil || flutterDistribution},
 		{[]string{"--browser"}, false},
 		{[]string{"--no-window"}, false},
 		{[]string{"--browser", "--no-window"}, false},

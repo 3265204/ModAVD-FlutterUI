@@ -1087,6 +1087,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get componentNextEmulator => 'Next 模拟器程序';
 
   @override
+  String get componentNextWindow => 'Next 实例窗口（Fishtank）';
+
+  @override
   String get componentAndroidImage => 'Android 系统镜像';
 
   @override
