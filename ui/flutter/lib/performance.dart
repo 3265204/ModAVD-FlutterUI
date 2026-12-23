@@ -557,7 +557,16 @@ class PerformancePicker extends StatelessWidget {
                               enabled: hostFrameGenerationBackends.contains(
                                 'fsr',
                               ),
-                              child: Text(strings.hostFrameGenerationFsr),
+                              child: Text(
+                                selectedBackend == 'fsr' &&
+                                        hostFrameGenerationBackends.contains(
+                                          'fsr',
+                                        ) &&
+                                        hostFrameGenerationMultipliers.length ==
+                                            1
+                                    ? '${strings.hostFrameGenerationFsr} ${strings.hostFrameGenerationMultiplierValue(hostFrameGenerationMultipliers.single)}'
+                                    : strings.hostFrameGenerationFsr,
+                              ),
                             ),
                           if (hostFrameGenerationBackends.contains('xess') ||
                               selectedBackend == 'xess')

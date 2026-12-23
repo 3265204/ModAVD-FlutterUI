@@ -501,6 +501,8 @@ Linux x64 管理器窗口会按所在显示器的刷新率绘制动画，不改�
 
 自行编译需安装 Go 1.26.5 或更新版本、Flutter（CI 用 3.50.2）、Clang、CMake、Ninja、pkg-config 和 GTK 3 开发文件。运行 `./build.sh flutter`，输出到 `out/flutter-linux-x64/`，无需 WebKitGTK。
 
+要搭配独立的 ModAVDManager 源码构建 Linux Next 的补帧和超分辨率设置，请运行 `MODAVD_MANAGER_SOURCE=../ModAVDManager ./build.sh flutter`。窗口组件须另行安装到 `ui/fishtank/`。设置页会查询窗口和显卡支持的选项，保存后重新打开窗口生效。
+
 ### 命令行、Wails 桌面版和 SDK 准备
 
 在[管理器 Releases](https://github.com/ModAVD/ModAVDManager/releases) 选择提供 `linux-x64.zip` 的版本，按同一 Release 的 `SHA256SUMS.txt` 核对后解压。用 `./modavd-gui --root <已有根目录>` 启动，或用 `./modavd --root <已有根目录> check` 检查环境。GTK 桌面版也接受 `--browser` 参数，但两种方式都需要 GTK 3 和 WebKitGTK 4.1 运行库；没有这些库可直接用 CLI。ZIP 不带 SDK、引擎、镜像或 Fishtank。手工准备的 SDK 没有整包版本，主页不会把 SDK 或 Preview 引擎号当作整包号，Linux 不检查或安装整包更新。

@@ -7313,7 +7313,7 @@ func TestOpsInstanceLifecycle(t *testing.T) {
 		t.Fatalf("created = %+v", created)
 	}
 	want := InstanceConfig{MemoryMB: 6144, CPU: 6, FPS: 60, DataPartitionGB: 256, DataDiskMode: "auto", Resolution: 1080, Width: 1920, Height: 1080, DPI: 280, Orientation: "landscape", Sound: avd.SoundOff}
-	if created.Config != want {
+	if !reflect.DeepEqual(created.Config, want) {
 		t.Fatalf("config = %+v, want %+v", created.Config, want)
 	}
 	def := root.PortPlan{Base: root.DefaultPortBase}

@@ -498,6 +498,8 @@ Run `./modavd-gui --browser` to open the same manager in the default browser, ev
 
 To build from source, install Go 1.26.5 or later, Flutter (CI uses 3.50.2), Clang, CMake, Ninja, pkg-config and GTK 3 development files. Run `./build.sh flutter` to build into `out/flutter-linux-x64/`. WebKitGTK is not required.
 
+To build with a matching ModAVDManager checkout for Linux Next frame generation and upscaling, run `MODAVD_MANAGER_SOURCE=../ModAVDManager ./build.sh flutter`. Install the window component separately under `ui/fishtank/`. The editor queries the supported window and GPU options. Reopen the window to apply saved changes.
+
 ### CLI, Wails desktop and SDK setup
 
 Choose a [manager release](https://github.com/ModAVD/ModAVDManager/releases) with a `linux-x64.zip` attachment, verify it against the same release's `SHA256SUMS.txt` and unpack it. Start with `./modavd-gui --root <existing-root>`, or check the setup with `./modavd --root <existing-root> check`. The desktop executable also accepts `--browser`, but both modes need the GTK 3 and WebKitGTK 4.1 runtime libraries. Use the CLI if they are missing. The ZIP does not include the SDK, engine, image or Fishtank. A manual SDK has no package version: the home page does not substitute the SDK or Preview engine build, and Linux does not check for or install package updates.

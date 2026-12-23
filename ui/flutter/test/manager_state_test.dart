@@ -1343,6 +1343,74 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Linux Vulkan shows FSR 2x and saves only a separate spatial target',
+    (t) async {
+      final manager = _Session();
+      manager.api.current = {
+        ...manager.api.current,
+        'engine': 'next',
+        'engine_caps': {...limits, 'known': true},
+        'config': {
+          'cpu': 3,
+          'memory_mb': 1536,
+          'fps': 240,
+          'host_super_resolution': 'off',
+          'host_super_resolution_available': true,
+          'host_super_resolution_targets': ['1080p', '1440p', '2160p'],
+          'host_frame_generation': true,
+          'host_frame_generation_backend': 'fsr',
+          'host_frame_generation_available': true,
+          'host_frame_generation_backends': ['fsr'],
+          'host_frame_generation_multiplier': 2,
+          'host_frame_generation_multipliers_by_backend': {
+            'fsr': [2],
+          },
+        },
+      };
+      manager.instances = [manager.api.current];
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      shell.openInstance(2);
+      await t.pumpAndSettle();
+      shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+      final operation = shell.editInstance(manager.instances.single);
+      await t.pumpAndSettle();
+      expect(find.text('AMD FSR ×2'), findsOneWidget);
+      final resolution = find.byKey(const ValueKey('host-super-resolution'));
+      expect(resolution, findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('host-frame-generation-multiplier')),
+        findsNothing,
+      );
+      final picker = find.byKey(
+        const ValueKey('host-frame-generation-backend'),
+      );
+      expect(
+        t.widget<ManagerComboBox<String>>(picker).items!.map((i) => i.value),
+        ['off', 'fsr'],
+      );
+      expect(manager.api.writes, isEmpty);
+      await t.ensureVisible(resolution);
+      await t.tap(resolution);
+      await t.pumpAndSettle();
+      await t.tap(find.text('1440p').last);
+      await t.pumpAndSettle();
+      final save = find.text(shell.strings.save);
+      await t.ensureVisible(save);
+      await t.tap(save);
+      await t.pumpAndSettle();
+      expect(manager.api.writes.single.$2, {'host_super_resolution': '1440p'});
+      shell.go(0);
+      await t.pumpAndSettle();
+      await operation;
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    },
+  );
+
   test('backend capability conflict compares values, not list identity', () {
     Json instance(List<String> backends) => {
       'config': {

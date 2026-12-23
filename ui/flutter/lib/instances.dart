@@ -792,7 +792,9 @@ extension InstancePage on ShellState {
               'xess',
               'dlss',
             }.contains(c['host_frame_generation_backend']) &&
-            c['host_frame_generation_backends'] is List
+            c['host_frame_generation_backends'] is List &&
+            (hostFrameGenerationAvailable ||
+                c['host_frame_generation_backend'] != 'off')
         ? c['host_frame_generation_backend'] as String
         : null;
     var hostFrameGenerationBackend = initialHostFrameGenerationBackend;
@@ -921,7 +923,11 @@ extension InstancePage on ShellState {
         onTune: (value) => update(() => tuned = value),
         windowFps: windowFps,
         onWindowFps: (value) => update(() => windowFps = value),
-        hostFrameGeneration: hostFrameGeneration,
+        // A component with no verified backends has no switch to enable.
+        // Keep the legacy boolean control for older Manager responses.
+        hostFrameGeneration: c['host_frame_generation_backends'] is List
+            ? null
+            : hostFrameGeneration,
         hostFrameGenerationAvailable: hostFrameGenerationAvailable,
         onHostFrameGeneration: (value) =>
             update(() => hostFrameGeneration = value),
