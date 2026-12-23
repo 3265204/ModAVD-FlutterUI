@@ -131,6 +131,10 @@ class PerformancePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
+    final adaptiveGeneration =
+        hostFrameGenerationBackend == 'nvof' ||
+        (hostFrameGenerationBackend == 'fsr' &&
+            hostFrameGenerationMultipliers.length > 1);
     final frames = limits.fps.choices;
     final theme = FluentTheme.of(context);
     final tokens = context.tokens;
@@ -636,11 +640,11 @@ class PerformancePicker extends StatelessWidget {
                 const SizedBox(height: 12),
                 panel(
                   row(
-                    hostFrameGenerationBackend == 'nvof'
+                    adaptiveGeneration
                         ? strings.hostFlowLimit
                         : strings.hostFrameGenerationMultiplier,
                     Semantics(
-                      label: hostFrameGenerationBackend == 'nvof'
+                      label: adaptiveGeneration
                           ? strings.hostFlowLimit
                           : strings.hostFrameGenerationMultiplier,
                       child: ManagerComboBox<int>(

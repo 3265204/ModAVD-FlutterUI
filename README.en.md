@@ -482,7 +482,7 @@ The ModAVD release package does not include adb (platform-tools 37.0.1) or Googl
 
 ## Linux x64 (experimental)
 
-On Linux x64, a compatible Next window can use AMD FSR at 2× or NVIDIA Optical Flow with an adaptive limit of 2× to 6×. The latter uses CUDA to interpolate frames and adjusts the number of generated frames to the display refresh rate. The limit does not guarantee a specific output frame rate.
+Linux x64 Next windows support AMD FSR and NVIDIA Optical Flow. FSR at 2× uses the original midpoint pass. Compatible builds also offer experimental limits from 3× to 6× by reusing FSR optical flow in Vulkan. NVIDIA Optical Flow uses CUDA. Adaptive modes take the display refresh rate into account. Actual output depends on the input cadence and GPU load.
 
 ### Flutter desktop
 

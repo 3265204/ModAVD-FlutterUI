@@ -1135,11 +1135,14 @@ void main() {
     ('off', 'xess', 'Intel XeSS', 4),
     ('fsr', 'nvof', 'NVIDIA Optical Flow', 4),
     ('dlss', 'fsr', 'AMD FSR', 2),
+    ('off', 'fsr', 'AMD FSR', 6),
     ('dlss', 'xess', 'Intel XeSS', 3),
   ]) {
     testWidgets(
       'verified multiplier immediately follows $initial to $destination',
       (t) async {
+        final multiFsr = destination == 'fsr' && expected == 6;
+        final adaptive = multiFsr || destination == 'nvof';
         final manager = _Session();
         manager.api.current = {
           ...manager.api.current,
@@ -1158,7 +1161,7 @@ void main() {
                 ? [2, 3, 4, 5, 6]
                 : [],
             'host_frame_generation_multipliers_by_backend': {
-              'fsr': [2],
+              'fsr': multiFsr ? [2, 3, 4, 5, 6] : [2],
               'nvof': [2, 3, 4, 5, 6],
               'xess': [2, 3, 4],
               'dlss': [2, 3, 4, 5, 6],
@@ -1192,18 +1195,18 @@ void main() {
         await t.tap(find.text(name).last);
         await t.pumpAndSettle();
         expect(manager.api.writes, isEmpty);
-        if (destination == 'fsr') {
+        if (destination == 'fsr' && !multiFsr) {
           expect(picker, findsNothing);
         } else {
           await t.ensureVisible(picker);
           final control = t.widget<ManagerComboBox<int>>(picker);
           expect(control.value, destination == 'nvof' ? 6 : 2);
-          if (destination == 'nvof') {
+          if (adaptive) {
             expect(find.text(shell.strings.hostFlowLimit), findsOneWidget);
           }
           expect(
             control.items!.map((i) => i.value),
-            destination == 'nvof' ? [2, 3, 4, 5, 6] : [2, 3, 4],
+            adaptive ? [2, 3, 4, 5, 6] : [2, 3, 4],
           );
           await t.tap(picker);
           await t.pumpAndSettle();
