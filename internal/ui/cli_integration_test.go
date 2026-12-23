@@ -147,6 +147,9 @@ func seedOfflineInstance(t *testing.T, r *root.Root, index int, engineKind strin
 	} {
 		cfg.Set(kv[0], kv[1])
 	}
+	if p := root.CurrentPlatform(); p.Linux() && engineKind == "next" {
+		cfg.Set("image.sysdir.1", p.SystemImageDir)
+	}
 	if err := avd.WriteIni(avd.ConfigPath(r, index), cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -451,8 +454,15 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 		}
 
 		listRes, err := b.List(ctx)
-		if err != nil || len(listRes.Instances) != 2 {
-			t.Fatalf("List = (%+v, %v), want 2 instances", listRes, err)
+		visible := 2
+		if root.CurrentPlatform().Linux() {
+			visible = 1 // The Classic root still owns index 2 but is not visible here.
+		}
+		if err != nil || len(listRes.Instances) != visible {
+			t.Fatalf("List = (%+v, %v), want %d instances", listRes, err, visible)
+		}
+		if visible == 1 && listRes.Instances[0].Index != 0 {
+			t.Fatalf("expected only Next instance 0, got %+v", listRes.Instances)
 		}
 
 		// Start on an instance without SDK preserves structured *errs.Error (code, advice, details).
@@ -544,6 +554,13 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 			Server:  ptrStr(serverURL),
 			Apps:    &[]string{"com.example.game"},
 		})
+		// The stock Linux Next engine cannot apply per-app proxy settings.
+		if root.CurrentPlatform().Linux() {
+			if errs.CodeOf(err) != errs.Unsupported {
+				t.Fatalf("SetAppProxy(%d) error = %v, want unsupported", proxyIdx, err)
+			}
+			return
+		}
 		if err != nil {
 			t.Fatalf("SetAppProxy(%d) failed: %v", proxyIdx, err)
 		}
