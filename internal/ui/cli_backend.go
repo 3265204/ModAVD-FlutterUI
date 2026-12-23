@@ -688,6 +688,16 @@ func (b cliBackend) Update(ctx context.Context, i int, req emu.UpdateRequest) (*
 	if req.ShowWindowFPS != nil {
 		args = append(args, "--show-window-fps="+onOff(*req.ShowWindowFPS))
 	}
+	for _, field := range []struct {
+		flag  string
+		value *string
+	}{
+		{"soc-manufacturer", req.SoCManufacturer}, {"soc-model", req.SoCModel}, {"gl-vendor", req.GLVendor}, {"gl-renderer", req.GLRenderer},
+	} {
+		if field.value != nil {
+			args = append(args, "--"+field.flag+"="+*field.value)
+		}
+	}
 	if req.DeviceProfile != nil {
 		args = append(args, "--device-profile="+*req.DeviceProfile)
 	}

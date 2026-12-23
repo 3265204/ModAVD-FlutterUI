@@ -147,6 +147,13 @@ func seedOfflineInstance(t *testing.T, r *root.Root, index int, engineKind strin
 	} {
 		cfg.Set(kv[0], kv[1])
 	}
+	// Linux only lists Next Play instances whose system image path matches
+	// the platform. Exercise the same saved name in the poller and CLI.
+	if runtime.GOOS == "linux" && engineKind == "next" {
+		cfg.Set("image.sysdir.1", root.CurrentPlatform().SystemImageDir)
+		cfg.Set("PlayStore.enabled", "yes")
+		cfg.Set("modavd.gl_renderer", "Custom GPU 750")
+	}
 	if err := avd.WriteIni(avd.ConfigPath(r, index), cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -451,8 +458,19 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 		}
 
 		listRes, err := b.List(ctx)
-		if err != nil || len(listRes.Instances) != 2 {
-			t.Fatalf("List = (%+v, %v), want 2 instances", listRes, err)
+		wantCount := 2
+		if runtime.GOOS == "linux" {
+			wantCount = 1
+		} // Classic is hidden on Next-only Linux.
+		if err != nil || len(listRes.Instances) != wantCount {
+			t.Fatalf("List = (%+v, %v), want %d instances", listRes, err, wantCount)
+		}
+		if runtime.GOOS == "linux" {
+			for _, cfg := range []emu.InstanceConfig{info.Config, listRes.Instances[0].Config} {
+				if cfg.GLRenderer == nil || *cfg.GLRenderer != "Custom GPU 750" {
+					t.Fatal("CLI or poller did not retain GPU name")
+				}
+			}
 		}
 
 		// Start on an instance without SDK preserves structured *errs.Error (code, advice, details).
@@ -544,6 +562,13 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 			Server:  ptrStr(serverURL),
 			Apps:    &[]string{"com.example.game"},
 		})
+		// Linux only exposes Next, whose engine spec has no per-app proxy.
+		if runtime.GOOS == "linux" {
+			if errs.CodeOf(err) != errs.Unsupported {
+				t.Fatalf("Linux Next SetAppProxy error = %v, want unsupported", err)
+			}
+			return
+		}
 		if err != nil {
 			t.Fatalf("SetAppProxy(%d) failed: %v", proxyIdx, err)
 		}

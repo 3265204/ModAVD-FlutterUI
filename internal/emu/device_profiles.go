@@ -11,8 +11,9 @@ import (
 )
 
 type DeviceOptions struct {
-	DeviceProfiles   []avd.DeviceProfile `json:"device_profiles"`
-	ProfileAvailable bool                `json:"profile_available"`
+	HardwarePresets  map[string]avd.DeviceNames `json:"hardware_presets,omitempty"`
+	DeviceProfiles   []avd.DeviceProfile        `json:"device_profiles"`
+	ProfileAvailable bool                       `json:"profile_available"`
 }
 
 func (m *Manager) DeviceOptions(_ context.Context, i int) (*DeviceOptions, error) {

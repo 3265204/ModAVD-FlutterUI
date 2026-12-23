@@ -2320,6 +2320,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsConflict => '这些设置已在其他地方变更。你的编辑仍在，请先核对最新配置再保存。';
 
   @override
+  String get hardwareNames => 'CPU 和 GPU 名称';
+
+  @override
+  String get fillModelNames => '填入机型预设';
+
+  @override
+  String get resetModelNames => '清空名称';
+
+  @override
+  String get hardwareNamesHint => '留空沿用镜像值。冷启动后生效，不改变频率、温控或 Vulkan 设备。';
+
+  @override
+  String get socMaker => 'SoC 厂商';
+
+  @override
+  String get cpuSocName => 'CPU 型号（SoC）';
+
+  @override
+  String get glMaker => 'GPU 厂商';
+
+  @override
+  String get glName => 'GPU 名称（OpenGL ES）';
+
+  @override
+  String get defaultHardwareName => '沿用镜像值';
+
+  @override
   String get deviceModel => '机型';
 
   @override

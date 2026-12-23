@@ -4414,6 +4414,60 @@ abstract class AppLocalizations {
   /// **'These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.'**
   String get settingsConflict;
 
+  /// No description provided for @hardwareNames.
+  ///
+  /// In en, this message translates to:
+  /// **'CPU and GPU names'**
+  String get hardwareNames;
+
+  /// No description provided for @fillModelNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Use model preset'**
+  String get fillModelNames;
+
+  /// No description provided for @resetModelNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear names'**
+  String get resetModelNames;
+
+  /// No description provided for @hardwareNamesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave blank for image defaults. Cold boot to apply. Clocks, thermal controls and Vulkan devices stay unchanged.'**
+  String get hardwareNamesHint;
+
+  /// No description provided for @socMaker.
+  ///
+  /// In en, this message translates to:
+  /// **'SoC manufacturer'**
+  String get socMaker;
+
+  /// No description provided for @cpuSocName.
+  ///
+  /// In en, this message translates to:
+  /// **'CPU model (SoC)'**
+  String get cpuSocName;
+
+  /// No description provided for @glMaker.
+  ///
+  /// In en, this message translates to:
+  /// **'GPU vendor'**
+  String get glMaker;
+
+  /// No description provided for @glName.
+  ///
+  /// In en, this message translates to:
+  /// **'GPU name (OpenGL ES)'**
+  String get glName;
+
+  /// No description provided for @defaultHardwareName.
+  ///
+  /// In en, this message translates to:
+  /// **'Image default'**
+  String get defaultHardwareName;
+
   /// No description provided for @deviceModel.
   ///
   /// In en, this message translates to:

@@ -1,4 +1,5 @@
 {
+  "当前命令行程序不支持 CPU 和 GPU 名称设置": "This CLI does not support custom CPU and GPU names.",
   "此实例使用旧版 Linux 模拟器数据盘，请保留原文件并新建 Next 实例": "This instance uses an older Linux emulator disk. Keep the original files and create a new Next instance.",
   "缺少可用的 Linux 新引擎（sdk/emulator/engine-next）": "The Linux Next engine is missing or unusable (sdk/emulator/engine-next)",
   "窗口程序（PID %d）不属于这次开机": "The window program (PID %d) belongs to a different boot.",

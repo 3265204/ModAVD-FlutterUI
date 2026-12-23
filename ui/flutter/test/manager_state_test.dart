@@ -737,6 +737,87 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  testWidgets(
+    'hardware names follow an explicit preset fill, allow edits and reset separately',
+    (t) async {
+      const preset = {
+        'soc_manufacturer': 'Google',
+        'soc_model': 'Tensor G6',
+        'gl_vendor': 'Imagination Technologies',
+        'gl_renderer': 'PowerVR C-Series CXTP-48-1536',
+      };
+      final manager = _Session();
+      manager.api.deviceOptions = {
+        ...options,
+        'hardware_presets': {'pixel-11-pro': preset},
+      };
+      manager.api.current = {
+        ...manager.api.current,
+        'engine': 'next',
+        'engine_caps': {...limits, 'known': true},
+        'config': {'soc_model': 'Original CPU'},
+      };
+      manager.instances = [manager.api.current];
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      shell.openInstance(2);
+      await t.pumpAndSettle();
+      shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+      final operation = shell.editInstance(manager.instances.single);
+      await t.pumpAndSettle();
+      await pick(t, 'device_profile', 'Pixel 11 Pro');
+      expect(find.text('Original CPU'), findsOneWidget);
+      Future<void> tapKey(String key) async {
+        final control = find.byKey(ValueKey(key));
+        await t.ensureVisible(control);
+        await t.pumpAndSettle();
+        await t.tap(control);
+        await t.pumpAndSettle();
+      }
+
+      await tapKey('useModelNames');
+      expect(find.text('Tensor G6'), findsOneWidget);
+      await tapKey('resetModelNames');
+      expect(find.text('Tensor G6'), findsNothing);
+      await tapKey('useModelNames');
+      final gpu = find.byKey(const ValueKey('gl_renderer'));
+      await t.ensureVisible(gpu);
+      await t.pumpAndSettle();
+      await t.enterText(gpu, 'Custom GPU (TM) 9');
+      await t.pumpAndSettle();
+      final save = find.text(shell.strings.save);
+      await t.ensureVisible(save);
+      await t.pumpAndSettle();
+      await t.tap(save);
+      await t.pumpAndSettle();
+      expect(manager.api.writes.single.$2, {
+        'device_profile': 'pixel-11-pro',
+        ...preset,
+        'gl_renderer': 'Custom GPU (TM) 9',
+      });
+      shell.go(0);
+      await t.pumpAndSettle();
+      await operation;
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  test(
+    'hardware draft clears only the edited field and ignores legacy capabilities',
+    () {
+      final draft = DeviceDraft.from({
+        'config': {'gl_vendor': 'ARM', 'gl_renderer': 'Mali-G715'},
+      });
+      expect(draft.changes, isEmpty);
+      draft.names['gl_renderer'] = '';
+      expect(draft.changes, {'gl_renderer': ''});
+      expect(DeviceOptions.read(options)?.hardware, isNull);
+    },
+  );
+
   for (final reset in [false, true]) {
     testWidgets(
       reset
