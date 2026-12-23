@@ -67,7 +67,7 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter analyze --no-pub
           flutter test --no-pub test/manager_launch_test.dart test/managed_owner_test.dart \
-            test/creation_flow_test.dart test/backend_test.dart test/windows_frame_bench_test.dart
+            test/creation_flow_test.dart test/backend_test.dart test/update_settings_test.dart test/windows_frame_bench_test.dart
       - name: Test and build Linux manager
         run: |
           python3 -I scripts/test_install_desktop.py
@@ -75,7 +75,7 @@ jobs:
           ./build.sh flutter
           tar -czf out/ModAVD-FlutterUI-linux-x64.tar.gz -C out/flutter-linux-x64 .
       - name: Upload Linux Flutter bundle
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ModAVD-FlutterUI-linux-x64
           path: out/ModAVD-FlutterUI-linux-x64.tar.gz

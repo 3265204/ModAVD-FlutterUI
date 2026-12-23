@@ -12,7 +12,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   FLUTTER_REVISION: 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
@@ -83,14 +83,16 @@ jobs:
         shell: pwsh
         run: ./build-flutterui.ps1
       - name: Package Windows zip
+        env:
+          TAG: ${{ inputs.tag }}
         shell: pwsh
         run: |
-          $ver = '${{ inputs.tag }}' -replace '^v', ''
+          $ver = $env:TAG -replace '^v', ''
           $out = "dist/ModAVD-FlutterUI-$ver-win-x64.zip"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Compress-Archive -Path ./out/flutterui/* -DestinationPath $out -Force
           Get-Item $out | Select-Object Name, Length
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-win-x64
           path: dist/*.zip
@@ -148,21 +150,22 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter analyze --no-pub
           flutter test --no-pub test/manager_launch_test.dart test/managed_owner_test.dart \
-            test/creation_flow_test.dart test/backend_test.dart test/windows_frame_bench_test.dart
+            test/creation_flow_test.dart test/backend_test.dart test/update_settings_test.dart test/windows_frame_bench_test.dart
       - name: Test and build Linux manager
         run: |
           python3 -I scripts/test_install_desktop.py
           go test -tags modavd_flutter ./cmd/modavd-gui
           ./build.sh flutter
       - name: Package Linux tar.gz
+        env:
+          TAG: ${{ inputs.tag }}
         run: |
-          ver="${{ inputs.tag }}"
-          ver="${ver#v}"
+          ver="${TAG#v}"
           mkdir -p dist
           tar -czf "dist/ModAVD-FlutterUI-${ver}-linux-x64.tar.gz" \
             -C out/flutter-linux-x64 .
           ls -lh dist/
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-linux-x64
           path: dist/*.tar.gz
@@ -170,6 +173,8 @@ jobs:
           retention-days: 7
 
   publish:
+    permissions:
+      contents: write
     needs: [windows, linux]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
