@@ -1,7 +1,7 @@
 import 'values.dart';
 
 const hostSuperResolutionTargets = ['1080p', '1440p', '2160p'];
-const hostFrameGenerationBackends = ['fsr', 'xess', 'dlss'];
+const hostFrameGenerationBackends = ['fsr', 'nvof', 'xess', 'dlss'];
 
 Set<String> _verifiedTargets(Json config) => {
   for (final value in hostSuperResolutionTargets)
@@ -96,8 +96,10 @@ final class HostDisplayDraft {
   Set<int> multiplierTargets(String? selectedBackend) =>
       _multipliersByBackend[selectedBackend] ?? const {};
 
-  int _defaultMultiplier(Set<int> options) =>
-      options.contains(2) || options.isEmpty
+  int _defaultMultiplier(String? backend, Set<int> options) =>
+      backend == 'nvof' && options.isNotEmpty
+      ? options.reduce((a, b) => a > b ? a : b)
+      : options.contains(2) || options.isEmpty
       ? 2
       : options.reduce((a, b) => a < b ? a : b);
 
@@ -109,14 +111,14 @@ final class HostDisplayDraft {
     final options = multiplierTargets(selectedBackend);
     _multiplier = selectedBackend == _originalBackend
         ? _originalMultiplier
-        : _defaultMultiplier(options);
+        : _defaultMultiplier(selectedBackend, options);
   }
 
   int _valueFor(String? selectedBackend) => _selectedBackend == selectedBackend
       ? _multiplier
       : selectedBackend == _originalBackend
       ? _originalMultiplier
-      : _defaultMultiplier(multiplierTargets(selectedBackend));
+      : _defaultMultiplier(selectedBackend, multiplierTargets(selectedBackend));
 
   // A single verified mode (normally 2x) has nothing for the user to select.
   // The old flat capability list is bound exclusively to the saved provider.

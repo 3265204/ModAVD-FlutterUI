@@ -2559,6 +2559,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hostFrameGenerationDlss => 'NVIDIA DLSS';
 
   @override
+  String get hostFrameGenerationNvof => 'NVIDIA Optical Flow';
+
+  @override
+  String get hostFlowLimit => 'Adaptive multiplier limit';
+
+  @override
   String get hostSuperResolution => 'Super resolution';
 
   @override

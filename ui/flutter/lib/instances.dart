@@ -789,6 +789,7 @@ extension InstancePage on ShellState {
             const {
               'off',
               'fsr',
+              'nvof',
               'xess',
               'dlss',
             }.contains(c['host_frame_generation_backend']) &&
@@ -804,7 +805,7 @@ extension InstancePage on ShellState {
               ? c['host_frame_generation_backends'] as List
               : const []))
         if (hostFrameGenerationAvailable &&
-            const {'fsr', 'xess', 'dlss'}.contains(value))
+            const {'fsr', 'nvof', 'xess', 'dlss'}.contains(value))
           value as String,
     };
     final hostDisplay = HostDisplayDraft.from(item);

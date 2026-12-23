@@ -4504,6 +4504,18 @@ abstract class AppLocalizations {
   /// **'NVIDIA DLSS'**
   String get hostFrameGenerationDlss;
 
+  /// No description provided for @hostFrameGenerationNvof.
+  ///
+  /// In en, this message translates to:
+  /// **'NVIDIA Optical Flow'**
+  String get hostFrameGenerationNvof;
+
+  /// No description provided for @hostFlowLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Adaptive multiplier limit'**
+  String get hostFlowLimit;
+
   /// No description provided for @hostSuperResolution.
   ///
   /// In en, this message translates to:

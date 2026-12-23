@@ -568,6 +568,15 @@ class PerformancePicker extends StatelessWidget {
                                     : strings.hostFrameGenerationFsr,
                               ),
                             ),
+                          if (hostFrameGenerationBackends.contains('nvof') ||
+                              selectedBackend == 'nvof')
+                            ManagerComboBoxItem(
+                              value: 'nvof',
+                              enabled: hostFrameGenerationBackends.contains(
+                                'nvof',
+                              ),
+                              child: Text(strings.hostFrameGenerationNvof),
+                            ),
                           if (hostFrameGenerationBackends.contains('xess') ||
                               selectedBackend == 'xess')
                             ManagerComboBoxItem(
@@ -627,9 +636,13 @@ class PerformancePicker extends StatelessWidget {
                 const SizedBox(height: 12),
                 panel(
                   row(
-                    strings.hostFrameGenerationMultiplier,
+                    hostFrameGenerationBackend == 'nvof'
+                        ? strings.hostFlowLimit
+                        : strings.hostFrameGenerationMultiplier,
                     Semantics(
-                      label: strings.hostFrameGenerationMultiplier,
+                      label: hostFrameGenerationBackend == 'nvof'
+                          ? strings.hostFlowLimit
+                          : strings.hostFrameGenerationMultiplier,
                       child: ManagerComboBox<int>(
                         key: const ValueKey('host-frame-generation-multiplier'),
                         value: multiplier,

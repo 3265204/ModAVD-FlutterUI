@@ -1339,6 +1339,8 @@
   "hostFrameGenerationFsr": "AMD FSR",
   "hostFrameGenerationXess": "Intel XeSS",
   "hostFrameGenerationDlss": "NVIDIA DLSS",
+  "hostFrameGenerationNvof": "NVIDIA Optical Flow",
+  "hostFlowLimit": "Adaptive multiplier limit",
   "hostSuperResolution": "Super resolution",
   "hostSuperResolutionOff": "Off",
   "hostFrameGenerationMultiplier": "Frame generation multiplier",

@@ -482,6 +482,8 @@ The ModAVD release package does not include adb (platform-tools 37.0.1) or Googl
 
 ## Linux x64 (experimental)
 
+On Linux x64, a compatible Next window can use AMD FSR at 2× or NVIDIA Optical Flow with an adaptive limit of 2× to 6×. The latter uses CUDA to interpolate frames and adjusts the number of generated frames to the display refresh rate. The limit does not guarantee a specific output frame rate.
+
 ### Flutter desktop
 
 Extract the Linux x64 FlutterUI preview archive into a new writable directory with an ASCII-only path. Run `./modavd-gui` at the top of that directory to launch the bundled Flutter window. Run it again to bring the window forward. The manager connects automatically and manages its own directory only. If supplied, `--root` must name that directory. Normal desktop launches pass the session through an anonymous pipe without writing a browser login file.

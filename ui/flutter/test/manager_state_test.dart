@@ -1133,6 +1133,7 @@ void main() {
 
   for (final (initial, destination, name, expected) in [
     ('off', 'xess', 'Intel XeSS', 4),
+    ('fsr', 'nvof', 'NVIDIA Optical Flow', 4),
     ('dlss', 'fsr', 'AMD FSR', 2),
     ('dlss', 'xess', 'Intel XeSS', 3),
   ]) {
@@ -1151,13 +1152,14 @@ void main() {
             'host_frame_generation': initial != 'off',
             'host_frame_generation_backend': initial,
             'host_frame_generation_available': true,
-            'host_frame_generation_backends': ['fsr', 'xess', 'dlss'],
+            'host_frame_generation_backends': ['fsr', 'nvof', 'xess', 'dlss'],
             'host_frame_generation_multiplier': initial == 'dlss' ? 6 : 2,
             'host_frame_generation_multipliers': initial == 'dlss'
                 ? [2, 3, 4, 5, 6]
                 : [],
             'host_frame_generation_multipliers_by_backend': {
               'fsr': [2],
+              'nvof': [2, 3, 4, 5, 6],
               'xess': [2, 3, 4],
               'dlss': [2, 3, 4, 5, 6],
             },
@@ -1195,8 +1197,14 @@ void main() {
         } else {
           await t.ensureVisible(picker);
           final control = t.widget<ManagerComboBox<int>>(picker);
-          expect(control.value, 2);
-          expect(control.items!.map((i) => i.value), [2, 3, 4]);
+          expect(control.value, destination == 'nvof' ? 6 : 2);
+          if (destination == 'nvof') {
+            expect(find.text(shell.strings.hostFlowLimit), findsOneWidget);
+          }
+          expect(
+            control.items!.map((i) => i.value),
+            destination == 'nvof' ? [2, 3, 4, 5, 6] : [2, 3, 4],
+          );
           await t.tap(picker);
           await t.pumpAndSettle();
           await t.tap(
