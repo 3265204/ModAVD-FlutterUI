@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:fluent_ui/fluent_ui.dart';
@@ -43,7 +44,7 @@ class _Transport extends Backend {
       );
 
   Json status = candidate();
-  Json? checkReply, settingsReply;
+  Json? checkReply, settingsReply, handoffReply;
   List<Json> instances = [running(3), running(1)];
   final reads = <String>[];
   final commands = <({String route, Object? body})>[];
@@ -79,13 +80,14 @@ class _Transport extends Backend {
       '/update/settings' => settingsReply ?? status,
       '/update/check' => pendingCheck ?? checkReply ?? status,
       '/update/apply' => {'id': 'j9', 'kind': 'update', 'state': 'running'},
+      '/update/handoff/take' => handoffReply,
       _ => throw StateError(route),
     };
   }
 }
 
 class _Manager extends Manager {
-  _Manager(this.api) {
+  _Manager(this.api, {super.managed}) {
     live = true;
     uiPreferences.value = (
       theme: 'light',
@@ -100,6 +102,7 @@ class _Manager extends Manager {
   final _Transport api;
   @override
   Future<void> refreshUiPreferences() async {}
+  bool get listening => hasListeners;
   void feed(Json response) {
     update = readUpdateStatus(response);
     notifyListeners();
@@ -180,6 +183,83 @@ void main() {
   );
 
   test(
+    'Linux desktop requires a version and a consistent update contract',
+    () async {
+      api.status = {
+        ...candidate(canInstall: true),
+        'linux_desktop': true,
+        'latest_version': '',
+      };
+      await expectLater(flow.review(), throwsA(isA<UpdateReviewExpired>()));
+      api.status['latest_version'] = 'v0.52.0';
+      final displayed = readUpdateStatus(api.status);
+      api.status['latest_version'] = 'v0.53.0';
+      await expectLater(
+        flow.review(displayed: displayed),
+        throwsA(isA<UpdateReviewExpired>()),
+      );
+      final review = (await flow.review())!;
+      api.status.remove('linux_desktop');
+      await expectLater(review.confirm(), throwsA(isA<UpdateReviewExpired>()));
+      expect(api.commands, isEmpty);
+    },
+  );
+
+  test('a Linux handoff must be claimed and its ID must match', () async {
+    final claims = UpdateResults();
+    final id = 'a' * 32;
+    api.status = {
+      'handoff': {'id': id},
+    };
+    expect(await claims.take(api), isNull);
+    expect(api.commands, isEmpty);
+    api.status['linux_desktop'] = true;
+    api.handoffReply = {'ok': true, 'id': 'b' * 32, 'message': 'wrong result'};
+    expect(await claims.take(api), isNull);
+    api.handoffReply = null;
+    api.status['handoff'] = {'id': 'c' * 32};
+    expect(await claims.take(api), isNull);
+    expect(api.commands, hasLength(2));
+  });
+
+  testWidgets('Linux restart shows only the claimed update result once', (
+    t,
+  ) async {
+    final id = 'a' * 32;
+    api.status = {
+      'linux_desktop': true,
+      'handoff': {'id': id, 'message': 'unclaimed'},
+    };
+    api.handoffReply = {'id': id, 'ok': true, 'message': 'Updated to 1.2.3'};
+    final manager = _Manager(api, managed: true);
+    addTearDown(manager.dispose);
+    await t.pumpWidget(Launcher(manager: manager));
+    await t.pumpAndSettle();
+    final shell = t.state<ShellState>(find.byType(Shell));
+    expect(shell.message, 'Updated to 1.2.3');
+    expect(api.commands.single.route, '/update/handoff/take');
+    expect(api.commands.single.body, {'id': id});
+    manager.feed(api.status);
+    await t.pump();
+    expect(api.commands, hasLength(1));
+    final next = 'b' * 32;
+    api.handoffReply = {
+      'id': next,
+      'ok': false,
+      'error': {'message': 'Failed', 'advice': 'Try again'},
+    };
+    manager.feed({
+      'linux_desktop': true,
+      'handoff': {'id': next},
+    });
+    await t.pumpAndSettle();
+    expect(shell.error, 'Failed\nTry again');
+    expect(api.commands, hasLength(2));
+    await t.pumpWidget(const SizedBox.shrink());
+    expect(manager.listening, isFalse);
+  }, skip: !Platform.isLinux);
+
+  test(
     'credentials use boolean receipts and never surface arbitrary secret text',
     () async {
       const secret = 'credential-secret-example';
@@ -235,6 +315,74 @@ void main() {
   );
 
   testWidgets(
+    'Linux desktop checks GitHub and pins the reviewed version during installation',
+    (t) async {
+      api.status = {
+        'linux_desktop': true,
+        'current_version': '',
+        'source': 'github',
+        'not_updatable_reason': 'Missing Linux bundle',
+      };
+      final manager = _Manager(api)..info = {'version': '1.0.2'};
+      addTearDown(manager.dispose);
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(1060, 1050);
+      addTearDown(t.view.resetDevicePixelRatio);
+      addTearDown(t.view.resetPhysicalSize);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      shell.go(5);
+      await t.pumpAndSettle();
+      final strings = shell.strings;
+      expect(
+        find.text(strings.currentVersion(strings.unknown, '')),
+        findsOneWidget,
+      );
+      expect(find.text('GitHub'), findsOneWidget);
+      expect(find.text('Missing Linux bundle'), findsOneWidget);
+      expect(find.text(strings.downloadCredential), findsNothing);
+      expect(find.text(strings.mirrorChyan), findsNothing);
+      expect(find.text(strings.downloadInstall), findsNothing);
+
+      api.status = {
+        ...candidate(canInstall: true),
+        'linux_desktop': true,
+        'current_version': 'v1.2.0',
+        'latest_version': 'v1.3.0',
+      };
+      final check = find.text(strings.checkUpdates);
+      await t.ensureVisible(check);
+      await t.tap(check);
+      await t.pumpAndSettle();
+      expect(check, findsOneWidget);
+      expect(find.text(strings.downloadCredential), findsNothing);
+      expect(
+        find.text(
+          strings.currentVersion('v1.2.0', strings.latestVersion('v1.3.0')),
+        ),
+        findsOneWidget,
+      );
+      final install = find.text(strings.downloadInstall);
+      await t.ensureVisible(install);
+      await t.tap(install);
+      // The manager stays busy while the shutdown confirmation is open.
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text(strings.shutdownUpdateTitle), findsOneWidget);
+      expect(api.commands.single.route, '/update/check');
+      await t.tap(find.text(strings.shutdownAndUpdate));
+      await t.pump(const Duration(seconds: 1));
+      expect(api.commands.last.route, '/update/apply');
+      expect(api.commands.last.body, {
+        'confirmed': [1, 3],
+        'version': 'v1.3.0',
+      });
+      await t.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
     'Launcher settings stays check-only; a delayed check cannot replace a newer event',
     (t) async {
       final manager = _Manager(api);
@@ -250,6 +398,7 @@ void main() {
       await t.pumpAndSettle();
       final strings = shell.strings;
       expect(find.byType(UpdateSettingsPanel), findsOneWidget);
+      expect(find.text(strings.downloadCredential), findsOneWidget);
       expect(find.text(strings.checkOnlyBuild), findsOneWidget);
       expect(find.text(strings.downloadInstall), findsNothing);
       final answer = Completer<Json>();

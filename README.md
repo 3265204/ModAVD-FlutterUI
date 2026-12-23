@@ -442,7 +442,9 @@ Apple Silicon macOS 可运行 `ModAVD` 管理器；`ModAVD.app` 放在包根目�
 
 ## 更新 ModAVD
 
-`modavd update` 更新根目录里的整个 ModAVD 包（模拟器、组件、脚本，也包括 `ModAVD.exe` 和 `tools\modavd.exe` 自己），和 AUTO-MAS 里的 ModAVD 一键更新做的是同一件事，用的也是同一个 `<根>\.update\` 目录和状态文件：哪边更新到一半被打断，另一边都能接着补完或退回。有自己更新设置的调用方（比如 AUTO-MAS）可以每次用 `--source`、`--cdk-dpapi` 传自己的更新源和 CDK，不必改管理器里的设置。
+Linux x64 用户请看[更新 Linux 桌面整包](#更新-linux-桌面整包)。
+
+在 Windows 上，`modavd update` 更新根目录里的整个 ModAVD 包（模拟器、组件、脚本，也包括 `ModAVD.exe` 和 `tools\modavd.exe` 自己），和 AUTO-MAS 里的 ModAVD 一键更新做的是同一件事，用的也是同一个 `<根>\.update\` 目录和状态文件：哪边更新到一半被打断，另一边都能接着补完或退回。有自己更新设置的调用方（比如 AUTO-MAS）可以每次用 `--source`、`--cdk-dpapi` 传自己的更新源和 CDK，不必改管理器里的设置。
 
 - 只做明确要求的那一步，不自动联网、不在后台下载：
   - `modavd update`（`status`）只看本地；`check` 查最新版本；
@@ -487,13 +489,15 @@ ModAVD 的发布包里没有 adb（平台工具 37.0.1）和 Google 系统镜像
 
 ### Flutter 桌面版
 
-将 Linux x64 FlutterUI 预览包解压到一个可写、路径只含英文字符和数字等 ASCII 字符的新目录。运行目录顶层的 `./modavd-gui`，它会启动同一目录的 Flutter 窗口。再次运行会唤回已有窗口。无需手工连接服务。管理器只管理所在目录，`--root` 只能指定同一目录。正常桌面启动通过匿名管道交接会话，不写浏览器登录文件。
+在 [ModAVD 发布页](https://github.com/ModAVD/ModAVD/releases)选择带 `ModAVD-X.Y.Z-linux-x64.tar.gz` 的版本。桌面整包包含 Flutter 管理器、命令行和 Next 实例窗口（Fishtank）。Android SDK、模拟器引擎和系统镜像需要另行准备。
+
+核对发布页的 SHA-256 后，解压到一个可写、路径只含 ASCII 字符的新目录。运行目录顶层的 `./modavd-gui`，它会启动同一目录的 Flutter 窗口。再次运行会唤回已有窗口。无需手工连接服务。管理器只管理所在目录，`--root` 只能指定同一目录。正常桌面启动通过匿名管道交接会话，不写浏览器登录文件。
 
 Linux x64 管理器窗口会按所在显示器的刷新率绘制动画，不改变模拟器帧率。高刷适配使用 Flutter 3.50.2 和 3.50.3 的 GTK 私有接口。其他引擎版本保留 Flutter 默认调度。如果出现显示异常，退出管理器后运行 `MODAVD_FLUTTER_VSYNC=default ./modavd-gui` 可临时恢复默认调度。
 
 要在应用菜单和任务栏显示 ModAVD 图标，把解压目录放到固定位置，运行一次 `./install-desktop.sh`（无需 sudo）。从应用菜单搜索 ModAVD 即可启动，也可将它固定到任务栏。移动目录后在新位置重新运行脚本。运行 `./install-desktop.sh --uninstall` 可移除当前用户的菜单入口，保留程序和实例。
 
-包内有命令行 `modavd` 和 Flutter 运行库，宿主需要 GTK 3。Android SDK 和系统镜像需按下文准备。可以先打开「引擎组件」核对 SDK，或在包内运行 `./modavd --root "$PWD" check`。Next 实例的独立窗口组件（Fishtank）由 ModAVD 单独构建，不在 FlutterUI 预览包内。
+包内自带 Flutter 运行库，宿主需要 GTK 3。按下文准备 SDK。可以先打开「引擎组件」核对 SDK，或在包内运行 `./modavd --root "$PWD" check`。单独下载的 FlutterUI 预览包没有 Fishtank。
 
 当管理器报告 Next 实例窗口的安装状态时，可在「引擎组件」的「可选组件」中查看。安装后点击「刷新组件」即可更新状态。无头运行无需安装窗口组件。
 
@@ -501,9 +505,21 @@ Linux x64 管理器窗口会按所在显示器的刷新率绘制动画，不改�
 
 自行编译需安装 Go 1.26.5 或更新版本、Flutter（CI 用 3.50.2）、Clang、CMake、Ninja、pkg-config 和 GTK 3 开发文件。运行 `./build.sh flutter`，输出到 `out/flutter-linux-x64/`，无需 WebKitGTK。
 
+### 更新 Linux 桌面整包
+
+更新需要 `/usr/bin/python3` 为 Python 3.11 或更高版本。请使用拥有安装目录的普通用户，先备份重要数据。更新会在原目录替换管理器、命令行和 Fishtank，保留 `sdk/`、`avd/`、`logs/` 和 `mas-avd.json`。
+
+1. 从安装目录运行 `./modavd-gui`，打开「应用设置 → 管理器更新 → 检查更新」。Linux 只从 GitHub 检查和下载桌面整包。
+2. 核对版本后点「下载并安装」。如有实例在运行，先保存游戏进度，确认列表后点「关机并更新」。
+3. 管理器下载并校验新版，关闭已确认的实例，然后退出。安装程序换好文件后会重新打开管理器，显示更新结果。
+
+**手动更新**也需要新旧两份桌面整包带兼容的 `modavd-manifest.json`，且新包版本更高。核对新版附件的 SHA-256，解压到旧安装目录以外的新目录。正常关闭所有实例，退出管理器、实例窗口和使用旧目录的 CLI 或 MCP 服务。进入**新包**目录，执行 `./update.sh "/path/to/old"`，将参数换成旧安装目录的绝对路径。完成后仍从**旧目录**运行 `./modavd-gui`。
+
+单独的 FlutterUI 预览包和管理器 ZIP 可检查 GitHub 上的版本。缺少整包清单时，当前版本显示「未知」，无法原地升级。
+
 ### 命令行、Wails 桌面版和 SDK 准备
 
-在[管理器 Releases](https://github.com/ModAVD/ModAVDManager/releases) 选择提供 `linux-x64.zip` 的版本，按同一 Release 的 `SHA256SUMS.txt` 核对后解压。用 `./modavd-gui --root <已有根目录>` 启动，或用 `./modavd --root <已有根目录> check` 检查环境。GTK 桌面版也接受 `--browser` 参数，但两种方式都需要 GTK 3 和 WebKitGTK 4.1 运行库；没有这些库可直接用 CLI。ZIP 不带 SDK、引擎、镜像或 Fishtank。手工准备的 SDK 没有整包版本，主页不会把 SDK 或 Preview 引擎号当作整包号，Linux 不检查或安装整包更新。
+在[管理器 Releases](https://github.com/ModAVD/ModAVDManager/releases) 选择提供 `linux-x64.zip` 的版本，按同一 Release 的 `SHA256SUMS.txt` 核对后解压。用 `./modavd-gui --root <已有根目录>` 启动，或用 `./modavd --root <已有根目录> check` 检查环境。GTK 桌面版也接受 `--browser` 参数，但两种方式都需要 GTK 3 和 WebKitGTK 4.1 运行库；没有这些库可直接用 CLI。ZIP 不带 SDK、引擎、镜像或 Fishtank。手工准备的 SDK 没有整包版本，主页不会把 SDK 或 Preview 引擎号当作整包号。
 
 在 Linux x64 上用 Go 1.26.5 或更新版本构建。命令行和桌面管理器是两个独立程序，可以单独构建和运行。
 
@@ -544,13 +560,13 @@ Linux Next 默认使用系统机型。实验性的机型选择仅在 Google Play
 
 请先备份实例，在该实例的 `modavd.toml` 的 `[guest]` 下明确设置 `next_kernelsu = "on"`，再从机型列表选择内置预设。首次启用会多一次冷启动。改回系统默认机型并重新开机就会使用原始启动镜像，已安装的客体文件会保留。选择预设时，KernelSU 会给客体 ADB shell 高权限，不给普通应用授权。游戏可能限制这类运行环境。机型只影响 Android 报告的制造商、品牌和型号，不会改变实际硬件或保证游戏开放高帧率。
 
-Linux Next 以 `-no-window -no-qt` 启动预览版引擎。要从管理器或用 `start 0 --window` 打开实例窗口，请把 Linux 版 Fishtank 和随附的 `lib64/` 等文件装到 `<根目录>/ui/fishtank/`，确保其中的 `fishtank` 可执行，并提供 X11 或 XWayland。窗口组件缺失时，带窗口启动会报错。创建实例和 `start 0 --headless` 无需安装该组件。实例已经在后台运行时，`start 0 --window` 只打开或复用独立窗口，`info 0` 可查看引擎和窗口各自的进程号。
+Linux Next 以 `-no-window -no-qt` 启动预览版引擎。使用单独的管理器包时，要从管理器或用 `start 0 --window` 打开实例窗口，请把 Linux 版 Fishtank 和随附的 `lib64/` 等文件装到 `<根目录>/ui/fishtank/`，确保其中的 `fishtank` 可执行，并提供 X11 或 XWayland。窗口组件缺失时，带窗口启动会报错。创建实例和 `start 0 --headless` 无需安装该组件。实例已经在后台运行时，`start 0 --window` 只打开或复用独立窗口，`info 0` 可查看引擎和窗口各自的进程号。
 
 要在窗口中编辑按键映射，把本次构建的命令行程序放到 `<根目录>/modavd` 并保留执行权限。打开目标应用后按 F10 或点标题栏的键盘按钮，添加控件并选择「保存并启用」。窗口调用管理器保存到对应实例的 `modavd-keymap.json`，可以用 `keymap get 0` 核对。
 
 用 `set 0 --fps 144` 等命令设置高于 60 Hz 的目标后，下次冷启动会把 Android 的最低和峰值刷新率设为相同的值。调回 60 Hz 或更低时，下次冷启动会恢复原设置。运行中改档后重新打开窗口不会提前应用。应用的实际帧率仍取决于应用和硬件。
 
-Linux x64 暂无整包，尚不支持执行桥、向应用授予 root、客体库补丁、克隆和离线磁盘工具。
+Linux x64 尚不支持执行桥、向应用授予 root、客体库补丁、克隆和离线磁盘工具。
 
 ## 构建
 

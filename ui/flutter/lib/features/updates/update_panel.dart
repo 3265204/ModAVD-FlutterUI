@@ -48,9 +48,17 @@ class UpdateSettingsPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = context.strings;
     final canChange = live && !checking && !saving && job == null;
-    final installed = status.installed.isEmpty
-        ? fallbackVersion
-        : status.installed;
+    final installed = status.installed.isNotEmpty
+        ? status.installed
+        : status.linuxDesktop
+        ? strings.unknown
+        : fallbackVersion;
+    final offerInstall = status.hasCandidate && status.installOffered;
+    Widget checkButton() => button(
+      strings.checkUpdates,
+      canChange ? onCheck : null,
+      busy: checking,
+    );
     final progress = job == null ? '' : strings.taskSummary(job!);
     final summary = status.error.isNotEmpty
         ? status.error
@@ -78,7 +86,7 @@ class UpdateSettingsPanel extends StatelessWidget {
             status.latest.isEmpty ? '' : strings.latestVersion(status.latest),
           ),
           summary,
-          action: status.hasCandidate && status.installOffered
+          action: offerInstall
               ? button(
                   status.staged
                       ? strings.installDownloaded
@@ -86,32 +94,36 @@ class UpdateSettingsPanel extends StatelessWidget {
                   canChange && status.canInstall ? onInstall : null,
                   primary: true,
                 )
-              : button(
-                  strings.checkUpdates,
-                  canChange ? onCheck : null,
-                  busy: checking,
-                ),
+              : checkButton(),
         ),
-        line(
-          FluentIcons.cloud_download,
-          strings.updateSource,
-          status.channel == null ? strings.unknown : '',
-          action: choice(
-            {
-              UpdateChannel.github.wire: 'GitHub',
-              UpdateChannel.mirror.wire: strings.mirrorChyan,
-            },
-            status.channel?.wire ?? '',
-            (value) {
-              final channel = UpdateChannel.read(value);
-              if (channel != null && channel != status.channel) {
-                onSource(channel);
-              }
-            },
-            width: 136,
-            enabled: canChange,
+        if (status.linuxDesktop)
+          line(
+            FluentIcons.cloud_download,
+            strings.updateSource,
+            'GitHub',
+            action: offerInstall ? checkButton() : null,
+          )
+        else
+          line(
+            FluentIcons.cloud_download,
+            strings.updateSource,
+            status.channel == null ? strings.unknown : '',
+            action: choice(
+              {
+                UpdateChannel.github.wire: 'GitHub',
+                UpdateChannel.mirror.wire: strings.mirrorChyan,
+              },
+              status.channel?.wire ?? '',
+              (value) {
+                final channel = UpdateChannel.read(value);
+                if (channel != null && channel != status.channel) {
+                  onSource(channel);
+                }
+              },
+              width: 136,
+              enabled: canChange,
+            ),
           ),
-        ),
         MotionPresence(
           child: job == null
               ? null
@@ -123,36 +135,39 @@ class UpdateSettingsPanel extends StatelessWidget {
                   ),
                 ),
         ),
-        ManagerExpander(
-          animationDuration: disclosureDuration,
-          animationCurve: MotionSpec.unfold,
-          header: Text(strings.downloadCredential),
-          content: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final credential in UpdateCredential.values)
-                line(
-                  FluentIcons.lock,
-                  credential.label(strings),
-                  switch (status.saved(credential)) {
-                    true => strings.saved,
-                    false => strings.notSet,
-                    null => strings.notRead,
-                  },
-                  action: button(
-                    strings.configureMenu,
-                    canChange && status.saved(credential) != null
-                        ? () => onCredential(
-                            credential,
-                            status.saved(credential)!,
-                          )
-                        : null,
+        if (!status.linuxDesktop)
+          ManagerExpander(
+            animationDuration: disclosureDuration,
+            animationCurve: MotionSpec.unfold,
+            header: Text(strings.downloadCredential),
+            content: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final credential in UpdateCredential.values)
+                  line(
+                    FluentIcons.lock,
+                    credential.label(strings),
+                    switch (status.saved(credential)) {
+                      true => strings.saved,
+                      false => strings.notSet,
+                      null => strings.notRead,
+                    },
+                    action: button(
+                      strings.configureMenu,
+                      canChange && status.saved(credential) != null
+                          ? () => onCredential(
+                              credential,
+                              status.saved(credential)!,
+                            )
+                          : null,
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
-        if (status.hasCandidate && !status.installOffered)
+        if (!status.installOffered &&
+            (status.hasCandidate ||
+                (status.linuxDesktop && status.unsupported.isNotEmpty)))
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
             child: muted(

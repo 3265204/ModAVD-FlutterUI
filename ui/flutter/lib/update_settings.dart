@@ -1,6 +1,26 @@
 part of 'main.dart';
 
 extension UpdateSettings on ShellState {
+  void _observeUpdateResult() {
+    if (!mounted || !m.connected || !m.live || m.expired) return;
+    final session = m.sessionKey;
+    final first = !identical(session, _updateSession);
+    _updateSession = session;
+    // The initial event stream omits update status. Read it once on a
+    // managed Linux launch. Later handoffs arrive in update events.
+    if (m.update?.handoffId == null &&
+        !(first && m.managed && Platform.isLinux)) {
+      return;
+    }
+    unawaited(
+      _updateResults.take(m.api, m.update).then((result) {
+        if (result != null && mounted && identical(session, m.sessionKey)) {
+          notice(result.message, failure: result.failure);
+        }
+      }),
+    );
+  }
+
   Widget _updateSection(Json cached) {
     final status = m.update ?? readUpdateStatus(cached);
     return UpdateSettingsPanel(
@@ -24,7 +44,7 @@ extension UpdateSettings on ShellState {
         return (reply?.status, reply?.confirmed ?? false);
       }),
       onCredential: _editManagerCredential,
-      onInstall: _reviewManagerUpdate,
+      onInstall: () => _reviewManagerUpdate(status),
       onHomepage: m.root['homepage_supported'] == true
           ? () => mutate('/open', body: {'what': 'homepage'})
           : null,
@@ -76,11 +96,11 @@ extension UpdateSettings on ShellState {
     }, flow: flow);
   }
 
-  Future<void> _reviewManagerUpdate() async {
+  Future<void> _reviewManagerUpdate(UpdateStatus displayed) async {
     final flow = _updateFlowForPage();
     await run(() async {
       try {
-        final review = await flow.review();
+        final review = await flow.review(displayed: displayed);
         if (review == null || !review.current) return;
         final active = review.instances;
         if (active.isNotEmpty) {

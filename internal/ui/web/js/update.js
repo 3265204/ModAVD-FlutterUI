@@ -39,6 +39,7 @@ async function claimHandoff(x) {
 }
 
 const installable = (v) => !!(v?.can_install && v.updatable && !v.updater_upgrade_required && (v.update_available || v.prepared_update)
+  && (!v.linux_desktop || v.latest_version)
   && !pending && !v.checking && !activeJob('update'));
 
 function minimumUpdaterNotice(v) {
@@ -92,12 +93,17 @@ export function createUpdatePanel() {
   const secret = h('input', { type: 'password', id: 'upd-credential', class: 'input', autocomplete: 'off', spellcheck: 'false', maxlength: '256' });
   const save = btn('btn btn-secondary', t('保存'), () => saveCredential(secret.value.trim()));
   const clear = btn('btn btn-ghost', t('清除'), () => saveCredential(''));
-  const source = h('div', { class: 'fields' },
+  const sourceSettings = h('div', { class: 'fields' },
     h('div', { class: 'f-ctl upd-source-choice' }, seg),
     secretLabel, h('div', { class: 'f-ctl upd-inline' }, secret, save, clear));
+  const github = h('span', { text: 'GitHub' });
+  const source = h('div', null, github, sourceSettings);
   const checkBtn = btn('btn btn-secondary', [icon('refresh'), t('检查更新')], () => check());
   const installBtn = btn('btn btn-primary', [icon('download'), t('更新')], () => {
-    if (installable(S.update)) confirmInstall(apply);
+    if (!installable(S.update)) return;
+    // Keep the version the user saw even if an update event arrives during confirmation.
+    const version = S.update.linux_desktop ? S.update.latest_version : null;
+    confirmInstall(confirmed => apply(confirmed, version));
   }, { disabled: true });
 
   let requestError = null;
@@ -119,9 +125,9 @@ export function createUpdatePanel() {
     return run({ kind: 'check' }, () => api.post('/api/update/check').then(onUpdate));
   }
 
-  function apply(confirmed) {
+  function apply(confirmed, version) {
     return run({ kind: 'install' }, async () => {
-      const j = await api.post('/api/update/apply', { confirmed });
+      const j = await api.post('/api/update/apply', version ? { confirmed, version } : { confirmed });
       const seen = S.jobs.get(j.id);
       if (seen && seen.state !== 'running') notifyJob(seen);
       else {
@@ -157,24 +163,27 @@ export function createUpdatePanel() {
     const checking = v?.checking || pending?.kind === 'check';
     const installing = !!job || pending?.kind === 'install' || !!lastJob?.result?.handoff;
     const blocked = !!pending || checking || installing;
+    const linux = v?.linux_desktop === true;
+    github.hidden = !linux;
+    sourceSettings.hidden = !v || linux;
     const chosen = pending?.source || v?.source || 'github';
     if (credentialSource !== chosen) {
       credentialSource = chosen;
       secret.value = '';
     }
     for (const r of radios) {
-      r.disabled = !v || blocked;
+      r.disabled = !v || linux || blocked;
       r.checked = r.value === chosen;
     }
     const mirror = chosen === 'mirrorchyan';
     const stored = mirror ? v?.cdk_set : v?.github_token_set;
     setText(secretLabel, mirror ? t('Mirror 酱 CDK') : t('GitHub token'));
     secret.placeholder = stored ? t('已填，输入新的会替换') : '';
-    secret.disabled = clear.disabled = !v || blocked;
+    secret.disabled = clear.disabled = !v || linux || blocked;
     save.disabled = secret.disabled || !secret.value.trim();
     clear.hidden = !stored;
 
-    setText(current, ver(v?.current_version) || '—');
+    setText(current, ver(v?.current_version) || (linux ? t('未知') : '—'));
     setText(latest, ver(v?.latest_version || (v?.prepared_update && v.prepared_version)) || '—');
     checkBtn.disabled = blocked;
     installBtn.disabled = installing || !installable(v);
@@ -188,12 +197,12 @@ export function createUpdatePanel() {
       : lastJob?.result?.message || (handoffResult?.ok ? handoffResult.message : '');
     const warning = !checking && !requestError && (job || lastJob)?.warnings?.at(-1);
     const idle = !checking && !installing;
-    const unavailable = idle && v && !v.can_install && t('这个管理器不能自己更新');
+    const unavailable = idle && v && !v.can_install && !(linux && v.not_updatable_reason) && t('这个管理器不能自己更新');
     const reason = idle && v?.not_updatable_reason;
     const prerequisite = idle && minimumUpdaterNotice(v);
-    installBtn.hidden = !!v?.updater_upgrade_required;
-    const prepared = idle && !failure && !prerequisite && v?.prepared_update && v.message;
-    const message = [...new Set([failure ? '' : activity, unavailable, reason, prerequisite, prepared, warning].filter(Boolean))].join('\n');
+    installBtn.hidden = !!v?.updater_upgrade_required || (linux && !v.can_install);
+    const summary = idle && !failure && !prerequisite && (linux || v?.prepared_update) && v.message;
+    const message = [...new Set([failure ? '' : activity, unavailable, reason, prerequisite, summary, warning].filter(Boolean))].join('\n');
     const step = job?.progress;
     attr(bar, 'value', step?.total > 0 ? 100 * step.done / step.total : null);
     bar.hidden = !checking && !installing;

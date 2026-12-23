@@ -1,4 +1,11 @@
 {
+  "请用拥有安装目录的普通用户更新": "Update as the non-root user who owns the installation folder",
+  "Linux 桌面包校验失败，请检查本机程序、下载包和可用空间": "Linux package verification failed. Check the installed files, download and free disk space.",
+  "正在核对 Linux 桌面包": "Verifying the Linux desktop package",
+  "请先安装 Python 3.11 或更高版本再更新": "Install Python 3.11 or later before updating",
+  "请先安装带更新程序的 Linux x64 整包，再从整包目录启动管理器": "Install the Linux x64 package with the updater and start the manager from that folder",
+  "请等其他任务完成，重新确认要关的实例后再下载更新": "Wait for other tasks to finish, then confirm which instances to shut down and download the update again",
+  "请重新检查 Linux 更新并确认要安装的版本": "Check for Linux updates again and confirm the version to install",
   "来源实例的方案已变化，请重新选择": "The source profiles have changed. Select the profile again.",
   "请重新确认导出范围": "Confirm the export selection again",
   "修改应用 root 设置": "Change root access for apps",

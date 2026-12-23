@@ -3,8 +3,35 @@ import '../../backend.dart';
 import '../../domain/instance_target.dart';
 import '../../domain/manager_update.dart';
 
-/// This client never invokes updater CLI or claims a handoff. The existing Go
-/// can_install check is required before an install can even be reviewed.
+/// The Go manager owns installation. A handoff notification may be shown only
+/// after this window wins the one-time claim, including after a restart.
+final class UpdateResults {
+  Backend? _owner;
+  final _claimed = <String>{};
+
+  Future<UpdateResult?> take(Backend api, [UpdateStatus? status]) async {
+    if (!identical(_owner, api)) {
+      _owner = api;
+      _claimed.clear();
+    }
+    String? id;
+    try {
+      status ??= readUpdateStatus(await api.get('/update'));
+      id = status.handoffId;
+      if (id == null || !identical(_owner, api) || !_claimed.add(id)) {
+        return null;
+      }
+      final reply = await api.post('/update/handoff/take', {'id': id});
+      return identical(_owner, api) ? readClaimedUpdate(id, reply) : null;
+    } on Object {
+      // This optional notification must not disrupt the live connection.
+      if (identical(_owner, api)) _claimed.remove(id);
+      return null;
+    }
+  }
+}
+
+/// The Go can_install check is required before an install can be reviewed.
 final class UpdateFlow {
   const UpdateFlow(this._actions, this._visible);
   final ManagerActions _actions;
@@ -75,10 +102,15 @@ final class UpdateFlow {
     }
   }
 
-  Future<UpdateReview?> review() async {
+  Future<UpdateReview?> review({UpdateStatus? displayed}) async {
     if (!current) return null;
     final status = await _updateGate();
     if (status == null) return null;
+    if (displayed != null &&
+        (displayed.linuxDesktop || status.linuxDesktop) &&
+        !displayed.sameCandidateAs(status)) {
+      throw const UpdateReviewExpired();
+    }
     final instances = await _running();
     if (instances == null) return null;
     return UpdateReview._(this, status, instances);
@@ -172,13 +204,7 @@ final class UpdateReview {
     _attempted = true;
     final refreshed = await _flow._updateGate();
     if (refreshed == null) return null;
-    if ((
-          refreshed.installed,
-          refreshed.latest,
-          refreshed.staged,
-          refreshed.channel,
-        ) !=
-        (_status.installed, _status.latest, _status.staged, _status.channel)) {
+    if (!_status.sameCandidateAs(refreshed)) {
       throw const UpdateReviewExpired();
     }
     final latest = await _flow._running();
@@ -197,6 +223,7 @@ final class UpdateReview {
       '/update/apply',
       body: {
         'confirmed': [for (final row in instances) row.index],
+        if (_status.linuxDesktop) 'version': _status.latest,
       },
     );
   }

@@ -39,8 +39,9 @@ async function page(post, instances = []) {
     }, { context });
   });
   await module.evaluate();
+  const settings = v => { stubs['./store.js'].S.update = v; return module.namespace.createUpdatePanel(); };
   return { installable: module.namespace.installable, update: value => module.namespace.onUpdate({ handoff: value }),
-    panel: v => { stubs['./store.js'].S.update = v; return module.namespace.createUpdatePanel().body; },
+    settings, panel: v => settings(v).body,
     confirm: () => module.namespace.confirmInstall(confirmed => requests.push(JSON.stringify(confirmed))),
     result: () => module.namespace.handoffResult, requests, notices, dialogs };
 }
@@ -133,6 +134,53 @@ test('dismissing the shutdown confirmation never starts an update', async () => 
   p.confirm();
   p.dialogs[0].close();
   assert.equal(p.requests.length, 0);
+});
+
+test('Linux shows GitHub alone and pins the version displayed before shutdown approval', async () => {
+  const calls = [];
+  const p = await page(async (path, body) => {
+    calls.push([path, JSON.stringify(body)]);
+    return { id: 'j2' };
+  }, [{ index: 2, title: 'Test', running: true }]);
+  const v = { linux_desktop: true, can_install: true, updatable: true, update_available: true };
+  assert.equal(p.installable(v), false);
+  v.latest_version = 'v1.2.3';
+  const { source, body } = p.settings(v);
+  assert.equal(source.kids[0].hidden, false);
+  assert.equal(source.kids[0].attrs.text, 'GitHub');
+  assert.equal(source.kids[1].hidden, true);
+  const install = body.kids[1].kids[1];
+  assert.equal(install.disabled, false);
+  install.run();
+  assert.equal(calls.length, 0);
+  v.latest_version = 'v1.2.4';
+  p.dialogs[0].actions.ok.run();
+  await settle();
+  assert.deepEqual(calls, [['/api/update/apply', '{"confirmed":[2],"version":"v1.2.3"}']]);
+});
+
+test('standalone Linux explains why it cannot install and shows an unknown package version', async () => {
+  const p = await page(async () => {});
+  const [versions, buttons, progress] = p.panel({
+    linux_desktop: true, can_install: false, not_updatable_reason: 'Missing bundle', message: 'No release',
+  }).kids;
+  assert.equal(versions.kids[1].text, '未知');
+  assert.equal(buttons.kids[1].hidden, true);
+  assert.equal(progress.kids[1].text, 'Missing bundle\nNo release');
+});
+
+test('the original update request still sends only confirmed indexes', async () => {
+  const calls = [];
+  const p = await page(async (path, body) => {
+    calls.push([path, JSON.stringify(body)]);
+    return { id: 'j1' };
+  });
+  const { source, body } = p.settings({ can_install: true, updatable: true, update_available: true, latest_version: 'v1.2.3' });
+  assert.equal(source.kids[0].hidden, true);
+  assert.equal(source.kids[1].hidden, false);
+  body.kids[1].kids[1].run();
+  await settle();
+  assert.deepEqual(calls, [['/api/update/apply', '{"confirmed":[]}']]);
 });
 
 test('a newer release below its minimum is visible but cannot be installed', async () => {

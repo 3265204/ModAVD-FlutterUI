@@ -27,6 +27,8 @@ typedef UpdateStatus = ({
   String message,
   String error,
   String unsupported,
+  bool linuxDesktop,
+  String? handoffId,
   bool checking,
   bool staged,
   bool available,
@@ -51,6 +53,8 @@ UpdateStatus readUpdateStatus(Json raw) {
   }
 
   final checkError = error(raw['error']);
+  final linux = raw['linux_desktop'] == true;
+  final id = obj(raw['handoff'])['id'];
   return (
     installed: _text(raw['current_version']),
     latest: _text(raw['latest_version']),
@@ -59,6 +63,10 @@ UpdateStatus readUpdateStatus(Json raw) {
         ? checkError
         : error(raw['last_update_failure']),
     unsupported: _text(raw['not_updatable_reason']),
+    linuxDesktop: linux,
+    handoffId: linux && id is String && RegExp(r'^[a-f0-9]{32}$').hasMatch(id)
+        ? id
+        : null,
     checking: raw['checking'] == true,
     staged: raw['prepared_update'] == true,
     available: raw['update_available'] == true,
@@ -70,13 +78,37 @@ UpdateStatus readUpdateStatus(Json raw) {
   );
 }
 
+typedef UpdateResult = ({String message, bool failure});
+
+UpdateResult? readClaimedUpdate(String id, Json reply) {
+  if (reply['id'] != id || reply['ok'] is! bool) return null;
+  final failure = reply['ok'] == false;
+  final error = obj(reply['error']);
+  final detail = failure ? _text(error['message']) : '';
+  final message = detail.isEmpty ? _text(reply['message']) : detail;
+  if (message.isEmpty) return null;
+  final advice = failure ? _text(error['advice']) : '';
+  return (
+    message: advice.isEmpty ? message : '$message\n$advice',
+    failure: failure,
+  );
+}
+
 extension UpdateStatusMeaning on UpdateStatus {
   bool? saved(UpdateCredential credential) => switch (credential) {
     UpdateCredential.mirror => mirrorSaved,
     UpdateCredential.github => githubSaved,
   };
   bool get canInstall => installOffered && updatable != false;
-  bool get hasCandidate => available || staged;
+  bool get hasCandidate =>
+      (available || staged) && (!linuxDesktop || latest.isNotEmpty);
+
+  bool sameCandidateAs(UpdateStatus other) =>
+      installed == other.installed &&
+      latest == other.latest &&
+      staged == other.staged &&
+      channel == other.channel &&
+      linuxDesktop == other.linuxDesktop;
 }
 
 JobSnapshot? activeUpdate(Iterable<Json> jobs) {

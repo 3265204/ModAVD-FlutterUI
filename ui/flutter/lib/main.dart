@@ -846,6 +846,9 @@ class ShellState extends State<Shell>
   String message = '', error = '';
   bool recheck = false;
   Timer? notifier;
+  final _updateResults = UpdateResults();
+  late final VoidCallback _updateListener = _observeUpdateResult;
+  Object? _updateSession;
   final cache = <String, Future<Json>>{};
   final _settledReads = Expando<Json>();
   var _paneAbort = Completer<void>();
@@ -908,6 +911,8 @@ class ShellState extends State<Shell>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    m.addListener(_updateListener);
+    _updateListener();
     _searchFlyout.addListener(_scheduleTitleBarMetrics);
     ManagerLicenses.ensureRegistered();
     _exitListener = AppLifecycleListener(
@@ -918,6 +923,16 @@ class ShellState extends State<Shell>
     if (initial == AppLifecycleState.hidden ||
         initial == AppLifecycleState.paused) {
       _visibilityChanged(initial!);
+    }
+  }
+
+  @override
+  void didUpdateWidget(Shell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.manager, m)) {
+      oldWidget.manager.removeListener(_updateListener);
+      m.addListener(_updateListener);
+      _updateListener();
     }
   }
 
@@ -1044,6 +1059,7 @@ class ShellState extends State<Shell>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    m.removeListener(_updateListener);
     _modalBarrierSource?.removeListener(_scheduleTitleBarMetrics);
     _searchFlyout.removeListener(_scheduleTitleBarMetrics);
     _paneAbort.complete();
