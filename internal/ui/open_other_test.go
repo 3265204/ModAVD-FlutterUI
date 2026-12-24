@@ -16,8 +16,6 @@ import (
 )
 
 func TestOpenUnsupportedBeforeSideEffects(t *testing.T) {
-	t.Setenv("DISPLAY", "")
-	t.Setenv("WAYLAND_DISPLAY", "")
 	for _, body := range []string{`{"what":"root"}`, `{"what":"logs"}`, `{"what":"instance","index":1}`, `{"what":"homepage"}`} {
 		t.Run(body, func(t *testing.T) {
 			r, err := root.New(testutil.TempDir(t))
@@ -49,8 +47,6 @@ func TestOpenUnsupportedBeforeSideEffects(t *testing.T) {
 }
 
 func TestShellOpenUnsupported(t *testing.T) {
-	t.Setenv("DISPLAY", "")
-	t.Setenv("WAYLAND_DISPLAY", "")
 	if err := shellOpen(testutil.TempDir(t)); errs.CodeOf(err) != errs.Unsupported {
 		t.Fatalf("shellOpen: %v, want unsupported", err)
 	}

@@ -1,2 +1,2 @@
-Linux x64 桌面整包可在管理器里检查并安装更新，保留 SDK、实例和设置
-Linux x64 desktop bundles can check for and install updates in the manager while keeping the SDK, instances and settings
+Linux 桌面整包支持更新时，可在 Flutter 设置中查看版本、确认关机并安装更新
+When the Linux desktop bundle supports updates, Flutter settings show the version and let you confirm shutdown and install the update

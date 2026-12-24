@@ -20,7 +20,6 @@ const updateCheckTimeout = time.Minute
 // updateView is GET /api/update and the "update" event.
 type updateView struct {
 	*update.Status
-	LinuxDesktop   bool       `json:"linux_desktop,omitempty"`
 	Checking       bool       `json:"checking"`
 	CheckedAt      string     `json:"checked_at"`      // RFC 3339, "" when not checked since the manager started
 	Error          *errorBody `json:"error"`           // the last check's failure
@@ -55,7 +54,6 @@ func (s *server) updateView() updateView { return s.updateViewAfterCheck(nil) }
 func (s *server) updateViewAfterCheck(fresh *update.Status) updateView {
 	u := s.updater()
 	st := u.Status()
-	linux := s.linuxDesktopStatus(st)
 	lastFailure := u.LastManagerFailure(st)
 	p := s.upd
 	p.mu.Lock()
@@ -68,9 +66,7 @@ func (s *server) updateViewAfterCheck(fresh *update.Status) updateView {
 			cur, known := update.ParseVersion(st.CurrentVersion)
 			st.UpdateAvailable = !known || cur.Less(latest)
 		}
-		if linux {
-			st.Message = c.Message
-		} else if c == fresh && st.Updatable && c.Updatable && st.CurrentVersion == c.CurrentVersion && st.UpdateAvailable == c.UpdateAvailable {
+		if c == fresh && st.Updatable && c.Updatable && st.CurrentVersion == c.CurrentVersion && st.UpdateAvailable == c.UpdateAvailable {
 			// This response and its event can use the scan from the check that
 			// just completed. A later refresh must not reuse a negative Classic
 			// result; an instance could have been registered in the meantime.
@@ -79,8 +75,8 @@ func (s *server) updateViewAfterCheck(fresh *update.Status) updateView {
 			u.RefreshUpdaterRequirement(st)
 		}
 	}
-	can := s.canInstall() || (linux && st.Updatable)
-	v := updateView{Status: st, LinuxDesktop: linux, Checking: p.checking, Error: p.err, InstallByCLI: !can && !linux, CanInstall: can, PreparedUpdate: stagedNewer(st),
+	can := s.canInstall()
+	v := updateView{Status: st, Checking: p.checking, Error: p.err, InstallByCLI: !can, CanInstall: can, PreparedUpdate: stagedNewer(st),
 		Handoff: p.handoff, LastUpdateFailure: lastFailure}
 	if !p.at.IsZero() {
 		v.CheckedAt = p.at.Format(time.RFC3339)
@@ -171,13 +167,10 @@ func (s *server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithTimeout(r.Context(), updateCheckTimeout)
 	defer cancel()
-	st, err := s.checkForUpdates(ctx)
+	st, err := s.updater().Check(ctx)
 	p.mu.Lock()
 	p.checking, p.at = false, time.Now()
 	if err != nil {
-		if root.CurrentPlatform().Linux() {
-			p.checked = nil
-		}
 		p.err = newErrorBody(err)
 		s.log.Warnf("检查 ModAVD 更新没成功: %s", errs.As(err).Message)
 	} else {

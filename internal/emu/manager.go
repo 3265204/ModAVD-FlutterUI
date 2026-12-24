@@ -151,7 +151,7 @@ func (m *Manager) RootInfo() RootInfo {
 		RegionalSupported:       root.CurrentPlatform().Windows(),
 		GameImportSupported:     root.CurrentPlatform().Windows(),
 		KeymapSupported:         root.CurrentPlatform().Windows(),
-		HomepageSupported:       root.CurrentPlatform().HomepageSupported(),
+		HomepageSupported:       root.CurrentPlatform().Windows(),
 		ArrangeWindowsSupported: root.CurrentPlatform().Windows(),
 		Root:                    m.Root.Dir,
 		SDK:                     m.Root.RuntimeSDK(),

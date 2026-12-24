@@ -439,9 +439,7 @@ Double-click `ModAVD.exe` in the package root: it starts a local server that lis
 
 ## Updating ModAVD
 
-For Linux x64, see [Updating the Linux desktop bundle](#updating-the-linux-desktop-bundle).
-
-On Windows, `modavd update` updates the whole ModAVD package in the root folder (the emulator, components and scripts, and also `ModAVD.exe` and `tools\modavd.exe` themselves). It does the same thing as AUTO-MAS's ModAVD one-click update, and uses the same `<root>\.update\` folder and state file: if an update is interrupted partway on either side, the other can finish it or roll it back. A caller with update settings of its own (such as AUTO-MAS) can pass its source and CDK with `--source` and `--cdk-dpapi` on each call, without changing the manager's settings.
+`modavd update` updates the whole ModAVD package in the root folder (the emulator, components and scripts, and also `ModAVD.exe` and `tools\modavd.exe` themselves). It does the same thing as AUTO-MAS's ModAVD one-click update, and uses the same `<root>\.update\` folder and state file: if an update is interrupted partway on either side, the other can finish it or roll it back. A caller with update settings of its own (such as AUTO-MAS) can pass its source and CDK with `--source` and `--cdk-dpapi` on each call, without changing the manager's settings.
 
 - It does only the step you explicitly ask for; it never goes online automatically and never downloads in the background:
   - `modavd update` (`status`) looks at local state only; `check` looks up the latest version;
@@ -486,15 +484,13 @@ The ModAVD release package does not include adb (platform-tools 37.0.1) or Googl
 
 ### Flutter desktop
 
-Choose a [ModAVD release](https://github.com/ModAVD/ModAVD/releases) with a `ModAVD-X.Y.Z-linux-x64.tar.gz` asset. The desktop bundle includes the Flutter manager, CLI and Next instance window (Fishtank). Install the Android SDK, emulator engines and system image separately.
-
-Verify the published SHA-256 and extract the archive into a new writable directory with an ASCII-only path. Run `./modavd-gui` at the top of that directory to launch the bundled Flutter window. Run it again to bring the window forward. The manager connects automatically and manages its own directory only. If supplied, `--root` must name that directory. Normal desktop launches pass the session through an anonymous pipe without writing a browser login file.
+Extract the Linux x64 FlutterUI preview archive into a new writable directory with an ASCII-only path. Run `./modavd-gui` at the top of that directory to launch the bundled Flutter window. Run it again to bring the window forward. The manager connects automatically and manages its own directory only. If supplied, `--root` must name that directory. Normal desktop launches pass the session through an anonymous pipe without writing a browser login file.
 
 The Linux x64 manager schedules animations at the current monitor’s refresh rate. This leaves the emulator frame rate unchanged. The integration uses a private GTK interface in Flutter 3.50.2 and 3.50.3. Other engine versions keep Flutter’s default scheduling. If you see display issues, exit the manager and run `MODAVD_FLUTTER_VSYNC=default ./modavd-gui` to use the default scheduler for that session.
 
 To show the ModAVD icon in the application menu and taskbar, put the extracted directory in its final location and run `./install-desktop.sh` once without sudo. Search for ModAVD in the application menu to launch it or pin it to the taskbar. Run the script again if you move the directory. Run `./install-desktop.sh --uninstall` to remove the current user’s menu entry and keep the program and instances.
 
-The archive includes the Flutter runtime. The host needs GTK 3. Set up the SDK as described below. To check the SDK, open Engine components or run `./modavd --root "$PWD" check` in the extracted directory. The standalone FlutterUI preview archive omits Fishtank.
+The archive includes the `modavd` CLI and Flutter runtime. The host needs GTK 3. Supply the Android SDK and system image as described below. To check the SDK, open Engine components or run `./modavd --root "$PWD" check` in the extracted directory. ModAVD builds the separate Next instance window (Fishtank) independently. The FlutterUI preview archive does not include it.
 
 When the manager reports the Next instance window, check its installation status under Engine components → Optional components. Select Refresh components after installation. Headless instances run without this component.
 
@@ -502,21 +498,9 @@ Run `./modavd-gui --browser` to open the same manager in the default browser, ev
 
 To build from source, install Go 1.26.5 or later, Flutter (CI uses 3.50.2), Clang, CMake, Ninja, pkg-config and GTK 3 development files. Run `./build.sh flutter` to build into `out/flutter-linux-x64/`. WebKitGTK is not required.
 
-### Updating the Linux desktop bundle
-
-Updates require Python 3.11 or later at `/usr/bin/python3`. Use the regular user account that owns the installation directory and back up important data first. Updates replace the manager, CLI and Fishtank in place and preserve `sdk/`, `avd/`, `logs/` and `mas-avd.json`.
-
-1. Run `./modavd-gui` from the installation directory. Open **App settings → Update manager → Check for updates**. Linux uses GitHub for both release checks and downloads.
-2. Verify the version and select **Download and install**. If any instances are running, save your progress, review the list and select **Shut down and update**.
-3. The manager downloads and verifies the bundle, shuts down the confirmed instances and exits. The installer replaces the files and reopens the manager to show the result.
-
-**Manual updates** also require compatible `modavd-manifest.json` files in both desktop bundles and a newer version in the downloaded bundle. Verify the asset’s SHA-256 and extract it outside the existing installation. Shut down all instances normally. Close the manager, instance windows and any CLI or MCP services using the old directory. From the **new bundle**, run `./update.sh "/path/to/old"` with the absolute path of the previous installation. Keep launching `./modavd-gui` from the **original directory**.
-
-Standalone FlutterUI previews and manager ZIPs can check GitHub for releases. Without a bundle manifest, the installed version is unknown and in-place updates are unavailable.
-
 ### CLI, Wails desktop and SDK setup
 
-Choose a [manager release](https://github.com/ModAVD/ModAVDManager/releases) with a `linux-x64.zip` attachment, verify it against the same release's `SHA256SUMS.txt` and unpack it. Start with `./modavd-gui --root <existing-root>`, or check the setup with `./modavd --root <existing-root> check`. The desktop executable also accepts `--browser`, but both modes need the GTK 3 and WebKitGTK 4.1 runtime libraries. Use the CLI if they are missing. The ZIP does not include the SDK, engine, image or Fishtank. A manual SDK has no package version. The home page leaves it unknown even when the SDK or Preview engine build is known.
+Choose a [manager release](https://github.com/ModAVD/ModAVDManager/releases) with a `linux-x64.zip` attachment, verify it against the same release's `SHA256SUMS.txt` and unpack it. Start with `./modavd-gui --root <existing-root>`, or check the setup with `./modavd --root <existing-root> check`. The desktop executable also accepts `--browser`, but both modes need the GTK 3 and WebKitGTK 4.1 runtime libraries. Use the CLI if they are missing. The ZIP does not include the SDK, engine, image or Fishtank. A manual SDK has no package version: the home page does not substitute the SDK or Preview engine build, and Linux does not check for or install package updates.
 
 Build on Linux x64 with Go 1.26.5 or later. The CLI and desktop manager are independent programs. You can build and run either one on its own.
 
@@ -557,13 +541,13 @@ Linux Next uses the system model by default. Experimental device profiles requir
 
 Back up the instance and explicitly set `next_kernelsu = "on"` under `[guest]` in its `modavd.toml`, then choose a preset. First use takes one extra cold boot. Selecting the system default and cold booting restores the stock boot image and leaves installed guest files in place. With a preset active, KernelSU gives elevated access to the guest ADB shell only. Games may restrict this environment. A preset changes the reported Android manufacturer, brand and model. It cannot change hardware or guarantee higher frame rates.
 
-Linux Next launches Preview with `-no-window -no-qt`. If using a standalone manager, install Linux Fishtank to open an instance window from the manager or with `start 0 --window`. Place Fishtank and its bundled files including `lib64/` under `<root>/ui/fishtank/`. The `fishtank` file must be executable and X11 or XWayland must be available. A windowed start reports an error if the component is missing. You can still create instances and use `start 0 --headless`. If the instance is already running, `start 0 --window` opens or reuses its separate window. Run `info 0` to see the engine and window process IDs.
+Linux Next launches Preview with `-no-window -no-qt`. To open an instance window from the manager or with `start 0 --window`, install Linux Fishtank and its bundled files including `lib64/` under `<root>/ui/fishtank/`. The `fishtank` file must be executable and X11 or XWayland must be available. A windowed start reports an error if the component is missing. You can still create instances and use `start 0 --headless`. If the instance is already running, `start 0 --window` opens or reuses its separate window. Run `info 0` to see the engine and window process IDs.
 
 To edit key mappings in the window, install the CLI from this build as `<root>/modavd` and keep it executable. Open the target app, press F10 or click the keyboard button in the title bar, add a control and choose Save and enable. Fishtank calls the manager to save the instance's `modavd-keymap.json`. Use `keymap get 0` to verify the result.
 
 A target above 60 Hz, such as `set 0 --fps 144`, sets both the minimum and peak Android refresh rates at the next cold boot. Returning to 60 Hz or lower restores the original settings at the next cold boot. Reopening a window does not apply pending changes. Actual frame rates depend on the app and hardware.
 
-The execution bridge, app root grants, guest library patches, cloning and offline disk tools are unavailable on Linux x64.
+There is no full Linux x64 distribution yet. The execution bridge, app root grants, guest library patches, cloning and offline disk tools are unavailable.
 
 ## Building
 
