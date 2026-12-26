@@ -44,22 +44,30 @@ Future<void> pumpPicker(
       theme: ModAvdBrand.theme(dark: true),
       home: SingleChildScrollView(
         child: StatefulBuilder(
-          builder: (context, update) => PerformancePicker(
-            mode: PerformanceMode.custom,
-            selected: tune,
-            limits: testLimits,
-            onMode: (_) {},
-            onFpsSelected: fpsSelected,
-            unityRefresh: unity,
-            onUnityRefresh: (value) => update(() {
-              unity = value;
-              onUnity?.call(value);
-            }),
-            onTune: (value) => update(() {
-              tune = value;
-              changed(tune);
-            }),
-          ),
+          builder: (context, update) {
+            final picker = PerformancePicker(
+              mode: PerformanceMode.custom,
+              selected: tune,
+              limits: testLimits,
+              onMode: (_) {},
+              onFpsSelected: fpsSelected,
+              unityRefresh: unity,
+              onUnityRefresh: (value) => update(() {
+                unity = value;
+                onUnity?.call(value);
+              }),
+              onTune: (value) => update(() {
+                tune = value;
+                changed(tune);
+              }),
+            );
+            return Column(
+              children: [
+                picker,
+                if (picker.hasAdvancedSettings) picker.advancedSettings,
+              ],
+            );
+          },
         ),
       ),
     ),

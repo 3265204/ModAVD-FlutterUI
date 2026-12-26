@@ -117,7 +117,7 @@
       }
     }
   },
-  "advanced": "Advanced",
+  "advanced": "Advanced settings",
   "requirementsUnavailable": "Could not read the required components.",
   "nextNotReady": "The Next emulator program is not ready",
   "missingClassicProgram": "The Classic emulator program is missing",
@@ -925,7 +925,11 @@
   },
   "performance": "Performance",
   "customizeResources": "Customize settings",
-  "cpuColdBoot": "Core count applies on the next cold boot. More vCPUs can increase scheduling overhead.",
+  "allowExtendedCpu": "Allow more than {count} CPU cores",
+  "@allowExtendedCpu": {"placeholders": {"count": {"type": "int"}}},
+  "cpuReturnToStandard": "Turning this off selects {count} cores. Save and cold boot to apply.",
+  "@cpuReturnToStandard": {"placeholders": {"count": {"type": "int"}}},
+  "cpuColdBoot": "Unlock the full CPU slider under Custom. The new count applies on the next cold boot. More vCPUs can increase scheduling overhead.",
   "ccdUsingSMT": "Each group has up to {cores} physical cores. This selection uses hardware threads on the same cores.",
   "@ccdUsingSMT": {
     "placeholders": {

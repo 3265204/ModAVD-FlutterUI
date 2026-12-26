@@ -190,7 +190,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get advanced => '高级';
+  String get advanced => '高级设置';
 
   @override
   String get requirementsUnavailable => '无法读取必需组件。';
@@ -1623,7 +1623,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get customizeResources => '自定义配置';
 
   @override
-  String get cpuColdBoot => '核数下次冷启动生效。核数较多时，调度开销可能增加。';
+  String allowExtendedCpu(int count) {
+    return '允许超过 $count 核';
+  }
+
+  @override
+  String cpuReturnToStandard(int count) {
+    return '关闭后将选用 $count 核，保存并冷启动后生效。';
+  }
+
+  @override
+  String get cpuColdBoot => '开启后可在自定义性能中拖动 CPU 滑杆选择更多核数。下次冷启动生效，核数越多，调度开销可能越大。';
 
   @override
   String ccdUsingSMT(int cores) {

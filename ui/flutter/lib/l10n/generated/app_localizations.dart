@@ -422,7 +422,7 @@ abstract class AppLocalizations {
   /// No description provided for @advanced.
   ///
   /// In en, this message translates to:
-  /// **'Advanced'**
+  /// **'Advanced settings'**
   String get advanced;
 
   /// No description provided for @requirementsUnavailable.
@@ -3100,10 +3100,22 @@ abstract class AppLocalizations {
   /// **'Customize settings'**
   String get customizeResources;
 
+  /// No description provided for @allowExtendedCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow more than {count} CPU cores'**
+  String allowExtendedCpu(int count);
+
+  /// No description provided for @cpuReturnToStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning this off selects {count} cores. Save and cold boot to apply.'**
+  String cpuReturnToStandard(int count);
+
   /// No description provided for @cpuColdBoot.
   ///
   /// In en, this message translates to:
-  /// **'Core count applies on the next cold boot. More vCPUs can increase scheduling overhead.'**
+  /// **'Unlock the full CPU slider under Custom. The new count applies on the next cold boot. More vCPUs can increase scheduling overhead.'**
   String get cpuColdBoot;
 
   /// No description provided for @ccdUsingSMT.

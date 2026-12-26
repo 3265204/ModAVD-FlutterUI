@@ -214,7 +214,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get advanced => 'Advanced';
+  String get advanced => 'Advanced settings';
 
   @override
   String get requirementsUnavailable =>
@@ -1772,8 +1772,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customizeResources => 'Customize settings';
 
   @override
+  String allowExtendedCpu(int count) {
+    return 'Allow more than $count CPU cores';
+  }
+
+  @override
+  String cpuReturnToStandard(int count) {
+    return 'Turning this off selects $count cores. Save and cold boot to apply.';
+  }
+
+  @override
   String get cpuColdBoot =>
-      'Core count applies on the next cold boot. More vCPUs can increase scheduling overhead.';
+      'Unlock the full CPU slider under Custom. The new count applies on the next cold boot. More vCPUs can increase scheduling overhead.';
 
   @override
   String ccdUsingSMT(int cores) {

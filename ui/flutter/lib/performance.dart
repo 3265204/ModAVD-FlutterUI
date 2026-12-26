@@ -85,6 +85,8 @@ class PerformancePicker extends StatelessWidget {
     required this.onTune,
     this.fpsInvalid = false,
     this.onFpsSelected,
+    this.extendedCpu = false,
+    this.onExtendedCpu,
     this.ccdMode,
     this.ccdGroups = const [],
     this.onCCDMode,
@@ -108,6 +110,8 @@ class PerformancePicker extends StatelessWidget {
   final ValueChanged<PerformancePlan> onTune;
   final bool fpsInvalid;
   final VoidCallback? onFpsSelected;
+  final bool extendedCpu;
+  final ValueChanged<bool>? onExtendedCpu;
   final String? ccdMode;
   final List<CCDGroup> ccdGroups;
   final ValueChanged<String>? onCCDMode;
@@ -124,8 +128,21 @@ class PerformancePicker extends StatelessWidget {
   final ValueChanged<bool>? onSmartMemory;
   final PerformanceAdditionalRowBuilder? additionalRow;
 
+  bool get hasAdvancedSettings =>
+      limits.hasExtendedCpu ||
+      fixedCpuPerformance != null ||
+      runtimePerformance != null ||
+      ccdMode != null ||
+      unityRefresh != null;
+
+  /// Both panels edit the same draft, including while Advanced is collapsed.
+  Widget get advancedSettings =>
+      Builder(builder: (context) => _build(context, advanced: true));
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _build(context, advanced: false);
+
+  Widget _build(BuildContext context, {required bool advanced}) {
     final strings = context.strings;
     final frames = limits.fps.choices;
     final theme = FluentTheme.of(context);
@@ -198,8 +215,10 @@ class PerformancePicker extends StatelessWidget {
       );
     }
 
-    void setCPU(int cpu) =>
-        onTune((cpu: cpu, ram: selected.ram, fps: selected.fps));
+    void setCPU(int cpu) {
+      if (mode != PerformanceMode.custom) onMode(PerformanceMode.custom);
+      onTune((cpu: cpu, ram: selected.ram, fps: selected.fps));
+    }
 
     String ccdHint(String mode) {
       if (ccdGroups.length < 2) return strings.ccdUnavailable;
@@ -352,38 +371,195 @@ class PerformancePicker extends StatelessWidget {
             );
           }
 
+          final standardCpu = limits.standardCpu;
+          final extended =
+              limits.hasExtendedCpu &&
+              (extendedCpu ||
+                  selected.cpu > EngineResources.standardMax ||
+                  standardCpu == null);
+          if (advanced) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (limits.hasExtendedCpu)
+                  panel(
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        row(
+                          strings.allowExtendedCpu(EngineResources.standardMax),
+                          Semantics(
+                            label: strings.allowExtendedCpu(
+                              EngineResources.standardMax,
+                            ),
+                            child: ToggleSwitch(
+                              key: const ValueKey('extended-cpu'),
+                              checked: extended,
+                              onChanged:
+                                  standardCpu == null || onExtendedCpu == null
+                                  ? null
+                                  : (value) {
+                                      if (value &&
+                                          mode != PerformanceMode.custom) {
+                                        onMode(PerformanceMode.custom);
+                                      }
+                                      if (!value &&
+                                          !standardCpu.accepts(selected.cpu)) {
+                                        setCPU(standardCpu.max);
+                                      }
+                                      onExtendedCpu!(value);
+                                    },
+                            ),
+                          ),
+                          hint:
+                              standardCpu != null &&
+                                  !standardCpu.accepts(selected.cpu)
+                              ? strings.cpuReturnToStandard(standardCpu.max)
+                              : strings.cpuColdBoot,
+                          toggle: true,
+                        ),
+                        if (extended &&
+                            limits.cpu.choices.any(
+                              (v) => v > EngineResources.standardMax,
+                            )) ...[
+                          divider(),
+                          row(
+                            'CPU',
+                            suggestions(
+                              limits.cpu.choices.where(
+                                (v) => v >= EngineResources.standardMax,
+                              ),
+                              selected.cpu,
+                              strings.coreCount,
+                              setCPU,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                if (fixedCpuPerformance case final checked?) ...[
+                  const SizedBox(height: 12),
+                  panel(
+                    row(
+                      strings.fixedCpuPerformance,
+                      Semantics(
+                        label: strings.fixedCpuPerformance,
+                        child: ToggleSwitch(
+                          key: const ValueKey('fixed-cpu-performance'),
+                          checked: checked,
+                          onChanged: onFixedCpuPerformance,
+                        ),
+                      ),
+                      hint: strings.fixedCpuPerformanceHint,
+                      toggle: true,
+                    ),
+                  ),
+                ],
+                if (runtimePerformance case final checked?) ...[
+                  const SizedBox(height: 12),
+                  panel(
+                    row(
+                      strings.runtimePerformance,
+                      Semantics(
+                        label: strings.runtimePerformance,
+                        child: ToggleSwitch(
+                          key: const ValueKey('runtime-performance'),
+                          checked: checked,
+                          onChanged: onRuntimePerformance,
+                        ),
+                      ),
+                      hint: strings.runtimePerformanceHint,
+                      toggle: true,
+                    ),
+                  ),
+                ],
+                if (ccdMode case final mode?) ...[
+                  const SizedBox(height: 12),
+                  panel(
+                    row(
+                      strings.ccdAffinity,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Semantics(
+                            key: const ValueKey('ccd-affinity'),
+                            label: strings.ccdAffinity,
+                            child: choice(
+                              {
+                                'off': strings.ccdOff,
+                                if (ccdGroups.length >= 2) ...{
+                                  'auto': strings.ccdAuto,
+                                  for (final group in ccdGroups)
+                                    '${group.id}': strings.ccdChoice(
+                                      group.id,
+                                      group.cores,
+                                    ),
+                                },
+                              },
+                              mode,
+                              (value) => onCCDMode?.call(value),
+                              enabled: onCCDMode != null,
+                              width: double.infinity,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(ccdHint(mode), style: theme.typography.caption),
+                        ],
+                      ),
+                      hint: strings.ccdHint,
+                    ),
+                  ),
+                ],
+                if (unityRefresh case final setting?) ...[
+                  const SizedBox(height: 12),
+                  panel(
+                    row(
+                      strings.unityRefresh,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Semantics(
+                            key: const ValueKey('unity-refresh-mode'),
+                            label: strings.unityRefresh,
+                            child: choice(
+                              {
+                                '0': strings.unityOff,
+                                '1': strings.unityFollow,
+                                '2': strings.unityCompare,
+                              },
+                              setting.toString(),
+                              (value) => onUnityRefresh?.call(int.parse(value)),
+                              enabled: onUnityRefresh != null,
+                              width: double.infinity,
+                            ),
+                          ),
+                          ?unityReadout,
+                        ],
+                      ),
+                      hint: setting == 2
+                          ? strings.unityCompareHint
+                          : strings.unityRefreshHint,
+                    ),
+                  ),
+                ],
+              ],
+            );
+          }
+
           final customFields = mode == PerformanceMode.custom
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     row(
                       'CPU',
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          step(
-                            'cpu',
-                            'CPU',
-                            selected.cpu,
-                            limits.cpu,
-                            setCPU,
-                            strings.coreCount,
-                          ),
-                          if (limits.next && limits.cpu.max > 6) ...[
-                            const SizedBox(height: 4),
-                            suggestions(
-                              limits.cpu.choices.where((v) => v >= 6),
-                              selected.cpu,
-                              strings.coreCount,
-                              setCPU,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              strings.cpuColdBoot,
-                              style: theme.typography.caption,
-                            ),
-                          ],
-                        ],
+                      step(
+                        'cpu',
+                        'CPU',
+                        selected.cpu,
+                        extended ? limits.cpu : standardCpu ?? limits.cpu,
+                        setCPU,
+                        strings.coreCount,
                       ),
                     ),
                     divider(),
@@ -503,111 +679,6 @@ class PerformancePicker extends StatelessWidget {
                           child: panel(customFields),
                         ),
                 ),
-              if (fixedCpuPerformance case final checked?) ...[
-                const SizedBox(height: 12),
-                panel(
-                  row(
-                    strings.fixedCpuPerformance,
-                    Semantics(
-                      label: strings.fixedCpuPerformance,
-                      child: ToggleSwitch(
-                        key: const ValueKey('fixed-cpu-performance'),
-                        checked: checked,
-                        onChanged: onFixedCpuPerformance,
-                      ),
-                    ),
-                    hint: strings.fixedCpuPerformanceHint,
-                    toggle: true,
-                  ),
-                ),
-              ],
-              if (runtimePerformance case final checked?) ...[
-                const SizedBox(height: 12),
-                panel(
-                  row(
-                    strings.runtimePerformance,
-                    Semantics(
-                      label: strings.runtimePerformance,
-                      child: ToggleSwitch(
-                        key: const ValueKey('runtime-performance'),
-                        checked: checked,
-                        onChanged: onRuntimePerformance,
-                      ),
-                    ),
-                    hint: strings.runtimePerformanceHint,
-                    toggle: true,
-                  ),
-                ),
-              ],
-              if (ccdMode case final mode?) ...[
-                const SizedBox(height: 12),
-                panel(
-                  row(
-                    strings.ccdAffinity,
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Semantics(
-                          key: const ValueKey('ccd-affinity'),
-                          label: strings.ccdAffinity,
-                          child: choice(
-                            {
-                              'off': strings.ccdOff,
-                              if (ccdGroups.length >= 2) ...{
-                                'auto': strings.ccdAuto,
-                                for (final group in ccdGroups)
-                                  '${group.id}': strings.ccdChoice(
-                                    group.id,
-                                    group.cores,
-                                  ),
-                              },
-                            },
-                            mode,
-                            (value) => onCCDMode?.call(value),
-                            enabled: onCCDMode != null,
-                            width: double.infinity,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(ccdHint(mode), style: theme.typography.caption),
-                      ],
-                    ),
-                    hint: strings.ccdHint,
-                  ),
-                ),
-              ],
-              if (unityRefresh case final setting?) ...[
-                const SizedBox(height: 12),
-                panel(
-                  row(
-                    strings.unityRefresh,
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Semantics(
-                          key: const ValueKey('unity-refresh-mode'),
-                          label: strings.unityRefresh,
-                          child: choice(
-                            {
-                              '0': strings.unityOff,
-                              '1': strings.unityFollow,
-                              '2': strings.unityCompare,
-                            },
-                            setting.toString(),
-                            (value) => onUnityRefresh?.call(int.parse(value)),
-                            enabled: onUnityRefresh != null,
-                            width: double.infinity,
-                          ),
-                        ),
-                        ?unityReadout,
-                      ],
-                    ),
-                    hint: setting == 2
-                        ? strings.unityCompareHint
-                        : strings.unityRefreshHint,
-                  ),
-                ),
-              ],
               if (windowFps case final checked?) ...[
                 const SizedBox(height: 12),
                 panel(
