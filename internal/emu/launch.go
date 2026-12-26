@@ -216,7 +216,12 @@ func (m *Manager) launchPlanFor(ctx context.Context, inst *avd.Instance, setting
 		if err != nil {
 			return nil, err
 		}
+		cpuArgs, err := m.virtualCPUArgs(inst, imageArgs)
+		if err != nil {
+			return nil, err
+		}
 		args = insertLauncherArgs(args, imageArgs...)
+		args = insertLauncherArgs(args, cpuArgs...)
 	}
 	if k != engine.Next {
 		if len(kernelSURamdisk) > 0 && kernelSURamdisk[0] != "" {

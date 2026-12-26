@@ -1776,7 +1776,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fixedCpuPerformanceHint =>
-      'Applies on the next cold boot. The host still controls its own CPU frequency.';
+      'On the next cold boot, compatible images show a fixed nominal virtual frequency. The host still controls its own clock.';
 
   @override
   String get unityRefresh => 'Unity refresh';

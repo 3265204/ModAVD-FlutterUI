@@ -926,7 +926,7 @@
   "performance": "Performance",
   "customizeResources": "Customize settings",
   "fixedCpuPerformance": "Keep virtual CPUs at maximum",
-  "fixedCpuPerformanceHint": "Applies on the next cold boot. The host still controls its own CPU frequency.",
+  "fixedCpuPerformanceHint": "On the next cold boot, compatible images show a fixed nominal virtual frequency. The host still controls its own clock.",
   "unityRefresh": "Unity refresh",
   "unityOff": "Off",
   "unityFollow": "Follow target",

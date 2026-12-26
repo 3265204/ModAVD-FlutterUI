@@ -10,12 +10,12 @@ import (
 )
 
 func TestFixedCPUsActive(t *testing.T) {
-	const v = "policy0 dummy performance 2 2\r\npolicy1 dummy performance 2 2\r\n"
-	if !fixedCPUsActive(v, 2) || fixedCPUsActive(v, 3) || fixedCPUsActive("", 0) {
+	const v = "policy0 dummy performance 2 2 1\r\npolicy1 dummy performance 2 2 1\r\n"
+	if !fixedCPUsActive(v, 2, false) || fixedCPUsActive(v, 3, false) || fixedCPUsActive("", 0, false) {
 		t.Fatal("wrong CPU count")
 	}
-	for _, bad := range []string{"policy0 dummy performance 2 2", "policy1 real performance 2 2", "policy1 dummy schedutil 2 2", "policy1 dummy performance 1 2", "policy2 dummy performance 2 2", "policy1 dummy performance 1 1", "policy1", ""} {
-		if fixedCPUsActive(strings.Replace(v, "policy1 dummy performance 2 2", bad, 1), 2) {
+	for _, bad := range []string{"policy0 dummy performance 2 2 1", "policy1 real performance 2 2 1", "policy1 dummy schedutil 2 2 1", "policy1 dummy performance 1 2 1", "policy2 dummy performance 2 2 1", "policy1 dummy performance 1 1 1", "policy1", ""} {
+		if fixedCPUsActive(strings.Replace(v, "policy1 dummy performance 2 2 1", bad, 1), 2, false) {
 			t.Fatalf("incorrectly confirmed %q", bad)
 		}
 	}

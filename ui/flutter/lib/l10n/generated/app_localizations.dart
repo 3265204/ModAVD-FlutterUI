@@ -3109,7 +3109,7 @@ abstract class AppLocalizations {
   /// No description provided for @fixedCpuPerformanceHint.
   ///
   /// In en, this message translates to:
-  /// **'Applies on the next cold boot. The host still controls its own CPU frequency.'**
+  /// **'On the next cold boot, compatible images show a fixed nominal virtual frequency. The host still controls its own clock.'**
   String get fixedCpuPerformanceHint;
 
   /// No description provided for @unityRefresh.
