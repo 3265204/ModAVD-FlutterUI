@@ -1,4 +1,5 @@
 import 'values.dart';
+import 'ccd_affinity.dart';
 
 /// One optional snapshot from the active guest, independent of pending slider edits.
 final class UnityRefreshReading {
@@ -11,6 +12,8 @@ final class UnityRefreshReading {
     this.held,
     this.cpuVerified,
     this.swapVerified,
+    this.ccdRequested,
+    this.ccd,
   );
   final String phase;
   final double? hz;
@@ -19,6 +22,8 @@ final class UnityRefreshReading {
   final double? trial;
   final bool held;
   final bool? cpuVerified, swapVerified;
+  final bool ccdRequested;
+  final CCDStatus? ccd;
 
   factory UnityRefreshReading.read(Json json) {
     final phase = json['phase'];
@@ -49,6 +54,8 @@ final class UnityRefreshReading {
       json['swap_guard_verified'] is bool
           ? json['swap_guard_verified'] as bool
           : null,
+      json['ccd'] is Json,
+      verifiedCCD(json['ccd']),
     );
   }
 }

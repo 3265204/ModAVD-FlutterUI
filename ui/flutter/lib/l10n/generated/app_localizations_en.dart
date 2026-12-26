@@ -1772,6 +1772,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customizeResources => 'Customize settings';
 
   @override
+  String get ccdAffinity => 'Single CCD';
+
+  @override
+  String get ccdOffHint =>
+      'Restore previous CPU masks. Renderer and window threads are unchanged.';
+
+  @override
+  String get ccdOff => 'Off · System scheduling';
+
+  @override
+  String get ccdAuto => 'Auto · By load';
+
+  @override
+  String ccdChoice(int id, int cores) {
+    return 'CCD $id · $cores physical cores';
+  }
+
+  @override
+  String get ccdHint => 'Applies to vCPU threads only. Save to apply live.';
+
+  @override
+  String get ccdAutoHint =>
+      'Groups share an L3 cache. Switches require sustained imbalance and a 30-second cooldown. Read FPS to verify.';
+
+  @override
+  String ccdCpus(String cpus) {
+    return 'Logical processors $cpus.';
+  }
+
+  @override
+  String get ccdUnavailable =>
+      'Multiple L3 groups are unavailable. Choose Off to clear the saved setting.';
+
+  @override
+  String get ccdUnconfirmed =>
+      'Single CCD unconfirmed. Wait briefly after saving or check the available physical cores.';
+
+  @override
+  String ccdActive(int id, int count) {
+    return 'Bound to CCD $id · $count vCPU threads';
+  }
+
+  @override
   String get runtimePerformance => 'CPU and memory optimization';
 
   @override

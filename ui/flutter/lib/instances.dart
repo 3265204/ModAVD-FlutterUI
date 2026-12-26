@@ -782,6 +782,8 @@ extension InstancePage on ShellState {
       _ => null,
     };
     var fixedCpu = initialFixedCpu;
+    final ccd = item['engine'] == 'next' ? CCDSetting.read(c) : null;
+    var ccdMode = ccd?.mode;
     final initialRuntime = switch (c['runtime_performance']) {
       final bool value when item['engine'] == 'next' => value,
       _ => null,
@@ -933,6 +935,9 @@ extension InstancePage on ShellState {
         }),
         onFpsSelected: () => repairFps = fpsInvalid,
         onTune: (value) => update(() => tuned = value),
+        ccdMode: ccdMode,
+        ccdGroups: ccd?.groups ?? const [],
+        onCCDMode: (value) => update(() => ccdMode = value),
         runtimePerformance: optimizeRuntime,
         onRuntimePerformance: (value) => update(() => optimizeRuntime = value),
         fixedCpuPerformance: fixedCpu,
@@ -982,6 +987,7 @@ extension InstancePage on ShellState {
         if (tuned.cpu != original.cpu) 'cpu': tuned.cpu,
         if (tuned.ram != original.ram) 'memory_mb': tuned.ram,
         if (repairFps || tuned.fps != original.fps) 'fps': tuned.fps,
+        if (ccdMode != null && ccdMode != ccd?.mode) 'ccd_affinity': ccdMode,
         if (optimizeRuntime != null && optimizeRuntime != initialRuntime)
           'runtime_performance': optimizeRuntime,
         if (fixedCpu != null && fixedCpu != initialFixedCpu)

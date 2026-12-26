@@ -3100,6 +3100,72 @@ abstract class AppLocalizations {
   /// **'Customize settings'**
   String get customizeResources;
 
+  /// No description provided for @ccdAffinity.
+  ///
+  /// In en, this message translates to:
+  /// **'Single CCD'**
+  String get ccdAffinity;
+
+  /// No description provided for @ccdOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore previous CPU masks. Renderer and window threads are unchanged.'**
+  String get ccdOffHint;
+
+  /// No description provided for @ccdOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off · System scheduling'**
+  String get ccdOff;
+
+  /// No description provided for @ccdAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto · By load'**
+  String get ccdAuto;
+
+  /// No description provided for @ccdChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'CCD {id} · {cores} physical cores'**
+  String ccdChoice(int id, int cores);
+
+  /// No description provided for @ccdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to vCPU threads only. Save to apply live.'**
+  String get ccdHint;
+
+  /// No description provided for @ccdAutoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups share an L3 cache. Switches require sustained imbalance and a 30-second cooldown. Read FPS to verify.'**
+  String get ccdAutoHint;
+
+  /// No description provided for @ccdCpus.
+  ///
+  /// In en, this message translates to:
+  /// **'Logical processors {cpus}.'**
+  String ccdCpus(String cpus);
+
+  /// No description provided for @ccdUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple L3 groups are unavailable. Choose Off to clear the saved setting.'**
+  String get ccdUnavailable;
+
+  /// No description provided for @ccdUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Single CCD unconfirmed. Wait briefly after saving or check the available physical cores.'**
+  String get ccdUnconfirmed;
+
+  /// No description provided for @ccdActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Bound to CCD {id} · {count} vCPU threads'**
+  String ccdActive(int id, int count);
+
   /// No description provided for @runtimePerformance.
   ///
   /// In en, this message translates to:

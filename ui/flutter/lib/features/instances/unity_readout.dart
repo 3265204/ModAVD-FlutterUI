@@ -130,6 +130,13 @@ class _UnityReadoutState extends State<UnityReadout> {
         );
         note = '$note\n$active';
       }
+      if (reading.ccdRequested) {
+        final ccd = reading.ccd;
+        final text = ccd == null
+            ? strings.ccdUnconfirmed
+            : strings.ccdActive(ccd.group, ccd.workers);
+        note = '$note\n$text';
+      }
     }
     return Padding(
       padding: const EdgeInsets.only(top: 10),

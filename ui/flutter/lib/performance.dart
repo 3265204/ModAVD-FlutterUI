@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:fluent_ui/fluent_ui.dart';
 
 import 'domain/engine_resources.dart';
+import 'domain/ccd_affinity.dart';
 import 'brand.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'l10n/locale_policy.dart';
@@ -84,6 +85,9 @@ class PerformancePicker extends StatelessWidget {
     required this.onTune,
     this.fpsInvalid = false,
     this.onFpsSelected,
+    this.ccdMode,
+    this.ccdGroups = const [],
+    this.onCCDMode,
     this.runtimePerformance,
     this.onRuntimePerformance,
     this.fixedCpuPerformance,
@@ -104,6 +108,9 @@ class PerformancePicker extends StatelessWidget {
   final ValueChanged<PerformancePlan> onTune;
   final bool fpsInvalid;
   final VoidCallback? onFpsSelected;
+  final String? ccdMode;
+  final List<CCDGroup> ccdGroups;
+  final ValueChanged<String>? onCCDMode;
   final bool? runtimePerformance;
   final ValueChanged<bool>? onRuntimePerformance;
   final bool? fixedCpuPerformance;
@@ -490,6 +497,59 @@ class PerformancePicker extends StatelessWidget {
                     ),
                     hint: strings.runtimePerformanceHint,
                     toggle: true,
+                  ),
+                ),
+              ],
+              if (ccdMode case final mode?) ...[
+                const SizedBox(height: 12),
+                panel(
+                  row(
+                    strings.ccdAffinity,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Semantics(
+                          key: const ValueKey('ccd-affinity'),
+                          label: strings.ccdAffinity,
+                          child: choice(
+                            {
+                              'off': strings.ccdOff,
+                              if (ccdGroups.length >= 2) ...{
+                                'auto': strings.ccdAuto,
+                                for (final group in ccdGroups)
+                                  '${group.id}': strings.ccdChoice(
+                                    group.id,
+                                    group.cores,
+                                  ),
+                              },
+                            },
+                            mode,
+                            (value) => onCCDMode?.call(value),
+                            enabled: onCCDMode != null,
+                            width: double.infinity,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          ccdGroups.length < 2
+                              ? strings.ccdUnavailable
+                              : mode == 'auto'
+                              ? strings.ccdAutoHint
+                              : mode == 'off'
+                              ? strings.ccdOffHint
+                              : ccdGroups
+                                        .where((group) => '${group.id}' == mode)
+                                        .map(
+                                          (group) =>
+                                              strings.ccdCpus(group.cpus),
+                                        )
+                                        .firstOrNull ??
+                                    strings.ccdUnavailable,
+                          style: theme.typography.caption,
+                        ),
+                      ],
+                    ),
+                    hint: strings.ccdHint,
                   ),
                 ),
               ],

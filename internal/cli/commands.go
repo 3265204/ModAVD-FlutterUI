@@ -274,7 +274,8 @@ func init() {
 		setFlags = append(setFlags, flagSpec{"device-profile", kindString, "ID", "选择已安装的机型预设，default 恢复默认，下次冷启动生效"})
 		setFlags = append(setFlags, flagSpec{"fixed-cpu-performance", kindString, "on|off", "固定虚拟 CPU 最高档，下次冷启动生效"})
 		setFlags = append(setFlags, flagSpec{"runtime-performance", kindString, "on|off", "仅在主机和 KVM 支持时启用额外指令，内存充足时限制实例交换，下次冷启动生效"})
-		setArgs += " [--unity-refresh 0|1|2] [--device-profile ID] [--fixed-cpu-performance on|off] [--runtime-performance on|off]"
+		setFlags = append(setFlags, flagSpec{"ccd-affinity", kindString, "off|auto|ID", "仅将虚拟核线程调度到单个 CCD，保存后可在运行中切换"})
+		setArgs += " [--ccd-affinity off|auto|ID] [--unity-refresh 0|1|2] [--device-profile ID] [--fixed-cpu-performance on|off] [--runtime-performance on|off]"
 	}
 	componentFlags := append(slices.Clone(fetchFlags), optLegacyYes, flagSpec{name: "lkm-sha256", kind: kindString, arg: "SHA256", help: "显式信任自编 KernelSU 模块的 SHA-256"})
 	if advice := root.CurrentPlatform().ManualSDKAdvice(); advice != "" {
@@ -859,6 +860,10 @@ func buildCreateRequest(inv *invocation) (emu.CreateRequest, error) {
 func buildUpdateRequest(inv *invocation) (emu.UpdateRequest, error) {
 	var req emu.UpdateRequest
 	req.UnityRefresh = intPtrOpt(inv, "unity-refresh")
+	if inv.isSet("ccd-affinity") {
+		mode := strings.ToLower(inv.strOpt("ccd-affinity"))
+		req.CCDAffinity = &mode
+	}
 	if inv.isSet("runtime-performance") {
 		value := strings.ToLower(inv.strOpt("runtime-performance"))
 		if value != "on" && value != "off" {
@@ -931,7 +936,7 @@ func buildUpdateRequest(inv *invocation) (emu.UpdateRequest, error) {
 		k := inv.strOpt("boss-key")
 		req.BossKey = &k
 	}
-	if req.DeviceProfile == nil && req.RuntimePerformance == nil && req.FixedCPUPerformance == nil && req.UnityRefresh == nil && req.Title == nil && req.MemoryMB == nil && req.CPU == nil && req.FPS == nil && req.Resolution == nil && req.DPI == nil && req.Orientation == nil && req.DataPartitionGB == nil &&
+	if req.DeviceProfile == nil && req.CCDAffinity == nil && req.RuntimePerformance == nil && req.FixedCPUPerformance == nil && req.UnityRefresh == nil && req.Title == nil && req.MemoryMB == nil && req.CPU == nil && req.FPS == nil && req.Resolution == nil && req.DPI == nil && req.Orientation == nil && req.DataPartitionGB == nil &&
 		!req.DataDiskAuto && req.Diagnostics == nil && req.Sound == nil && req.AppKeepalive == nil && req.BossKey == nil && req.Language == nil && req.TimeZone == nil {
 		return req, errs.New(errs.Usage, "没有要改的内容：至少给 --title、--memory、--cpu、--fps、--resolution、--dpi、--orientation、--data-gb、--language、--timezone、--diagnostics、--sound、--app-keepalive、--boss-key 中的一个").
 			WithAdvice(findCommand("set").usageAdvice())
