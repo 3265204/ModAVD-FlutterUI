@@ -319,7 +319,13 @@ func TestEngineCaps(t *testing.T) {
 	if classic.MinCPU != 0 || classic.MinMemoryMB != 0 || classic.MinFPS != 0 || classic.CPUChoices != nil || classic.FPSChoices != nil {
 		t.Errorf("Classic must not advertise custom resource ranges: %+v", classic)
 	}
-	if next.MinCPU != 1 || next.MaxCPU != 6 || next.DefaultCPU != 6 || !slices.Equal(next.CPUChoices, []int{1, 2, 4, 6}) ||
+	cpuChoices := []int{1, 2, 4, 6}
+	for _, n := range []int{8, 12, 16, 24, 32} {
+		if n <= engine.NextCPULimit() {
+			cpuChoices = append(cpuChoices, n)
+		}
+	}
+	if next.MinCPU != 1 || next.MaxCPU != engine.NextCPULimit() || next.DefaultCPU != 6 || !slices.Equal(next.CPUChoices, cpuChoices) ||
 		next.MinMemoryMB != 1024 || next.MaxMemoryMB != 6144 || next.MinFPS != 15 || next.MaxFPS != 500 || !slices.Equal(next.FPSChoices, engine.NextFPSChoices) || next.DefaultFPS != 60 {
 		t.Errorf("Next resource capabilities: %+v", next)
 	}

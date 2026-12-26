@@ -975,6 +975,80 @@ void main() {
     );
   }
 
+  for (final count in [8, 16, 32]) {
+    testWidgets('expanded CPU saves $count without changing CCD or display', (
+      t,
+    ) async {
+      final manager = _Session();
+      manager.api.current = {
+        ...manager.api.current,
+        'engine': 'next',
+        'engine_caps': {
+          ...limits,
+          'known': true,
+          'kernelsu': false,
+          'max_cpu': 32,
+          'default_cpu': 6,
+          'cpu_choices': [1, 2, 4, 6, 8, 12, 16, 24, 32],
+        },
+        'config': {
+          'cpu': 6,
+          'memory_mb': 6144,
+          'fps': 165,
+          'unity_refresh': 1,
+          'device_profile': 'oneplus-15',
+          'runtime_performance': true,
+          'fixed_cpu_performance': true,
+          'ccd_affinity': 'auto',
+          'ccd_groups': [
+            {'id': 0, 'cpus': '0-7,16-23', 'cores': 8, 'logical': 16},
+            {'id': 1, 'cpus': '8-15,24-31', 'cores': 8, 'logical': 16},
+          ],
+        },
+      };
+      manager.instances = [manager.api.current];
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      shell.openInstance(2);
+      await t.pumpAndSettle();
+      shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+      final operation = shell.editInstance(manager.instances.single);
+      await t.pumpAndSettle();
+      final preset = find.widgetWithText(
+        Button,
+        shell.strings.coreCount(count),
+      );
+      expect(preset, findsOneWidget);
+      await t.ensureVisible(preset);
+      await t.pumpAndSettle();
+      await t.tap(preset);
+      await t.pumpAndSettle();
+      expect(manager.api.writes, isEmpty);
+      expect(
+        find.textContaining(shell.strings.ccdOverLimit(16)),
+        count > 16 ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.textContaining(shell.strings.ccdUsingSMT(8)),
+        count == 16 ? findsOneWidget : findsNothing,
+      );
+      final save = find.text(shell.strings.save);
+      await t.ensureVisible(save);
+      await t.pumpAndSettle();
+      await t.tap(save);
+      await t.pumpAndSettle();
+      expect(manager.api.writes.single.$1, 'PATCH');
+      expect(manager.api.writes.single.$2, {'cpu': count});
+      shell.go(0);
+      await t.pumpAndSettle();
+      await operation;
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    });
+  }
+
   for (final (initial, desired) in [
     ('off', 'auto'),
     ('auto', '1'),

@@ -281,7 +281,32 @@ func launchArgsFor(k engine.Kind, inst *avd.Instance, console, memoryMB int, o h
 	if k == engine.Next {
 		o.NextPlay = inst.NextPlay()
 	}
-	return ops.LaunchArgs(inst.Name, console, memoryMB, o, qemuExtra...)
+	args, err := ops.LaunchArgs(inst.Name, console, memoryMB, o, qemuExtra...)
+	if err != nil || k != engine.Next || inst.UnityRefreshMode() == nil {
+		return args, err
+	}
+	n, ok := inst.CPU()
+	if !ok || n <= engine.NextMaxCPU {
+		return args, nil
+	}
+	return labSMPArgs(args, n)
+}
+
+// -cores 1 suppresses the SDK launcher's automatically generated
+// "-smp cores=6". Passing only "-smp N" after that would merge two
+// conflicting topologies with non-contiguous APIC IDs. Let QEMU create a
+// single socket instead. Neither the AVD file nor the SDK is rewritten.
+func labSMPArgs(args []string, n int) ([]string, error) {
+	if n <= engine.NextMaxCPU || n > engine.NextCPULimit() {
+		return nil, errs.Newf(errs.InvalidArgument, "CPU 核数只能是 %d–%d 之间的整数", engine.NextMinCPU, engine.NextCPULimit())
+	}
+	at := slices.Index(args, "-qemu")
+	if at < 0 || slices.Contains(args, "-cores") || slices.Contains(args, "-smp") {
+		return nil, errs.New(errs.InvalidArgument, "虚拟核启动参数冲突，请检查模拟器配置")
+	}
+	topology := fmt.Sprintf("cpus=%d,sockets=1,cores=%d,threads=1,maxcpus=%d", n, n, n)
+	args = slices.Insert(args, at+1, "-smp", topology)
+	return slices.Insert(args, at, "-cores", "1"), nil
 }
 
 // startEmulator binds the private ADB environment and existing runner to this launch.

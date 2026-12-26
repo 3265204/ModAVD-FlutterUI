@@ -8,6 +8,7 @@ package engine
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"modavd/internal/errs"
@@ -393,8 +394,8 @@ func sdkSpec(p root.Platform) Spec {
 	}
 }
 
-// Next resource limits are inclusive. The x86 emulator clamps SMP at six
-// cores; the refresh rate is a request, not a guarantee of delivered frames.
+// Next resource limits are inclusive. The standard x86 SDK launcher
+// clamps its generated SMP topology at six. Other engines keep this limit.
 const (
 	NextMinMemoryMB  = 1024
 	NextMaxMemoryMB  = 6144
@@ -402,6 +403,17 @@ const (
 	NextMaxCPU       = 6
 	NextLegacyMaxFPS = 1000 // Existing exact targets remain valid until explicitly changed.
 )
+
+// NextCPULimit allows the isolated Linux AOSP build to supply a complete
+// SMP topology. Its guest kernel is built with CONFIG_NR_CPUS=32. Keep
+// the stock range and default even on a smaller host. Never expand past
+// the CPUs available to this manager process.
+func NextCPULimit() int {
+	if !root.CurrentPlatform().UnityRefreshLab() {
+		return NextMaxCPU
+	}
+	return max(NextMaxCPU, min(runtime.NumCPU(), 32))
+}
 
 // NextFPSChoices is the ordered set of target refresh rates for new writes.
 var NextFPSChoices = []int{15, 30, 60, 75, 90, 100, 120, 144, 165, 180, 200, 240, 280, 300, 360, 480, 500}

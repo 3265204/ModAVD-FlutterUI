@@ -1772,11 +1772,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customizeResources => 'Customize settings';
 
   @override
+  String get cpuColdBoot =>
+      'Core count applies on the next cold boot. More vCPUs can increase scheduling overhead.';
+
+  @override
+  String ccdUsingSMT(int cores) {
+    return 'Each group has up to $cores physical cores. This selection uses hardware threads on the same cores.';
+  }
+
+  @override
+  String ccdOverLimit(int count) {
+    return 'One group allows up to $count logical CPUs. This core count uses system scheduling and retains the single-CCD preference.';
+  }
+
+  @override
+  String get ccdNotEnough =>
+      'The running vCPU count exceeds one group. System scheduling is active.';
+
+  @override
+  String guestCoresOnline(int count) {
+    return 'Android currently has $count CPUs online';
+  }
+
+  @override
   String get ccdAffinity => 'Single CCD';
 
   @override
   String get ccdOffHint =>
-      'Restore previous CPU masks. Renderer and window threads are unchanged.';
+      'Restore the original CPU masks of the vCPU threads managed here.';
 
   @override
   String get ccdOff => 'Off · System scheduling';
@@ -1790,7 +1813,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get ccdHint => 'Applies to vCPU threads only. Save to apply live.';
+  String get ccdHint => 'Applies to vCPU threads. Save to switch live.';
 
   @override
   String get ccdAutoHint =>
@@ -1807,7 +1830,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ccdUnconfirmed =>
-      'Single CCD unconfirmed. Wait briefly after saving or check the available physical cores.';
+      'Single CCD unconfirmed. Wait briefly or check available logical CPUs.';
 
   @override
   String ccdActive(int id, int count) {

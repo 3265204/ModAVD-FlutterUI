@@ -172,6 +172,10 @@ func (m *Manager) readCCD(i int, info *InstanceInfo) *CCDReadback {
 	}
 	dir := filepath.Join("/proc", strconv.Itoa(info.PID))
 	workers := unnamedKVMWorkers(dir)
+	if exceedsCCDCapacity(mode, len(workers), ccdOptions()) {
+		status.ExceedsCapacity = true
+		return status
+	}
 	active := activeCCD(workers, hostCCDs(), nativeCCDAffinity)
 	if active == nil || mode != "auto" && mode != strconv.Itoa(*active) || !m.lockHeld(i, "ccd") || !adb.QemuBelongsTo(m.Root, q, i) {
 		return status

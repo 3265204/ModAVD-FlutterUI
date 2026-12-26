@@ -13,16 +13,18 @@ const ccdKey = "labSingleCCD"
 
 // IDs are the kernel's cache IDs. Never accept a client-supplied CPU mask.
 type CCDGroup struct {
-	ID    int    `json:"id"`
-	CPUs  string `json:"cpus"`
-	Cores int    `json:"cores"`
+	ID      int    `json:"id"`
+	CPUs    string `json:"cpus"`
+	Cores   int    `json:"cores"`
+	Logical int    `json:"logical"`
 }
 
 // The readback describes thread masks, not their last scheduled processors.
 type CCDReadback struct {
-	Mode    string `json:"mode"`
-	Active  *int   `json:"active,omitempty"`
-	Workers int    `json:"workers,omitempty"`
+	Mode            string `json:"mode"`
+	Active          *int   `json:"active,omitempty"`
+	Workers         int    `json:"workers,omitempty"`
+	ExceedsCapacity bool   `json:"exceeds_capacity,omitempty"`
 }
 
 func savedCCD(meta *jsonord.Obj) string {
@@ -50,6 +52,17 @@ func ccdModeValid(mode string, groups []CCDGroup) bool {
 		}
 	}
 	return false
+}
+
+// A large instance keeps its preference for a later, smaller boot.
+func exceedsCCDCapacity(mode string, workers int, groups []CCDGroup) bool {
+	limit := 0
+	for _, g := range groups {
+		if mode == "auto" || mode == strconv.Itoa(g.ID) {
+			limit = max(limit, g.Logical)
+		}
+	}
+	return limit > 0 && workers > limit
 }
 
 func ccdConfig(cfg *InstanceConfig, in *avd.Instance, meta *jsonord.Obj) {

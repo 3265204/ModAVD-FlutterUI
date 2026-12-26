@@ -258,6 +258,7 @@ func init() {
 			createEngineFlag.help = "实验版仅支持 Android 17 AOSP Digitalis x86_64 镜像"
 			createEngineDetails = createEngineFlag.help + "。"
 			createStore = "主屏使用系统自带的 Launcher3。"
+			createCPU.help = "核数：1–32，超过 6 核时不能高于本机可用的逻辑处理器数"
 			createSetup = "检查 Unity 刷新策略并完成首次初始化，"
 		}
 		optMemory.help, optCPU.help, optFPS.help = createMemory.help, createCPU.help, createFPS.help

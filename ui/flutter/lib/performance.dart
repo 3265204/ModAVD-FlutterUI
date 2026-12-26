@@ -198,6 +198,30 @@ class PerformancePicker extends StatelessWidget {
       );
     }
 
+    void setCPU(int cpu) =>
+        onTune((cpu: cpu, ram: selected.ram, fps: selected.fps));
+
+    String ccdHint(String mode) {
+      if (ccdGroups.length < 2) return strings.ccdUnavailable;
+      if (mode == 'off') return strings.ccdOffHint;
+      final candidates = ccdGroups.where(
+        (group) => mode == 'auto' || mode == '${group.id}',
+      );
+      if (candidates.isEmpty) return strings.ccdUnavailable;
+      final widest = candidates.reduce(
+        (a, b) => a.logical >= b.logical ? a : b,
+      );
+      if (selected.cpu > widest.logical) {
+        return strings.ccdOverLimit(widest.logical);
+      }
+      final summary = mode == 'auto'
+          ? strings.ccdAutoHint
+          : strings.ccdCpus(widest.cpus);
+      if (selected.cpu <= widest.cores) return summary;
+      final smt = strings.ccdUsingSMT(widest.cores);
+      return '$summary\n$smt';
+    }
+
     void setRam(int ram) =>
         onTune((cpu: selected.cpu, ram: ram, fps: selected.fps));
 
@@ -334,17 +358,32 @@ class PerformancePicker extends StatelessWidget {
                   children: [
                     row(
                       'CPU',
-                      step(
-                        'cpu',
-                        'CPU',
-                        selected.cpu,
-                        limits.cpu,
-                        (v) => onTune((
-                          cpu: v,
-                          ram: selected.ram,
-                          fps: selected.fps,
-                        )),
-                        strings.coreCount,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          step(
+                            'cpu',
+                            'CPU',
+                            selected.cpu,
+                            limits.cpu,
+                            setCPU,
+                            strings.coreCount,
+                          ),
+                          if (limits.next && limits.cpu.max > 6) ...[
+                            const SizedBox(height: 4),
+                            suggestions(
+                              limits.cpu.choices.where((v) => v >= 6),
+                              selected.cpu,
+                              strings.coreCount,
+                              setCPU,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              strings.cpuColdBoot,
+                              style: theme.typography.caption,
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                     divider(),
@@ -530,23 +569,7 @@ class PerformancePicker extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Text(
-                          ccdGroups.length < 2
-                              ? strings.ccdUnavailable
-                              : mode == 'auto'
-                              ? strings.ccdAutoHint
-                              : mode == 'off'
-                              ? strings.ccdOffHint
-                              : ccdGroups
-                                        .where((group) => '${group.id}' == mode)
-                                        .map(
-                                          (group) =>
-                                              strings.ccdCpus(group.cpus),
-                                        )
-                                        .firstOrNull ??
-                                    strings.ccdUnavailable,
-                          style: theme.typography.caption,
-                        ),
+                        Text(ccdHint(mode), style: theme.typography.caption),
                       ],
                     ),
                     hint: strings.ccdHint,
