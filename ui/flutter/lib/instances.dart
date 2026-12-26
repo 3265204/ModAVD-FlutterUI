@@ -777,6 +777,11 @@ extension InstancePage on ShellState {
         ? c['show_window_fps'] as bool
         : null;
     var windowFps = initialWindowFps;
+    final initialFixedCpu = switch (c['fixed_cpu_performance']) {
+      final bool value when item['engine'] == 'next' => value,
+      _ => null,
+    };
+    var fixedCpu = initialFixedCpu;
     final initialUnityRefresh = switch (c['unity_refresh']) {
       final int value
           when item['engine'] == 'next' && value >= 0 && value <= 2 =>
@@ -897,6 +902,8 @@ extension InstancePage on ShellState {
         }),
         onFpsSelected: () => repairFps = fpsInvalid,
         onTune: (value) => update(() => tuned = value),
+        fixedCpuPerformance: fixedCpu,
+        onFixedCpuPerformance: (value) => update(() => fixedCpu = value),
         unityRefresh: unityRefresh,
         onUnityRefresh: (value) => update(() => unityRefresh = value),
         unityReadout: initialUnityRefresh == null || item['booted'] != true
@@ -949,6 +956,8 @@ extension InstancePage on ShellState {
         if (tuned.cpu != original.cpu) 'cpu': tuned.cpu,
         if (tuned.ram != original.ram) 'memory_mb': tuned.ram,
         if (repairFps || tuned.fps != original.fps) 'fps': tuned.fps,
+        if (fixedCpu != null && fixedCpu != initialFixedCpu)
+          'fixed_cpu_performance': fixedCpu,
         if (unityRefresh != null && unityRefresh != initialUnityRefresh)
           'unity_refresh': unityRefresh,
         if (windowFps != null && windowFps != initialWindowFps)

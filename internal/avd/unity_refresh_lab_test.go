@@ -72,6 +72,37 @@ func TestUnityRefreshModeRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	isLab := root.CurrentPlatform().UnityRefreshLab()
+	if on := in.FixedCPUPerformance(); (on != nil) != isLab || (on != nil && *on) {
+		t.Fatal("unexpected default CPU policy")
+	}
+	for _, value := range []bool{true, false} {
+		requested := 144
+		result, err := Update(r, 8, UpdateOptions{FixedCPUPerformance: &value, FPS: &requested})
+		if !isLab {
+			if err == nil {
+				t.Fatal("accepted setting on non-lab image")
+			}
+		} else if err != nil || result["fixed_cpu_performance"] != value {
+			t.Fatalf("save CPU policy: %v, %v", result, err)
+		}
+		got, err := Get(r, 8)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if isLab {
+			if saved := got.FixedCPUPerformance(); saved == nil || *saved != value || got.FPS() != requested {
+				t.Fatal("CPU policy or display settings lost")
+			}
+		} else if got.FPS() != 120 || got.FixedCPUPerformance() != nil {
+			t.Fatal("invalid update modified instance")
+		}
+	}
+	if isLab {
+		reset := 120
+		if _, err := Update(r, 8, UpdateOptions{FPS: &reset}); err != nil {
+			t.Fatal(err)
+		}
+	}
 	mode := in.UnityRefreshMode()
 	if isLab != (mode != nil) || mode != nil && *mode != 1 {
 		t.Fatal("incorrect default")

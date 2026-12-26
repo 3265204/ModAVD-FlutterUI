@@ -253,7 +253,12 @@ func insertLauncherArgs(args []string, extra ...string) []string {
 // strictEngine, so an unknown engine never reaches the classic branch.
 func (m *Manager) qemuPassthroughArgs(k engine.Kind, inst *avd.Instance, settings instsettings.Settings) []string {
 	if k == engine.Next {
-		return labCPUArgs(inst)
+		extra := labCPUArgs(inst)
+		// The stock Linux SDK forwards kernel arguments only after -qemu.
+		if on := inst.FixedCPUPerformance(); on != nil && *on {
+			extra = append(extra, "-append", "cpufreq.default_governor=performance")
+		}
+		return extra
 	}
 	return hostlaunch.SyncIOArgs(m.Root, m.Log, inst, settings.SyncIO)
 }

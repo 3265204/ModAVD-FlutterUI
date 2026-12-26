@@ -24,7 +24,7 @@ type unityBackend struct {
 
 func (b *unityBackend) Update(_ context.Context, i int, req emu.UpdateRequest) (*emu.UpdateResult, error) {
 	b.updates++
-	return &emu.UpdateResult{Instance: emu.InstanceInfo{Index: i, Config: emu.InstanceConfig{UnityRefresh: req.UnityRefresh}}}, nil
+	return &emu.UpdateResult{Instance: emu.InstanceInfo{Index: i, Config: emu.InstanceConfig{UnityRefresh: req.UnityRefresh, FixedCPUPerformance: req.FixedCPUPerformance}}}, nil
 }
 func (b *unityBackend) ReadUnityRefresh(_ context.Context, i int) (*emu.UnityRefreshSample, error) {
 	b.reads++
@@ -66,7 +66,21 @@ func TestUnityRefreshHTTP(t *testing.T) {
 			t.Fatalf("bad input %s: %d", bad, w.Code)
 		}
 	}
-	if b.updates != 3 {
+	for _, v := range []bool{true, false} {
+		w = request("PATCH", instance, fmt.Sprintf(`{"fixed_cpu_performance":%t}`, v))
+		var res emu.UpdateResult
+		if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &res) != nil ||
+			res.Instance.Config.FixedCPUPerformance == nil || *res.Instance.Config.FixedCPUPerformance != v {
+			t.Fatalf("bad CPU setting: %s", w.Body.String())
+		}
+	}
+	for _, bad := range []string{"null", "0", "1", `"on"`, "[]", "{}"} {
+		w = request("PATCH", instance, `{"fixed_cpu_performance":`+bad+`}`)
+		if w.Code != http.StatusBadRequest {
+			t.Fatalf("bad CPU input %s: %d", bad, w.Code)
+		}
+	}
+	if b.updates != 5 {
 		t.Fatal("invalid PATCH reached backend")
 	}
 }

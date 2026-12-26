@@ -1772,6 +1772,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customizeResources => 'Customize settings';
 
   @override
+  String get fixedCpuPerformance => 'Keep virtual CPUs at maximum';
+
+  @override
+  String get fixedCpuPerformanceHint =>
+      'Applies on the next cold boot. The host still controls its own CPU frequency.';
+
+  @override
   String get unityRefresh => 'Unity refresh';
 
   @override
