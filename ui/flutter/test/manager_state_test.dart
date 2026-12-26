@@ -69,6 +69,8 @@ class _Loopback extends Backend {
   Json? deviceOptions;
   int deviceReads = 0;
   int unityReads = 0;
+  int diagnoses = 0;
+  int renderRate = 48;
   final writes = <(String, Object?, Json?)>[];
   Completer<Json> response = Completer<Json>();
   @override
@@ -89,6 +91,29 @@ class _Loopback extends Backend {
     if (method == 'POST' && route == '/instances') {
       writes.add((method, body, query));
       return Future.value(task(8, 'done', kind: 'create', index: 0));
+    }
+    if (method == 'GET' && route == '/instances/2/frame-diagnosis') {
+      diagnoses++;
+      final fps = renderRate == 48 ? 48 : 60;
+      return Future.value(<String, dynamic>{
+        'panel_mhz': 144000,
+        'render_min_mhz': renderRate * 1000,
+        'render_max_mhz': renderRate * 1000,
+        'thermal': 0,
+        'power_save': false,
+        'lower_peak': false,
+        'host': {'state': 'open', 'min_per_mille': 1000},
+        'guest': {'state': 'open', 'min_per_mille': 1000, 'virtual': true},
+        'host_thermal': 'unknown',
+        'window_ms': 30000,
+        'present_mfps': fps * 1000,
+        'p95_us': 21000,
+        'over_100ms': 0,
+        'over_50ms': 0,
+        'kept_intervals': fps * 30 - 1,
+        'kept_ns': 30000000000 - (1000000000 / fps).round(),
+        'plateau_fps': fps,
+      });
     }
     if (method == 'GET' && route == '/instances/2/unity-refresh') {
       unityReads++;
@@ -1067,6 +1092,86 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+
+  for (final align in [false, true]) {
+    testWidgets(
+      'frame diagnosis stages only the confirmed change (cadence $align)',
+      (t) async {
+        final manager = _Session();
+        manager.api.current = {
+          ...manager.api.current,
+          'engine': 'next',
+          'status': 'online',
+          'running': true,
+          'booted': true,
+          'engine_caps': {...limits, 'known': true},
+          'config': {
+            'cpu': 3,
+            'memory_mb': 1536,
+            'fps': 144,
+            'show_window_fps': false,
+            'unity_refresh': 0,
+            'fixed_cpu_performance': true,
+          },
+        };
+        manager.instances = [manager.api.current];
+        addTearDown(manager.api.close);
+        await t.pumpWidget(Launcher(manager: manager));
+        await t.pumpAndSettle();
+        final shell = t.state<ShellState>(find.byType(Shell));
+        shell.openInstance(2);
+        await t.pumpAndSettle();
+        shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+        final operation = shell.editInstance(manager.instances.single);
+        await t.pumpAndSettle();
+
+        manager.api.renderRate = align ? 144 : 48;
+        expect(manager.api.diagnoses, 0);
+        final measure = find.byKey(const ValueKey('diagnose-frames'));
+        await t.ensureVisible(measure);
+        await t.pumpAndSettle();
+        await t.tap(measure);
+        await t.pumpAndSettle();
+        expect(manager.api.diagnoses, 1);
+        if (align) {
+          final edit = find.byKey(const ValueKey('frame-reference-fps'));
+          await t.ensureVisible(edit);
+          await t.pumpAndSettle();
+          final input = find.descendant(
+            of: edit,
+            matching: find.byType(EditableText),
+          );
+          await t.enterText(input, '60');
+          await t.testTextInput.receiveAction(TextInputAction.done);
+          await t.pumpAndSettle();
+        }
+        final action = find.byKey(
+          ValueKey(align ? 'stage-cadence' : 'stage-follow-display'),
+        );
+        await t.ensureVisible(action);
+        await t.pumpAndSettle();
+        await t.tap(action);
+        await t.pumpAndSettle();
+        expect(manager.api.writes, isEmpty);
+        expect(manager.api.diagnoses, 1);
+        final save = find.text(shell.strings.save);
+        await t.ensureVisible(save);
+        await t.tap(save);
+        await t.pumpAndSettle();
+        expect(manager.api.writes.single.$1, 'PATCH');
+        expect(
+          manager.api.writes.single.$2,
+          align ? {'fps': 120} : {'unity_refresh': 1},
+        );
+
+        shell.go(0);
+        await t.pumpAndSettle();
+        await operation;
+        await t.pumpWidget(const SizedBox.shrink());
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('AOSP mode changes only the Unity refresh preference', (t) async {
     final manager = _Session();

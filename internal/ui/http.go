@@ -48,6 +48,7 @@ func (s *server) routes() {
 	m.HandleFunc("GET /api/instances/{i}/device-options", s.handleDeviceOptions)
 	if root.CurrentPlatform().UnityRefreshLab() {
 		m.HandleFunc("GET /api/instances/{i}/unity-refresh", s.handleReadUnityRefresh)
+		m.HandleFunc("GET /api/instances/{i}/frame-diagnosis", s.handleFrameDiagnosis)
 	}
 	m.HandleFunc("GET /api/instances/{i}/disk", s.handleDiskInfo)
 	m.HandleFunc("POST /api/instances/{i}/disk-compact", s.handleDiskCompact)

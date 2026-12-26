@@ -1,11 +1,26 @@
+import 'dart:async';
+
 import 'package:fluent_ui/fluent_ui.dart';
+import '../../domain/frame_diagnosis.dart';
 import '../../domain/unity_refresh.dart';
+import 'frame_report.dart';
 import '../../domain/values.dart';
 import '../../l10n/locale_policy.dart';
 
 /// Only read on request. Polling the guest from the settings page can alter timing.
 class UnityReadout extends StatefulWidget {
-  const UnityReadout({super.key, required this.read});
+  const UnityReadout({
+    super.key,
+    required this.read,
+    this.diagnose,
+    this.follow,
+    this.tune,
+    this.acceptsRate,
+  });
+  final Future<Json> Function(Future<void> canceled)? diagnose;
+  final VoidCallback? follow;
+  final ValueChanged<int>? tune;
+  final bool Function(int)? acceptsRate;
   final Future<Json> Function() read;
 
   @override
@@ -17,10 +32,46 @@ class _UnityReadoutState extends State<UnityReadout> {
   bool busy = false;
   bool failed = false;
 
+  FrameDiagnosis? report;
+  bool incomplete = false;
+  Completer<void>? pending;
+
+  void cancel() {
+    pending?.complete();
+    pending = null;
+  }
+
+  @override
+  void dispose() {
+    cancel();
+    super.dispose();
+  }
+
+  Future<void> diagnose() async {
+    if (busy || pending != null || widget.diagnose == null) return;
+    final job = Completer<void>();
+    setState(() {
+      pending = job;
+      last = null;
+      failed = incomplete = false;
+      report = null;
+    });
+    try {
+      final data = FrameDiagnosis.read(await widget.diagnose!(job.future));
+      if (mounted && pending == job) setState(() => report = data);
+    } catch (_) {
+      if (mounted && pending == job) setState(() => incomplete = true);
+    } finally {
+      if (mounted && pending == job) setState(cancel);
+    }
+  }
+
   Future<void> sample() async {
-    if (busy) return;
+    if (busy || pending != null) return;
     setState(() {
       last = null;
+      report = null;
+      incomplete = false;
       failed = false;
       busy = true;
     });
@@ -80,9 +131,36 @@ class _UnityReadoutState extends State<UnityReadout> {
         children: [
           Button(
             key: const ValueKey('read-unity-fps'),
-            onPressed: busy ? null : sample,
+            onPressed: busy || pending != null ? null : sample,
             child: Text(busy ? strings.reading : strings.unityRead),
           ),
+          if (widget.diagnose != null)
+            Button(
+              key: const ValueKey('diagnose-frames'),
+              onPressed: busy
+                  ? null
+                  : pending == null
+                  ? diagnose
+                  : () => setState(cancel),
+              child: Text(
+                pending == null ? strings.frameDiagnose : strings.cancel,
+              ),
+            ),
+          if (pending != null || incomplete)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                incomplete ? strings.frameFailed : strings.frameWait,
+                style: FluentTheme.of(context).typography.caption,
+              ),
+            ),
+          if (report case final data?)
+            FrameReport(
+              data: data,
+              follow: widget.follow,
+              tune: widget.tune,
+              acceptsRate: widget.acceptsRate,
+            ),
           if (note != null)
             Semantics(
               liveRegion: true,

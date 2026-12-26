@@ -789,6 +789,32 @@ extension InstancePage on ShellState {
       _ => null,
     };
     var unityRefresh = initialUnityRefresh;
+    Future<Json> readPerformance(
+      String endpoint, [
+      Future<void>? cancel,
+    ]) async {
+      final data = await runZoned(
+        () => backend.get('$route/$endpoint'),
+        zoneValues: {
+          Backend.pageReadCancellation: cancel == null
+              ? _paneAbort.future
+              : Future.any<void>([_paneAbort.future, cancel]),
+        },
+      );
+      if (!mounted ||
+          !m.live ||
+          m.expired ||
+          chosen != index ||
+          !target.matches(
+            m.sessionKey,
+            m.instances.where((row) => row['index'] == index).firstOrNull,
+            sameProcess: true,
+          )) {
+        throw Problem(strings.instanceChanged);
+      }
+      return data;
+    }
+
     final device = item['engine'] == 'next' ? DeviceDraft.from(item) : null;
     final values = await form(
       strings.instanceSettingsTitle(strings.instanceLabel(item)),
@@ -910,28 +936,21 @@ extension InstancePage on ShellState {
             ? null
             : UnityReadout(
                 key: ObjectKey(target),
-                read: () async {
-                  final data = await runZoned(
-                    () => backend.get('$route/unity-refresh'),
-                    zoneValues: {
-                      Backend.pageReadCancellation: _paneAbort.future,
-                    },
-                  );
-                  if (!mounted ||
-                      !m.live ||
-                      m.expired ||
-                      chosen != index ||
-                      !target.matches(
-                        m.sessionKey,
-                        m.instances
-                            .where((row) => row['index'] == index)
-                            .firstOrNull,
-                        sameProcess: true,
-                      )) {
-                    throw Problem(strings.instanceChanged);
-                  }
-                  return data;
-                },
+                read: () => readPerformance('unity-refresh'),
+                diagnose: (cancel) =>
+                    readPerformance('frame-diagnosis', cancel),
+                follow: unityRefresh == 1
+                    ? null
+                    : () => update(() => unityRefresh = 1),
+                acceptsRate: (hz) =>
+                    !fpsInvalid &&
+                    tuned.fps == original.fps &&
+                    hz < tuned.fps &&
+                    limits.fps.accepts(hz),
+                tune: (hz) => update(() {
+                  selectedMode = PerformanceMode.custom;
+                  tuned = (cpu: tuned.cpu, ram: tuned.ram, fps: hz);
+                }),
               ),
         windowFps: windowFps,
         onWindowFps: (value) => update(() => windowFps = value),

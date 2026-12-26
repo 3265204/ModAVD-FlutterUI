@@ -266,6 +266,13 @@ func (b fakeBackend) DeviceOptions(_ context.Context, i int) (*emu.DeviceOptions
 	return &emu.DeviceOptions{DeviceProfiles: avd.DeviceProfiles(), ProfileAvailable: true}, nil
 }
 
+func (b fakeBackend) DiagnoseFrames(_ context.Context, i int) (*emu.FrameDiagnosis, error) {
+	if _, ok := b.f.get(i); !ok {
+		return nil, errs.New(errs.NotFound, "找不到实例")
+	}
+	return &emu.FrameDiagnosis{Panel: 144000, Present: 60000, WindowMs: 30000, Thermal: -1}, nil
+}
+
 func (b fakeBackend) ReadUnityRefresh(_ context.Context, i int) (*emu.UnityRefreshSample, error) {
 	if _, ok := b.f.get(i); !ok {
 		return nil, errs.New(errs.NotFound, "找不到实例")
