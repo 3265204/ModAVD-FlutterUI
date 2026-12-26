@@ -359,7 +359,7 @@ func (m *Manager) start(ctx context.Context, inst *avd.Instance, opt StartOption
 		// adopted as it runs
 		if running && opt.watchQemu == nil {
 			if windowed, known := m.qemuWindowedOf(i, p); known {
-				if rt.Window == engine.WindowManager && opt.Window && !windowed {
+				if m.useWindowProgram(inst.Engine) && opt.Window && !windowed {
 					// The new engine's window is a separate program: it can be added to a
 					// running headless instance, no restart needed.
 					m.attachWindow(ctx, inst, p)
@@ -470,7 +470,7 @@ func (m *Manager) start(ctx context.Context, inst *avd.Instance, opt StartOption
 				NextServices: (*emuboot.ServiceExpectation)(nextIntent)}
 			bootRound.published = m.writeSetupMarker(i, *marker) == nil
 			bootRound.cover(launchWindow, host.Process{})
-			if launchWindow && rt.Window == engine.WindowManager {
+			if launchWindow && (rt.Window == engine.WindowManager || plan.linuxWindow) {
 				// The engine is headless; the window is the manager's own program. Not waited
 				// for: the boot goes on whether it starts or not (a failure is only a warning).
 				m.startWindowProgram(ctx, inst, p)

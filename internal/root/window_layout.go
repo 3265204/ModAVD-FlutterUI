@@ -24,9 +24,15 @@ const (
 type WindowLayout struct {
 	Dir        string
 	Standalone bool
+	Linux      bool
 }
 
-func (w WindowLayout) Exe() string { return filepath.Join(w.Dir, WindowProgramName) }
+func (w WindowLayout) Exe() string {
+	if w.Linux {
+		return filepath.Join(w.Dir, "fishtank")
+	}
+	return filepath.Join(w.Dir, WindowProgramName)
+}
 
 // The legacy check looks for the direct imports, exactly as before. The
 // standalone build puts the same DLLs alongside the executable.
@@ -85,6 +91,10 @@ var standaloneWindowExtraFiles = []string{
 // RequiredFiles returns a fresh list of paths relative to Dir, with the
 // executable first. It is shared by the updater and the lightweight checks.
 func (w WindowLayout) RequiredFiles() []string {
+	if w.Linux {
+		return []string{"fishtank", "lib64/libandroid-emu-protos.so",
+			"lib64/qt/lib/libQt6WidgetsAndroidEmu.so.6", "lib64/qt/plugins/platforms/libqxcbAndroidEmu.so"}
+	}
 	out := append([]string(nil), legacyWindowFiles...)
 	if w.Standalone {
 		for i, rel := range out {
@@ -128,6 +138,14 @@ func (r *Root) readInstalledWindowManifest(m any) bool {
 // keeps the choice when the whole directory is missing. A developer SDK's
 // own directory wins over the installed package's manifest.
 func (r *Root) WindowProgramLayout() WindowLayout {
+	// The Linux player is packaged with the manager, outside Google's SDK.
+	// An SDK-only installation keeps using its built-in window.
+	if CurrentPlatform().Linux() {
+		w := WindowLayout{Dir: filepath.Join(r.Dir, "ui", "fishtank"), Linux: true}
+		if st, err := os.Stat(w.Exe()); err == nil && st.Mode().IsRegular() && st.Mode().Perm()&0111 != 0 {
+			return w
+		}
+	}
 	dir := filepath.Join(r.RuntimeSDK(), "emulator")
 	if CurrentPlatform().Windows() {
 		standalone := filepath.Join(dir, StandaloneWindowDir)

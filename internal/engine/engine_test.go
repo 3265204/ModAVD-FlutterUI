@@ -107,7 +107,11 @@ func TestSDKMatchesPlatform(t *testing.T) {
 func TestClassicSpecMatchesAvdOptions(t *testing.T) {
 	if root.CurrentPlatform().Linux() {
 		s, ok := engine.For(engine.Next)
-		if !ok || !slices.Equal(s.MemoryChoices, []int{1024, 1536, 2048, 3072, 4096, 6144}) || s.DefaultMemoryMB != avd.DefaultMemoryMB || s.ConfigKeys["PlayStore.enabled"] != "yes" || s.ConfigKeys["trampoline.force_version"] != "" {
+		wantPlay := "yes"
+		if root.CurrentPlatform().UnityRefreshLab() {
+			wantPlay = "no"
+		}
+		if !ok || !slices.Equal(s.MemoryChoices, []int{1024, 1536, 2048, 3072, 4096, 6144}) || s.DefaultMemoryMB != avd.DefaultMemoryMB || s.ConfigKeys["PlayStore.enabled"] != wantPlay || s.ConfigKeys["trampoline.force_version"] != "" {
 			t.Fatalf("Linux Next: %+v", s)
 		}
 		return

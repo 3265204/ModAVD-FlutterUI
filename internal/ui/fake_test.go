@@ -266,6 +266,13 @@ func (b fakeBackend) DeviceOptions(_ context.Context, i int) (*emu.DeviceOptions
 	return &emu.DeviceOptions{DeviceProfiles: avd.DeviceProfiles(), ProfileAvailable: true}, nil
 }
 
+func (b fakeBackend) ReadUnityRefresh(_ context.Context, i int) (*emu.UnityRefreshSample, error) {
+	if _, ok := b.f.get(i); !ok {
+		return nil, errs.New(errs.NotFound, "找不到实例")
+	}
+	return &emu.UnityRefreshSample{Phase: "FIXED", Mode: 1, Panel: 144000, Task: 60000}, nil
+}
+
 func (b fakeBackend) Update(ctx context.Context, i int, req emu.UpdateRequest) (*emu.UpdateResult, error) {
 	b.f.mu.Lock()
 	b.f.updated = append(b.f.updated, req)

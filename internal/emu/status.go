@@ -173,7 +173,7 @@ func (m *Manager) instanceInfoSnapshot(ctx context.Context, in *avd.Instance, p 
 		m.RecoverOverlay(i) // layer 4 of overlay.go: windows left disabled by an overlay that is gone
 		pid, windowed, _ := m.windowTargetOf(i, *p)
 		info.Window = windowed
-		if runtimeMode.Window == engine.WindowManager && windowed {
+		if windowed && pid != p.PID {
 			// The new engine's window belongs to the window program, not to qemu.
 			info.WindowPID = int(pid)
 		}

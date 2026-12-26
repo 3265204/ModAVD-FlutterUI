@@ -37,6 +37,7 @@ type Screencap struct {
 
 type InstanceConfig struct {
 	ShowWindowFPS   bool   `json:"show_window_fps"`
+	UnityRefresh    *int   `json:"unity_refresh,omitempty"`
 	DeviceProfile   string `json:"device_profile,omitempty"`
 	MemoryMB        int    `json:"memory_mb"` // what the next boot passes as -memory
 	CPU             int    `json:"cpu"`
@@ -239,6 +240,7 @@ type CreateRequest struct {
 }
 
 type UpdateRequest struct {
+	UnityRefresh  *int
 	ShowWindowFPS *bool
 	DeviceProfile *string
 	Language      *string // An explicit one-time change on the next cold launch; preserve cancels a pending request.

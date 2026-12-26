@@ -777,6 +777,13 @@ extension InstancePage on ShellState {
         ? c['show_window_fps'] as bool
         : null;
     var windowFps = initialWindowFps;
+    final initialUnityRefresh = switch (c['unity_refresh']) {
+      final int value
+          when item['engine'] == 'next' && value >= 0 && value <= 2 =>
+        value,
+      _ => null,
+    };
+    var unityRefresh = initialUnityRefresh;
     final device = item['engine'] == 'next' ? DeviceDraft.from(item) : null;
     final values = await form(
       strings.instanceSettingsTitle(strings.instanceLabel(item)),
@@ -890,6 +897,35 @@ extension InstancePage on ShellState {
         }),
         onFpsSelected: () => repairFps = fpsInvalid,
         onTune: (value) => update(() => tuned = value),
+        unityRefresh: unityRefresh,
+        onUnityRefresh: (value) => update(() => unityRefresh = value),
+        unityReadout: initialUnityRefresh == null || item['booted'] != true
+            ? null
+            : UnityReadout(
+                key: ObjectKey(target),
+                read: () async {
+                  final data = await runZoned(
+                    () => backend.get('$route/unity-refresh'),
+                    zoneValues: {
+                      Backend.pageReadCancellation: _paneAbort.future,
+                    },
+                  );
+                  if (!mounted ||
+                      !m.live ||
+                      m.expired ||
+                      chosen != index ||
+                      !target.matches(
+                        m.sessionKey,
+                        m.instances
+                            .where((row) => row['index'] == index)
+                            .firstOrNull,
+                        sameProcess: true,
+                      )) {
+                    throw Problem(strings.instanceChanged);
+                  }
+                  return data;
+                },
+              ),
         windowFps: windowFps,
         onWindowFps: (value) => update(() => windowFps = value),
         smartMemory: smartMemory,
@@ -913,6 +949,8 @@ extension InstancePage on ShellState {
         if (tuned.cpu != original.cpu) 'cpu': tuned.cpu,
         if (tuned.ram != original.ram) 'memory_mb': tuned.ram,
         if (repairFps || tuned.fps != original.fps) 'fps': tuned.fps,
+        if (unityRefresh != null && unityRefresh != initialUnityRefresh)
+          'unity_refresh': unityRefresh,
         if (windowFps != null && windowFps != initialWindowFps)
           'show_window_fps': windowFps,
         if (smartMemory != null && smartMemory != initialSmartMemory)

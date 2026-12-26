@@ -387,6 +387,10 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 		if trackGPU {
 			m.guestTune().RecheckRenderer(ctx, inst)
 		}
+		// The lab image ships with Launcher3 and has no Play package set to migrate.
+		if root.CurrentPlatform().UnityRefreshLab() {
+			return
+		}
 		// 9a) a resumed setup may already have a game in front. Only migrate HOME on a fresh launch.
 		home := m.guestHome()
 		home.EnsureClassic(i, mode == setupLaunched, home.GuestAt(ctx, i))
@@ -440,6 +444,11 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 	stock := setupMode == engine.SetupStock
 	if stock {
 		steps, tail = nil, []func(){firstBoot, orient}
+		if root.CurrentPlatform().UnityRefreshLab() && mode == setupLaunched {
+			if err := m.enableUnityRefreshLab(ctx, inst); err != nil {
+				return r, err
+			}
+		}
 		if settings.CaptivePortalHTTPSURL != "" {
 			steps = []func(){httpsProbe}
 		}

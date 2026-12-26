@@ -356,6 +356,10 @@ func sdkNext(p root.Platform) Spec {
 	s := sdkSpec(p)
 	s.Kind, s.Name = Next, "新引擎"
 	s.MemoryChoices = []int{NextMinMemoryMB, 1536, 2048, 3072, 4096, NextMaxMemoryMB}
+	if p.UnityRefreshLab() {
+		s.ConfigKeys = map[string]string{"PlayStore.enabled": "no", "tag.id": "default", "tag.display": "Default Android System Image", "modavd.experimental.unityRefresh": "1"}
+		return s
+	}
 	// Only the stock system image is supported. No Windows trampoline,
 	// root modules, manager window program or offline disk tools.
 	s.ConfigKeys = map[string]string{"PlayStore.enabled": "yes", "tag.id": "google_apis_playstore", "tag.display": "Google Play"}

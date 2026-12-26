@@ -925,6 +925,55 @@
   },
   "performance": "Performance",
   "customizeResources": "Customize settings",
+  "unityRefresh": "Unity refresh",
+  "unityOff": "Off",
+  "unityFollow": "Follow target",
+  "unityCompare": "Compare automatically",
+  "unityRefreshHint": "Targets foreground Unity IL2CPP apps on next boot. Games may still cap FPS.",
+  "unityCompareHint": "On next boot, compare both display policies whenever a supported Unity app gains focus. Restore the original policy if the improvement is small.",
+  "unityRead": "Read frame rate",
+  "unityMetrics": "Last reading · Display {hz} Hz · Recent task rate {fps} FPS",
+  "unityComparedKept": "Kept high refresh · Before and after {before} → {after} FPS",
+  "@unityComparedKept": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "unityComparedBack": "Restored original policy · Before and after {before} → {after} FPS",
+  "@unityComparedBack": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "unityNearPanel": "Already near the display rate. Kept the original policy.",
+  "unityBasePhase": "Measuring the original frame rate.",
+  "unityTrialPhase": "Trying high refresh. Read again shortly for the result.",
+  "unityNoBaseline": "Waiting for a stable scene to measure.",
+  "unityNoTrial": "No valid comparison was available.",
+  "unityInactive": "Unity refresh is currently off.",
+  "unityStandby": "No eligible foreground task, or the system has restricted refresh.",
+  "unityCollecting": "No recent samples. Try again in a few seconds.",
+  "unityReadFailed": "Could not read. Check that the instance is running.",
+  "@unityMetrics": {
+    "placeholders": {
+      "hz": {
+        "type": "String"
+      },
+      "fps": {
+        "type": "String"
+      }
+    }
+  },
   "refreshTarget": "Target refresh rate",
   "resourceRange": "Enter a whole number between {low} and {high} for {label}.",
   "@resourceRange": {

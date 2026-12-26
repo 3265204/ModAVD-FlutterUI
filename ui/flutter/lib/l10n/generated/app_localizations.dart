@@ -3100,6 +3100,120 @@ abstract class AppLocalizations {
   /// **'Customize settings'**
   String get customizeResources;
 
+  /// No description provided for @unityRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Unity refresh'**
+  String get unityRefresh;
+
+  /// No description provided for @unityOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get unityOff;
+
+  /// No description provided for @unityFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow target'**
+  String get unityFollow;
+
+  /// No description provided for @unityCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare automatically'**
+  String get unityCompare;
+
+  /// No description provided for @unityRefreshHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Targets foreground Unity IL2CPP apps on next boot. Games may still cap FPS.'**
+  String get unityRefreshHint;
+
+  /// No description provided for @unityCompareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On next boot, compare both display policies whenever a supported Unity app gains focus. Restore the original policy if the improvement is small.'**
+  String get unityCompareHint;
+
+  /// No description provided for @unityRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read frame rate'**
+  String get unityRead;
+
+  /// No description provided for @unityMetrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Last reading · Display {hz} Hz · Recent task rate {fps} FPS'**
+  String unityMetrics(String hz, String fps);
+
+  /// No description provided for @unityComparedKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept high refresh · Before and after {before} → {after} FPS'**
+  String unityComparedKept(String before, String after);
+
+  /// No description provided for @unityComparedBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored original policy · Before and after {before} → {after} FPS'**
+  String unityComparedBack(String before, String after);
+
+  /// No description provided for @unityNearPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Already near the display rate. Kept the original policy.'**
+  String get unityNearPanel;
+
+  /// No description provided for @unityBasePhase.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring the original frame rate.'**
+  String get unityBasePhase;
+
+  /// No description provided for @unityTrialPhase.
+  ///
+  /// In en, this message translates to:
+  /// **'Trying high refresh. Read again shortly for the result.'**
+  String get unityTrialPhase;
+
+  /// No description provided for @unityNoBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a stable scene to measure.'**
+  String get unityNoBaseline;
+
+  /// No description provided for @unityNoTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'No valid comparison was available.'**
+  String get unityNoTrial;
+
+  /// No description provided for @unityInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Unity refresh is currently off.'**
+  String get unityInactive;
+
+  /// No description provided for @unityStandby.
+  ///
+  /// In en, this message translates to:
+  /// **'No eligible foreground task, or the system has restricted refresh.'**
+  String get unityStandby;
+
+  /// No description provided for @unityCollecting.
+  ///
+  /// In en, this message translates to:
+  /// **'No recent samples. Try again in a few seconds.'**
+  String get unityCollecting;
+
+  /// No description provided for @unityReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read. Check that the instance is running.'**
+  String get unityReadFailed;
+
   /// No description provided for @refreshTarget.
   ///
   /// In en, this message translates to:

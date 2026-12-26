@@ -192,7 +192,7 @@ func Args(avdName string, console, adbServerPort int) []string {
 // console is the console port the window program of instance i is started for: the one the
 // running engine names in its runtime file when it can be read, else the root's plan.
 func (m *ProcService) Console(i int, q *host.Process) int {
-	if q != nil && q.PID != 0 {
+	if !root.CurrentPlatform().Linux() && q != nil && q.PID != 0 {
 		if rt, ok := adb.NextRuntimeOf(m.Root, *q, i); ok && rt.Console > 0 {
 			return rt.Console
 		}
@@ -281,6 +281,9 @@ func (m *ProcService) Environment(i int) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	if layout := m.Root.WindowProgramLayout(); layout.Linux {
+		return linuxPlayerEnv(m.Root, layout.Dir, i, env), nil
+	}
 	env = RuntimeEnv(m.Root, env)
 	env = windowfps.Environment(env, windowfps.Enabled(m.Root.InstanceMeta(i)))
 	if !root.CurrentPlatform().Windows() {
@@ -298,6 +301,26 @@ func (m *ProcService) Environment(i int) ([]string, error) {
 		attach = false
 	}
 	return append(env, hostlaunch.KeymapEnv(m.Root, i, attach)...), nil
+}
+
+// The player shares the engine's SDK, AVD home and private adb server, but
+// loads its own Qt libraries. Keep the SDK launcher and manager environments clean.
+func linuxPlayerEnv(r *root.Root, dir string, i int, env []string) []string {
+	lib := filepath.Join(dir, "lib64")
+	qt := filepath.Join(lib, "qt")
+	env = append(slices.Clone(env),
+		"MODAVD_FISHTANK_ROOT="+r.Dir,
+		"MODAVD_INSTANCE_INDEX="+strconv.Itoa(i),
+		"MODAVD_WINDOW_CONSOLE="+strconv.Itoa(r.Ports().Console(i)),
+		"ANDROID_FISHTANK_DISCOVERY_TIMEOUT_SECS=60",
+		"LD_LIBRARY_PATH="+lib+":"+filepath.Join(qt, "lib"),
+		"QT_PLUGIN_PATH="+filepath.Join(qt, "plugins"),
+		"QT_QPA_PLATFORM_PLUGIN_PATH="+filepath.Join(qt, "plugins", "platforms"),
+		"QT_QPA_PLATFORM=xcb")
+	if _, err := os.Stat(filepath.Join(dir, "fonts.conf")); err == nil {
+		env = append(env, "FONTCONFIG_FILE="+filepath.Join(dir, "fonts.conf"))
+	}
+	return env
 }
 
 // RuntimeEnv points Qt and WebEngine at the chosen window
@@ -368,6 +391,10 @@ func (m *ProcService) Start(ctx context.Context, in *avd.Instance, q host.Proces
 	// this offset, so an old log is never quoted for a failure that wrote none.
 	logOffset := diag.LogSize(logPath)
 	args := Args(in.Name, m.Console(i, &q), m.Root.AdbServerPort())
+	if root.CurrentPlatform().Linux() {
+		env = append(env, "MODAVD_WINDOW_ENGINE_PID="+strconv.FormatUint(uint64(q.PID), 10))
+		args = []string{"@" + in.Name, "-fishtank", strconv.Itoa(m.Root.Ports().Console(i)), "-no-metrics", "-no-snapshot", "-no-audio"}
+	}
 	// NoErrorDialogs: a DLL the check above cannot see (an indirect one) must not pop up Windows' own box.
 	p, err := m.process.Spawn(exe, args, host.StartOptions{Dir: Dir(m.Root), Env: env,
 		OutputPath: logPath, NoErrorDialogs: true})

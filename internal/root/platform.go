@@ -61,6 +61,9 @@ func (p Platform) SDKEngine() string {
 // ManualSDKAdvice is empty on hosts that can install their own components.
 func (p Platform) ManualSDKAdvice() string {
 	if p.Linux() {
+		if p.UnityRefreshLab() {
+			return "请在独立 SDK 目录准备 Linux x64 Emulator 37.3.10、platform-tools 和含 Unity 刷新组件的 Android 17 AOSP Digitalis x86_64 实验镜像"
+		}
 		return LinuxSDKAdvice
 	}
 	return ""
@@ -77,6 +80,12 @@ func (p Platform) CLI() string {
 	return "modavd"
 }
 
+const unityRefreshImageDir = "system-images/android-37.0/default/x86_64"
+
+func (p Platform) UnityRefreshLab() bool {
+	return p.Linux() && p.SystemImageDir == unityRefreshImageDir
+}
+
 func CurrentPlatform() Platform {
 	switch {
 	case runtime.GOOS == "darwin" && runtime.GOARCH == "arm64":
@@ -87,11 +96,15 @@ func CurrentPlatform() Platform {
 			SystemImageDir: MacOSSystemImageDir, SystemImageName: MacOSSystemImageName,
 		}
 	case runtime.GOOS == "linux" && runtime.GOARCH == "amd64":
+		imageDir, imageName := NextSystemImageTarget(), NextSystemImageName
+		if unityRefreshEnabled() {
+			imageDir, imageName = unityRefreshImageDir, "Android 17 AOSP Digitalis / Unity Refresh"
+		}
 		return Platform{
 			Emulator: "emulator", ADB: "adb", QEMU: "qemu-system-x86_64", QEMUHeadless: "qemu-system-x86_64-headless", QemuDir: "linux-x86_64",
 			PackageSuffix: "linux-x64", MirrorOS: "linux", MirrorArch: "x64",
 			GuestABI: "x86_64", GuestArch: "x86_64", TargetAPI: "android-37.0",
-			SystemImageDir: NextSystemImageTarget(), SystemImageName: NextSystemImageName,
+			SystemImageDir: imageDir, SystemImageName: imageName,
 		}
 	case runtime.GOOS == "windows" && runtime.GOARCH == "amd64":
 		return Platform{
