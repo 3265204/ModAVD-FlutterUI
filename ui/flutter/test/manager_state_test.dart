@@ -841,6 +841,61 @@ void main() {
     },
   );
 
+  testWidgets('image profile reports the current model and saves only its ID', (
+    t,
+  ) async {
+    final manager = _Session();
+    manager.api.deviceOptions = {
+      'profile_available': true,
+      'device_profiles': [
+        {
+          'id': 'iqoo-13',
+          'manufacturer': 'vivo',
+          'name': 'iQOO 13',
+          'model': 'V2408A',
+        },
+        {
+          'id': 'oneplus-15',
+          'manufacturer': 'OnePlus',
+          'name': 'OnePlus 15',
+          'model': 'CPH2747',
+        },
+      ],
+    };
+    manager.api.current = {
+      ...manager.api.current,
+      'engine': 'next',
+      'engine_caps': {...limits, 'known': true, 'kernelsu': false},
+      'config': {'device_profile': 'iqoo-13', 'fps': 144},
+    };
+    manager.instances = [manager.api.current];
+    addTearDown(manager.api.close);
+    await t.pumpWidget(Launcher(manager: manager));
+    await t.pumpAndSettle();
+    final shell = t.state<ShellState>(find.byType(Shell));
+    shell.openInstance(2);
+    await t.pumpAndSettle();
+    shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+    final operation = shell.editInstance(manager.instances.single);
+    await t.pumpAndSettle();
+    expect(find.text('iQOO 13 (V2408A)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('useModelNames')), findsNothing);
+    expect(manager.api.writes, isEmpty);
+    await pick(t, 'device_profile', 'OnePlus 15 (CPH2747)');
+    final save = find.text(shell.strings.save);
+    await t.ensureVisible(save);
+    await t.pumpAndSettle();
+    await t.tap(save);
+    await t.pumpAndSettle();
+    expect(manager.api.writes.single.$1, 'PATCH');
+    expect(manager.api.writes.single.$2, {'device_profile': 'oneplus-15'});
+    shell.go(0);
+    await t.pumpAndSettle();
+    await operation;
+    await t.pumpWidget(const SizedBox.shrink());
+    expect(t.takeException(), isNull);
+  });
+
   for (final reset in [false, true]) {
     testWidgets(
       reset
