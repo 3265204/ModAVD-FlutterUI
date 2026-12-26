@@ -9,6 +9,8 @@ final class UnityRefreshReading {
     this.baseline,
     this.trial,
     this.held,
+    this.cpuVerified,
+    this.swapVerified,
   );
   final String phase;
   final double? hz;
@@ -16,6 +18,7 @@ final class UnityRefreshReading {
   final double? baseline;
   final double? trial;
   final bool held;
+  final bool? cpuVerified, swapVerified;
 
   factory UnityRefreshReading.read(Json json) {
     final phase = json['phase'];
@@ -40,6 +43,12 @@ final class UnityRefreshReading {
       observation('baseline_mfps'),
       observation('trial_mfps'),
       json['held'] == true,
+      json['cpu_extensions_verified'] is bool
+          ? json['cpu_extensions_verified'] as bool
+          : null,
+      json['swap_guard_verified'] is bool
+          ? json['swap_guard_verified'] as bool
+          : null,
     );
   }
 }

@@ -27,13 +27,14 @@ const adbServerStartTimeout = 20 * time.Second
 
 // launchPlan is what prepareLaunch settled before emulator.exe is started.
 type launchPlan struct {
-	linuxWindow  bool
-	engine       engine.Kind
-	args         []string
-	env          []string // added to emulatorEnv: KeepGuestTimeZoneEnv (regionalLaunch), modavd.toml's (EmulatorEnv), the keymap's
-	logPath      string
-	memoryMB     int
-	nextServices *nextServiceExpect // snapshot of the rooted Next launch, not its later settings
+	linuxWindow        bool
+	runtimePerformance bool
+	engine             engine.Kind
+	args               []string
+	env                []string // added to emulatorEnv: KeepGuestTimeZoneEnv (regionalLaunch), modavd.toml's (EmulatorEnv), the keymap's
+	logPath            string
+	memoryMB           int
+	nextServices       *nextServiceExpect // snapshot of the rooted Next launch, not its later settings
 }
 
 // prepareLaunch is AUTO-MAS _launch up to the Popen: the root's ports, components, another root's instance on our
@@ -237,7 +238,7 @@ func (m *Manager) launchPlanFor(ctx context.Context, inst *avd.Instance, setting
 	}
 
 	env := presentation.LogAndEnvironment(inst, k, memoryMB, settings, regionalEnv, args, m.Log)
-	return &launchPlan{engine: k, linuxWindow: linuxWindow, args: args, env: env, logPath: logPath, memoryMB: memoryMB, nextServices: nextServices}, nil
+	return &launchPlan{engine: k, runtimePerformance: k == engine.Next && inst.OptimizeRuntime(), linuxWindow: linuxWindow, args: args, env: env, logPath: logPath, memoryMB: memoryMB, nextServices: nextServices}, nil
 }
 
 // Only the Play KernelSU module can load the guest driver. Even a
@@ -286,6 +287,19 @@ func launchArgsFor(k engine.Kind, inst *avd.Instance, console, memoryMB int, o h
 // startEmulator binds the private ADB environment and existing runner to this launch.
 func (m *Manager) startEmulator(ctx context.Context, i int, plan *launchPlan, newStop func() bool,
 	spawn func(string, []string, host.StartOptions) (host.Process, error)) (host.Process, error) {
+	// Only the emulator is a member of the temporary group. The manager,
+	// ADB, game window and unrelated instances retain their own policies.
+	if plan.runtimePerformance && plan.engine == engine.Next {
+		underlying := spawn
+		spawn = func(path string, args []string, opts host.StartOptions) (host.Process, error) {
+			setLabSwapGuard(&opts, plan.memoryMB)
+			p, err := underlying(path, args, opts)
+			if err == nil && !hasLabSwapGuard(p.PID) {
+				m.Log.Warnf("实例 %d 未启用独立交换上限，已沿用现有内存策略", i)
+			}
+			return p, err
+		}
+	}
 	return hostlaunch.Spawn(ctx, m.Root, i, hostlaunch.SpawnPlan{
 		Engine: plan.engine, Args: plan.args, Env: plan.env, LogPath: plan.logPath,
 	}, hostlaunch.SpawnEffects{

@@ -1,4 +1,7 @@
 {
+  "CPU 与内存优化仅适用于独立 AOSP 实验镜像": "CPU and memory optimization requires the dedicated AOSP lab image.",
+  "实例 %d 未启用独立交换上限，已沿用现有内存策略": "Instance %d did not activate the private swap cap. The existing memory policy applies.",
+  "实例 %d 未确认所有虚拟核支持 FMA、AVX2、BMI1 和 BMI2，请核对主机与 KVM 能力": "Instance %d could not confirm FMA, AVX2, BMI1 and BMI2 on every vCPU. Check the host and KVM capabilities.",
   "该实例正在诊断帧率，请稍后再试": "Frame diagnosis is already in progress for this instance. Try again later.",
   "帧率记录不完整，请保持同一个应用全屏并重试": "Incomplete frame sample. Keep one app in full screen and try again.",
   "虚拟 CPU 启动文件缺失或与内核不匹配，请关闭“固定 CPU 最高档”或恢复配套文件": "Virtual CPU boot files are missing or incompatible. Turn off the maximum CPU setting or restore the matching files.",

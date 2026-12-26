@@ -13,13 +13,15 @@ import (
 // UnityRefreshSample describes a recent interval of task presentation, never inferred game ticks.
 // Zero means the metric was unavailable. No identifiers, task names or raw guest output cross the API.
 type UnityRefreshSample struct {
-	Phase    string `json:"phase"`
-	Mode     int    `json:"mode"`
-	Held     bool   `json:"held"`
-	Panel    int    `json:"panel_mhz,omitempty"`
-	Task     int    `json:"task_mfps,omitempty"`
-	Baseline int    `json:"baseline_mfps,omitempty"`
-	Trial    int    `json:"trial_mfps,omitempty"`
+	Extensions *bool  `json:"cpu_extensions_verified,omitempty"`
+	Guard      *bool  `json:"swap_guard_verified,omitempty"`
+	Phase      string `json:"phase"`
+	Mode       int    `json:"mode"`
+	Held       bool   `json:"held"`
+	Panel      int    `json:"panel_mhz,omitempty"`
+	Task       int    `json:"task_mfps,omitempty"`
+	Baseline   int    `json:"baseline_mfps,omitempty"`
+	Trial      int    `json:"trial_mfps,omitempty"`
 }
 
 var unityStatusFormat = regexp.MustCompile(`(?m)^Broadcast completed: result=0, data="phase=(STARTING|OFF|STANDBY|IDLE|SUSPENDED|FIXED|BASELINE|TRIAL|KEEP|FALLBACK|UNKNOWN) mode=([012]) held=([01]) panel_mhz=([0-9]{1,6}) baseline_mfps=([0-9]{1,6}) trial_mfps=([0-9]{1,6}) task_mfps=([0-9]{1,6}) age_ms=(-1|[0-9]{1,15})"\r?$`)
@@ -61,6 +63,18 @@ func (m *Manager) ReadUnityRefresh(ctx context.Context, i int) (*UnityRefreshSam
 	result := m.shell(ctx, i, query, 4*time.Second)
 	if result.Code == 0 {
 		if sample := parseUnityStatus(result.Out); sample != nil {
+			// These fields verify the running process, never the unsaved UI draft.
+			if info.Config.RuntimePerformance != nil && info.PID > 1 {
+				guarded := hasLabSwapGuard(uint32(info.PID))
+				if *info.Config.RuntimePerformance || guarded {
+					extended := m.verifyRuntimeInstructions(ctx, i, info.Config.CPU)
+					after, err := m.Info(ctx, i)
+					if err != nil || !after.Booted || after.PID != info.PID || after.StartedAtMS != info.StartedAtMS {
+						return nil, errs.New(errs.NotReady, "暂时无法读取前台任务帧率")
+					}
+					sample.Extensions, sample.Guard = &extended, &guarded
+				}
+			}
 			return sample, nil
 		}
 	}

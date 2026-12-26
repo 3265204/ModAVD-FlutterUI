@@ -925,6 +925,21 @@
   },
   "performance": "Performance",
   "customizeResources": "Customize settings",
+  "runtimePerformance": "CPU and memory optimization",
+  "runtimePerformanceHint": "On the next cold boot, enable FMA, AVX2, BMI1 and BMI2 if the host and KVM support them. If memory allows, cap swap for the emulator at 1 GiB. This may use more RAM. Select Read FPS to verify.",
+  "runtimeConfirmed": "verified",
+  "runtimeUnconfirmed": "unconfirmed",
+  "runtimeActive": "Current session · CPU extensions {cpu} · 1 GiB swap cap {swap}",
+  "@runtimeActive": {
+    "placeholders": {
+      "cpu": {
+        "type": "String"
+      },
+      "swap": {
+        "type": "String"
+      }
+    }
+  },
   "fixedCpuPerformance": "Keep virtual CPUs at maximum",
   "fixedCpuPerformanceHint": "On the next cold boot, compatible images show a fixed nominal virtual frequency. The host still controls its own clock.",
   "unityRefresh": "Unity refresh",

@@ -24,7 +24,7 @@ type unityBackend struct {
 
 func (b *unityBackend) Update(_ context.Context, i int, req emu.UpdateRequest) (*emu.UpdateResult, error) {
 	b.updates++
-	return &emu.UpdateResult{Instance: emu.InstanceInfo{Index: i, Config: emu.InstanceConfig{UnityRefresh: req.UnityRefresh, FixedCPUPerformance: req.FixedCPUPerformance}}}, nil
+	return &emu.UpdateResult{Instance: emu.InstanceInfo{Index: i, Config: emu.InstanceConfig{UnityRefresh: req.UnityRefresh, FixedCPUPerformance: req.FixedCPUPerformance, RuntimePerformance: req.RuntimePerformance}}}, nil
 }
 func (b *unityBackend) DiagnoseFrames(_ context.Context, i int) (*emu.FrameDiagnosis, error) {
 	b.reads++
@@ -103,7 +103,21 @@ func TestUnityRefreshHTTP(t *testing.T) {
 			t.Fatalf("bad CPU input %s: %d", bad, w.Code)
 		}
 	}
-	if b.updates != 5 {
+	for _, v := range []bool{true, false} {
+		w = request("PATCH", instance, fmt.Sprintf(`{"runtime_performance":%t}`, v))
+		var res emu.UpdateResult
+		if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &res) != nil ||
+			res.Instance.Config.FixedCPUPerformance != nil || res.Instance.Config.RuntimePerformance == nil || *res.Instance.Config.RuntimePerformance != v {
+			t.Fatalf("bad runtime setting: %s", w.Body.String())
+		}
+	}
+	for _, bad := range []string{"null", "0", "1", `"on"`, "[]", "{}"} {
+		w = request("PATCH", instance, `{"runtime_performance":`+bad+`}`)
+		if w.Code != http.StatusBadRequest {
+			t.Fatalf("bad runtime input %s: %d", bad, w.Code)
+		}
+	}
+	if b.updates != 7 {
 		t.Fatal("invalid PATCH reached backend")
 	}
 }

@@ -218,6 +218,32 @@ void main() {
   });
 
   testWidgets(
+    'runtime readback distinguishes instructions from the private cap',
+    (t) async {
+      await pumpProbe(
+        t,
+        UnityReadout(
+          read: () async => {
+            'phase': 'FIXED',
+            'panel_mhz': 144000,
+            'task_mfps': 61000,
+            'held': true,
+            'cpu_extensions_verified': true,
+            'swap_guard_verified': false,
+          },
+        ),
+        lang: 'zh',
+        width: 255,
+      );
+      await t.tap(find.byKey(const ValueKey('read-unity-fps')));
+      await t.pumpAndSettle();
+      expect(find.textContaining('CPU 扩展已确认'), findsOneWidget);
+      expect(find.textContaining('1 GiB 交换上限未确认'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'only offers system action on positive evidence and waits for click',
     (t) async {
       int reads = 0, writes = 0;
