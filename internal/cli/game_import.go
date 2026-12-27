@@ -2,16 +2,15 @@
 package cli
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"math"
 	"strconv"
 	"strings"
-	"time"
 
 	"modavd/internal/emu"
+	"modavd/internal/emu/gameimport"
 	"modavd/internal/errs"
 	"modavd/internal/gamesource"
 	"modavd/internal/logx"
@@ -89,35 +88,29 @@ func runGameImport(c *cmdCtx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Listing apps or files can start the source instance for browsing. The page ends that boot when its
-	// dialog closes, but this process exits right after the command, taking the idle timer with it: end it
-	// here, by this round's ownership (an instance that was already running has none and is left alone),
-	// unless --keep-browse is given.
+	ctx := c.ctx
+	// Finish only the boot launched by this command, while its source
+	// operation still holds the lock. --keep-browse opts out on success.
 	if source.Kind == "modavd" && (c.inv.cmd.name == "game-apps" || c.inv.cmd.name == "game-files") && !c.inv.boolOpt("keep-browse") {
-		defer func() {
-			cleanup, cancel := context.WithTimeout(context.Background(), time.Minute)
-			defer cancel()
-			m.EndSourceBrowse(cleanup, source)
-		}()
+		ctx = gameimport.WithEphemeralSourceBrowse(ctx)
 	}
 	switch c.inv.cmd.name {
 	case "game-apps":
 		if c.inv.boolOpt("names") {
-			return m.BrowseSourceApps(c.ctx, source, browseTarget)
+			return m.BrowseSourceApps(ctx, source, browseTarget)
 		}
 		if source.Kind == "modavd" {
-			return m.SourceApps(c.ctx, source, browseTarget)
+			return m.SourceApps(ctx, source, browseTarget)
 		}
-		return m.SourcePackages(c.ctx, source)
+		return m.SourcePackages(ctx, source)
 	case "game-files":
 		rel := ""
 		if len(args) == 4 {
 			rel = args[3]
 		}
-		return m.SourceFiles(c.ctx, source, args[2], rel, browseTarget)
+		return m.SourceFiles(ctx, source, args[2], rel, browseTarget)
 	case "game-browse-end":
-		m.EndSourceBrowse(c.ctx, source)
-		return struct{}{}, nil
+		return struct{}{}, m.EndSourceBrowse(c.ctx, source)
 	case "game-estimate":
 		return m.EstimateImportGames(c.ctx, browseTarget, source, estGames)
 	}
