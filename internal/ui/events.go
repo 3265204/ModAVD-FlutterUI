@@ -261,6 +261,12 @@ func (s *server) handleEvents(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Type", "text/event-stream")
 	h.Set("Cache-Control", "no-store")
 	h.Set("X-Accel-Buffering", "no")
+	// The Flutter client subscribes only after validating /info and its root.
+	if s.packages != nil {
+		if err := s.packages.Connected(); err != nil {
+			s.log.Warnf("清理 Linux 整包回退目录失败: %v", err)
+		}
+	}
 	ch := s.hub.add()
 	defer s.hub.remove(ch)
 	w.WriteHeader(http.StatusOK)

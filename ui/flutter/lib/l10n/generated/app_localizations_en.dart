@@ -2398,6 +2398,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get linuxPackage => 'Linux x64 package';
+
+  @override
+  String get linuxPackageHint =>
+      'Download ModAVD from GitHub. The manager restarts after installation. Your SDK, instances and settings are kept.';
+
+  @override
+  String get linuxPreviewHint =>
+      'Install the Linux x64 package from the ModAVD releases page first.';
+
+  @override
   String get checkUpdates => 'Check for updates';
 
   @override
@@ -2509,6 +2520,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsConflict =>
       'These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.';
+
+  @override
+  String get hardwareNames => 'CPU and GPU names';
+
+  @override
+  String get fillModelNames => 'Use model preset';
+
+  @override
+  String get resetModelNames => 'Clear names';
+
+  @override
+  String get hardwareNamesHint =>
+      'Leave blank for image defaults. Cold boot to apply. Clocks, thermal controls and Vulkan devices stay unchanged.';
+
+  @override
+  String get socMaker => 'SoC manufacturer';
+
+  @override
+  String get cpuSocName => 'CPU model (SoC)';
+
+  @override
+  String get glMaker => 'GPU vendor';
+
+  @override
+  String get glName => 'GPU name (OpenGL ES)';
+
+  @override
+  String get defaultHardwareName => 'Image default';
 
   @override
   String get deviceModel => 'Device model';

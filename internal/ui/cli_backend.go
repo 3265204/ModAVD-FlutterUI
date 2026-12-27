@@ -30,7 +30,8 @@ import (
 // cliBackend delegates all feasible backend methods to the root's packaged CLI
 // (tools\modavd.exe on Windows, modavd on Unix) so the UI executes the CLI's
 // logic rather than an in-process copy of emu.Manager.
-// Only Serial, RootInfo, and AdbRun remain on managerBackend.
+// Game browsing, import, and estimates stay in-process to share boot ownership
+// across requests, finish cancellation cleanup, and avoid command-line size limits.
 type cliBackend struct {
 	managerBackend
 	cliPath string
@@ -45,32 +46,16 @@ const cliWaitDelay = 40 * time.Second
 // killing a child process that ignores MODAVD_CANCEL_ON_EOF=1.
 var cliCancelKillGrace = 35 * time.Second
 
-var (
-	browseTimerDuration = 10 * time.Minute
-	browseTimerAfter    = time.AfterFunc
-
-	browseTimersMu sync.Mutex
-	browseTimers   = map[browseTimerKey]*browseTimerEntry{}
-)
-
-type browseTimerKey struct {
-	cliPath string
-	rootDir string
-	kind    string
-	index   int
-	install string
-}
-
-type browseTimerEntry struct {
-	timer *time.Timer
-}
-
 func newDefaultBackend(r *root.Root, l *logx.Logger) backend {
 	base := managerBackend{emu.New(r, l)}
-	if cliPath := findRootCLI(r.Dir); cliPath != "" {
-		return cliBackend{managerBackend: base, cliPath: cliPath, log: l}
+	cliPath := findRootCLI(r.Dir)
+	if cliPath == "" {
+		return base
 	}
-	return base
+	if !packagedCLICompatible(cliPath, l) {
+		return base
+	}
+	return cliBackend{managerBackend: base, cliPath: cliPath, log: l}
 }
 
 func findRootCLI(rootDir string) string {
@@ -138,13 +123,6 @@ func onOff(b bool) string {
 		return "on"
 	}
 	return "off"
-}
-
-func formatSourceIndex(s gamesource.Source) string {
-	if s.Install != "" {
-		return strconv.Itoa(s.Index) + "@" + s.Install
-	}
-	return strconv.Itoa(s.Index)
 }
 
 func (b cliBackend) rootDir() string {
@@ -354,68 +332,6 @@ func (b cliBackend) handleStderrLine(line string, progress func(emu.Progress)) {
 	}
 }
 
-// ---- shared package-level browse timer registry ---------------------------------------------------------------
-
-func (b cliBackend) browseKey(source gamesource.Source) browseTimerKey {
-	return browseTimerKey{
-		cliPath: b.cliPath,
-		rootDir: b.rootDir(),
-		kind:    source.Kind,
-		index:   source.Index,
-		install: source.Install,
-	}
-}
-
-func (b cliBackend) refreshBrowseTimer(source gamesource.Source) {
-	if source.Kind != "modavd" {
-		return
-	}
-	key := b.browseKey(source)
-	entry := &browseTimerEntry{}
-	browseTimersMu.Lock()
-	if prev := browseTimers[key]; prev != nil && prev.timer != nil {
-		prev.timer.Stop()
-	}
-	browseTimers[key] = entry
-	entry.timer = browseTimerAfter(browseTimerDuration, func() {
-		browseTimersMu.Lock()
-		if browseTimers[key] != entry {
-			browseTimersMu.Unlock()
-			return
-		}
-		delete(browseTimers, key)
-		browseTimersMu.Unlock()
-		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-		defer cancel()
-		b.endSourceBrowseCLI(ctx, source)
-	})
-	browseTimersMu.Unlock()
-}
-
-func (b cliBackend) cancelBrowseTimer(source gamesource.Source) {
-	if source.Kind != "modavd" {
-		return
-	}
-	key := b.browseKey(source)
-	browseTimersMu.Lock()
-	if prev := browseTimers[key]; prev != nil {
-		if prev.timer != nil {
-			prev.timer.Stop()
-		}
-		delete(browseTimers, key)
-	}
-	browseTimersMu.Unlock()
-}
-
-func (b cliBackend) endSourceBrowseCLI(ctx context.Context, source gamesource.Source) {
-	if source.Kind != "modavd" {
-		return
-	}
-	_ = b.runCLIJSON(ctx, []string{"game-browse-end", "--", source.Kind, formatSourceIndex(source)}, nil, nil)
-}
-
-// ---- game import & browsing ------------------------------------------------------------------------------------
-
 func (b cliBackend) SourcePlayers(ctx context.Context, target int) ([]gamesource.Player, error) {
 	args := []string{"game-sources"}
 	if target >= 0 {
@@ -424,96 +340,6 @@ func (b cliBackend) SourcePlayers(ctx context.Context, target int) ([]gamesource
 	var res []gamesource.Player
 	if err := b.runCLIJSON(ctx, args, nil, &res); err != nil {
 		return nil, err
-	}
-	return res, nil
-}
-
-func (b cliBackend) BrowseSourceApps(ctx context.Context, source gamesource.Source, target int) ([]emu.ImportApp, error) {
-	args := []string{"game-apps", "--names", "--keep-browse"}
-	if target >= 0 {
-		args = append(args, "--target="+strconv.Itoa(target))
-	}
-	args = append(args, "--", source.Kind, formatSourceIndex(source))
-	var res []emu.ImportApp
-	if err := b.runCLIJSON(ctx, args, nil, &res); err != nil {
-		return nil, err
-	}
-	b.refreshBrowseTimer(source)
-	return res, nil
-}
-
-func (b cliBackend) SourcePackages(ctx context.Context, source gamesource.Source) ([]string, error) {
-	args := []string{"game-apps", "--", source.Kind, formatSourceIndex(source)}
-	var res []string
-	if err := b.runCLIJSON(ctx, args, nil, &res); err != nil {
-		return nil, err
-	}
-	return res, nil
-}
-
-func (b cliBackend) SourceApps(ctx context.Context, source gamesource.Source, target int) ([]emu.ImportApp, error) {
-	args := []string{"game-apps", "--keep-browse"}
-	if target >= 0 {
-		args = append(args, "--target="+strconv.Itoa(target))
-	}
-	args = append(args, "--", source.Kind, formatSourceIndex(source))
-	var res []emu.ImportApp
-	if err := b.runCLIJSON(ctx, args, nil, &res); err != nil {
-		return nil, err
-	}
-	b.refreshBrowseTimer(source)
-	return res, nil
-}
-
-func (b cliBackend) SourceFiles(ctx context.Context, source gamesource.Source, pkg, sub string, target int) ([]emu.ResourceEntry, error) {
-	args := []string{"game-files", "--keep-browse"}
-	if target >= 0 {
-		args = append(args, "--target="+strconv.Itoa(target))
-	}
-	args = append(args, "--", source.Kind, formatSourceIndex(source), pkg)
-	if sub != "" {
-		args = append(args, sub)
-	}
-	var res []emu.ResourceEntry
-	if err := b.runCLIJSON(ctx, args, nil, &res); err != nil {
-		return nil, err
-	}
-	b.refreshBrowseTimer(source)
-	return res, nil
-}
-
-func (b cliBackend) EndSourceBrowse(ctx context.Context, source gamesource.Source) {
-	b.cancelBrowseTimer(source)
-	b.endSourceBrowseCLI(ctx, source)
-}
-
-func (b cliBackend) ImportGames(ctx context.Context, target int, source gamesource.Source, games []emu.ImportGame, progress func(emu.Progress)) ([]emu.GameImportResult, error) {
-	b.cancelBrowseTimer(source)
-	b.cancelBrowseTimer(gamesource.Source{Kind: "modavd", Index: target})
-
-	gamesJSON, err := json.Marshal(games)
-	if err != nil {
-		return nil, errs.Wrap(errs.Internal, err, "编码游戏列表失败")
-	}
-	args := []string{"import-game", "--games-json=" + string(gamesJSON), "--", source.Kind, formatSourceIndex(source), strconv.Itoa(target)}
-	var res []emu.GameImportResult
-	err = b.runCLIJSON(ctx, args, progress, &res)
-	return res, err
-}
-
-func (b cliBackend) EstimateImportGames(ctx context.Context, target int, source gamesource.Source, games []emu.ImportEstimateGame) (emu.ImportEstimate, error) {
-	gamesJSON, err := json.Marshal(games)
-	if err != nil {
-		return emu.ImportEstimate{}, errs.Wrap(errs.Internal, err, "编码游戏列表失败")
-	}
-	args := []string{"game-estimate", "--games-json=" + string(gamesJSON)}
-	if target >= 0 {
-		args = append(args, "--target="+strconv.Itoa(target))
-	}
-	args = append(args, "--", source.Kind, formatSourceIndex(source))
-	var res emu.ImportEstimate
-	if err := b.runCLIJSON(ctx, args, nil, &res); err != nil {
-		return emu.ImportEstimate{}, err
 	}
 	return res, nil
 }
@@ -687,6 +513,16 @@ func (b cliBackend) Update(ctx context.Context, i int, req emu.UpdateRequest) (*
 	}
 	if req.ShowWindowFPS != nil {
 		args = append(args, "--show-window-fps="+onOff(*req.ShowWindowFPS))
+	}
+	for _, field := range []struct {
+		flag  string
+		value *string
+	}{
+		{"soc-manufacturer", req.SoCManufacturer}, {"soc-model", req.SoCModel}, {"gl-vendor", req.GLVendor}, {"gl-renderer", req.GLRenderer},
+	} {
+		if field.value != nil {
+			args = append(args, "--"+field.flag+"="+*field.value)
+		}
 	}
 	if req.DeviceProfile != nil {
 		args = append(args, "--device-profile="+*req.DeviceProfile)

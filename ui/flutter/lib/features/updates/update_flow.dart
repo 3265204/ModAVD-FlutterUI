@@ -75,10 +75,13 @@ final class UpdateFlow {
     }
   }
 
-  Future<UpdateReview?> review() async {
+  Future<UpdateReview?> review({String? packageId}) async {
     if (!current) return null;
     final status = await _updateGate();
     if (status == null) return null;
+    if (status.linuxPackage && status.packageId != packageId) {
+      throw const UpdateReviewExpired();
+    }
     final instances = await _running();
     if (instances == null) return null;
     return UpdateReview._(this, status, instances);
@@ -177,8 +180,17 @@ final class UpdateReview {
           refreshed.latest,
           refreshed.staged,
           refreshed.channel,
+          refreshed.packageId,
+          refreshed.linuxPackage,
         ) !=
-        (_status.installed, _status.latest, _status.staged, _status.channel)) {
+        (
+          _status.installed,
+          _status.latest,
+          _status.staged,
+          _status.channel,
+          _status.packageId,
+          _status.linuxPackage,
+        )) {
       throw const UpdateReviewExpired();
     }
     final latest = await _flow._running();
@@ -196,6 +208,7 @@ final class UpdateReview {
     return _flow._actions.submit(
       '/update/apply',
       body: {
+        if (_status.linuxPackage) 'package_id': _status.packageId,
         'confirmed': [for (final row in instances) row.index],
       },
     );
