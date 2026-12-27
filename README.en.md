@@ -498,6 +498,16 @@ Run `./modavd-gui --browser` to open the same manager in the default browser, ev
 
 To build from source, install Go 1.26.5 or later, Flutter (CI uses 3.50.2), Clang, CMake, Ninja, pkg-config and GTK 3 development files. Run `./build.sh flutter` to build into `out/flutter-linux-x64/`. WebKitGTK is not required.
 
+### Updating the Linux x64 package in Flutter
+
+Start with `ModAVD-X.Y.Z-linux-x64.tar.gz` from [ModAVD releases](https://github.com/ModAVD/ModAVD/releases). If your current build predates this feature, install a full package with the updater manually once. The standalone FlutterUI preview and a separately installed Android SDK cannot perform package updates.
+
+Run `./modavd-gui` in the package directory. Open **App settings → Update manager**, select **Check for updates**, then **Download and install** when a new version appears. Save your game progress before confirming which running instances to stop. After downloading and verifying the package, the manager shuts those instances down gracefully and restarts itself. Start the instances again when ready.
+
+The updater checks stable Linux x64 packages in the main ModAVD GitHub repository. It replaces the manager, CLI, Flutter UI, Fishtank, bundled scripts and documentation. It keeps your SDK, system images, instances, app data, settings and desktop shortcuts. Store personal files outside `ui/flutter`, `ui/fishtank` and `LICENSES`. Local changes to bundled files stop the update.
+
+The installation directory must be writable and its filesystem must support atomic file exchange. If the new window exits before connecting to the manager, the previous version is restored. After an interrupted installation, leave `.modavd-updating` in place and run `./modavd-gui` again in the same directory to recover.
+
 ### CLI, Wails desktop and SDK setup
 
 Choose a [manager release](https://github.com/ModAVD/ModAVDManager/releases) with a `linux-x64.zip` attachment, verify it against the same release's `SHA256SUMS.txt` and unpack it. Start with `./modavd-gui --root <existing-root>`, or check the setup with `./modavd --root <existing-root> check`. The desktop executable also accepts `--browser`, but both modes need the GTK 3 and WebKitGTK 4.1 runtime libraries. Use the CLI if they are missing. The ZIP does not include the SDK, engine, image or Fishtank. A manual SDK has no package version: the home page does not substitute the SDK or Preview engine build, and Linux does not check for or install package updates.

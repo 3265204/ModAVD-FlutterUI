@@ -501,6 +501,16 @@ Linux x64 管理器窗口会按所在显示器的刷新率绘制动画，不改�
 
 自行编译需安装 Go 1.26.5 或更新版本、Flutter（CI 用 3.50.2）、Clang、CMake、Ninja、pkg-config 和 GTK 3 开发文件。运行 `./build.sh flutter`，输出到 `out/flutter-linux-x64/`，无需 WebKitGTK。
 
+### 在 Flutter 里更新 Linux x64 整包
+
+首次使用请下载 [ModAVD 正式发布页](https://github.com/ModAVD/ModAVD/releases)的 `ModAVD-X.Y.Z-linux-x64.tar.gz`。旧版没有更新功能时，需先手动安装一次带有此功能的整包。单独的 FlutterUI 预览包和自行准备的 Android SDK 无法使用整包更新。
+
+在整包目录运行 `./modavd-gui`，打开「应用设置 → 管理器更新」，点「检查更新」。找到新版后点「下载并安装」。有实例在运行时，先保存游戏进度，再确认要关闭的实例。下载和校验通过后，管理器会正常关闭这些实例并自动重启。需要自己重新打开实例。
+
+更新只从主仓的 GitHub 正式发布版获取 Linux x64 整包。更新的内容包括管理器、命令行、Flutter 界面、Fishtank、随包脚本和说明。SDK、系统镜像、实例、应用数据、配置和桌面快捷方式保留。请把自己的文件放在 `ui/flutter`、`ui/fishtank` 和 `LICENSES` 目录以外。更新器发现随包文件有本地修改时会停止并提示。
+
+安装目录须可写，文件系统须支持原子交换文件。如果新版窗口在连接管理器前退出，管理器会恢复旧版。更新中断后，重新运行原目录的 `./modavd-gui`，保留 `.modavd-updating` 目录供恢复使用。
+
 ### 命令行、Wails 桌面版和 SDK 准备
 
 在[管理器 Releases](https://github.com/ModAVD/ModAVDManager/releases) 选择提供 `linux-x64.zip` 的版本，按同一 Release 的 `SHA256SUMS.txt` 核对后解压。用 `./modavd-gui --root <已有根目录>` 启动，或用 `./modavd --root <已有根目录> check` 检查环境。GTK 桌面版也接受 `--browser` 参数，但两种方式都需要 GTK 3 和 WebKitGTK 4.1 运行库；没有这些库可直接用 CLI。ZIP 不带 SDK、引擎、镜像或 Fishtank。手工准备的 SDK 没有整包版本，主页不会把 SDK 或 Preview 引擎号当作整包号，Linux 不检查或安装整包更新。

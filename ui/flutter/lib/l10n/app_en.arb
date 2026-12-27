@@ -1283,6 +1283,9 @@
       }
     }
   },
+  "linuxPackage": "Linux x64 package",
+  "linuxPackageHint": "Download ModAVD from GitHub. The manager restarts after installation. Your SDK, instances and settings are kept.",
+  "linuxPreviewHint": "Install the Linux x64 package from the ModAVD releases page first.",
   "checkUpdates": "Check for updates",
   "updateSource": "Update source",
   "mirrorChyan": "MirrorChyan",

@@ -67,11 +67,13 @@ jobs:
           flutter pub get --enforce-lockfile
           flutter analyze --no-pub
           flutter test --no-pub test/manager_launch_test.dart test/managed_owner_test.dart \
-            test/creation_flow_test.dart test/backend_test.dart test/windows_frame_bench_test.dart
+            test/creation_flow_test.dart test/backend_test.dart test/windows_frame_bench_test.dart \
+            test/update_settings_test.dart
       - name: Test and build Linux manager
         run: |
           python3 -I scripts/test_install_desktop.py
           python3 -B -I -m unittest discover -s tests/linux
+          go test -run '^(TestLinux|TestPackageUpdateHTTP)' ./internal/update ./internal/ui
           go test -tags modavd_flutter ./cmd/modavd-gui
           ./build.sh flutter
           tar -czf out/ModAVD-FlutterUI-linux-x64.tar.gz -C out/flutter-linux-x64 .

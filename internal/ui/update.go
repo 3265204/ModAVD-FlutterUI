@@ -20,6 +20,7 @@ const updateCheckTimeout = time.Minute
 // updateView is GET /api/update and the "update" event.
 type updateView struct {
 	*update.Status
+	LinuxPackage   bool       `json:"linux_package,omitempty"`
 	Checking       bool       `json:"checking"`
 	CheckedAt      string     `json:"checked_at"`      // RFC 3339, "" when not checked since the manager started
 	Error          *errorBody `json:"error"`           // the last check's failure
@@ -52,6 +53,9 @@ func (s *server) updater() *update.Updater { return update.New(s.root, s.log, up
 func (s *server) updateView() updateView { return s.updateViewAfterCheck(nil) }
 
 func (s *server) updateViewAfterCheck(fresh *update.Status) updateView {
+	if s.packages != nil {
+		return s.packageView()
+	}
 	u := s.updater()
 	st := u.Status()
 	lastFailure := u.LastManagerFailure(st)
@@ -167,10 +171,19 @@ func (s *server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithTimeout(r.Context(), updateCheckTimeout)
 	defer cancel()
-	st, err := s.updater().Check(ctx)
+	var st *update.Status
+	var err error
+	if s.packages != nil {
+		st, err = s.packages.Check(ctx)
+	} else {
+		st, err = s.updater().Check(ctx)
+	}
 	p.mu.Lock()
 	p.checking, p.at = false, time.Now()
 	if err != nil {
+		if s.packages != nil {
+			p.checked = nil
+		}
 		p.err = newErrorBody(err)
 		s.log.Warnf("检查 ModAVD 更新没成功: %s", errs.As(err).Message)
 	} else {
@@ -184,6 +197,10 @@ func (s *server) handleUpdateCheck(w http.ResponseWriter, r *http.Request) {
 
 // handleUpdateSettings accepts only settings changes, with an empty credential clearing it.
 func (s *server) handleUpdateSettings(w http.ResponseWriter, r *http.Request) {
+	if s.packages != nil {
+		writeError(w, errs.New(errs.Unsupported, "Linux 整包仅使用 GitHub 公开发布版"))
+		return
+	}
 	var body struct {
 		Source      *string `json:"source"`
 		CDK         *string `json:"cdk"`

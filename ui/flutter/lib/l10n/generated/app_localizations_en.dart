@@ -2398,6 +2398,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get linuxPackage => 'Linux x64 package';
+
+  @override
+  String get linuxPackageHint =>
+      'Download ModAVD from GitHub. The manager restarts after installation. Your SDK, instances and settings are kept.';
+
+  @override
+  String get linuxPreviewHint =>
+      'Install the Linux x64 package from the ModAVD releases page first.';
+
+  @override
   String get checkUpdates => 'Check for updates';
 
   @override
