@@ -5311,14 +5311,26 @@ func TestRunBootWatch(t *testing.T) {
 		t.Fatal("watch lock left held")
 	}
 
+	watchArgs := args(q)
 	done := make(chan int, 1)
-	go func() { done <- RunBootWatch(args(q), io.Discard) }()
-	deadline := time.Now().Add(5 * time.Second)
-	for !m.lockHeld(3, "watch") {
-		if time.Now().After(deadline) {
-			t.Fatal("the watch never took its lock")
+	go func() { done <- RunBootWatch(watchArgs, io.Discard) }()
+	// Wait for what the watch writes once it holds the lock, not by probing the lock: a probe takes a shared lock for
+	// a moment, and the watch, which tries only once, would take it for another watch and end.
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		if w, ok := m.readWatchInfo(3); ok && w.QemuPID == q.PID && w.QemuCreated == q.Created {
+			break
 		}
-		time.Sleep(10 * time.Millisecond)
+		select {
+		case code := <-done:
+			t.Fatalf("watch ended before it wrote who it is: %d", code)
+		default:
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the watch never wrote who it is")
+		}
+	}
+	if !m.lockHeld(3, "watch") {
+		t.Fatal("the watch runs without its lock")
 	}
 	select {
 	case code := <-done:
