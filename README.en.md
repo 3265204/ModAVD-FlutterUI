@@ -484,13 +484,13 @@ The ModAVD release package does not include adb (platform-tools 37.0.1) or Googl
 
 ### Flutter desktop
 
-Extract the Linux x64 FlutterUI preview archive into a new writable directory with an ASCII-only path. Run `./modavd-gui` at the top of that directory to launch the bundled Flutter window. Run it again to bring the window forward. The manager connects automatically and manages its own directory only. If supplied, `--root` must name that directory. Normal desktop launches pass the session through an anonymous pipe without writing a browser login file.
+Extract the Linux x64 FlutterUI preview archive or the full ModAVD package into a new writable directory with an ASCII-only path. Run `./modavd-gui` at the top of that directory to launch the bundled Flutter window. Run it again to bring the window forward. The manager connects automatically and manages its own directory only. If supplied, `--root` must name that directory. Normal desktop launches pass the session through an anonymous pipe without writing a browser login file.
 
 The Linux x64 manager schedules animations at the current monitor’s refresh rate. This leaves the emulator frame rate unchanged. The integration uses a private GTK interface in Flutter 3.50.2 and 3.50.3. Other engine versions keep Flutter’s default scheduling. If you see display issues, exit the manager and run `MODAVD_FLUTTER_VSYNC=default ./modavd-gui` to use the default scheduler for that session.
 
 To show the ModAVD icon in the application menu and taskbar, put the extracted directory in its final location and run `./install-desktop.sh` once without sudo. Search for ModAVD in the application menu to launch it or pin it to the taskbar. Run the script again if you move the directory. Run `./install-desktop.sh --uninstall` to remove the current user’s menu entry and keep the program and instances.
 
-The archive includes the `modavd` CLI and Flutter runtime. The host needs GTK 3. Supply the Android SDK and system image as described below. To check the SDK, open Engine components or run `./modavd --root "$PWD" check` in the extracted directory. ModAVD builds the separate Next instance window (Fishtank) independently. The FlutterUI preview archive does not include it.
+The archive includes the `modavd` CLI and Flutter runtime. The host needs GTK 3. Supply the Android SDK and system image as described below. To check the SDK, open Engine components or run `./modavd --root "$PWD" check` in the extracted directory. The full ModAVD package includes the separate Next instance window (Fishtank). Install it separately for the FlutterUI preview.
 
 When the manager reports the Next instance window, check its installation status under Engine components → Optional components. Select Refresh components after installation. Headless instances run without this component.
 
@@ -551,7 +551,13 @@ To edit key mappings in the window, install the CLI from this build as `<root>/m
 
 A target above 60 Hz, such as `set 0 --fps 144`, sets both the minimum and peak Android refresh rates at the next cold boot. Returning to 60 Hz or lower restores the original settings at the next cold boot. Reopening a window does not apply pending changes. Actual frame rates depend on the app and hardware.
 
-There is no full Linux x64 distribution yet. The execution bridge, app root grants, guest library patches, cloning and offline disk tools are unavailable.
+Linux x64 does not yet support the execution bridge, app root grants, guest library patches, cloning or offline disk tools.
+
+### Building the Linux x64 package alongside the Windows preview
+
+1. For the first build or a new Fishtank build, register `version` and `window` under `linux-x64` in the [main repository's input table](https://github.com/ModAVD/ModAVD/blob/main/tools/pubrel/config/package-inputs.json). Point `window` at `window-linux-x64-vA.B.C` in `ModAVD/ModAVDPrebuilts`. Pin the SHA-256 hashes of `<name>.tar.gz`, `<name>-sources.tar.gz` and `window-runtime-manifest.json` in `files`. The runtime archive must contain `ui/fishtank/` and `LICENSES/` under a single top-level directory. Reuse the registration until Fishtank changes.
+2. Run [Release FlutterUI preview](.github/workflows/release-flutterui.yml) manually on `main`. Leave `package_version` empty for previews only. Enter the target package version `X.Y.Z` to reuse this run's Linux build for the full package and matching sources. Once the previews are published and the package passes the main repository's checks, the workflow creates a `package-linux-x64-vX.Y.Z` draft here, verifies both uploaded digests and publishes it as a pre-release.
+3. Follow the [main repository's release instructions](https://github.com/ModAVD/ModAVD/blob/main/tools/pubrel/README.en.md). Merge `version`, `window` and `package` from the job summary into `linux-x64` in the input table, preserving other entries. Include the Linux changelog fragment and, on first registration, [the Linux announcement](ports/linux/RELEASE-NOTES.md). Both files join the official release once the registration lands and `desktop-package.yml` passes on `main`.
 
 ## Building
 

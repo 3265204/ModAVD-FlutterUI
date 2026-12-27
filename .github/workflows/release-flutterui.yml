@@ -10,9 +10,13 @@ on:
         description: Release title
         required: true
         type: string
+      package_version:
+        description: Optional Linux x64 full package version (X.Y.Z, main only). Leave empty for preview only.
+        required: false
+        type: string
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   FLUTTER_REVISION: 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
@@ -84,13 +88,15 @@ jobs:
         run: ./build-flutterui.ps1
       - name: Package Windows zip
         shell: pwsh
+        env:
+          TAG: ${{ inputs.tag }}
         run: |
-          $ver = '${{ inputs.tag }}' -replace '^v', ''
+          $ver = $env:TAG -replace '^v', ''
           $out = "dist/ModAVD-FlutterUI-$ver-win-x64.zip"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Compress-Archive -Path ./out/flutterui/* -DestinationPath $out -Force
           Get-Item $out | Select-Object Name, Length
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-win-x64
           path: dist/*.zip
@@ -152,30 +158,82 @@ jobs:
       - name: Test and build Linux manager
         run: |
           python3 -I scripts/test_install_desktop.py
+          python3 -B -I -m unittest discover -s tests/linux
           go test -tags modavd_flutter ./cmd/modavd-gui
           ./build.sh flutter
       - name: Package Linux tar.gz
+        env:
+          TAG: ${{ inputs.tag }}
         run: |
-          ver="${{ inputs.tag }}"
-          ver="${ver#v}"
+          ver="${TAG#v}"
           mkdir -p dist
           tar -czf "dist/ModAVD-FlutterUI-${ver}-linux-x64.tar.gz" \
             -C out/flutter-linux-x64 .
           ls -lh dist/
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-linux-x64
           path: dist/*.tar.gz
           if-no-files-found: error
           retention-days: 7
 
+  linux-package:
+    if: inputs.package_version != ''
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      registration: ${{ steps.package.outputs.registration }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the registered window and release tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ModAVD/ModAVD
+          ref: main
+          path: .modavd
+          persist-credentials: false
+          sparse-checkout: |
+            tools/pubrel
+            scripts
+            ports/linux
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-linux-x64
+          path: preview
+      - name: Assemble and check Linux package and corresponding sources
+        id: package
+        env:
+          VERSION: ${{ inputs.package_version }}
+        run: |
+          python3 -B -I ports/linux/package.py --modavd .modavd --version "$VERSION" \
+            --preview preview/ModAVD-FlutterUI-*-linux-x64.tar.gz --output package-assets > registration.json
+          cat registration.json
+          registration=$(jq -ce . registration.json)
+          echo "registration=$registration" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ModAVD-${{ inputs.package_version }}-linux-x64
+          path: package-assets/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
     needs: [windows, linux]
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          pattern: release-*
           path: release-assets
           merge-multiple: true
       - name: Generate SHA256SUMS.txt
@@ -206,3 +264,51 @@ jobs:
             --title "$TITLE" \
             --notes-file /tmp/release-notes.md \
             release-assets/*
+
+  publish-linux:
+    if: inputs.package_version != '' && github.repository == 'ModAVD/ModAVD-FlutterUI' && github.ref == 'refs/heads/main'
+    needs: [publish, linux-package]
+    concurrency: package-linux-x64-v${{ inputs.package_version }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ModAVD-${{ inputs.package_version }}-linux-x64
+          path: package-assets
+      - name: Publish the verified pair for ModAVD registration
+        working-directory: package-assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.package_version }}
+          REGISTRATION: ${{ needs.linux-package.outputs.registration }}
+        run: |
+          set -euo pipefail
+          tag="package-linux-x64-v$VERSION"
+          base="ModAVD-$VERSION-linux-x64"
+          files=$(jq -ce '."linux-x64".package.files' <<< "$REGISTRATION")
+          jq -r 'to_entries[] | "\(.value)  \(.key)"' <<< "$files" | sha256sum --check --strict
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::Release or draft $tag already exists. Check it before retrying."
+            exit 1
+          fi
+          gh release create "$tag" --draft --prerelease --latest=false --target "$GITHUB_SHA" \
+            --title "$base" --notes "Linux x64 整包及对应源码，供 ModAVD $VERSION 发版使用。FlutterUI $GITHUB_SHA" \
+            "$base.tar.gz" "$base-sources.tar.gz"
+          id=$(gh release view "$tag" --json databaseId,isDraft,targetCommitish,assets | \
+            jq -er --argjson files "$files" --arg sha "$GITHUB_SHA" '
+              select(.isDraft and .targetCommitish == $sha and (.assets | length) == 2 and
+                     all(.assets[]; .state == "uploaded" and .size > 0) and
+                     (.assets | map({key: .name, value: .digest}) | from_entries) ==
+                     ($files | map_values("sha256:" + .))) | .databaseId')
+          gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false -f make_latest=false --silent
+          {
+            echo "### ModAVD $VERSION Linux x64"
+            echo '合并到主仓 `tools/pubrel/config/package-inputs.json` 对应条目，并检查 Linux 公告和更新说明。'
+            echo '```json'
+            jq . <<< "$REGISTRATION"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
