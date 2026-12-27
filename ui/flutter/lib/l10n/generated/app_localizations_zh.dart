@@ -2218,6 +2218,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get linuxPackage => 'Linux x64 整包';
+
+  @override
+  String get linuxPackageHint =>
+      '从 GitHub 下载 ModAVD 整包。安装后管理器会自动重启，保留 SDK、实例和设置。';
+
+  @override
+  String get linuxPreviewHint => '首次请从 ModAVD 发布页下载 Linux x64 整包。';
+
+  @override
   String get checkUpdates => '检查更新';
 
   @override

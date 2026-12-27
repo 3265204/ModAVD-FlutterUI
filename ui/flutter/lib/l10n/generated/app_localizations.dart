@@ -4210,6 +4210,24 @@ abstract class AppLocalizations {
   /// **'    ·    Latest: {version}'**
   String latestVersion(String version);
 
+  /// No description provided for @linuxPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Linux x64 package'**
+  String get linuxPackage;
+
+  /// No description provided for @linuxPackageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Download ModAVD from GitHub. The manager restarts after installation. Your SDK, instances and settings are kept.'**
+  String get linuxPackageHint;
+
+  /// No description provided for @linuxPreviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Install the Linux x64 package from the ModAVD releases page first.'**
+  String get linuxPreviewHint;
+
   /// No description provided for @checkUpdates.
   ///
   /// In en, this message translates to:

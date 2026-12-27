@@ -154,7 +154,7 @@ GET `/api/keymap/vendor-sources?vendor=ldplayer` 列出安装，带 `sourceInsta
 | POST | `/api/update/settings` | `{source?: "github"\|"mirrorchyan", cdk?: string, github_token?: string}` | `UpdateView`；凭据为空字符串时清除。CDK 和 token 加密保存，返回值只包含是否已保存 |
 | POST | `/api/update/handoff/take` | `{id}` | 200 本次交接的 `HandoffResult`，全管理器只领取一次；已领走或 ID 不匹配是 `null` |
 | POST | `/api/update/handoff/receive` | `{id}` | 200 `{received}`，供重开启动把本次交接结果转交给已运行的管理器 |
-| POST | `/api/update/apply` | `{confirmed?}` | 202 `Job`（`kind` 是 `update`，根任务，`index` 为 `-1`）：更新这个根目录，见下「更新」；结果是 `{handoff, version, stopped, message}` |
+| POST | `/api/update/apply` | `{confirmed?, package_id?}` | 202 `Job`（`kind` 是 `update`，根任务，`index` 为 `-1`）：更新这个根目录，见下「更新」；结果是 `{handoff, version, stopped, message}` |
 
 本机 `modavd` 浏览或导入结果可能带 `skipped_dirs`：源端 ADB 无权读取的资源目录，路径相对于 `/sdcard/Android`。浏览时这是普通权限读不了的目录，不计入 `resource_bytes`；导入时会改用游戏自己的身份再读一次，仍读不了的才不复制。导入结果里的 `skipped_dirs` 才是实际跳过的目录；其余内容搬完时显示部分导入，并列出这些目录，不算导入失败。
 
@@ -294,6 +294,8 @@ Apple Silicon macOS 的组件下载/导入使用 API35 Google Play ARM64 r9，�
 开机结果的可选 `language_pending: true` 表示本次语言请求失败、后续 `start` 可重试；原有 `setup_pending` 仍只表示待处理的客体库补丁。两个状态都保留本次开机的设置标记。
 
 ### 更新 `UpdateView`
+
+Linux x64 Flutter 桌面版通过 `linux_package: true` 标明整包更新。仅支持 GitHub 公开发布版，不保存凭据。单独的预览版会返回 `updatable: false` 及原因。检查出新版后，`package_id` 绑定版本和附件摘要。客户端确认前须重新读取并比对，提交 `POST /api/update/apply` 时原样传回，并带 `confirmed` 数组（没有运行实例时传空数组）。服务端重新核对发布记录、下载、校验完整清单，再正常关闭已确认的实例。此时 `handoff: true` 表示交给 Linux 启动器。窗口退出后启动器交换文件并重启，直到新版 Flutter 验证会话并订阅 `/api/events` 才清理旧文件。下文的命令行交接流程适用于 Windows。
 
 `update.Status` 的全部字段（和 `modavd update --json` 的 `data` 相同：`root`、`updatable`、`not_updatable_reason`、`current_version`、`current_build`、`source`、`cdk_set`、`github_token_set`、`checked`、`check_error`、`latest_version`、`latest_source`、`update_available`、`required_automas`、`required_updater`、`updater_upgrade_required`（可选，存在新版但必须先升级更新器；不改变 update_available 的含义）、`next_only`、`release_url`、`phase`、`prepared_version`、`last_result`、`recovered`、`updated`、`message`、`advice`（可选，更新器需先升级时的操作说明）、`notices`），加上 `checking`、`checked_at`（RFC 3339，本次启动后没查过是 `""`）、`error`（上次检查的错误对象，没有是 `null`）、`can_install`（可以试 `POST /api/update/apply`：管理器知道怎么重新打开自己）、`prepared_update`（已有比当前版本新的暂存包）、`install_by_cli`（`can_install` 的反面：只能用命令行装）、`handoff`（上次点「更新」交给命令行以后命令行留下的结果 `{id, at, ok, updated, version, message, error: {code, message, advice} | null}`；没有收到本次交接 ID、结果已被任一窗口领取、或者结果超过 30 分钟，是 `null`）。
 

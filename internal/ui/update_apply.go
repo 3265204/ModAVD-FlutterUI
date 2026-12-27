@@ -91,8 +91,13 @@ func (s *server) handleUpdateApply(w http.ResponseWriter, r *http.Request) {
 	// whatever runs when the download is done is stopped, as before.
 	var body struct {
 		Confirmed *[]int `json:"confirmed"`
+		PackageID string `json:"package_id"`
 	}
 	if !decode(w, r, &body) {
+		return
+	}
+	if s.packages != nil {
+		s.applyPackage(w, body.PackageID, body.Confirmed)
 		return
 	}
 	if err := s.applyReady(); err != nil {
@@ -256,6 +261,12 @@ func updateProgress(p update.Progress) DiagProgress {
 // confirmed (not nil) is what the user agreed to: an instance started while the new version was downloading is not
 // in it, and then nothing is stopped; the user confirms again with the stage kept.
 func (s *server) stopForUpdate(ctx context.Context, j *job, b backend, version string, confirmed *[]int) ([]int, error) {
+	retry := version + " 已下载并核对好；再点一次「更新」确认要关的实例，不用重新下载"
+	failedAdvice := version + " 已下载并核对好；处理好后再点「更新」，不用重新下载"
+	if s.packages != nil {
+		retry = "请重新检查并确认 Linux 整包更新"
+		failedAdvice = retry
+	}
 	targets, err := b.StopTargets(ctx)
 	if err != nil {
 		return nil, err
@@ -276,7 +287,7 @@ func (s *server) stopForUpdate(ctx context.Context, j *job, b backend, version s
 		}
 		if len(extra) > 0 {
 			return []int{}, errs.Newf(errs.Busy, "下载新版期间又开了实例 %s，没有确认过要关它，一台实例都没关", strings.Join(extra, "、")).
-				WithAdvice(version + " 已下载并核对好；再点一次「更新」确认要关的实例，不用重新下载")
+				WithAdvice(retry)
 		}
 	}
 	s.setProgress(j, jobProgress{Step: "stopping", Message: "正在正常关掉实例 " + strings.Join(names, "、")})
@@ -301,7 +312,7 @@ func (s *server) stopForUpdate(ctx context.Context, j *job, b backend, version s
 	}
 	if len(failed) > 0 {
 		return targets, errs.Newf(errs.Busy, "有实例没关掉，新版没有换上（%s）", strings.Join(failed, "；")).
-			WithAdvice(version + " 已下载并核对好；处理好后再点「更新」，不用重新下载")
+			WithAdvice(failedAdvice)
 	}
 	return targets, nil
 }
@@ -331,7 +342,7 @@ func (s *server) handoffExit(j *job) {
 	case <-time.After(handoffExitDelay):
 	case <-s.ctx.Done():
 	}
-	s.log.Infof("新版交给命令行去换，管理器退出")
+	s.log.Infof("正在切换新版，管理器退出")
 	s.requestExit()
 }
 

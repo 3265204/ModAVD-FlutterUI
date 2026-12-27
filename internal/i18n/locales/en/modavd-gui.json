@@ -68,5 +68,7 @@
   "这个根目录的 ModAVD 管理器已经在运行，但找不到它的地址。\n\n%v\n\n根目录：%v": "The ModAVD manager for this root folder is already running, but its address cannot be found.\\n\\n%v\\n\\nRoot folder: %v",
   "这个目录已被另一个管理器打开。请从它的托盘退出后再试；没有连接到其他安装。": "Another manager has this folder open. Exit it from the system tray and try again. No other installation was connected.",
   "这个管理器只能管理它所在的 ModAVD 目录。请双击目标目录自己的 ModAVD.exe": "This manager can only manage its own ModAVD folder. Double-click ModAVD.exe in the target folder.",
-  "错误": "Error"
+  "错误": "Error",
+  "Linux 整包切换失败：%v": "Linux package switch failed: %v",
+  "无法切换 Linux 整包，请重新打开管理器": "Could not switch the Linux package. Reopen the manager."
 }

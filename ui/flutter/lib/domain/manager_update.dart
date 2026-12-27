@@ -22,6 +22,8 @@ enum UpdateCredential {
 }
 
 typedef UpdateStatus = ({
+  bool linuxPackage,
+  String packageId,
   String installed,
   String latest,
   String message,
@@ -52,6 +54,8 @@ UpdateStatus readUpdateStatus(Json raw) {
 
   final checkError = error(raw['error']);
   return (
+    linuxPackage: raw['linux_package'] == true,
+    packageId: _text(raw['package_id']),
     installed: _text(raw['current_version']),
     latest: _text(raw['latest_version']),
     message: _text(raw['message']),
@@ -75,7 +79,10 @@ extension UpdateStatusMeaning on UpdateStatus {
     UpdateCredential.mirror => mirrorSaved,
     UpdateCredential.github => githubSaved,
   };
-  bool get canInstall => installOffered && updatable != false;
+  bool get canInstall =>
+      installOffered &&
+      updatable != false &&
+      (!linuxPackage || packageId.isNotEmpty);
   bool get hasCandidate => available || staged;
 }
 

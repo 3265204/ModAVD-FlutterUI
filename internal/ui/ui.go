@@ -93,7 +93,8 @@ type Options struct {
 	IdleExit time.Duration
 	// Reopen is how the CLI starts this manager again after 设置 → 更新 swapped the new version in (update_apply.go);
 	// nil: the manager cannot update itself (更新 is refused, checking still works).
-	Reopen *Reopen
+	Reopen         *Reopen
+	PackageUpdater PackageUpdater
 	// HandoffID is set only by the CLI's restart after one update.
 	HandoffID update.HandoffID
 	// Tray puts the manager's icon in the notification area and registers the instances' boss keys (bosskey.go;
@@ -171,12 +172,13 @@ type server struct {
 
 	port int // set once before serving
 
-	hub   *hub
-	jobs  jobTable
-	shots shotCache
-	check checkCache
-	upd   *updatePanel // update.go
-	marks *proxyMarks  // proxy.go
+	hub      *hub
+	jobs     jobTable
+	shots    shotCache
+	check    checkCache
+	upd      *updatePanel // update.go
+	packages PackageUpdater
+	marks    *proxyMarks // proxy.go
 
 	// 设置 → 更新 (update_apply.go): how we come back, the steps, and the exit the hand-off asks for
 	reopen        *Reopen
@@ -348,6 +350,7 @@ func newServer(opt Options) (*server, error) {
 	if opt.proxyEvery > 0 {
 		s.proxyEvery = opt.proxyEvery
 	}
+	s.packages = opt.PackageUpdater
 	s.upd = &updatePanel{handoff: update.TakeHandoff(opt.Root, opt.HandoffID, time.Now())}
 	if h := s.upd.handoff; h != nil {
 		lg.Infof("上次在设置里点的更新：%s", h.Message)
