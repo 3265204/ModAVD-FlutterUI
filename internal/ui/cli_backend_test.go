@@ -130,7 +130,8 @@ func runCLITestMode(mode string, cliArgs []string) {
 		case "set":
 			writeHelperOK(emu.UpdateResult{Instance: emu.InstanceInfo{Index: 2, Title: joined}, Applied: map[string]any{"title": "ok"}})
 		case "device-options":
-			writeHelperOK(emu.DeviceOptions{ProfileAvailable: true})
+			name := "SM8850"
+			writeHelperOK(emu.DeviceOptions{ProfileAvailable: true, HardwarePresets: map[string]avd.DeviceNames{"oneplus-15": {SoCModel: &name}}})
 		case "diagnostics-preview":
 			writeHelperOK(emu.DiagnosticsPreview{Index: 2, DiagnosticsCleanup: emu.DiagnosticsCleanup{Files: 3, Bytes: 4096}})
 		case "free-index":
@@ -477,7 +478,7 @@ func TestCLIBackendDelegatesAllSubcommands(t *testing.T) {
 	if err := b.CreateSpaceError(); err != nil {
 		t.Fatalf("CreateSpaceError = %v", err)
 	}
-	if opts, err := b.DeviceOptions(ctx, 2); err != nil || !opts.ProfileAvailable {
+	if opts, err := b.DeviceOptions(ctx, 2); err != nil || !opts.ProfileAvailable || opts.HardwarePresets["oneplus-15"].SoCModel == nil || *opts.HardwarePresets["oneplus-15"].SoCModel != "SM8850" {
 		t.Fatalf("DeviceOptions = %+v, %v", opts, err)
 	}
 	if prev, err := b.PreviewDiagnostics(ctx, 2); err != nil || prev.Files != 3 {
@@ -493,6 +494,7 @@ func TestCLIBackendDelegatesAllSubcommands(t *testing.T) {
 	showFPS := true
 	smartMem := false
 	prof := "pixel"
+	gpu, clear := "Adreno (TM) 840", ""
 	sound := avd.SoundWindow
 	bossKey := "--fps"
 	if up, err := b.Update(ctx, 2, emu.UpdateRequest{
@@ -500,13 +502,14 @@ func TestCLIBackendDelegatesAllSubcommands(t *testing.T) {
 		DataDiskAuto:            true,
 		ShowWindowFPS:           &showFPS,
 		DeviceProfile:           &prof,
+		DeviceNames:             avd.DeviceNames{GLRenderer: &gpu, SoCModel: &clear},
 		SmartMemoryOptimization: &smartMem,
 		Sound:                   &sound,
 		BossKey:                 &bossKey,
 	}); err != nil {
 		t.Fatalf("Update = %v", err)
 	} else {
-		for _, want := range []string{"--dpi=auto", "--data-gb=auto", "--show-window-fps=on", "--device-profile=pixel", "--smart-memory-optimization=off", "--sound=window", "--boss-key=--fps"} {
+		for _, want := range []string{"--dpi=auto", "--data-gb=auto", "--show-window-fps=on", "--device-profile=pixel", "--gl-renderer=Adreno (TM) 840", "--soc-model=", "--smart-memory-optimization=off", "--sound=window", "--boss-key=--fps"} {
 			if !strings.Contains(up.Instance.Title, want) {
 				t.Fatalf("Update args %q missing %q", up.Instance.Title, want)
 			}

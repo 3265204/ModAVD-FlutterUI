@@ -1,7 +1,10 @@
 import 'values.dart';
 
 final class DeviceOptions {
-  DeviceOptions._(this.profileAvailable, this.profiles);
+  DeviceOptions._(this.profileAvailable, this.profiles, this.hardware);
+
+  // Older managers omit this capability. Do not infer it from a model ID.
+  final Map<String, Map<String, String>>? hardware;
 
   final bool profileAvailable;
   final Map<String, String> profiles;
@@ -29,16 +32,46 @@ final class DeviceOptions {
           ? (model.startsWith('Pixel ') ? model : '$maker $model')
           : (name == model ? name : '$name ($model)');
     }
-    return DeviceOptions._(available, profiles);
+    final presets = row['hardware_presets'];
+    final hardware = presets is Json
+        ? <String, Map<String, String>>{
+            for (final model in profiles.keys)
+              if (presets[model] case final Json preset
+                  when DeviceDraft.fields.every(
+                    (key) =>
+                        preset[key] is String && val(preset[key]).isNotEmpty,
+                  ))
+                model: {
+                  for (final key in DeviceDraft.fields) key: val(preset[key]),
+                },
+          }
+        : null;
+    return DeviceOptions._(available, profiles, hardware);
   }
 }
 
 final class DeviceDraft {
   DeviceDraft.from(Json instance)
-    : _profile = val(obj(instance['config'])['device_profile'], 'default');
+    : _profile = val(obj(instance['config'])['device_profile'], 'default'),
+      _original = {
+        for (final key in fields) key: val(obj(instance['config'])[key]),
+      };
+
+  static const fields = [
+    'soc_manufacturer',
+    'soc_model',
+    'gl_vendor',
+    'gl_renderer',
+  ];
+  final Map<String, String> _original;
+  late final names = Map.of(_original);
 
   final String _profile;
   late String profile = _profile;
 
-  Json get changes => {if (profile != _profile) 'device_profile': profile};
+  Json get changes => {
+    if (profile != _profile) 'device_profile': profile,
+    for (final key in fields)
+      if (names[key]!.trim() != _original[key]) key: names[key]!.trim(),
+  };
 }

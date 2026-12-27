@@ -2511,6 +2511,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.';
 
   @override
+  String get hardwareNames => 'CPU and GPU names';
+
+  @override
+  String get fillModelNames => 'Use model preset';
+
+  @override
+  String get resetModelNames => 'Clear names';
+
+  @override
+  String get hardwareNamesHint =>
+      'Leave blank for image defaults. Cold boot to apply. Clocks, thermal controls and Vulkan devices stay unchanged.';
+
+  @override
+  String get socMaker => 'SoC manufacturer';
+
+  @override
+  String get cpuSocName => 'CPU model (SoC)';
+
+  @override
+  String get glMaker => 'GPU vendor';
+
+  @override
+  String get glName => 'GPU name (OpenGL ES)';
+
+  @override
+  String get defaultHardwareName => 'Image default';
+
+  @override
   String get deviceModel => 'Device model';
 
   @override
