@@ -96,7 +96,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Compress-Archive -Path ./out/flutterui/* -DestinationPath $out -Force
           Get-Item $out | Select-Object Name, Length
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-win-x64
           path: dist/*.zip
@@ -170,7 +170,7 @@ jobs:
           tar -czf "dist/ModAVD-FlutterUI-${ver}-linux-x64.tar.gz" \
             -C out/flutter-linux-x64 .
           ls -lh dist/
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-linux-x64
           path: dist/*.tar.gz
@@ -216,7 +216,7 @@ jobs:
           cat registration.json
           registration=$(jq -ce . registration.json)
           echo "registration=$registration" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ModAVD-${{ inputs.package_version }}-linux-x64
           path: package-assets/
