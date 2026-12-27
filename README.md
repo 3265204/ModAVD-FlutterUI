@@ -487,13 +487,13 @@ ModAVD 的发布包里没有 adb（平台工具 37.0.1）和 Google 系统镜像
 
 ### Flutter 桌面版
 
-将 Linux x64 FlutterUI 预览包解压到一个可写、路径只含英文字符和数字等 ASCII 字符的新目录。运行目录顶层的 `./modavd-gui`，它会启动同一目录的 Flutter 窗口。再次运行会唤回已有窗口。无需手工连接服务。管理器只管理所在目录，`--root` 只能指定同一目录。正常桌面启动通过匿名管道交接会话，不写浏览器登录文件。
+将 Linux x64 FlutterUI 预览包或 ModAVD 整包解压到一个可写、路径只含英文字符和数字等 ASCII 字符的新目录。运行目录顶层的 `./modavd-gui`，它会启动同一目录的 Flutter 窗口。再次运行会唤回已有窗口。无需手工连接服务。管理器只管理所在目录，`--root` 只能指定同一目录。正常桌面启动通过匿名管道交接会话，不写浏览器登录文件。
 
 Linux x64 管理器窗口会按所在显示器的刷新率绘制动画，不改变模拟器帧率。高刷适配使用 Flutter 3.50.2 和 3.50.3 的 GTK 私有接口。其他引擎版本保留 Flutter 默认调度。如果出现显示异常，退出管理器后运行 `MODAVD_FLUTTER_VSYNC=default ./modavd-gui` 可临时恢复默认调度。
 
 要在应用菜单和任务栏显示 ModAVD 图标，把解压目录放到固定位置，运行一次 `./install-desktop.sh`（无需 sudo）。从应用菜单搜索 ModAVD 即可启动，也可将它固定到任务栏。移动目录后在新位置重新运行脚本。运行 `./install-desktop.sh --uninstall` 可移除当前用户的菜单入口，保留程序和实例。
 
-包内有命令行 `modavd` 和 Flutter 运行库，宿主需要 GTK 3。Android SDK 和系统镜像需按下文准备。可以先打开「引擎组件」核对 SDK，或在包内运行 `./modavd --root "$PWD" check`。Next 实例的独立窗口组件（Fishtank）由 ModAVD 单独构建，不在 FlutterUI 预览包内。
+包内有命令行 `modavd` 和 Flutter 运行库，宿主需要 GTK 3。Android SDK 和系统镜像需按下文准备。可以先打开「引擎组件」核对 SDK，或在包内运行 `./modavd --root "$PWD" check`。ModAVD 整包已带 Next 实例的独立窗口组件（Fishtank），FlutterUI 预览包需另装。
 
 当管理器报告 Next 实例窗口的安装状态时，可在「引擎组件」的「可选组件」中查看。安装后点击「刷新组件」即可更新状态。无头运行无需安装窗口组件。
 
@@ -554,7 +554,13 @@ Linux Next 以 `-no-window -no-qt` 启动预览版引擎。要从管理器或用
 
 用 `set 0 --fps 144` 等命令设置高于 60 Hz 的目标后，下次冷启动会把 Android 的最低和峰值刷新率设为相同的值。调回 60 Hz 或更低时，下次冷启动会恢复原设置。运行中改档后重新打开窗口不会提前应用。应用的实际帧率仍取决于应用和硬件。
 
-Linux x64 暂无整包，尚不支持执行桥、向应用授予 root、客体库补丁、克隆和离线磁盘工具。
+Linux x64 尚不支持执行桥、向应用授予 root、客体库补丁、克隆和离线磁盘工具。
+
+### 随 Windows 预览版构建 Linux x64 整包
+
+1. 首次出包或重编 Fishtank 时，在[主仓登记表](https://github.com/ModAVD/ModAVD/blob/main/tools/pubrel/config/package-inputs.json)的 `linux-x64` 下登记 `version` 和 `window`。`window` 指向 `ModAVD/ModAVDPrebuilts` 的 `window-linux-x64-vA.B.C`，`files` 钉住运行包 `<名称>.tar.gz`、对应源码 `<名称>-sources.tar.gz` 和 `window-runtime-manifest.json` 的 SHA-256。运行包的同一顶层目录下应有 `ui/fishtank/` 和 `LICENSES/`。未重编时沿用上次的登记。
+2. 从本仓 `main` 手动运行 [Release FlutterUI preview](.github/workflows/release-flutterui.yml)。`package_version` 留空只发预览版，填目标整包版本 `X.Y.Z` 则复用本次 Linux 构建，另打整包和对应源码。预览版发布成功、整包通过主仓自查后，工作流在本仓创建 `package-linux-x64-vX.Y.Z` 草稿，核对两份附件的摘要后发布为预发布版。
+3. 按[主仓收包说明](https://github.com/ModAVD/ModAVD/blob/main/tools/pubrel/README.md#linux-和-macos-整包)，把任务摘要里的 `version`、`window` 和 `package` 合入主仓登记表的 `linux-x64`，保留其他条目，附 Linux 更新说明。首次登记时一并提交 [Linux 公告](ports/linux/RELEASE-NOTES.md)。主仓合入且 `desktop-package.yml` 检查通过后，该版正式发布才会带上这两个文件。
 
 ## 构建
 
