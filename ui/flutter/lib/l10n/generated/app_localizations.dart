@@ -809,6 +809,30 @@ abstract class AppLocalizations {
   /// **'Shows recent Logcat output.'**
   String get recentLogcat;
 
+  /// No description provided for @liveLogcatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select View to read the last 2,000 logcat lines from the running instance.'**
+  String get liveLogcatHint;
+
+  /// No description provided for @androidCrashLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Android crash log'**
+  String get androidCrashLog;
+
+  /// No description provided for @androidCrashLogHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select View to read the Android crash buffer and Unity CRASH logs from the running instance.'**
+  String get androidCrashLogHint;
+
+  /// No description provided for @crashLogIsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No recent crash reports found. Check again after an app crashes.'**
+  String get crashLogIsEmpty;
+
   /// No description provided for @logsDirectory.
   ///
   /// In en, this message translates to:

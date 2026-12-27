@@ -135,7 +135,11 @@ class _InstanceLogViewState extends State<InstanceLogView> {
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Text(
-                        empty ? strings.logIsEmpty : strings.logNoMatchingLines,
+                        !empty
+                            ? strings.logNoMatchingLines
+                            : widget.kind == LogKind.crash
+                            ? strings.crashLogIsEmpty
+                            : strings.logIsEmpty,
                         textAlign: TextAlign.center,
                       ),
                     ),
