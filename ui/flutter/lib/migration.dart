@@ -2,12 +2,11 @@ part of 'main.dart';
 
 extension Migration on ShellState {
   Future<void> importGame(Json item, String route) async {
-    // Close temporary browse sessions on cancel. On submission the backend job
-    // takes ownership of the source; ending it here could shut it down mid-copy.
+    // Own a local browse before making the request so a failed/lost reply
+    // can always release this dialog's ticket.
     final backend = m.api;
     final target = item['index'] as int;
     Json? browsing;
-    var submitted = false;
     try {
       final sources = rows(
         await backend.request(
@@ -48,11 +47,17 @@ extension Migration on ShellState {
           'installation': player['installation'],
       };
       final local = player['kind'] == 'modavd';
-      browsing = origin;
+      if (local) {
+        final random = Random.secure();
+        final id = base64Url
+            .encode(List<int>.generate(16, (_) => random.nextInt(256)))
+            .replaceAll('=', '');
+        browsing = {...origin, 'browse_id': id};
+      }
       final source = await backend.request(
         'POST',
         '/game-sources/browse',
-        body: {...origin, 'target': target},
+        body: {...(browsing ?? origin), 'target': target},
       );
       if (source is! List || source.isEmpty) {
         notice(strings.noImportableApps);
@@ -162,13 +167,12 @@ extension Migration on ShellState {
       if (!identical(backend, m.api)) throw Problem(strings.connectionChanged);
       await mutate(
         '$route/import-game',
-        body: {...origin, 'games': games},
-        after: (_) => submitted = true,
+        body: {...(browsing ?? origin), 'games': games},
       );
     } catch (e) {
       notice(strings.errorText(e), failure: true);
     } finally {
-      if (browsing != null && !submitted) {
+      if (browsing != null) {
         try {
           await backend.post('/game-sources/browse/end', browsing);
         } catch (_) {

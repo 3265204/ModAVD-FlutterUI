@@ -89,9 +89,12 @@ jobs:
       - name: Package Windows zip
         shell: pwsh
         env:
-          TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          $ver = $env:TAG -replace '^v', ''
+          if ($env:RELEASE_TAG -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9._+-]*\z') {
+            throw 'Release tag must be a portable filename component.'
+          }
+          $ver = $env:RELEASE_TAG -creplace '^v', ''
           $out = "dist/ModAVD-FlutterUI-$ver-win-x64.zip"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Compress-Archive -Path ./out/flutterui/* -DestinationPath $out -Force
@@ -163,9 +166,13 @@ jobs:
           ./build.sh flutter
       - name: Package Linux tar.gz
         env:
-          TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          ver="${TAG#v}"
+          if [[ ! "$RELEASE_TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]]; then
+            echo 'Release tag must be a portable filename component.' >&2
+            exit 1
+          fi
+          ver="${RELEASE_TAG#v}"
           mkdir -p dist
           tar -czf "dist/ModAVD-FlutterUI-${ver}-linux-x64.tar.gz" \
             -C out/flutter-linux-x64 .
@@ -247,6 +254,7 @@ jobs:
           TAG: ${{ inputs.tag }}
           TITLE: ${{ inputs.title }}
           SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           SHORT_SHA="${SHA:0:7}"
           cat > /tmp/release-notes.md <<EOF
@@ -257,9 +265,37 @@ jobs:
           - Linux x64 Flutter 管理器与命令行（不含 Android SDK 和 Next 独立窗口）（\`linux-x64.tar.gz\`）
           - \`SHA256SUMS.txt\` 校验表
           EOF
+          ref="refs/tags/$TAG"
+          git check-ref-format "$ref"
+          resolve_release_tag() {
+            local refs
+            if ! refs=$(GIT_TERMINAL_PROMPT=0 git ls-remote --tags \
+              "https://github.com/$REPOSITORY.git" "$ref" "$ref^{}"); then
+              echo 'Could not verify the remote release tag. No release was published.' >&2
+              return 1
+            fi
+            # An annotated tag advertises an additional, peeled object ID.
+            awk -v ref="$ref" '
+              $2 == ref { direct = $1 }
+              $2 == ref "^{}" { peeled = $1 }
+              END { if (peeled != "") print peeled; else if (direct != "") print direct }
+            ' <<< "$refs"
+          }
+          tagged_commit=$(resolve_release_tag) || exit 1
+          if [[ -z "$tagged_commit" ]]; then
+            # Create, never update: if another run claimed this tag, fail.
+            gh api --method POST "repos/$REPOSITORY/git/refs" \
+              -f "ref=$ref" -f "sha=$SHA" >/dev/null || exit 1
+            tagged_commit=$(resolve_release_tag) || exit 1
+          fi
+          if [[ "$tagged_commit" != "$SHA" ]]; then
+            printf 'Release tag %s points to %s, but these artifacts were built from %s. Use a fresh tag or run on the tagged commit.\n' \
+              "$TAG" "${tagged_commit:-<missing>}" "$SHA" >&2
+            exit 1
+          fi
           gh release create "$TAG" \
-            --repo "${{ github.repository }}" \
-            --target "$SHA" \
+            --repo "$REPOSITORY" \
+            --verify-tag \
             --prerelease \
             --title "$TITLE" \
             --notes-file /tmp/release-notes.md \

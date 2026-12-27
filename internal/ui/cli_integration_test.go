@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"os"
@@ -18,6 +19,7 @@ import (
 
 	"modavd/internal/appproxy"
 	"modavd/internal/avd"
+	"modavd/internal/buildinfo"
 	"modavd/internal/emu"
 	"modavd/internal/errs"
 	"modavd/internal/gamesource"
@@ -147,10 +149,9 @@ func seedOfflineInstance(t *testing.T, r *root.Root, index int, engineKind strin
 	} {
 		cfg.Set(kv[0], kv[1])
 	}
-	// Linux only lists Next Play instances whose system image path matches
-	// the platform. Exercise the same saved name in the poller and CLI.
-	if runtime.GOOS == "linux" && engineKind == "next" {
-		cfg.Set("image.sysdir.1", root.CurrentPlatform().SystemImageDir)
+	if p := root.CurrentPlatform(); p.Linux() && engineKind == "next" {
+		// The Linux manager only exposes its own Next Google Play image.
+		cfg.Set("image.sysdir.1", p.SystemImageDir)
 		cfg.Set("PlayStore.enabled", "yes")
 		cfg.Set("modavd.gl_renderer", "Custom GPU 750")
 	}
@@ -210,6 +211,25 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 	prebuilt := buildRealModavdBinary(t)
 	ctx := context.Background()
 	lifecycleSupported := root.CurrentPlatform().Supported()
+
+	t.Run("mismatched packaged CLI falls back in process", func(t *testing.T) {
+		r, err := root.New(t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		cliPath := filepath.Join(r.Dir, "modavd")
+		if runtime.GOOS == "windows" {
+			cliPath = filepath.Join(r.Dir, "tools", "modavd.exe")
+		}
+		copyExecutable(t, prebuilt, cliPath)
+		old := buildinfo.Version
+		buildinfo.Version = "0.0.0-test-manager-different"
+		t.Cleanup(func() { buildinfo.Version = old })
+		backend := newDefaultBackend(r, nil)
+		if _, ok := backend.(managerBackend); !ok {
+			t.Fatalf("newDefaultBackend returned %T for a mismatched CLI, want managerBackend", backend)
+		}
+	})
 
 	t.Run("empty root queries", func(t *testing.T) {
 		_, b, _ := newRealCLIBackend(t, prebuilt)
@@ -297,6 +317,43 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 			}
 		} else if errs.CodeOf(err) != errs.Unsupported {
 			t.Fatalf("ArrangeWindows err = %v, want %s", err, errs.Unsupported)
+		}
+	})
+
+	t.Run("large import requests stay in process even with packaged CLI selected", func(t *testing.T) {
+		r, b, _ := newRealCLIBackend(t, prebuilt)
+		seedOfflineInstance(t, r, 0, "next")
+		seedOfflineInstance(t, r, 2, "")
+		source := gamesource.Source{Kind: "modavd", Index: 2}
+		estimates := make([]emu.ImportEstimateGame, 900)
+		games := make([]emu.ImportGame, len(estimates))
+		for k := range estimates {
+			pkg := fmt.Sprintf("fixture.game.validpackage%04d", k)
+			estimates[k].ImportApp = emu.ImportApp{Package: pkg, APKBytes: 100, ResourceBytes: 200}
+			games[k] = emu.ImportGame{Package: pkg}
+		}
+		// Estimate and import would each exceed the Windows command line
+		// limit. A wrong CLI path makes accidental subprocess use fail
+		// deterministically, without executing an emulator.
+		for _, v := range []any{estimates, games} {
+			raw, err := json.Marshal(v)
+			if err != nil || len(raw) <= 32767 {
+				t.Fatalf("payload too small: %d bytes, %v", len(raw), err)
+			}
+		}
+		b.cliPath = filepath.Join(r.Dir, "not-the-cli")
+		estimate, err := b.EstimateImportGames(ctx, 0, source, estimates)
+		wantEstimate, wantErr := b.managerBackend.EstimateImportGames(ctx, 0, source, estimates)
+		// Portable hosts can reject the legacy image before it starts. They
+		// must return the in-process error, not a child-launch failure.
+		if estimate != wantEstimate || (err == nil) != (wantErr == nil) || errs.CodeOf(err) != errs.CodeOf(wantErr) {
+			t.Fatalf("large estimate = %+v, %v; want %+v, %v", estimate, err, wantEstimate, wantErr)
+		}
+		if runtime.GOOS == "windows" && (err != nil || estimate.Bytes != int64(len(estimates)*300)) {
+			t.Fatalf("large estimate lost bytes: %+v, %v", estimate, err)
+		}
+		if _, err := b.ImportGames(ctx, 987, source, games, nil); errs.CodeOf(err) != errs.NotFound && errs.CodeOf(err) != errs.InvalidArgument {
+			t.Fatalf("large import did not reach in-process target validation: %v", err)
 		}
 	})
 
@@ -407,19 +464,10 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 			t.Fatalf("FreeIndex with 0,2 = (%d, %v), want (3, nil)", idx, err)
 		}
 
-		// DeviceOptions works cross-platform for Next instance 0 on Next-capable hosts.
+		// Querying profiles does not require being able to boot this guest.
 		devOpts, err := b.DeviceOptions(ctx, 0)
-		if runtime.GOOS == "darwin" {
-			if errs.CodeOf(err) != errs.Unsupported {
-				t.Fatalf("DeviceOptions(0) on darwin err = %v (code=%s), want %s", err, errs.CodeOf(err), errs.Unsupported)
-			}
-		} else {
-			if err != nil {
-				t.Fatalf("DeviceOptions(0) failed: %v", err)
-			}
-			if len(devOpts.DeviceProfiles) == 0 {
-				t.Fatalf("DeviceOptions(0) returned empty profiles: %+v", devOpts)
-			}
+		if err != nil || devOpts == nil || len(devOpts.DeviceProfiles) == 0 {
+			t.Fatalf("DeviceOptions(0) = (%+v, %v), want non-empty profiles", devOpts, err)
 		}
 		if _, err := b.DeviceOptions(ctx, 2); errs.CodeOf(err) != errs.Unsupported {
 			t.Fatalf("DeviceOptions(2 classic) err = %v (code=%s), want %s", err, errs.CodeOf(err), errs.Unsupported)
@@ -458,14 +506,21 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 		}
 
 		listRes, err := b.List(ctx)
-		wantCount := 2
-		if runtime.GOOS == "linux" {
-			wantCount = 1
-		} // Classic is hidden on Next-only Linux.
-		if err != nil || len(listRes.Instances) != wantCount {
-			t.Fatalf("List = (%+v, %v), want %d instances", listRes, err, wantCount)
+		if err != nil || listRes == nil {
+			t.Fatalf("List failed: %v", err)
 		}
-		if runtime.GOOS == "linux" {
+		wantIndexes := []int{0, 2}
+		if root.CurrentPlatform().Linux() {
+			wantIndexes = []int{0} // Classic is not visible on Linux.
+		}
+		var indexes []int
+		for _, in := range listRes.Instances {
+			indexes = append(indexes, in.Index)
+		}
+		if !slices.Equal(indexes, wantIndexes) {
+			t.Fatalf("List indexes = %v, want %v", indexes, wantIndexes)
+		}
+		if root.CurrentPlatform().Linux() {
 			for _, cfg := range []emu.InstanceConfig{info.Config, listRes.Instances[0].Config} {
 				if cfg.GLRenderer == nil || *cfg.GLRenderer != "Custom GPU 750" {
 					t.Fatal("CLI or poller did not retain GPU name")
@@ -545,11 +600,21 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 			}
 		}
 
-		// SetAppProxy / AppProxy round-trip on an instance supported on this host.
-		proxyIdx := 2
-		if runtime.GOOS == "linux" {
-			proxyIdx = 0
+		// Linux only exposes its Next stock image, which does not support
+		// changing per-app proxy rules. The read-only query still works.
+		if root.CurrentPlatform().Linux() {
+			if _, err := b.SetAppProxy(ctx, 0, appproxy.Change{Enabled: ptrBool(true)}); errs.CodeOf(err) != errs.Unsupported {
+				t.Fatalf("SetAppProxy(0) on Linux err = %v (code=%s), want %s", err, errs.CodeOf(err), errs.Unsupported)
+			}
+			proxy, err := b.AppProxy(ctx, 0)
+			if err != nil || proxy == nil || proxy.Enabled {
+				t.Fatalf("AppProxy(0) on Linux = (%+v, %v), want proxy off", proxy, err)
+			}
+			return
 		}
+
+		// SetAppProxy / AppProxy round-trip on the classic fixture.
+		proxyIdx := 2
 		proxyAddr := startLocalConnectProxy(t)
 		_, proxyPort, err := net.SplitHostPort(proxyAddr)
 		if err != nil {
@@ -562,13 +627,6 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 			Server:  ptrStr(serverURL),
 			Apps:    &[]string{"com.example.game"},
 		})
-		// Linux only exposes Next, whose engine spec has no per-app proxy.
-		if runtime.GOOS == "linux" {
-			if errs.CodeOf(err) != errs.Unsupported {
-				t.Fatalf("Linux Next SetAppProxy error = %v, want unsupported", err)
-			}
-			return
-		}
 		if err != nil {
 			t.Fatalf("SetAppProxy(%d) failed: %v", proxyIdx, err)
 		}

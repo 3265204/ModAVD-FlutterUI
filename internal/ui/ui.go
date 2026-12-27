@@ -174,6 +174,7 @@ type server struct {
 
 	hub      *hub
 	jobs     jobTable
+	browses  sourceBrowses
 	shots    shotCache
 	check    checkCache
 	upd      *updatePanel // update.go
@@ -502,6 +503,7 @@ func Run(ctx context.Context, opt Options) error {
 		srv.Close()
 	}
 	<-served
+	s.closeSourceBrowses()
 	s.loopWG.Wait()
 	return errors.Join(startErr, windowErr)
 }

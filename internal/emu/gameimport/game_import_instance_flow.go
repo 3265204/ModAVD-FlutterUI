@@ -3,6 +3,7 @@ package gameimport
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"modavd/internal/emu/contract"
 	"slices"
@@ -20,6 +21,11 @@ import (
 // importFromInstance moves selected apps from a classic instance of this root
 // into a new-engine instance of this root (ModAVD/ModAVD#576 B12).
 func (m *Service) importFromInstance(ctx context.Context, target int, source gamesource.Source, games []ImportGame, progress func(Progress)) (results []GameImportResult, retErr error) {
+	unlock, err := m.lockDirectSourceBrowse(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
 	srcIn, err := m.checkLocalSource(source)
 	if err != nil {
 		return nil, err
@@ -27,12 +33,6 @@ func (m *Service) importFromInstance(ctx context.Context, target int, source gam
 	if srcIn == nil {
 		return nil, errs.New(errs.InvalidArgument, "请选择本机 ModAVD 实例作为源")
 	}
-	// A source instance browsing started is ours even when this import fails before taking it over.
-	defer func() {
-		cleanup, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-		defer cancel()
-		m.releaseTemporary(cleanup, source.Index)
-	}()
 	dstIn, err := m.instance(target)
 	if err != nil {
 		return nil, err
@@ -43,7 +43,26 @@ func (m *Service) importFromInstance(ctx context.Context, target int, source gam
 	if err := m.requireBootableEngine(dstIn); err != nil {
 		return nil, err
 	}
-	srcRunning, err := m.instanceRunning(source.Index)
+	unlockTarget, err := m.LockSourceBrowse(target)
+	if err != nil {
+		return nil, err
+	}
+	defer unlockTarget()
+	// The target lock transfers use of a temporary boot from any earlier
+	// interrupted import. Keep its exact receipt until this import releases it,
+	// even when the old CLI's in-memory timer no longer exists.
+	defer func() {
+		cleanup, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer cancel()
+		if err := m.releaseTemporaryInScope(cleanup, target, cleanupImportTarget); err != nil {
+			if retErr == nil {
+				retErr = err
+			} else {
+				retErr = errors.Join(retErr, err)
+			}
+		}
+	}()
+	sourceQemu, srcRunning, err := m.qemuOf(source.Index)
 	if err != nil {
 		return nil, err
 	}
@@ -51,40 +70,57 @@ func (m *Service) importFromInstance(ctx context.Context, target int, source gam
 	if err != nil {
 		return nil, err
 	}
+	if err := contract.CtxErr(ctx); err != nil {
+		return nil, err
+	}
+	// The destination was admitted and both source and target locks are
+	// held. Only now may a standalone import take over a prior CLI browse.
+	// Track its exact receipt (or the exact boot we launch below), never
+	// release by index on a rejected import.
+	managed := sourceBrowseManaged(ctx)
+	var ownedSource startedBoot
+	if srcRunning {
+		if managed {
+			m.adoptAbandonedManagerTemporary(source.Index, sourceQemu)
+		} else {
+			ownedSource = m.adoptTemporaryBrowse(source.Index, sourceQemu, false)
+		}
+	}
+	if !managed {
+		defer func() {
+			if !ownedSource.known() {
+				return
+			}
+			cleanup, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+			defer cancel()
+			if err := m.finishTemporary(cleanup, ownedSource.index, &ownedSource, nil, cleanupOwned); err != nil {
+				m.retryTemporary(ownedSource.index, &ownedSource, nil, err)
+				retErr = errors.Join(retErr, err)
+			}
+		}()
+	}
 	if progress != nil {
 		progress(Progress{Step: "precheck", Message: "预检：内存和磁盘"})
 	}
 	if err := m.precheckImportMemory(srcIn, dstIn, srcRunning, dstRunning); err != nil {
 		return nil, err
 	}
-	var started []startedBoot
-	defer func() {
-		if len(started) == 0 {
-			return
-		}
-		cleanup, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-		defer cancel()
-		for k := len(started) - 1; k >= 0; k-- {
-			m.stopStarted(cleanup, started[k])
-		}
-	}()
 	if !srcRunning {
 		if progress != nil {
 			progress(Progress{Step: "start", Message: fmt.Sprintf("正在启动源实例 %d…", source.Index)})
 		}
 		b, ok, err := m.startTemporary(ctx, source.Index, BootOptions{Headless: true, NoBridge: true})
 		if ok {
-			// The boot this call launched, even when the start was canceled after it: the cleanup below
-			// waits for its qemu and shuts it down.
-			started = append(started, b)
+			// Record immediately even if Start returned an error after launching.
+			m.recordTemporary(b, managed)
+			if !managed {
+				ownedSource = b
+			}
 		}
 		if err != nil {
 			return nil, err
 		}
 		srcRunning = true
-	} else if b, ok := m.claimTemporary(source.Index); ok {
-		// Browsing started it; this import takes it over and shuts it down at the end.
-		started = append(started, b)
 	}
 	src, err := m.connectInstance(ctx, source.Index)
 	if err != nil {
@@ -119,7 +155,7 @@ func (m *Service) importFromInstance(ctx context.Context, target int, source gam
 		planned[k] = plan.APKBytes + plan.ResourceBytes
 		moveBytes += planned[k]
 	}
-	stopSource := slices.ContainsFunc(started, func(b startedBoot) bool { return b.index == source.Index })
+	stopSource := m.hasTemporary(source.Index)
 	stopTarget := !dstRunning || m.hasTemporary(target)
 	stop := 0.0
 	if stopSource {
@@ -153,7 +189,7 @@ func (m *Service) importFromInstance(ctx context.Context, target int, source gam
 		}
 		b, ok, err := m.startTemporary(ctx, target, BootOptions{Headless: true})
 		if ok {
-			started = append(started, b)
+			m.recordTemporaryFor(b, false, true)
 		}
 		if err != nil {
 			return nil, err
@@ -171,9 +207,6 @@ func (m *Service) importFromInstance(ctx context.Context, target int, source gam
 				return nil, err
 			}
 		}
-	} else if b, ok := m.claimTemporary(target); ok {
-		// Browsing started the target; the import keeps it for the move and shuts it down at the end.
-		started = append(started, b)
 	}
 	if dst == nil {
 		return nil, errs.New(errs.NotReady, "目标实例没有连接上")
