@@ -21,6 +21,10 @@ import (
 // Update changes title / memory / cpu / fps / data partition size / sound (next boot), the data partition's automatic
 // growth and diagnostics (at once).
 func (m *Manager) Update(ctx context.Context, i int, req UpdateRequest) (*UpdateResult, error) {
+	// Only the paired CLI advertises hardware_presets.
+	if req.DeviceNames.Changed() {
+		return nil, errs.New(errs.Unsupported, "当前命令行程序不支持 CPU 和 GPU 名称设置")
+	}
 	if err := requireLifecycle(); err != nil {
 		return nil, err
 	}
@@ -259,6 +263,9 @@ func (m *Manager) instanceConfig(in *avd.Instance) (InstanceConfig, *jsonord.Obj
 	cfg := InstanceConfig{MemoryMB: avd.MemoryFor(m.Root, i), FPS: fps, FPSInvalid: fpsInvalid, Resolution: in.Resolution()}
 	if in.Engine == engine.Next {
 		cfg.DeviceProfile = in.DeviceProfile()
+		if in.Engine.Runtime().Setup == engine.SetupStock {
+			cfg.DeviceNames = in.DeviceNames()
+		}
 	}
 	if n, ok := in.CPU(); ok {
 		cfg.CPU = n

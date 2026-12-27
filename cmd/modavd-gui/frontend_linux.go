@@ -20,6 +20,7 @@ import (
 	"modavd/internal/logx"
 	"modavd/internal/root"
 	"modavd/internal/ui"
+	"modavd/internal/update"
 )
 
 func frontendRoot(flag string) (*root.Root, error) {
@@ -94,6 +95,20 @@ func reopenFrontend(r *root.Root, a guiArgs, log *logx.Logger) int {
 }
 
 func configureFrontend(r *root.Root, log *logx.Logger, opt *ui.Options) (func(), error) {
+	bundle := update.NewLinuxBundle(r.Dir)
+	restart := func() error {
+		exe := filepath.Join(r.Dir, "modavd-gui")
+		args := []string{exe, "--root", r.Dir}
+		if opt.Reopen != nil {
+			args = append([]string{exe}, opt.Reopen.Args...)
+		}
+		return unix.Exec(exe, args, os.Environ())
+	}
+	if again, err := bundle.Recover(); err != nil {
+		return nil, err
+	} else if again {
+		return nil, restart()
+	}
 	if !opt.OpenWindow {
 		return func() {}, nil
 	}
@@ -110,7 +125,8 @@ func configureFrontend(r *root.Root, log *logx.Logger, opt *ui.Options) (func(),
 	var mu sync.Mutex
 	var child *ui.Window
 	var control *os.File
-	return serveFrontend(r, opt, listener, &ui.NativeWindowOptions{
+	opt.PackageUpdater = bundle
+	cleanup, err := serveFrontend(r, opt, listener, &ui.NativeWindowOptions{
 		Open: func(base, token string) (*ui.Window, error) {
 			mu.Lock()
 			defer mu.Unlock()
@@ -175,4 +191,18 @@ func configureFrontend(r *root.Root, log *logx.Logger, opt *ui.Options) (func(),
 			return control.Close()
 		},
 	})
+	if err != nil {
+		return nil, err
+	}
+	return func() {
+		cleanup()
+		mu.Lock()
+		exited := child == nil
+		mu.Unlock()
+		warn := func(err error) { log.Warnf("Linux 整包切换失败：%v", err) }
+		if err := bundle.Finish(exited, restart, warn); err != nil {
+			warn(err)
+			fatalErr("无法切换 Linux 整包，请重新打开管理器", err)
+		}
+	}, nil
 }

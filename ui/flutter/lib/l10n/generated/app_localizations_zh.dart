@@ -2235,6 +2235,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get linuxPackage => 'Linux x64 整包';
+
+  @override
+  String get linuxPackageHint =>
+      '从 GitHub 下载 ModAVD 整包。安装后管理器会自动重启，保留 SDK、实例和设置。';
+
+  @override
+  String get linuxPreviewHint => '首次请从 ModAVD 发布页下载 Linux x64 整包。';
+
+  @override
   String get checkUpdates => '检查更新';
 
   @override
@@ -2335,6 +2345,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsConflict => '这些设置已在其他地方变更。你的编辑仍在，请先核对最新配置再保存。';
+
+  @override
+  String get hardwareNames => 'CPU 和 GPU 名称';
+
+  @override
+  String get fillModelNames => '填入机型预设';
+
+  @override
+  String get resetModelNames => '清空名称';
+
+  @override
+  String get hardwareNamesHint => '留空沿用镜像值。冷启动后生效，不改变频率、温控或 Vulkan 设备。';
+
+  @override
+  String get socMaker => 'SoC 厂商';
+
+  @override
+  String get cpuSocName => 'CPU 型号（SoC）';
+
+  @override
+  String get glMaker => 'GPU 厂商';
+
+  @override
+  String get glName => 'GPU 名称（OpenGL ES）';
+
+  @override
+  String get defaultHardwareName => '沿用镜像值';
 
   @override
   String get deviceModel => '机型';

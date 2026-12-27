@@ -234,6 +234,88 @@ void main() {
     },
   );
 
+  test(
+    'Linux requires the reviewed archive even if the tag stays the same',
+    () async {
+      api.status = {
+        ...candidate(canInstall: true),
+        'linux_package': true,
+        'package_id': 'digest1',
+      };
+      await expectLater(
+        flow.review(packageId: 'digest0'),
+        throwsA(isA<UpdateReviewExpired>()),
+      );
+      final review = (await flow.review(packageId: 'digest1'))!;
+      api.status = {...api.status, 'package_id': 'digest2'};
+      await expectLater(review.confirm(), throwsA(isA<UpdateReviewExpired>()));
+      expect(api.commands, isEmpty);
+      final accepted = (await flow.review(packageId: 'digest2'))!;
+      await accepted.confirm();
+      expect(api.commands.single.body, {
+        'confirmed': [1, 3],
+        'package_id': 'digest2',
+      });
+    },
+  );
+
+  testWidgets(
+    'Linux settings checks GitHub and installs the selected package without Windows credentials',
+    (t) async {
+      const packageId = 'v0.62.0@o0wRLuuNGnJ7XNrDKsgGCk14tKPQjrfkmGYODt4axeA';
+      api.instances = [];
+      api.status = {
+        ...candidate(canInstall: true),
+        'linux_package': true,
+        'update_available': false,
+      };
+      final manager = _Manager(api);
+      addTearDown(manager.dispose);
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(1060, 1050);
+      addTearDown(t.view.resetDevicePixelRatio);
+      addTearDown(t.view.resetPhysicalSize);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      shell.go(5);
+      await t.pumpAndSettle();
+      final strings = shell.strings;
+      expect(find.text(strings.linuxPackageHint), findsOneWidget);
+      expect(find.text(strings.downloadCredential), findsNothing);
+      expect(find.text(strings.updateSource), findsNothing);
+      api.status = {
+        ...api.status,
+        'update_available': true,
+        'package_id': packageId,
+      };
+      await t.ensureVisible(find.text(strings.checkUpdates));
+      await t.tap(find.text(strings.checkUpdates));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text(strings.downloadInstall));
+      await t.tap(find.text(strings.downloadInstall));
+      // The running job keeps the indeterminate progress bar animating.
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(
+        t
+            .widget<UpdateSettingsPanel>(find.byType(UpdateSettingsPanel))
+            .job
+            ?.kind,
+        'update',
+      );
+      expect(api.commands.map((c) => c.route), [
+        '/update/check',
+        '/update/apply',
+      ]);
+      expect(api.commands.last.body, {
+        'package_id': packageId,
+        'confirmed': [],
+      });
+      await t.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets(
     'Launcher settings stays check-only; a delayed check cannot replace a newer event',
     (t) async {

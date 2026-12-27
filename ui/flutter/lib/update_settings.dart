@@ -24,7 +24,7 @@ extension UpdateSettings on ShellState {
         return (reply?.status, reply?.confirmed ?? false);
       }),
       onCredential: _editManagerCredential,
-      onInstall: _reviewManagerUpdate,
+      onInstall: () => _reviewManagerUpdate(status.packageId),
       onHomepage: m.root['homepage_supported'] == true
           ? () => mutate('/open', body: {'what': 'homepage'})
           : null,
@@ -76,11 +76,11 @@ extension UpdateSettings on ShellState {
     }, flow: flow);
   }
 
-  Future<void> _reviewManagerUpdate() async {
+  Future<void> _reviewManagerUpdate(String packageId) async {
     final flow = _updateFlowForPage();
     await run(() async {
       try {
-        final review = await flow.review();
+        final review = await flow.review(packageId: packageId);
         if (review == null || !review.current) return;
         final active = review.instances;
         if (active.isNotEmpty) {

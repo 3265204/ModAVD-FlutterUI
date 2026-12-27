@@ -485,19 +485,29 @@ The ModAVD release package does not include adb (platform-tools 37.0.1) or Googl
 
 ### Flutter desktop
 
-Extract the Linux x64 FlutterUI preview archive into a new writable directory with an ASCII-only path. Run `./modavd-gui` at the top of that directory to launch the bundled Flutter window. Run it again to bring the window forward. The manager connects automatically and manages its own directory only. If supplied, `--root` must name that directory. Normal desktop launches pass the session through an anonymous pipe without writing a browser login file.
+Extract the Linux x64 FlutterUI preview archive or the full ModAVD package into a new writable directory with an ASCII-only path. Run `./modavd-gui` at the top of that directory to launch the bundled Flutter window. Run it again to bring the window forward. The manager connects automatically and manages its own directory only. If supplied, `--root` must name that directory. Normal desktop launches pass the session through an anonymous pipe without writing a browser login file.
 
 The Linux x64 manager schedules animations at the current monitor’s refresh rate. This leaves the emulator frame rate unchanged. The integration uses a private GTK interface in Flutter 3.50.2 and 3.50.3. Other engine versions keep Flutter’s default scheduling. If you see display issues, exit the manager and run `MODAVD_FLUTTER_VSYNC=default ./modavd-gui` to use the default scheduler for that session.
 
 To show the ModAVD icon in the application menu and taskbar, put the extracted directory in its final location and run `./install-desktop.sh` once without sudo. Search for ModAVD in the application menu to launch it or pin it to the taskbar. Run the script again if you move the directory. Run `./install-desktop.sh --uninstall` to remove the current user’s menu entry and keep the program and instances.
 
-The archive includes the `modavd` CLI and Flutter runtime. The host needs GTK 3. Supply the Android SDK and system image as described below. To check the SDK, open Engine components or run `./modavd --root "$PWD" check` in the extracted directory. ModAVD builds the separate Next instance window (Fishtank) independently. The FlutterUI preview archive does not include it.
+The archive includes the `modavd` CLI and Flutter runtime. The host needs GTK 3. Supply the Android SDK and system image as described below. To check the SDK, open Engine components or run `./modavd --root "$PWD" check` in the extracted directory. The full ModAVD package includes the separate Next instance window (Fishtank). Install it separately for the FlutterUI preview.
 
 When the manager reports the Next instance window, check its installation status under Engine components → Optional components. Select Refresh components after installation. Headless instances run without this component.
 
 Run `./modavd-gui --browser` to open the same manager in the default browser, even while the Flutter window is open. With `--no-window` or no display session, the command only prints the local login file URI. Keep this file private. The manager deletes it on exit.
 
 To build from source, install Go 1.26.5 or later, Flutter (CI uses 3.50.2), Clang, CMake, Ninja, pkg-config and GTK 3 development files. Run `./build.sh flutter` to build into `out/flutter-linux-x64/`. WebKitGTK is not required.
+
+### Updating the Linux x64 package in Flutter
+
+Start with `ModAVD-X.Y.Z-linux-x64.tar.gz` from [ModAVD releases](https://github.com/ModAVD/ModAVD/releases). If your current build predates this feature, install a full package with the updater manually once. The standalone FlutterUI preview and a separately installed Android SDK cannot perform package updates.
+
+Run `./modavd-gui` in the package directory. Open **App settings → Update manager**, select **Check for updates**, then **Download and install** when a new version appears. Save your game progress before confirming which running instances to stop. After downloading and verifying the package, the manager shuts those instances down gracefully and restarts itself. Start the instances again when ready.
+
+The updater checks stable Linux x64 packages in the main ModAVD GitHub repository. It replaces the manager, CLI, Flutter UI, Fishtank, bundled scripts and documentation. It keeps your SDK, system images, instances, app data, settings and desktop shortcuts. Store personal files outside `ui/flutter`, `ui/fishtank` and `LICENSES`. Local changes to bundled files stop the update.
+
+The installation directory must be writable and its filesystem must support atomic file exchange. If the new window exits before connecting to the manager, the previous version is restored. After an interrupted installation, leave `.modavd-updating` in place and run `./modavd-gui` again in the same directory to recover.
 
 ### CLI, Wails desktop and SDK setup
 
@@ -540,7 +550,11 @@ With the instance off, set `hw.gpu.mode=host` (default) or `hw.gpu.mode=software
 
 Linux Next uses the system model by default. Experimental device profiles require a Play image, a matching kernel and verified KernelSU files. Place `ksuinit`, `ksud` and `kernelsu.ko` in `<root>/sdk/emulator/engine-next/kernelsu/3.3.2/android16-6.12/` for the current profile. Device profiles do not require `manager.apk`.
 
-Back up the instance and explicitly set `next_kernelsu = "on"` under `[guest]` in its `modavd.toml`, then choose a preset. First use takes one extra cold boot. Selecting the system default and cold booting restores the stock boot image and leaves installed guest files in place. With a preset active, KernelSU gives elevated access to the guest ADB shell only. Games may restrict this environment. A preset changes the reported Android manufacturer, brand and model. It cannot change hardware or guarantee higher frame rates.
+Back up the instance and explicitly set `next_kernelsu = "on"` under `[guest]` in its `modavd.toml`, then choose a preset. First use takes one extra cold boot. Selecting the system default and cold booting restores the stock boot image and leaves installed guest files in place. With a preset active, KernelSU gives elevated access to the guest ADB shell only. Games may restrict this environment. The model preset sets the Android manufacturer, brand and model.
+
+With a compatible Linux Next CLI, the device model settings also include **CPU and GPU names**. Select a model and choose **Use model preset** to fill four suggested names. Edit them individually or use **Clear names**. Selecting a different model alone preserves your edits. Blank fields use image defaults on the next cold boot. Older CLIs without name support keep the fields hidden.
+
+The names affect Android Build SoC fields and ANGLE OpenGL ES vendor and renderer queries across the instance. They do not change the CPU architecture, clocks, thermal controls or Vulkan device. Apps may pick different graphics settings or encounter rendering issues. Higher frame rates are not guaranteed. Names appear in the instance configuration and boot arguments. Do not enter private information.
 
 Linux Next launches Preview with `-no-window -no-qt`. To open an instance window from the manager or with `start 0 --window`, install Linux Fishtank and its bundled files including `lib64/` under `<root>/ui/fishtank/`. The `fishtank` file must be executable and X11 or XWayland must be available. A windowed start reports an error if the component is missing. You can still create instances and use `start 0 --headless`. If the instance is already running, `start 0 --window` opens or reuses its separate window. Run `info 0` to see the engine and window process IDs.
 
@@ -548,7 +562,13 @@ To edit key mappings in the window, install the CLI from this build as `<root>/m
 
 A target above 60 Hz, such as `set 0 --fps 144`, sets both the minimum and peak Android refresh rates at the next cold boot. Returning to 60 Hz or lower restores the original settings at the next cold boot. Reopening a window does not apply pending changes. Actual frame rates depend on the app and hardware.
 
-There is no full Linux x64 distribution yet. The execution bridge, app root grants, guest library patches, cloning and offline disk tools are unavailable.
+Linux x64 does not yet support the execution bridge, app root grants, guest library patches, cloning or offline disk tools.
+
+### Building the Linux x64 package alongside the Windows preview
+
+1. For the first build or a new Fishtank build, register `version` and `window` under `linux-x64` in the [main repository's input table](https://github.com/ModAVD/ModAVD/blob/main/tools/pubrel/config/package-inputs.json). Point `window` at `window-linux-x64-vA.B.C` in `ModAVD/ModAVDPrebuilts`. Pin the SHA-256 hashes of `<name>.tar.gz`, `<name>-sources.tar.gz` and `window-runtime-manifest.json` in `files`. The runtime archive must contain `ui/fishtank/` and `LICENSES/` under a single top-level directory. Reuse the registration until Fishtank changes.
+2. Run [Release FlutterUI preview](.github/workflows/release-flutterui.yml) manually on `main`. Leave `package_version` empty for previews only. Enter the target package version `X.Y.Z` to reuse this run's Linux build for the full package and matching sources. Once the previews are published and the package passes the main repository's checks, the workflow creates a `package-linux-x64-vX.Y.Z` draft here, verifies both uploaded digests and publishes it as a pre-release.
+3. Follow the [main repository's release instructions](https://github.com/ModAVD/ModAVD/blob/main/tools/pubrel/README.en.md). Merge `version`, `window` and `package` from the job summary into `linux-x64` in the input table, preserving other entries. Include the Linux changelog fragment and, on first registration, [the Linux announcement](ports/linux/RELEASE-NOTES.md). Both files join the official release once the registration lands and `desktop-package.yml` passes on `main`.
 
 ## Building
 

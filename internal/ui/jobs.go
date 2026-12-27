@@ -338,6 +338,9 @@ func (s *server) enterUpdateExclusive(ctx context.Context, j *job, version strin
 	}
 	j.updatePhase = updateExclusive
 	advice := version + " 已下载并核对好；等它做完再点「更新」，不用重新下载"
+	if s.packages != nil {
+		advice = "请重新检查并确认 Linux 整包更新"
+	}
 	for _, o := range s.jobs.list {
 		if o != j && o.view.State == stateRunning {
 			return errs.Newf(errs.Busy, "%s正在%s（任务 %s），一台实例都没关", strings.TrimSpace(jobTarget(o.view.Index)),

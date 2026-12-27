@@ -133,6 +133,7 @@ func (u *Updater) settings() Settings {
 // Status is the result of every update command (`modavd update --json`, the manager's settings). All fields are
 // always present.
 type Status struct {
+	PackageID              string   `json:"package_id,omitempty"` // exact Linux release and digest reviewed by the Flutter user
 	Root                   string   `json:"root"`
 	Updatable              bool     `json:"updatable"`
 	NotUpdatableReason     string   `json:"not_updatable_reason"`
