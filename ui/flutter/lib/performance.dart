@@ -82,10 +82,10 @@ class PerformancePicker extends StatelessWidget {
     required this.limits,
     required this.onMode,
     required this.onTune,
-    this.fpsInvalid = false,
-    this.onFpsSelected,
     this.extendedCpu = false,
     this.onExtendedCpu,
+    this.fpsInvalid = false,
+    this.onFpsSelected,
     this.windowFps,
     this.onWindowFps,
     this.smartMemory,
@@ -97,10 +97,10 @@ class PerformancePicker extends StatelessWidget {
   final EngineResources limits;
   final ValueChanged<PerformanceMode> onMode;
   final ValueChanged<PerformancePlan> onTune;
-  final bool fpsInvalid;
-  final VoidCallback? onFpsSelected;
   final bool extendedCpu;
   final ValueChanged<bool>? onExtendedCpu;
+  final bool fpsInvalid;
+  final VoidCallback? onFpsSelected;
   final bool? windowFps;
   final ValueChanged<bool>? onWindowFps;
   final bool? smartMemory;
