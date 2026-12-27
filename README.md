@@ -87,6 +87,8 @@ modavd [--root <目录>] [--json] [--quiet] [--verbose] <命令> [参数]
 | `update [status\|check\|prepare\|install\|recover] [--source github\|mirrorchyan] [--cdk-dpapi BASE64] [--automas-version V]` | 更新根目录里的整个 ModAVD 包，按「设置」里的更新源，或调用方这次传的更新源和 CDK（见「更新 ModAVD」） |
 | `servers`、`version`、`mcp`、`help [命令]` | |
 
+**实测前台图层帧率**。在已开机的 Next 实例中让一个游戏全屏显示，打开「实例设置 → 性能 → 前台图层帧率 → 测量帧率」。也可在对应管理器目录执行 `modavd layer-fps 0 --json`，把 0 换成实例编号。一次采样约 3 秒，按采样窗口计算 Android 前台 SurfaceView 的呈现帧率，并显示虚拟屏幕刷新率、系统渲染率和帧间隔 P95。开头与结尾的停顿会计入平均帧率。显示的指标无法判断每一帧画面是否不同，也无法推断引擎逻辑更新率。测量期间请保持同一游戏全屏，避免切换、遮挡或切换刷新率。
+
 实例设置里的「应用保活」下次开机生效。默认 `--app-keepalive off`，第三方应用连续离开前台满 60 秒后由 ModAVD 结束，中途切回就取消计时。桌面、当前输入法、系统包和谷歌服务豁免。`--app-keepalive on` 保留后台应用。设置记在 `mas-avd.json` 的 `instances.<i>.appKeepalive`，旧实例没有这个字段时按关闭处理。MCP 的 `update_instance` 接受布尔参数 `app_keepalive`。
 
 Apple Silicon macOS 支持 `report-config` 和 `collect-info`：读取硬件、macOS、HVF、Metal 和组件版本；游戏列表只向归属已确认的运行实例与现有私有 ADB 查询，不启动服务。问题包只收本目录的实例配置白名单和最多 8 份模拟器日志，每份最多 2 MiB、总文本最多 20 MiB，过滤常见凭据字段、路径和设备标识。macOS 不收截图、系统转储或其他应用日志；分享前请检查问题包。默认复制配置到剪贴板、用 Finder 显示问题包，自动化可用 `--no-clipboard` / `--no-explorer`。

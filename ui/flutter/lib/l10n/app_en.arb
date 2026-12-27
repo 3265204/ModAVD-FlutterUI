@@ -922,6 +922,45 @@
   "performance": "Performance",
   "customizeResources": "Customize settings",
   "refreshTarget": "Target refresh rate",
+  "layerTitle": "Foreground layer",
+  "layerHint": "Keep one game full screen for about 3 seconds.",
+  "layerMeasure": "Measure FPS",
+  "layerSampling": "Measuring…",
+  "layerUnavailable": "Could not get a continuous sample. Keep the same game full screen and try again.",
+  "layerRate": "Presented at {fps} FPS",
+  "@layerRate": {
+    "placeholders": {
+      "fps": {
+        "type": "String"
+      }
+    }
+  },
+  "layerTiming": "{count} frames · {seconds} s · P95 interval {gap} ms",
+  "@layerTiming": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      },
+      "gap": {
+        "type": "String"
+      }
+    }
+  },
+  "layerDisplay": "Display {display} Hz · System render rate {render} Hz",
+  "@layerDisplay": {
+    "placeholders": {
+      "display": {
+        "type": "String"
+      },
+      "render": {
+        "type": "String"
+      }
+    }
+  },
+  "layerCaveat": "This measures layer presentations. It cannot determine the game simulation rate.",
   "resourceRange": "Enter a whole number between {low} and {high} for {label}.",
   "@resourceRange": {
     "placeholders": {

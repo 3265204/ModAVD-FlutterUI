@@ -1,4 +1,6 @@
 {
+  "测量前台图层帧率超时": "Timed out measuring the foreground layer frame rate",
+  "无法测量前台图层帧率。请确认实例正在运行，保持单个应用全屏显示并重试。": "Cannot measure the foreground layer frame rate. Check that the instance is running, keep one app in full screen and try again.",
   "当前命令行程序不支持 CPU 和 GPU 名称设置": "This CLI does not support custom CPU and GPU names.",
   "此实例使用旧版 Linux 模拟器数据盘，请保留原文件并新建 Next 实例": "This instance uses an older Linux emulator disk. Keep the original files and create a new Next instance.",
   "缺少可用的 Linux 新引擎（sdk/emulator/engine-next）": "The Linux Next engine is missing or unusable (sdk/emulator/engine-next)",
