@@ -920,6 +920,12 @@
     }
   },
   "performance": "Performance",
+  "advancedCpuSettings": "Advanced settings",
+  "allowExtendedCpu": "Allow more than {count} CPU cores",
+  "@allowExtendedCpu": {"placeholders": {"count": {"type": "int"}}},
+  "cpuReturnToStandard": "Turning this off selects {count} cores. Save and cold boot to apply.",
+  "@cpuReturnToStandard": {"placeholders": {"count": {"type": "int"}}},
+  "cpuColdBoot": "Use the CPU slider under Custom to choose more cores. Save and cold boot to apply. More cores can increase scheduling overhead.",
   "customizeResources": "Customize settings",
   "refreshTarget": "Target refresh rate",
   "resourceRange": "Enter a whole number between {low} and {high} for {label}.",

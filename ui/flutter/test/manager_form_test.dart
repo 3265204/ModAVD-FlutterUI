@@ -150,6 +150,35 @@ void main() {
       expect(performancePreset(ram, false), (cpu: 6, ram: 8192, fps: 60));
     },
   );
+  test('advanced CPU range follows the selected engine and host limit', () {
+    EngineResources limits(String engine, int max) => EngineResources.read(
+      {},
+      engine,
+      instance: {
+        'engine_caps': {
+          'min_cpu': 1,
+          'max_cpu': max,
+          'default_cpu': 6,
+          'cpu_choices': [1, 2, 4, 6, 8, 16, 24, 32],
+        },
+      },
+    );
+    expect(EngineResources.read({}, 'next').hasExtendedCpu, isFalse);
+    expect(limits('classic', 32).hasExtendedCpu, isFalse);
+    expect(limits('next', 6).hasExtendedCpu, isFalse);
+    for (final max in [7, 11, 16, 32]) {
+      final next = limits('next', max);
+      expect(next.hasExtendedCpu, isTrue);
+      expect(next.standardCpu!.choices, [1, 2, 3, 4, 5, 6]);
+      expect(next.standardCpu!.accepts(7), isFalse);
+      expect(next.cpu.choices.every((n) => n <= max), isTrue);
+      expect(next.cpu.accepts(max), isTrue);
+      expect(next.cpu.accepts(max + 1), isFalse);
+      expect(performancePreset(next, false).cpu, 6);
+      expect(performancePreset(next, true).cpu, 2);
+    }
+  });
+
   test(
     'custom resource ranges are opt-in, engine-specific and independent of presets',
     () {

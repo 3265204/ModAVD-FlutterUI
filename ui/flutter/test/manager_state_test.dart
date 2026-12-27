@@ -13,6 +13,7 @@ import 'package:modavd_fluent/presentation/manager_combo_box.dart';
 import 'package:modavd_fluent/presentation/editor_session.dart';
 import 'package:modavd_fluent/presentation/navigation.dart';
 import 'package:modavd_fluent/model.dart';
+import 'package:modavd_fluent/quiet_slider.dart';
 
 Json task(int id, String state, {String kind = 'start', int index = 2}) => {
   'id': 'j$id',
@@ -584,6 +585,191 @@ void main() {
     await t.pumpAndSettle();
     expect(t.widget<Slider>(refreshTrack).value, step.toDouble());
     expect(t.widget<Slider>(refreshTrack).label, '$hz Hz');
+  }
+
+  Future<void> toggleAdvanced(WidgetTester t, ShellState shell) async {
+    final header = find.text(shell.strings.advancedCpuSettings);
+    await t.ensureVisible(header);
+    await t.pumpAndSettle();
+    await t.tap(header);
+    await t.pumpAndSettle();
+  }
+
+  Future<void> dragCpu(WidgetTester t, int maximum, int desired) async {
+    final control = find.byKey(const ValueKey('performance-cpu'));
+    final slider = find.descendant(of: control, matching: find.byType(Slider));
+    await t.ensureVisible(slider);
+    await t.pumpAndSettle();
+    final before = t.widget<QuietSlider>(control);
+    expect(before.divisions, maximum - 1);
+    final rect = t.getRect(slider);
+    Offset thumb(double position) => Offset(
+      rect.left + 10 + (rect.width - 20) * position / (maximum - 1),
+      rect.center.dy,
+    );
+    final gesture = await t.startGesture(thumb(before.value));
+    await gesture.moveTo(thumb(desired - 1.0));
+    await t.pump();
+    await gesture.up();
+    await t.pumpAndSettle();
+    expect(t.widget<QuietSlider>(control).value, desired - 1.0);
+  }
+
+  testWidgets(
+    'advanced CPU needs an explicit opt-in when creating a Next instance',
+    (t) async {
+      final manager = _Session()
+        ..instances = []
+        ..info = {
+          'root': {
+            'engines': [
+              {
+                'kind': 'next',
+                ...limits,
+                'max_cpu': 32,
+                'default_cpu': 6,
+                'cpu_choices': [1, 2, 4, 6, 8, 16, 32],
+              },
+            ],
+          },
+        };
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      final operation = shell.createInstance();
+      await t.pumpAndSettle();
+      await t.enterText(
+        find.descendant(
+          of: find.byType(ContentDialog),
+          matching: find.byType(TextBox),
+        ),
+        'VM',
+      );
+      await t.tap(find.byKey(const ValueKey('customize-instance')));
+      await t.pumpAndSettle();
+      final gate = find.byKey(const ValueKey('extended-cpu'));
+      final standard = find.byKey(const ValueKey('performance-cpu'));
+      expect(
+        t.widget<QuietSlider>(standard).highLabel,
+        shell.strings.coreCount(6),
+      );
+      expect(gate, findsNothing);
+      await dragCpu(t, 6, 3);
+      await toggleAdvanced(t, shell);
+      expect(t.widget<ToggleSwitch>(gate).checked, isFalse);
+
+      await t.ensureVisible(gate);
+      await t.pumpAndSettle();
+      await t.tap(gate);
+      await t.pumpAndSettle();
+      expect(t.widget<QuietSlider>(standard).divisions, 31);
+      final submit = find.byKey(const ValueKey('create-batch-submit'));
+      final preset = find.text(shell.strings.coreCount(16));
+      await t.ensureVisible(preset);
+      await t.pumpAndSettle();
+      await t.tap(preset);
+      await t.pumpAndSettle();
+      expect(t.widget<QuietSlider>(standard).value, 15);
+      await dragCpu(t, 32, 32);
+      await dragCpu(t, 32, 9);
+      await typeResource(t, 'cpu', '33');
+      expect(t.widget<FilledButton>(submit).onPressed, isNull);
+      await typeResource(t, 'cpu', '7');
+      await toggleAdvanced(t, shell);
+
+      expect(manager.api.writes, isEmpty);
+      await t.ensureVisible(submit);
+      await t.pumpAndSettle();
+      await t.tap(submit);
+      await t.pumpAndSettle();
+      expect(manager.api.writes.single.$1, 'POST');
+      expect((manager.api.writes.single.$2 as Json)['cpu'], 7);
+      await operation;
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  for (final turnOff in [false, true]) {
+    testWidgets(
+      'advanced CPU preserves eight cores unless explicitly disabled ($turnOff)',
+      (t) async {
+        final manager = _Session();
+        manager.api.current = {
+          ...manager.api.current,
+          'engine': 'next',
+          'engine_caps': {
+            ...limits,
+            'known': true,
+            'max_cpu': 32,
+            'default_cpu': 6,
+            'cpu_choices': [1, 2, 4, 6, 8, 12, 16, 24, 32],
+          },
+          'config': {
+            'cpu': 8,
+            'memory_mb': 6144,
+            'fps': 165,
+            'show_window_fps': false,
+          },
+        };
+        manager.instances = [manager.api.current];
+        addTearDown(manager.api.close);
+        await t.pumpWidget(Launcher(manager: manager));
+        await t.pumpAndSettle();
+        final shell = t.state<ShellState>(find.byType(Shell));
+        shell.openInstance(2);
+        await t.pumpAndSettle();
+        shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+        final operation = shell.editInstance(manager.instances.single);
+        await t.pumpAndSettle();
+        final gate = find.byKey(const ValueKey('extended-cpu'));
+        final standard = find.byKey(const ValueKey('performance-cpu'));
+        final simple = find.byKey(const ValueKey('show-window-fps'));
+        expect(simple, findsOneWidget);
+        expect(standard, findsOneWidget);
+
+        expect(gate, findsNothing);
+        await toggleAdvanced(t, shell);
+        expect(t.widget<ToggleSwitch>(gate).checked, isTrue);
+        expect(t.widget<QuietSlider>(standard).value, 7);
+        expect(find.text(shell.strings.cpuReturnToStandard(6)), findsOneWidget);
+        if (turnOff) {
+          await t.ensureVisible(gate);
+          await t.pumpAndSettle();
+          await t.tap(gate);
+          await t.pumpAndSettle();
+
+          expect(t.widget<QuietSlider>(standard).value, 5);
+          expect(t.widget<ToggleSwitch>(gate).checked, isFalse);
+        }
+        await toggleAdvanced(t, shell);
+
+        expect(gate, findsNothing);
+        if (!turnOff) {
+          await t.ensureVisible(simple);
+          await t.pumpAndSettle();
+          await t.tap(simple);
+          await t.pumpAndSettle();
+        }
+        expect(manager.api.writes, isEmpty);
+        final save = find.text(shell.strings.save);
+        await t.ensureVisible(save);
+        await t.pumpAndSettle();
+        await t.tap(save);
+        await t.pumpAndSettle();
+        expect(manager.api.writes.single.$1, 'PATCH');
+        expect(
+          manager.api.writes.single.$2,
+          turnOff ? {'cpu': 6} : {'show_window_fps': true},
+        );
+        shell.go(0);
+        await t.pumpAndSettle();
+        await operation;
+        await t.pumpWidget(const SizedBox.shrink());
+        expect(t.takeException(), isNull);
+      },
+    );
   }
 
   testWidgets(

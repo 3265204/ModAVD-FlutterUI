@@ -7,6 +7,7 @@ import '../l10n/locale_policy.dart';
 import '../motion_overlays.dart';
 import '../motion_presence.dart';
 import '../pane_motion.dart';
+import '../performance.dart';
 import '../shortcut.dart';
 import 'editor_frame.dart';
 import 'manager_controls.dart';
@@ -63,7 +64,7 @@ final class ManagerForm {
   final List<Field> fields;
   final bool changes, wide, inline;
   final String? Function(Json)? validate;
-  final Widget Function(StateSetter update)? performance;
+  final PerformancePicker Function(StateSetter update)? performance;
   final Json Function()? performanceChanges;
   final Future<bool> Function(Json)? beforeFinish;
   final Widget Function()? feedback;
@@ -127,6 +128,7 @@ final class ManagerForm {
       final strings = dialog.strings;
       final bad = dialog.tokens.criticalInk;
       final present = visible;
+      final picker = performance?.call(update);
 
       Future<void> submit() async {
         if (_submitting) return;
@@ -228,14 +230,19 @@ final class ManagerForm {
                       .map(input)
                       .toList(),
                 ),
-                if (performance != null) ...[
+                if (picker != null) ...[
                   gap12,
-                  performance!(update),
+                  picker,
                   gap12,
                   Semantics(
                     expanded: _advanced,
                     child: ManagerExpander(
-                      header: Text(strings.advanced),
+                      expanded: _advanced,
+                      header: Text(
+                        picker.hasAdvancedSettings
+                            ? strings.advancedCpuSettings
+                            : strings.advanced,
+                      ),
                       animationDuration: disclosureDuration(),
                       animationCurve: MotionSpec.unfold,
                       onStateChanged: (value) =>
@@ -246,10 +253,16 @@ final class ManagerForm {
                           builder: (_, inner) => Wrap(
                             spacing: 12,
                             runSpacing: 12,
-                            children: present
-                                .where((f) => f.name != 'title')
-                                .map((f) => input(f, inner.maxWidth))
-                                .toList(),
+                            children: [
+                              if (_advanced && picker.hasAdvancedSettings)
+                                SizedBox(
+                                  width: inner.maxWidth,
+                                  child: picker.advancedSettings,
+                                ),
+                              for (final field in present)
+                                if (field.name != 'title')
+                                  input(field, inner.maxWidth),
+                            ],
                           ),
                         ),
                       ),

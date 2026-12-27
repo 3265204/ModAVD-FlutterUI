@@ -106,6 +106,22 @@ final class EngineResources {
   EngineResources._(this.cpu, this.memory, this.fps, {required this.next});
   final ResourceLimit cpu, memory, fps;
   final bool next;
+
+  static const standardMax = 6;
+  bool get hasExtendedCpu => next && cpu.max > standardMax;
+
+  /// Presentation only. Keep the full capabilities for validation and saving.
+  /// A discrete slider keeps typed values from bypassing the opt-in.
+  ResourceLimit? get standardCpu {
+    if (!hasExtendedCpu) return cpu;
+    final options = [
+      for (var n = 1; n <= standardMax; n++)
+        if (cpu.accepts(n)) n,
+    ];
+    if (options.isEmpty) return null;
+    return ResourceLimit.read({}, 'cpu', options, cpu.preferred);
+  }
+
   bool get customizable => cpu.ranged || memory.ranged || fps.ranged;
 
   /// Classic is implicit on Windows. Other engines advertise their limits
