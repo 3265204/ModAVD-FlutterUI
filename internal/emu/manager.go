@@ -150,6 +150,7 @@ func (m *Manager) RootInfo() RootInfo {
 	info := RootInfo{
 		RegionalSupported:       root.CurrentPlatform().Windows(),
 		GameImportSupported:     root.CurrentPlatform().Windows(),
+		LiveLogcatSupported:     root.CurrentPlatform().Linux(),
 		KeymapSupported:         root.CurrentPlatform().Windows(),
 		HomepageSupported:       root.CurrentPlatform().HomepageSupported(),
 		ArrangeWindowsSupported: root.CurrentPlatform().Windows(),

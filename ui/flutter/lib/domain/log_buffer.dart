@@ -1,4 +1,4 @@
-enum LogKind { emulator, logcat }
+enum LogKind { emulator, logcat, crash }
 
 enum LogLevel { verbose, debug, info, warning, error, fatal }
 
@@ -20,7 +20,7 @@ final _stack = RegExp(
 );
 
 LogLevel? _readLevel(String text, LogKind kind) =>
-    switch ((kind == LogKind.logcat ? _logcat : _emulator)
+    switch ((kind == LogKind.emulator ? _emulator : _logcat)
         .firstMatch(text)
         ?.group(1)) {
       'V' || 'VERBOSE' || 'TRACE' => LogLevel.verbose,

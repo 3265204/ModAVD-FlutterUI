@@ -8,6 +8,7 @@ class InstanceLogs extends StatelessWidget {
     super.key,
     required this.onEmulator,
     required this.onAndroid,
+    this.onCrash,
     required this.onFolder,
     required this.diagnosticsAvailable,
     required this.diagnosticsEnabled,
@@ -16,7 +17,7 @@ class InstanceLogs extends StatelessWidget {
   final VoidCallback onEmulator, onAndroid, onFolder;
   final bool diagnosticsAvailable;
   final bool? diagnosticsEnabled;
-  final VoidCallback? onReviewDiagnostics;
+  final VoidCallback? onCrash, onReviewDiagnostics;
 
   @override
   Widget build(BuildContext context) {
@@ -35,9 +36,16 @@ class InstanceLogs extends StatelessWidget {
         line(
           FluentIcons.bulleted_list,
           strings.androidLog,
-          strings.recentLogcat,
+          onCrash == null ? strings.recentLogcat : strings.liveLogcatHint,
           action: button(strings.view, onAndroid),
         ),
+        if (onCrash != null)
+          line(
+            FluentIcons.warning,
+            strings.androidCrashLog,
+            strings.androidCrashLogHint,
+            action: button(strings.view, onCrash),
+          ),
         line(
           FluentIcons.folder_open,
           strings.logsDirectory,

@@ -442,6 +442,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentLogcat => 'Shows recent Logcat output.';
 
   @override
+  String get liveLogcatHint =>
+      'View the last 2,000 logcat lines while the instance is running or an existing archive after shutdown.';
+
+  @override
+  String get androidCrashLog => 'Android crash log';
+
+  @override
+  String get androidCrashLogHint =>
+      'Select View to read the Android crash buffer and Unity CRASH logs from the running instance.';
+
+  @override
+  String get crashLogIsEmpty =>
+      'No recent crash reports found. Check again after an app crashes.';
+
+  @override
   String get logsDirectory => 'Log folder';
 
   @override

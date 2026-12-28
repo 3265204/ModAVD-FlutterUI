@@ -83,6 +83,7 @@ type RootInfo struct {
 	KeymapSupported         bool `json:"keymap_supported,omitempty"`
 	RegionalSupported       bool `json:"regional_supported,omitempty"`
 	GameImportSupported     bool `json:"game_import_supported,omitempty"`
+	LiveLogcatSupported     bool `json:"live_logcat_supported,omitempty"`
 	HomepageSupported       bool `json:"homepage_supported,omitempty"`
 	ArrangeWindowsSupported bool `json:"arrange_windows_supported,omitempty"`
 	// PreviewEngines: the page has an engine beyond the classic one to show

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"io/fs"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"modavd/internal/adb"
 	"modavd/internal/errs"
 	"modavd/internal/root"
 )
@@ -59,7 +61,7 @@ func (s *server) handleRecentInstances(w http.ResponseWriter, _ *http.Request) {
 	}{indices})
 }
 
-// handleLog is GET /api/instances/{i}/log?kind=emulator|logcat&lines=N: the end of the newest log of that kind.
+// handleLog is GET /api/instances/{i}/log?kind=emulator|logcat|crash&lines=N.
 func (s *server) handleLog(w http.ResponseWriter, r *http.Request) {
 	i, ok := pathIndex(w, r)
 	if !ok {
@@ -70,8 +72,9 @@ func (s *server) handleLog(w http.ResponseWriter, r *http.Request) {
 	if kind == "" {
 		kind = "emulator"
 	}
-	if kind != "emulator" && kind != "logcat" {
-		writeError(w, errs.Newf(errs.InvalidArgument, "kind 只能是 emulator 或 logcat（给的是 %q）", kind))
+	live := root.CurrentPlatform().Linux()
+	if kind != "emulator" && kind != "logcat" && (kind != "crash" || !live) {
+		writeError(w, errs.Newf(errs.InvalidArgument, "不支持的日志类型 %q", kind))
 		return
 	}
 	lines := defaultLogLines
@@ -83,14 +86,9 @@ func (s *server) handleLog(w http.ResponseWriter, r *http.Request) {
 		}
 		lines = n
 	}
-	path, err := newestLog(s.root.LogsDir(), i, kind)
+	text, err := s.logText(r.Context(), i, kind, lines, live)
 	if err != nil {
 		writeError(w, err)
-		return
-	}
-	text, err := tailLines(path, lines, maxLogTail)
-	if err != nil {
-		writeError(w, errs.Wrap(errs.Internal, err, "读不了日志 "+path+": "+err.Error()))
 		return
 	}
 	h := w.Header()
@@ -98,6 +96,117 @@ func (s *server) handleLog(w http.ResponseWriter, r *http.Request) {
 	h.Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusOK)
 	io.WriteString(w, text)
+}
+
+// Stock Linux boots have no background logcat writer. Take a snapshot only
+// when requested, and never pass an old file off as a successful live read.
+func (s *server) logText(ctx context.Context, i int, kind string, lines int, live bool) (string, error) {
+	stopped := false
+	if live && kind != "emulator" {
+		ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+		defer cancel()
+		in, err := s.mgr.Info(ctx, i)
+		if err != nil && (kind != "logcat" || errs.CodeOf(err) != errs.NotFound) {
+			return "", err
+		}
+		if err == nil && in.Running {
+			if in.Serial == "" {
+				return "", errs.Newf(errs.NotReady, "实例 %d 的 adb 序列号还不可用", i)
+			}
+			return s.liveLogcat(ctx, i, in.Serial, kind, lines)
+		}
+		if kind == "crash" {
+			return "", errs.Newf(errs.NotReady, "请先启动实例 %d 再查看 Android 日志", i)
+		}
+		// Deleted instances may still have archived logcat files.
+		stopped = err == nil
+	}
+	path, err := newestLog(s.root.LogsDir(), i, kind)
+	if err != nil {
+		if stopped && errs.CodeOf(err) == errs.NotFound {
+			return "", errs.Newf(errs.NotReady, "请先启动实例 %d 再查看 Android 日志", i)
+		}
+		return "", err
+	}
+	text, err := tailLines(path, lines, maxLogTail)
+	if err != nil {
+		return "", errs.Wrap(errs.Internal, err, "读不了日志 "+path+": "+err.Error())
+	}
+	return text, nil
+}
+
+// Keep only the tail while adb streams. A logcat entry can span many lines.
+type logcatTail struct {
+	buf bytes.Buffer
+	cut bool
+}
+
+func (w *logcatTail) Write(p []byte) (int, error) {
+	n := len(p)
+	if excess := w.buf.Len() + n - maxLogTail; excess > 0 {
+		// If the discarded prefix ends on a newline the first retained
+		// line is complete, even when the cut falls between two writes.
+		if excess <= w.buf.Len() {
+			w.cut = w.buf.Next(excess)[excess-1] != '\n'
+		} else {
+			w.cut = p[n-maxLogTail-1] != '\n'
+			w.buf.Reset()
+			p = p[n-maxLogTail:]
+		}
+	}
+	w.buf.Write(p)
+	return n, nil
+}
+
+func (s *server) liveLogcat(ctx context.Context, i int, serial, kind string, lines int) (string, error) {
+	read := func(buffers string, flags ...string) (string, error) {
+		var out logcatTail
+		opt := adb.RunOptions{
+			Serial: serial, Stdout: &out, Reregister: true,
+			TotalTimeout: true, Timeout: 5 * time.Second,
+		}
+		args := []string{"logcat", "-d", "-v", "threadtime", "-b", buffers}
+		res := s.mgr.AdbRun(ctx, opt, append(args, flags...)...)
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return "", errs.Newf(errs.Timeout, "读取实例 %d 的 Android 日志超时", i)
+		}
+		if !res.OK() {
+			return "", errs.Newf(errs.Internal, "读取实例 %d 的 Android 日志失败，请检查 adb 连接（退出码 %d）", i, res.Code)
+		}
+		return lastLogLines(out.buf.Bytes(), lines, out.cut), nil
+	}
+	if kind == "logcat" {
+		return read("main,system,crash,events", "-t", strconv.Itoa(lines))
+	}
+	// Unity can catch SIGSEGV and only write E/CRASH to main (#580).
+	// Filter the whole ring so other apps' traffic cannot crowd it out.
+	crash, err := read("crash", "-t", strconv.Itoa(lines))
+	if err != nil {
+		return "", err
+	}
+	unity, err := read("main", "-s", "CRASH:E")
+	if err != nil {
+		if crash == "" {
+			return "", err
+		}
+		unity = "--------- logcat -b main -s CRASH:E failed\n"
+	}
+	if crash == "" {
+		return unity, nil
+	}
+	if unity == "" || lines == 1 {
+		return crash, nil
+	}
+	// Keep the two sources grouped. Each gets at least half of the available
+	// space if needed, but a small section leaves room for the other one.
+	part := func(text, other string, n int) string {
+		limit := max(maxLogTail/2, maxLogTail-len(other))
+		start := max(0, len(text)-limit)
+		otherLines := strings.Count(strings.TrimSuffix(other, "\n"), "\n") + 1
+		want := max(n, lines-otherLines)
+		return lastLogLines([]byte(text[start:]), want, start > 0 && text[start-1] != '\n')
+	}
+	return part(crash, unity, (lines+1)/2) + part(unity, crash, lines/2), nil
 }
 
 // newestLog is the newest (by modification time, then name) mas_<i>-*.log or logcat-mas_<i>-*.txt in dir; the names
@@ -152,8 +261,11 @@ func tailLines(path string, n int, maxBytes int64) (string, error) {
 	if err != nil && !errors.Is(err, io.EOF) {
 		return "", err
 	}
-	buf = buf[:m]
-	if start > 0 {
+	return lastLogLines(buf[:m], n, start > 0), nil
+}
+
+func lastLogLines(buf []byte, n int, partial bool) string {
+	if partial {
 		if k := bytes.IndexByte(buf, '\n'); k >= 0 {
 			buf = buf[k+1:]
 		} else {
@@ -174,5 +286,17 @@ func tailLines(path string, n int, maxBytes int64) (string, error) {
 			}
 		}
 	}
-	return root.DecodeUTF8Replace(buf[cut:]), nil
+	text := root.DecodeUTF8Replace(buf[cut:])
+	// Replacement characters can be wider than the invalid bytes they replaced.
+	if start := len(text) - maxLogTail; start > 0 {
+		if text[start-1] != '\n' {
+			end := strings.IndexByte(text[start:], '\n')
+			if end < 0 {
+				return ""
+			}
+			start += end + 1
+		}
+		return text[start:]
+	}
+	return text
 }
