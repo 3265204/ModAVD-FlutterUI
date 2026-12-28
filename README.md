@@ -582,10 +582,12 @@ Linux Next 以 `-no-window -no-qt` 启动预览版引擎。要从管理器或用
 
 Linux x64 尚不支持执行桥、向应用授予 root、客体库补丁、克隆和离线磁盘工具。
 
-### 随 Windows 预览版构建 Linux x64 整包
+### 发布 FlutterUI 预览版或 Linux x64 整包
 
 1. 首次出包或重编 Fishtank 时，在[主仓登记表](https://github.com/ModAVD/ModAVD/blob/main/tools/pubrel/config/package-inputs.json)的 `linux-x64` 下登记 `version` 和 `window`。`window` 指向 `ModAVD/ModAVDPrebuilts` 的 `window-linux-x64-vA.B.C`，`files` 钉住运行包 `<名称>.tar.gz`、对应源码 `<名称>-sources.tar.gz` 和 `window-runtime-manifest.json` 的 SHA-256。运行包的同一顶层目录下应有 `ui/fishtank/` 和 `LICENSES/`。未重编时沿用上次的登记。
-2. 从本仓 `main` 手动运行 [Release FlutterUI preview](.github/workflows/release-flutterui.yml)。`package_version` 留空只发预览版，填目标整包版本 `X.Y.Z` 则复用本次 Linux 构建，另打整包和对应源码。预览版发布成功、整包通过主仓自查后，工作流在本仓创建 `package-linux-x64-vX.Y.Z` 草稿，核对两份附件的摘要后发布为预发布版。
+2. 从本仓 `main` 手动运行 [Release FlutterUI preview or Linux package](.github/workflows/release-flutterui.yml)。每次只发一页。
+   - 发布 Linux 整包时只填 `package_version`（`X.Y.Z`）。工作流跳过 Windows 和预览版发布，用本次 Linux 构建组装整包和对应源码。通过主仓自查后创建 `package-linux-x64-vX.Y.Z` 草稿，核对两个附件的摘要，再公开供登记。即使同时传入 `tag` 和 `title`，也会忽略这两项。
+   - 发布独立管理器时留空 `package_version`，填写 `tag`（如 `v0.61.1-flutterui.1`）和 `title`。Windows 和 Linux 管理器共用一个预览页。主仓 Windows full 包仍从这类版本选取社区管理器。
 3. 按[主仓收包说明](https://github.com/ModAVD/ModAVD/blob/main/tools/pubrel/README.md#linux-和-macos-整包)，把任务摘要里的 `version`、`window` 和 `package` 合入主仓登记表的 `linux-x64`，保留其他条目，附 Linux 更新说明。首次登记时一并提交 [Linux 公告](ports/linux/RELEASE-NOTES.md)。主仓合入且 `desktop-package.yml` 检查通过后，该版正式发布才会带上这两个文件。
 
 ## 构建

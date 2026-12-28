@@ -1,17 +1,17 @@
-name: Release FlutterUI preview
+name: Release FlutterUI preview or Linux package
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag (e.g. v0.54.2-flutterui.2)
-        required: true
+        description: Preview only. Tag such as v0.61.1-flutterui.1. Ignored when package_version is set.
+        required: false
         type: string
       title:
-        description: Release title
-        required: true
+        description: Preview only. Release title. Ignored when package_version is set.
+        required: false
         type: string
       package_version:
-        description: Optional Linux x64 full package version (X.Y.Z, main only). Leave empty for preview only.
+        description: Set X.Y.Z on main to publish only the Linux x64 package and sources. Leave empty for a Windows + Linux preview.
         required: false
         type: string
 
@@ -23,6 +23,7 @@ env:
 
 jobs:
   windows:
+    if: inputs.package_version == '' && inputs.tag != '' && inputs.title != ''
     runs-on: windows-2025
     timeout-minutes: 30
     env:
@@ -110,6 +111,28 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
+      - name: Select the release mode
+        id: mode
+        env:
+          VERSION: ${{ inputs.package_version }}
+          TAG: ${{ inputs.tag }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$VERSION" ]]; then
+            if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$ ]]; then
+              echo '::error::package_version must be X.Y.Z.'
+              exit 1
+            fi
+            # This archive is an intermediate build, never a published preview.
+            echo "archive_id=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          else
+            if [[ ! "$TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ || "$TAG" == package-linux-x64-* || ! "$TITLE" =~ [^[:space:]] ]]; then
+              echo '::error::A preview requires a valid tag and title. Use package_version for a Linux package.'
+              exit 1
+            fi
+            echo "archive_id=${TAG#v}" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -166,15 +189,10 @@ jobs:
           ./build.sh flutter
       - name: Package Linux tar.gz
         env:
-          RELEASE_TAG: ${{ inputs.tag }}
+          ARCHIVE_ID: ${{ steps.mode.outputs.archive_id }}
         run: |
-          if [[ ! "$RELEASE_TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]]; then
-            echo 'Release tag must be a portable filename component.' >&2
-            exit 1
-          fi
-          ver="${RELEASE_TAG#v}"
           mkdir -p dist
-          tar -czf "dist/ModAVD-FlutterUI-${ver}-linux-x64.tar.gz" \
+          tar -czf "dist/ModAVD-FlutterUI-${ARCHIVE_ID}-linux-x64.tar.gz" \
             -C out/flutter-linux-x64 .
           ls -lh dist/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -232,6 +250,7 @@ jobs:
           retention-days: 7
 
   publish:
+    if: inputs.package_version == ''
     needs: [windows, linux]
     permissions:
       contents: write
@@ -296,14 +315,14 @@ jobs:
           gh release create "$TAG" \
             --repo "$REPOSITORY" \
             --verify-tag \
-            --prerelease \
+            --prerelease --latest=false \
             --title "$TITLE" \
             --notes-file /tmp/release-notes.md \
             release-assets/*
 
   publish-linux:
     if: inputs.package_version != '' && github.repository == 'ModAVD/ModAVD-FlutterUI' && github.ref == 'refs/heads/main'
-    needs: [publish, linux-package]
+    needs: linux-package
     concurrency: package-linux-x64-v${{ inputs.package_version }}
     permissions:
       contents: write

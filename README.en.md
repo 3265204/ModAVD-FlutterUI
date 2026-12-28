@@ -579,10 +579,12 @@ A target above 60 Hz, such as `set 0 --fps 144`, sets both the minimum and peak 
 
 Linux x64 does not yet support the execution bridge, app root grants, guest library patches, cloning or offline disk tools.
 
-### Building the Linux x64 package alongside the Windows preview
+### Publishing a FlutterUI preview or a Linux x64 package
 
 1. For the first build or a new Fishtank build, register `version` and `window` under `linux-x64` in the [main repository's input table](https://github.com/ModAVD/ModAVD/blob/main/tools/pubrel/config/package-inputs.json). Point `window` at `window-linux-x64-vA.B.C` in `ModAVD/ModAVDPrebuilts`. Pin the SHA-256 hashes of `<name>.tar.gz`, `<name>-sources.tar.gz` and `window-runtime-manifest.json` in `files`. The runtime archive must contain `ui/fishtank/` and `LICENSES/` under a single top-level directory. Reuse the registration until Fishtank changes.
-2. Run [Release FlutterUI preview](.github/workflows/release-flutterui.yml) manually on `main`. Leave `package_version` empty for previews only. Enter the target package version `X.Y.Z` to reuse this run's Linux build for the full package and matching sources. Once the previews are published and the package passes the main repository's checks, the workflow creates a `package-linux-x64-vX.Y.Z` draft here, verifies both uploaded digests and publishes it as a pre-release.
+2. Dispatch [Release FlutterUI preview or Linux package](.github/workflows/release-flutterui.yml) on `main`. Each run publishes a single release.
+   - For Linux packaging, set only `package_version` (`X.Y.Z`). The workflow skips Windows and preview publication. It assembles the Linux package and sources from the current Linux build, runs the main repository checks, creates a draft called `package-linux-x64-vX.Y.Z`, and verifies both uploaded digests before publishing it for registration. Any supplied `tag` and `title` are ignored.
+   - For a standalone preview, leave `package_version` empty and set `tag` (e.g. `v0.61.1-flutterui.1`) and `title`. Windows and Linux managers share one preview release. The main repository continues to select the community manager for its Windows full package from these releases.
 3. Follow the [main repository's release instructions](https://github.com/ModAVD/ModAVD/blob/main/tools/pubrel/README.en.md). Merge `version`, `window` and `package` from the job summary into `linux-x64` in the input table, preserving other entries. Include the Linux changelog fragment and, on first registration, [the Linux announcement](ports/linux/RELEASE-NOTES.md). Both files join the official release once the registration lands and `desktop-package.yml` passes on `main`.
 
 ## Building
