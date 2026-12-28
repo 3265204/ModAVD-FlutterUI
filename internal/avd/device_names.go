@@ -94,7 +94,7 @@ func DeviceNamePresets() map[string]DeviceNames {
 	elite := names("QTI", "SM8850", "Qualcomm", "Adreno (TM) 840")
 	gen3 := names("QTI", "SM8650", "Qualcomm", "Adreno (TM) 750")
 	mt := names("MediaTek", "MT6789", "ARM", "Mali-G57 MC2")
-	return map[string]DeviceNames{
+	presets := map[string]DeviceNames{
 		"pixel-11-pro":     names("Google", "Tensor G6", "Imagination Technologies", "PowerVR C-Series CXTP-48-1536"),
 		"galaxy-s26-ultra": elite,
 		"xiaomi-18":        names("QTI", "SM8950", "Qualcomm", "Adreno (TM) 845"),
@@ -109,4 +109,8 @@ func DeviceNamePresets() map[string]DeviceNames {
 		"xiaomi-14":        gen3,
 		"oneplus-12":       gen3,
 	}
+	if DeviceNamesSupported(engine.Next) {
+		presets["iqoo-13"] = names("QTI", "SM8750", "Qualcomm", "Adreno (TM) 830")
+	}
+	return presets
 }

@@ -470,6 +470,11 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 			t.Fatalf("DeviceOptions(0) = (%+v, %v), want non-empty profiles", devOpts, err)
 		}
 		if root.CurrentPlatform().Linux() {
+			iqoo, found := devOpts.HardwarePresets["iqoo-13"]
+			if !found || iqoo.SoCModel == nil || *iqoo.SoCModel != "SM8750" ||
+				!slices.ContainsFunc(devOpts.DeviceProfiles, func(p avd.DeviceProfile) bool { return p.ID == "iqoo-13" && p.Model == "V2408A" }) {
+				t.Fatal("bundled CLI lacks iQOO 13 or its hardware preset")
+			}
 			names := devOpts.HardwarePresets["oneplus-15"]
 			if len(devOpts.HardwarePresets) != len(devOpts.DeviceProfiles) || names.SoCModel == nil || *names.SoCModel != "SM8850" {
 				t.Fatalf("bundled CLI did not advertise hardware presets: %+v", devOpts.HardwarePresets)

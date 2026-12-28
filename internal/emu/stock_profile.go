@@ -10,7 +10,6 @@ import (
 	"modavd/internal/engine"
 	"modavd/internal/errs"
 	"modavd/internal/instsettings"
-	"modavd/internal/kernelsu"
 )
 
 // Auto means stock on Linux, even when the optional files have been installed.
@@ -60,19 +59,18 @@ func (m *Manager) prepareStockProfile(ctx context.Context, in *avd.Instance) (bo
 	guest := ksu.GuestIO{Shell: g.shell, ADB: g.adb}
 	selected, known := avd.LookupDeviceProfile(in.DeviceProfile())
 	// Both modules can be pending at once. Apply them in one cold restart.
+	trace := ksuTraceOf(bootTiming(ctx))
 	restart := false
-	for _, module := range []struct {
-		enabled bool
-		ensure  func(ksu.GuestIO, kernelsu.Profile, string, ksu.Trace) (bool, error)
-	}{{known, ksu.EnsureStockProfile}, {in.DeviceNames().HasValues(), ksu.EnsureDeviceNames}} {
-		if !module.enabled {
-			continue
-		}
-		staged, err := module.ensure(guest, profile, dir, ksuTraceOf(bootTiming(ctx)))
-		if err != nil {
-			return false, errs.Wrap(errs.LaunchFailed, err, "新引擎 KernelSU 初始化失败："+err.Error())
-		}
+	if known {
+		restart, err = ksu.EnsureStockProfile(guest, profile, dir, trace, selected.ID)
+	}
+	if err == nil && in.DeviceNames().HasValues() {
+		var staged bool
+		staged, err = ksu.EnsureDeviceNames(guest, profile, dir, trace)
 		restart = restart || staged
+	}
+	if err != nil {
+		return false, errs.Wrap(errs.LaunchFailed, err, "新引擎 KernelSU 初始化失败："+err.Error())
 	}
 	if restart {
 		return true, nil
