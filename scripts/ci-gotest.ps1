@@ -113,7 +113,7 @@ function Invoke-GoTestJson {
                         if ($st.Running.ContainsKey($pkg)) { [void]$st.Running[$pkg].Remove($test) }
                         if ($action -ne 'fail') { $st.TestOut.Remove($key) }
                         if ($action -eq 'fail') { $st.Failed.Add([pscustomobject]@{ Pkg = $pkg; Test = $test }) }
-                        $st.Times.Add([pscustomobject]@{ Pkg = $pkg; Test = $test; Elapsed = $elapsed })
+                        $st.Times.Add([pscustomobject]@{ Pkg = $pkg; Test = $test; Elapsed = $elapsed; Action = $action })
                         return
                     }
                     # package result
@@ -190,6 +190,7 @@ if ($Group) {
 
 $allowlist = Read-Allowlist $AllowlistPath
 $rerunJson = Join-Path $JsonDir 'gotest-rerun.json'
+$portTests = @()
 if ($ParallelEmu) {
     $emu = 'modavd/internal/emu'
     $all = @(go list @Packages)
@@ -197,7 +198,23 @@ if ($ParallelEmu) {
     # Stable by name, even for newly added tests. The complementary -skip covers examples and fuzz seeds as well.
     $tests = @(go test -list '^Test' $emu | Where-Object { $_ -cmatch '^Test\w*$' } | Sort-Object -Unique -CaseSensitive)
     if ($LASTEXITCODE -ne 0) { throw 'Cannot list emu tests' }
-    $half = @($tests | Where-Object { [Security.Cryptography.SHA256]::HashData($utf8.GetBytes($_))[0] % 2 -eq 0 })
+    # The fake QEMU listens on 21061 and 21071. Launch probes check that
+    # the same ports are free and may skip if a different process owns them.
+    # Keep the listener and the probes in one serial Go test process.
+    $sharedPlan = @(
+        'TestQemuMatchedByPortPlan', 'TestInstanceSettingsLaunchPlan',
+        'TestLaunchPlanPorts', 'TestLaunchPlanFPS', 'TestLaunchPlanSound',
+        'TestRegionalLaunchPlanEnv', 'TestRegionalLaunchPlanNext',
+        'TestLaunchPlanNextSavedFPS', 'TestStartNextAdoptsHeadless',
+        'TestStartNextWindowProgramLateExitKeepsBoot', 'TestStartNextHeadlessIgnoresOldWindowRecord'
+    )
+    $portTests = @($tests | Where-Object { $_ -cin $sharedPlan })
+    if ($IsWindows -and $portTests.Count -ne $sharedPlan.Count) {
+        throw 'Windows port-plan test list changed. Update the shared group.'
+    }
+    $half = @($tests | Where-Object {
+        $_ -cin $sharedPlan -or [Security.Cryptography.SHA256]::HashData($utf8.GetBytes($_))[0] % 2 -eq 0
+    })
     $pattern = '^(' + ($half -join '|') + ')$'
     $other = @($all | Where-Object { $_ -cne $emu })
     # Reserve room under CreateProcessW's 32,767 characters for Go, the test binary and their flags.
@@ -254,6 +271,15 @@ if ($slowPk) {
     foreach ($p in $slowPk) { [void]$sb.AppendLine(('| `{0}` | {1:N1} |' -f $p.Pkg, $p.Elapsed)) }
 }
 Add-Summary $sb.ToString()
+
+# A skipped test has exit code zero. Require a real pass for each shared
+# fixture, including when the command line limit forced an unsharded run.
+if ($portTests.Count -and !$first.PkgFail.Count) {
+    $passed = @($first.Times | Where-Object { $_.Pkg -ceq $emu -and $_.Action -eq 'pass' } | ForEach-Object Test)
+    $missing = @($portTests | Where-Object { $_ -cnotin $passed })
+    if ($missing.Count) { throw "Port-plan tests did not pass: $($missing -join ', ')" }
+    Write-Host "Port-plan tests passed: $($portTests -join ', ')"
+}
 
 if ($first.ExitCode -eq 0 -and $first.Failed.Count -eq 0 -and $first.PkgFail.Count -eq 0) { exit 0 }
 

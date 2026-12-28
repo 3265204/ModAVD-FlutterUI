@@ -9,6 +9,14 @@ from pathlib import Path
 
 
 RUNNER = Path(__file__).resolve().with_name("ci-gotest.ps1")
+# These Windows fixtures share the console and ADB ports of the 21000 plan.
+PORT_TESTS = [
+    "TestQemuMatchedByPortPlan", "TestInstanceSettingsLaunchPlan",
+    "TestLaunchPlanPorts", "TestLaunchPlanFPS", "TestLaunchPlanSound",
+    "TestRegionalLaunchPlanEnv", "TestRegionalLaunchPlanNext",
+    "TestLaunchPlanNextSavedFPS", "TestStartNextAdoptsHeadless",
+    "TestStartNextWindowProgramLateExitKeepsBoot", "TestStartNextHeadlessIgnoresOldWindowRecord",
+]
 EMU_TESTS = """package emu
 
 import (
@@ -25,7 +33,7 @@ func TestFour(t *testing.T) {}
 func TestProbe(t *testing.T) {
     t.Run("child", func(t *testing.T) {
         mode := os.Getenv("PROBE")
-        if mode == "pass" { return }
+        if mode == "pass" || mode == "skip" { return }
         marker := os.Getenv("PROBE_MARKER")
         if _, err := os.Stat(marker); err == nil && mode != "fail" { return }
         if err := os.WriteFile(marker, nil, 0600); err != nil { t.Fatal(err) }
@@ -46,7 +54,10 @@ class TestGoRunner(unittest.TestCase):
             emu = root / "internal" / "emu"
             emu.mkdir(parents=True)
             (root / "go.mod").write_text("module modavd\n\ngo 1.26.0\n")
-            (emu / "emu_test.go").write_text(EMU_TESTS)
+            port_cases = "".join(
+                f'func {name}(t *testing.T) {{ if os.Getenv("PROBE") == "skip" {{ t.Skip("busy") }} }}\n'
+                for name in PORT_TESTS)
+            (emu / "emu_test.go").write_text(EMU_TESTS + port_cases)
             (root / "other_test.go").write_text(
                 'package other\nimport "testing"\nfunc TestOther(t *testing.T) {}\n')
             if mode == "build":
@@ -66,13 +77,17 @@ class TestGoRunner(unittest.TestCase):
                 for group in ("emu-1", "emu-2", "other"):
                     with (root / f"gotest-{group}.json").open(encoding="utf-8") as f:
                         events = [json.loads(line) for line in f]
-                    tests.extend(e["Test"] for e in events if e["Action"] == "run")
+                    passed = [e["Test"] for e in events if e["Action"] == "pass" and "Test" in e]
+                    tests.extend(passed)
+                    if group == "emu-1":
+                        self.assertCountEqual([name for name in passed if name in PORT_TESTS], PORT_TESTS)
                 self.assertCountEqual(tests, ["TestOne", "TestTwo", "TestThree", "TestFour",
-                                              "TestProbe", "TestProbe/child", "TestOther"])
+                                              "TestProbe", "TestProbe/child", "TestOther"] + PORT_TESTS)
 
     def test_partition_and_retry_policy(self):
         for case in [
             ("pass", "", 0, False),
+            ("skip", "", 1, False),
             ("flaky", "TestProbe", 0, True),
             ("unlisted", "", 1, True),
             ("never", "!TestProbe", 1, False),
