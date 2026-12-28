@@ -4432,6 +4432,24 @@ abstract class AppLocalizations {
   /// **'These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.'**
   String get settingsConflict;
 
+  /// No description provided for @graphicsBackend.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphics backend'**
+  String get graphicsBackend;
+
+  /// No description provided for @graphicsBackendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Vulkan is the default. OpenGL loads KernelSU on the next cold boot, giving the Android ADB shell root access. Saved GPU names apply only with Vulkan.'**
+  String get graphicsBackendHint;
+
+  /// No description provided for @openGLUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenGL requires verified KernelSU components. Check the components and whether KernelSU is disabled.'**
+  String get openGLUnavailable;
+
   /// No description provided for @hardwareNames.
   ///
   /// In en, this message translates to:

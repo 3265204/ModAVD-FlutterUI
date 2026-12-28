@@ -1510,12 +1510,13 @@ func FreeIndex(plan root.PortPlan, existing map[int]bool, busy func(ports []int)
 
 type UpdateOptions struct {
 	DeviceNames
-	DeviceProfile *string
-	Title         *string
-	MemoryMB      *int
-	CPU           *int
-	FPS           *int
-	Resolution    *int
+	GraphicsBackend *string
+	DeviceProfile   *string
+	Title           *string
+	MemoryMB        *int
+	CPU             *int
+	FPS             *int
+	Resolution      *int
 	// DPI sets the density (DPIKey; 0 = the resolution's own again); Orientation turns the display ("landscape" /
 	// "portrait": hw.initialOrientation on the wide canvas, see displayChanges). Both are written into config.ini with
 	// the resolution's size, and again before every boot (ApplyDisplay).
@@ -1580,6 +1581,11 @@ func Update(r *root.Root, i int, opt UpdateOptions) (map[string]any, error) {
 			return nil, errs.New(errs.Unsupported, "这个系统镜像不支持改数据盘大小或磁盘模式")
 		}
 	}
+	if opt.GraphicsBackend != nil {
+		if err := in.ValidateGraphicsBackend(*opt.GraphicsBackend); err != nil {
+			return nil, err
+		}
+	}
 	if opt.DeviceNames.Changed() {
 		if !DeviceNamesSupported(in.Engine) {
 			return nil, errs.New(errs.Unsupported, "CPU 和 GPU 名称设置仅适用于 Linux 新引擎")
@@ -1600,7 +1606,7 @@ func Update(r *root.Root, i int, opt UpdateOptions) (map[string]any, error) {
 		return nil, soundModeInvalid()
 	}
 	// Sound alone also works with an old out-of-range data disk.
-	if opt.Sound != nil && !opt.DeviceNames.Changed() && opt.DeviceProfile == nil && opt.Title == nil && opt.MemoryMB == nil && opt.CPU == nil && opt.FPS == nil &&
+	if opt.Sound != nil && opt.GraphicsBackend == nil && !opt.DeviceNames.Changed() && opt.DeviceProfile == nil && opt.Title == nil && opt.MemoryMB == nil && opt.CPU == nil && opt.FPS == nil &&
 		opt.Resolution == nil && opt.DPI == nil && opt.Orientation == nil && opt.DataPartitionGB == nil && !opt.DataDiskAuto {
 		if _, err := r.ReadMetadata(); err != nil {
 			return nil, err
@@ -1704,6 +1710,9 @@ func Update(r *root.Root, i int, opt UpdateOptions) (map[string]any, error) {
 			changes = append(changes, [2]string{"modavd." + f.Key, *f.Value})
 		}
 	}
+	if opt.GraphicsBackend != nil {
+		changes = append(changes, [2]string{graphicsBackendKey, *opt.GraphicsBackend})
+	}
 	if opt.DeviceProfile != nil {
 		changes = append(changes, [2]string{deviceProfileKey, *opt.DeviceProfile})
 	}
@@ -1779,6 +1788,9 @@ func Update(r *root.Root, i int, opt UpdateOptions) (map[string]any, error) {
 		if f.Value != nil {
 			applied[f.Key] = *f.Value
 		}
+	}
+	if opt.GraphicsBackend != nil {
+		applied["graphics_backend"] = *opt.GraphicsBackend
 	}
 	if opt.DeviceProfile != nil {
 		applied["device_profile"] = *opt.DeviceProfile

@@ -113,6 +113,7 @@ var (
 	optSoCModel        = flagSpec{"soc-model", kindString, "NAME", "新引擎：SoC 型号"}
 	optGLVendor        = flagSpec{"gl-vendor", kindString, "NAME", "新引擎：OpenGL ES 厂商名称"}
 	optGLRenderer      = flagSpec{"gl-renderer", kindString, "NAME", "新引擎：OpenGL ES 渲染器名称"}
+	optGraphicsBackend = flagSpec{"graphics-backend", kindString, "vulkan|opengl", "Linux 新引擎的图形后端，下次冷启动生效"}
 	optDeviceProfile   = flagSpec{"device-profile", kindString, "ID", "新引擎：机型预设 ID"}
 	optSmartMemory     = flagSpec{"smart-memory-optimization", kindString, "on|off", "新引擎：智能优化内存（on 或 off）"}
 	optCheckRefresh    = flagSpec{"refresh", kindBool, "", "重新检查硬件加速和 Vulkan，不用缓存结果"}
@@ -321,14 +322,14 @@ func init() {
 			run:   runCreate, human: humanCreate, exit: exitBatch,
 		},
 		{
-			name: "set", args: "<i> [--title T] [--memory M] [--cpu N] [--fps F] [--resolution 1080|720] [--dpi auto|N] [--orientation landscape|portrait] [--data-gb auto|N] [--language host|preserve|语言] [--timezone host|preserve|IANA] [--diagnostics on|off] [--sound always|window|off] [--app-keepalive on|off] [--boss-key 组合|none] [--show-window-fps on|off] [--device-profile ID] [--soc-manufacturer NAME] [--soc-model NAME] [--gl-vendor NAME] [--gl-renderer NAME] [--smart-memory-optimization on|off]",
+			name: "set", args: "<i> [--title T] [--memory M] [--cpu N] [--fps F] [--resolution 1080|720] [--dpi auto|N] [--orientation landscape|portrait] [--data-gb auto|N] [--language host|preserve|语言] [--timezone host|preserve|IANA] [--diagnostics on|off] [--sound always|window|off] [--app-keepalive on|off] [--boss-key 组合|none] [--show-window-fps on|off] [--graphics-backend vulkan|opengl] [--device-profile ID] [--soc-manufacturer NAME] [--soc-model NAME] [--gl-vendor NAME] [--gl-renderer NAME] [--smart-memory-optimization on|off]",
 			summary: "修改实例设置、诊断模式和老板键",
 			details: "至少给一个选项。诊断模式和老板键立即生效；其它改动下次开机生效。诊断模式最多多用约 4 GiB 磁盘和 48 MiB 客体内存，日志可能含账号信息，只存本机；关闭立即删回平常保留规则。" +
 				dataDiskHelp + "数据盘只能改大，游戏数据不动：下次开机时模拟器（0.36 起）扩大磁盘镜像，开机后再在线扩大文件系统。" +
 				"--sound 设这台的声音，下次开机起生效：always（老的 on 也是它）一直开启，带窗口和无头都有声音；window 只在带窗口时开启，无头开机（AUTO-MAS、脚本）不带声卡；默认 off 不开启。有声卡时会多占一些 CPU。" +
 				"--boss-key 是这台的老板键：管理器开着时（窗口关了、留在托盘也算），按一下藏起这台带窗口运行的模拟器窗口，再按一下叫回来；" +
 				"几台设成同一个键就一起藏、一起显示。没设过时编号 0–9 默认 Ctrl+Alt+Shift+编号，超过 9 没有；none 是不要。立即生效，只有 Windows。",
-			flags:    []flagSpec{optTitle, optMemory, optCPU, optFPS, optResolution, optDPI, optOrientation, optDataGB, optLanguage, optTimeZone, optDiagnostics, optSound, optAppKeepalive, optBossKey, optShowWindowFPS, optDeviceProfile, optSoCManufacturer, optSoCModel, optGLVendor, optGLRenderer, optSmartMemory},
+			flags:    []flagSpec{optTitle, optMemory, optCPU, optFPS, optResolution, optDPI, optOrientation, optDataGB, optLanguage, optTimeZone, optDiagnostics, optSound, optAppKeepalive, optBossKey, optShowWindowFPS, optGraphicsBackend, optDeviceProfile, optSoCManufacturer, optSoCModel, optGLVendor, optGLRenderer, optSmartMemory},
 			posNames: []string{"实例编号"}, minPos: 1, maxPos: 1,
 			final: true,
 			run:   runSet, human: humanOf(formatUpdate),
@@ -976,6 +977,15 @@ func buildUpdateRequest(inv *invocation) (emu.UpdateRequest, error) {
 		on := value == "on"
 		req.ShowWindowFPS = &on
 	}
+	if inv.isSet("graphics-backend") {
+		mode := strings.ToLower(inv.strOpt("graphics-backend"))
+		switch mode {
+		case avd.GraphicsOpenGL, avd.GraphicsVulkan:
+			req.GraphicsBackend = &mode
+		default:
+			return req, errs.New(errs.InvalidArgument, "图形后端只能是 vulkan 或 opengl")
+		}
+	}
 	if inv.isSet("device-profile") {
 		p := strings.TrimSpace(inv.strOpt("device-profile"))
 		req.DeviceProfile = &p
@@ -1006,8 +1016,8 @@ func buildUpdateRequest(inv *invocation) (emu.UpdateRequest, error) {
 	}
 	if req.Title == nil && req.MemoryMB == nil && req.CPU == nil && req.FPS == nil && req.Resolution == nil && req.DPI == nil && req.Orientation == nil && req.DataPartitionGB == nil &&
 		!req.DataDiskAuto && req.Diagnostics == nil && req.Sound == nil && req.AppKeepalive == nil && req.BossKey == nil &&
-		req.ShowWindowFPS == nil && req.DeviceProfile == nil && !req.DeviceNames.Changed() && req.SmartMemoryOptimization == nil && req.Language == nil && req.TimeZone == nil {
-		return req, errs.New(errs.Usage, "没有要改的内容：至少给 --title、--memory、--cpu、--fps、--resolution、--dpi、--orientation、--data-gb、--language、--timezone、--diagnostics、--sound、--app-keepalive、--boss-key、--show-window-fps、--device-profile、--soc-manufacturer、--soc-model、--gl-vendor、--gl-renderer、--smart-memory-optimization 中的一个").
+		req.ShowWindowFPS == nil && req.GraphicsBackend == nil && req.DeviceProfile == nil && !req.DeviceNames.Changed() && req.SmartMemoryOptimization == nil && req.Language == nil && req.TimeZone == nil {
+		return req, errs.New(errs.Usage, "没有要改的内容：至少给 --title、--memory、--cpu、--fps、--resolution、--dpi、--orientation、--data-gb、--language、--timezone、--diagnostics、--sound、--app-keepalive、--boss-key、--show-window-fps、--graphics-backend、--device-profile、--soc-manufacturer、--soc-model、--gl-vendor、--gl-renderer、--smart-memory-optimization 中的一个").
 			WithAdvice(findCommand("set").usageAdvice())
 	}
 	return req, nil

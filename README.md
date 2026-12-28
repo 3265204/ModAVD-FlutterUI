@@ -550,9 +550,13 @@ sdk/emulator/
 
 关闭实例后可在实例目录的 `config.ini` 设置 `hw.gpu.mode=host`（默认）或 `hw.gpu.mode=software`。带窗口和无头启动都使用该配置。下次冷启动后可用 `info 0` 核对实际渲染器。
 
+在 Linux Next 的「实例设置 → 高级设置」里可以选择机型、CPU 和 GPU 名称以及图形后端。Google Play 镜像使用硬件渲染时默认选择 **Vulkan**，由 Android 的 ANGLE 将 OpenGL ES 转为 Vulkan。选择 **OpenGL** 后改用模拟器的 OpenGL ES 转译器。保存后下次冷启动生效。两档都保留已填的名称，GPU 名称仅在 Vulkan 档应用。此设置不改变应用主动使用的 Vulkan API，也不指定宿主驱动的内部实现。
+
+也可以执行 `modavd set <编号> --graphics-backend opengl`，切回默认用 `--graphics-backend vulkan`。OpenGL 需要下文列出的 KernelSU 组件通过校验。在默认设置下直接选择即可，首次安装模块会多一次冷启动。仅在 Android 内加载 KernelSU，客体 ADB shell 可取得 root 权限，普通应用不会自动获权。管理器不会改写 `next_kernelsu`，明确设置为 `"off"` 时不能选 OpenGL。切回 Vulkan 后图形后端不再要求加载 KernelSU。
+
 Linux Next 默认使用系统机型。实验性的机型选择仅在 Google Play 镜像、内核匹配且 KernelSU 组件通过校验时可用。当前匹配的组件为 `ksuinit`、`ksud` 和 `kernelsu.ko`，目录是 `<根目录>/sdk/emulator/engine-next/kernelsu/3.3.2/android16-6.12/`。机型功能不需要 `manager.apk`。
 
-请先备份实例，在该实例的 `modavd.toml` 的 `[guest]` 下明确设置 `next_kernelsu = "on"`，再从机型列表选择内置预设。首次启用会多一次冷启动。改回系统默认机型、清空 CPU 和 GPU 名称并冷启动可恢复原始启动镜像，已安装的客体文件会保留。选择预设时，KernelSU 会给客体 ADB shell 高权限，不给普通应用授权。游戏可能限制这类运行环境。机型预设会设置 Android 报告的制造商、品牌和型号。
+请先备份实例，在该实例的 `modavd.toml` 的 `[guest]` 下明确设置 `next_kernelsu = "on"`，再从机型列表选择内置预设。首次启用会多一次冷启动。切回 Vulkan、改回系统默认机型、清空 CPU 和 GPU 名称并冷启动可恢复原始启动镜像，已安装的客体文件会保留。选择预设时，KernelSU 会给客体 ADB shell 高权限，不给普通应用授权。游戏可能限制这类运行环境。机型预设会设置 Android 报告的制造商、品牌和型号。
 
 Linux 整包自带的命令行程序支持机型下方的「CPU 和 GPU 名称」。选好机型后点「填入机型预设」，即可填入四个建议值。可以分别修改，也可以点「清空名称」。单独切换机型会保留手填值。空白项在下次冷启动时沿用镜像值。旧版命令行程序不提供名称设置时，界面隐藏这些字段。
 
