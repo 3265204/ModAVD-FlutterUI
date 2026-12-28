@@ -6,10 +6,10 @@ import (
 	"modavd/internal/kernelsu"
 )
 
-// A device profile is independent of Digitalis and only needs the Build profile hook.
+// The Build profile and the optional SoC/GLES names have independent modules.
 const profileSuffix = "_profile"
 const profileModuleID = NextModuleID + profileSuffix
-const profileVersion = "1"
+const profileVersion = "2" // Adds the iQOO 13 selector; v1 still supports the previous profiles.
 
 const profileProperties = "id=" + profileModuleID + "\nname=ModAVD device profile\n" +
 	"version=" + profileVersion + "\nversionCode=" + profileVersion + "\n" +
@@ -49,12 +49,25 @@ for dir in "$live" "$pending"; do
 
 // Stage once, then let Start handle the single, bounded cold restart.
 // A failed probe must not overwrite an installation or a user's disable flag.
-func EnsureStockProfile(g GuestIO, p kernelsu.Profile, dir string, trace Trace) (bool, error) {
-	return ensureStockModule(g, p, dir, trace, stockModuleProbe(profileSuffix), profileVersion, "", profileZip)
+func EnsureStockProfile(g GuestIO, p kernelsu.Profile, dir string, trace Trace, profileID string) (bool, error) {
+	return ensureStockModule(g, p, dir, trace, stockModuleSpec{
+		suffix: profileSuffix, version: profileVersion, archive: profileZip,
+		previous: "1", keepPrevious: profileID != "iqoo-13",
+	})
 }
 
-func ensureStockModule(g GuestIO, p kernelsu.Profile, dir string, trace Trace, probe, version, digest string, archive func() ([]byte, error)) (bool, error) {
-	st, err := readModule(g, probe)
+type stockModuleSpec struct {
+	suffix, version string
+	digest          string // Digitalis modules with the same version can have different payloads.
+	archive         func() ([]byte, error)
+	// Only an explicitly recognised live version may be upgraded. Never
+	// replace a pending update or restart users of unchanged presets.
+	previous     string
+	keepPrevious bool
+}
+
+func ensureStockModule(g GuestIO, p kernelsu.Profile, dir string, trace Trace, spec stockModuleSpec) (bool, error) {
+	st, err := readModule(g, stockModuleProbe(spec.suffix))
 	if err != nil {
 		return false, err
 	}
@@ -64,22 +77,26 @@ func ensureStockModule(g GuestIO, p kernelsu.Profile, dir string, trace Trace, p
 	target := &st.ModuleFiles
 	if st.Pending != nil {
 		target = st.Pending
-		if target.Version != version {
+		if target.Version != spec.version {
 			return false, fmt.Errorf("unexpected pending KernelSU module version")
 		}
-	} else if target.Version != "" && target.Version != version {
-		return false, fmt.Errorf("unsupported KernelSU module version")
 	}
-	if target.Version == version {
-		if digest == "" || target.PayloadDigest == digest {
+	if target.Version == spec.version {
+		if spec.digest == "" || target.PayloadDigest == spec.digest {
 			return st.Pending != nil, nil
 		}
 		if target.PayloadDigest == "" {
 			return false, fmt.Errorf("missing Digitalis payload digest")
 		}
+		// Replace a stale Digitalis payload before the same cold restart.
+	} else if target.Version != "" {
+		if target.Version != spec.previous {
+			return false, fmt.Errorf("unsupported KernelSU module version")
+		}
+		if spec.keepPrevious {
+			return false, nil
+		}
 	}
-	// A stale pending payload takes priority over the live one. Replace it
-	// before requesting the same single cold restart used for first install.
 	var daemon []byte
 	if !st.Installed {
 		daemon, err = p.ReadVerified(dir, "ksud")
@@ -87,7 +104,7 @@ func ensureStockModule(g GuestIO, p kernelsu.Profile, dir string, trace Trace, p
 			return false, err
 		}
 	}
-	data, err := archive()
+	data, err := spec.archive()
 	if err != nil {
 		return false, err
 	}

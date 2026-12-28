@@ -49,7 +49,7 @@ func TestStockProfileOptIn(t *testing.T) {
 				}
 			}
 			// The shared settings resolver also returns "on" for auto. Only
-			// an explicit choice enables the device overrides.
+			// a valid per-instance choice opts in to profiles and names.
 			settings, _ := instsettings.Load(in.Dir, func(string) string { return "" })
 			if got := ksu.StockProfileOptIn(in, settings); got != tc.optIn {
 				t.Fatalf("opt-in = %t, want %t", got, tc.optIn)
@@ -58,6 +58,12 @@ func TestStockProfileOptIn(t *testing.T) {
 			if launch != tc.launch {
 				t.Fatalf("launch with profile = %t, want %t", launch, tc.launch)
 			}
+			// A saved SoC alone needs the names module, under exactly the same opt-in.
+			in.Config.Set("modavd.soc_model", "SM8650")
+			if got := ksu.SelectStockModules(in, settings).Names; got != tc.optIn {
+				t.Fatalf("launch with names = %t, want %t", got, tc.optIn)
+			}
+			in.Config.Set("modavd.soc_model", "")
 			options := hostlaunch.ArgsOptions{GPUMode: "host"}
 			if launch {
 				options.NextRamdisk = "fixture.img"
@@ -153,5 +159,68 @@ func TestStockProfileRestartPortHandoff(t *testing.T) {
 	cancel()
 	if err := waitProfilePorts(ctx, 23010, probe); err == nil || calls != 2 {
 		t.Fatalf("cancellation ignored, calls=%d error=%v", calls, err)
+	}
+}
+
+func TestStockGraphicsSelection(t *testing.T) {
+	in := &avd.Instance{Config: avd.NewIni(), Engine: engine.Next}
+	in.Config.Set("image.sysdir.1", "system-images/android-37.0/google_apis_playstore/x86_64/")
+	in.Config.Set("hw.gpu.mode", "host")
+	if in.GraphicsBackend() != avd.GraphicsVulkan || ksu.SelectStockModules(in, instsettings.Defaults()).HasDeviceModules() {
+		t.Fatal("default Vulkan must not require a graphics module")
+	}
+	in.Config.Set("modavd.deviceProfile", "iqoo-13")
+	in.Config.Set("modavd.soc_model", "SM8750")
+	in.Config.Set("modavd.gl_renderer", "Custom GPU")
+	for _, tc := range []struct {
+		setting                string
+		autoModules, overrides bool
+	}{
+		{"", true, false},
+		{"auto", true, false},
+		{"on", true, true},
+		{"off", false, false},
+		{"broken", false, false},
+	} {
+		in.Dir = t.TempDir()
+		if tc.setting != "" {
+			if err := os.WriteFile(instsettings.Path(in.Dir), []byte("[guest]\nnext_kernelsu = \""+tc.setting+"\"\n"), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		settings, _ := instsettings.Load(in.Dir, func(string) string { return "" })
+		in.Config.Set("modavd.graphicsBackend", "opengl")
+		got := ksu.SelectStockModules(in, settings)
+		if got.Digitalis != tc.autoModules || got.OpenGL != tc.autoModules || got.Names != tc.overrides || got.Profile != tc.overrides {
+			t.Errorf("%q unexpected OpenGL modules: %+v", tc.setting, got)
+		}
+		if n := in.BootDeviceNames(); n.GLRenderer != nil || n.SoCModel == nil || *n.SoCModel != "SM8750" {
+			t.Fatal(n)
+		}
+		in.Config.Set("modavd.graphicsBackend", "vulkan")
+		got = ksu.SelectStockModules(in, settings)
+		if got.Digitalis != tc.autoModules || got.OpenGL || got.Names != tc.overrides || got.Profile != tc.overrides {
+			t.Errorf("%q unexpected Vulkan modules: %+v", tc.setting, got)
+		}
+		if n := in.BootDeviceNames(); n.GLRenderer == nil || *n.GLRenderer != "Custom GPU" {
+			t.Fatal("dropped saved GPU")
+		}
+	}
+	in.Config.Set("modavd.graphicsBackend", "opengl -feature test")
+	if in.GraphicsBackend() != avd.GraphicsVulkan || in.ValidateGraphicsBackend("other") == nil {
+		t.Fatal("unknown graphics setting accepted")
+	}
+	in.Config.Set("hw.gpu.mode", "software")
+	if in.GraphicsBackend() != "" || in.ValidateGraphicsBackend("opengl") == nil {
+		t.Fatal("software rendering offered hardware driver selection")
+	}
+	in.Config.Set("hw.gpu.mode", "host")
+	in.Config.Set("image.sysdir.1", "system-images/android-37.0/google_apis/x86_64/")
+	if in.GraphicsBackend() != "" {
+		t.Fatal("offered selection on a non-Play image")
+	}
+	in.Engine = engine.Classic
+	if in.GraphicsBackend() != "" {
+		t.Fatal("offered graphics selection on Classic")
 	}
 }

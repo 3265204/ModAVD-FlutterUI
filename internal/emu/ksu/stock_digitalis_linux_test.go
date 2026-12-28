@@ -196,6 +196,12 @@ func TestStockDigitalisPreflight(t *testing.T) {
 		t.Fatal(m, err)
 	}
 	checkGoogle() // Verified Digitalis, but no KernelSU.
+	in.Config.Set("hw.gpu.mode", "host")
+	in.Config.Set("modavd.graphicsBackend", "opengl")
+	if _, _, err := s.PlanStockModules(in, auto); err == nil {
+		t.Fatal("automatic translator fallback hid the OpenGL ramdisk error")
+	}
+	in.Config.Set("modavd.graphicsBackend", "vulkan")
 	if err := os.WriteFile(filepath.Join(dir, digitalisLibrary), []byte("broken"), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -217,6 +223,11 @@ func TestStockDigitalisPreflight(t *testing.T) {
 	on, _ := instsettings.Load(in.Dir, nil)
 	if _, _, err := s.PlanStockModules(in, on); err == nil {
 		t.Fatal("hid the profile's KernelSU error")
+	}
+	in.Config.Set("modavd.deviceProfile", "")
+	in.Config.Set("modavd.soc_model", "SM8750")
+	if _, _, err := s.PlanStockModules(in, on); err == nil {
+		t.Fatal("missing translator hid the device names' KernelSU error")
 	}
 }
 

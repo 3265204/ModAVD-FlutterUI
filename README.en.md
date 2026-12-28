@@ -549,6 +549,10 @@ With the instance off, set `hw.gpu.mode=host` (default) or `hw.gpu.mode=software
 
 The full Linux x64 package includes Digitalis and KernelSU in `ui/flutter/data/engine-next/`. Once the Android SDK and image above are ready, the manager can use both components, even with an external `sdkRoot`. Package updates replace them together and preserve your SDK files. KernelSU runs inside Android and **gives the guest ADB shell root access**. Apps receive no grant by default. To disable it, set `next_kernelsu = "off"` under `[guest]` in the instance's `modavd.toml` and cold boot.
 
+In Linux Next, open **Instance settings → Advanced** for the device model, CPU and GPU names, and graphics backend. With host rendering on a Google Play image, **Vulkan** is the default. Android uses ANGLE to translate OpenGL ES to Vulkan. Choose **OpenGL** to use the emulator’s OpenGL ES translator instead. Save and cold boot to apply. Both modes keep saved names. GPU names apply only with Vulkan. This setting leaves native Vulkan apps and the host driver’s internal rendering choices alone.
+
+Use `modavd set <index> --graphics-backend opengl` or switch back with `--graphics-backend vulkan`. OpenGL requires the verified KernelSU files listed below. With default settings, select it directly. Installing the module takes one extra cold boot on first use. KernelSU runs in Android and gives the guest ADB shell root access. Apps receive no automatic grants. The manager leaves `next_kernelsu` untouched. An explicit `"off"` disables OpenGL selection. Switching back to Vulkan removes the graphics backend’s need for KernelSU.
+
 For a standalone manager, FlutterUI preview or older package without these files, place `ksuinit`, `ksud` and `kernelsu.ko` in `emulator/engine-next/kernelsu/3.3.2/android16-6.12/` in your SDK. Translation and device profiles work without `manager.apk`. Linux Next uses the system model by default. Experimental device profiles require a Play image, a matching kernel and verified KernelSU files.
 
 Back up the instance first. Device presets still require explicit `next_kernelsu = "on"` under `[guest]` in the instance's `modavd.toml`. A preset sets the manufacturer, brand and model reported by Android.
@@ -559,7 +563,9 @@ Omit both `next_translator` and `next_kernelsu` under `[guest]` or set them to `
 
 Games may restrict this environment. Disabling KernelSU restores the stock boot image and Google translation on the next cold boot. Installed guest files remain in place.
 
-With a compatible Linux Next CLI, the device model settings also include **CPU and GPU names**. Select a model and choose **Use model preset** to fill four suggested names. Edit them individually or use **Clear names**. Selecting a different model alone preserves your edits. Blank fields use image defaults on the next cold boot. Older CLIs without name support keep the fields hidden.
+The bundled Linux Next CLI supports **CPU and GPU names** in the device model settings. Select a model and choose **Use model preset** to fill four suggested names. Edit them individually or use **Clear names**. Selecting a different model alone preserves your edits. Blank fields use image defaults on the next cold boot. Older CLIs without name support keep the fields hidden.
+
+Run `modavd device-options <index> --json` to see `hardware_presets`. Use `modavd set <index>` with `--soc-manufacturer`, `--soc-model`, `--gl-vendor` and `--gl-renderer` to edit the names. Omitted options keep their values. Pass an empty value such as `--gl-renderer=` to clear one field.
 
 The names affect Android Build SoC fields and ANGLE OpenGL ES vendor and renderer queries across the instance. They do not change the CPU architecture, clocks, thermal controls or Vulkan device. Apps may pick different graphics settings or encounter rendering issues. Higher frame rates are not guaranteed. Names appear in the instance configuration and boot arguments. Do not enter private information.
 

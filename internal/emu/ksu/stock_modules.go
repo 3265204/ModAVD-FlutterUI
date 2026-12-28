@@ -12,26 +12,28 @@ import (
 	"modavd/internal/instsettings"
 )
 
-// Profiles still require explicit opt-in. Automatic KernelSU is limited to
-// a verified Digitalis launch.
+// Profiles and names still require explicit opt-in. Automatic KernelSU can
+// load the verified translator and the explicitly selected OpenGL backend.
 func StockProfileOptIn(in *avd.Instance, settings instsettings.Settings) bool {
-	return stockKernelSUAllowed(in, settings) && settings.Source(instsettings.KeyNextKernelSU) == instsettings.File
+	return StockKernelSUAllowed(in, settings) && settings.Source(instsettings.KeyNextKernelSU) == instsettings.File
 }
 
-func stockKernelSUAllowed(in *avd.Instance, settings instsettings.Settings) bool {
+func StockKernelSUAllowed(in *avd.Instance, settings instsettings.Settings) bool {
 	return in.NextPlay() && in.Engine.Runtime().Setup == engine.SetupStock &&
 		!settings.Unreadable() && !settings.Invalid(instsettings.KeyNextKernelSU) && settings.NextKernelSU == "on"
 }
 
 // StockModules is the set of optional modules selected for a Linux Next boot.
 type StockModules struct {
-	bundle             *digitalisBundle
-	autoDigitalis      bool
-	Restarted          bool // this start has already used its setup restart
-	Profile, Digitalis bool
+	bundle                            *digitalisBundle
+	autoDigitalis                     bool
+	Restarted                         bool // this start has already used its setup restart
+	Profile, Names, OpenGL, Digitalis bool
 }
 
-func (m StockModules) Any() bool { return m.Profile || m.Digitalis }
+func (m StockModules) HasDeviceModules() bool { return m.Profile || m.Names || m.OpenGL }
+
+func (m StockModules) Any() bool { return m.HasDeviceModules() || m.Digitalis }
 
 func (m StockModules) DigitalisDigest() string {
 	if m.bundle == nil {
@@ -44,10 +46,12 @@ func (m StockModules) DigitalisDigest() string {
 // before either the ramdisk or the Digitalis boot argument can be used.
 func SelectStockModules(in *avd.Instance, settings instsettings.Settings) StockModules {
 	var m StockModules
-	if !stockKernelSUAllowed(in, settings) {
+	if !StockKernelSUAllowed(in, settings) {
 		return m
 	}
+	m.OpenGL = in.GraphicsBackend() == avd.GraphicsOpenGL
 	if StockProfileOptIn(in, settings) {
+		m.Names = in.BootDeviceNames().HasValues()
 		_, m.Profile = avd.LookupDeviceProfile(in.DeviceProfile())
 	}
 	abi := in.Config.Value("abi.type")
@@ -85,7 +89,7 @@ func (s Service) PlanStockModules(in *avd.Instance, settings instsettings.Settin
 		return m, "", nil
 	}
 	ramdisk, err := s.NextRamdisk()
-	if err != nil && m.autoDigitalis && !m.Profile {
+	if err != nil && m.autoDigitalis && !m.HasDeviceModules() {
 		s.Log.Warnf("实例 %d 本次使用 Google 转译：%v", in.Index, err)
 		return StockModules{}, "", nil
 	}
@@ -99,7 +103,7 @@ func (s Service) PrepareStockDigitalis(ctx context.Context, in *avd.Instance, mo
 	}
 	profile, dir, err := s.NextKernelSU()
 	if err != nil {
-		if modules.autoDigitalis && !modules.Profile {
+		if modules.autoDigitalis && !modules.HasDeviceModules() {
 			s.Log.Warnf("实例 %d 将重启并改用 Google 转译：%v", in.Index, err)
 			return StockFallbackReason, nil
 		}

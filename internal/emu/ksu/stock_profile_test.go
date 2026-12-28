@@ -53,6 +53,9 @@ func TestStockProfileProbePreservesExistingState(t *testing.T) {
 		wantErr   bool
 	}{
 		{"current", "installed\n" + current, 0, false, false},
+		{"old profile still supported", "installed\nversionCode=1\n", 0, false, false},
+		{"old pending update", "installed\n" + pending + "versionCode=1\n", 0, false, true},
+		{"old profile disabled", "installed\nversionCode=1\ndisabled\n", 0, false, true},
 		{"pending", "installed\n" + pending + current, 0, true, false},
 		{"disabled", "installed\n" + current + "disabled\n", 0, false, true},
 		{"removed", "installed\n" + current + "removed\n", 0, false, true},
@@ -82,7 +85,7 @@ func TestStockProfileProbePreservesExistingState(t *testing.T) {
 					return adb.Result{}
 				},
 			}
-			restart, err := EnsureStockProfile(g, kernelsu.WindowsX64API37Profile, t.TempDir(), nil)
+			restart, err := EnsureStockProfile(g, kernelsu.WindowsX64API37Profile, t.TempDir(), nil, "oneplus-15")
 			if probes != 1 || restart != tc.restart || (err != nil) != tc.wantErr {
 				t.Fatalf("probes=%d restart=%v err=%v", probes, restart, err)
 			}
@@ -96,13 +99,15 @@ func TestStockProfileStageWaitsForSuccessfulInstall(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct {
-		name, output string
-		code         int
-		success      bool
+		name, live, output string
+		code               int
+		success            bool
 	}{
-		{"installed", "MODAVD_MODULE_INSTALLED\n", 0, true},
-		{"install failed", "MODAVD_MODULE_INSTALLED\n", 1, false},
-		{"no confirmation", "", 0, false},
+		{"installed", "", "MODAVD_MODULE_INSTALLED\n", 0, true},
+		{"upgrade for iQOO", "versionCode=1\n", "MODAVD_MODULE_INSTALLED\n", 0, true},
+		{"upgrade failed", "versionCode=1\n", "MODAVD_MODULE_INSTALLED\n", 1, false},
+		{"install failed", "", "MODAVD_MODULE_INSTALLED\n", 1, false},
+		{"no confirmation", "", "", 0, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			pushes, installs := 0, 0
@@ -110,7 +115,7 @@ func TestStockProfileStageWaitsForSuccessfulInstall(t *testing.T) {
 				Shell: func(cmd string, _ time.Duration) adb.Result {
 					switch {
 					case strings.Contains(cmd, "/modules/modavd_profile"):
-						return adb.Result{Out: "installed\n"} // Daemon only.
+						return adb.Result{Out: "installed\n" + tc.live}
 					case strings.HasPrefix(cmd, "mkdir "), strings.HasPrefix(cmd, "rm "):
 						return adb.Result{}
 					case strings.Contains(cmd, "module install "):
@@ -132,7 +137,7 @@ func TestStockProfileStageWaitsForSuccessfulInstall(t *testing.T) {
 					return adb.Result{}
 				},
 			}
-			restart, err := EnsureStockProfile(g, kernelsu.Profile{}, t.TempDir(), nil)
+			restart, err := EnsureStockProfile(g, kernelsu.Profile{}, t.TempDir(), nil, "iqoo-13")
 			if pushes != 1 || installs != 1 || restart != tc.success || (err == nil) != tc.success {
 				t.Fatalf("pushes=%d installs=%d restart=%v err=%v", pushes, installs, restart, err)
 			}

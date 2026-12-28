@@ -222,6 +222,16 @@ func (m *Manager) launchPlanFor(ctx context.Context, inst *avd.Instance, setting
 	if modules || stock.Profile {
 		o.NextDeviceProfile = inst.DeviceProfile()
 	}
+	o.NextGraphicsBackend = inst.GraphicsBackend()
+	if o.NextGraphicsBackend == avd.GraphicsOpenGL && !stock.OpenGL {
+		o.NextGraphicsBackend = avd.GraphicsVulkan
+	}
+	if stock.Names {
+		o.NextDeviceNames = inst.BootDeviceNames()
+		if err := o.NextDeviceNames.Validate(); err != nil {
+			return nil, err
+		}
+	}
 	o.NextDigitalis = stock.DigitalisDigest()
 	o.NextHostComposerOff = settings.NextHostComposer == "off"
 	span := bootTiming(ctx).Begin("balloon-launch-plan")

@@ -237,7 +237,7 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 		return r, err
 	}
 
-	// Stage both modules before restarting. Settings changes must never
+	// Stage all selected modules before restarting. Settings changes must never
 	// install a module or restart a VM we merely adopted.
 	if stock, _ := ctx.Value(stockModulesKey{}).(ksu.StockModules); mode == setupLaunched && stock.Any() {
 		if !running || m.bootStopped(i, p) {
@@ -250,8 +250,8 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 				return r, err
 			}
 		}
-		if stock.Profile {
-			restart, err := m.prepareStockProfile(ctx, inst)
+		if stock.HasDeviceModules() {
+			restart, err := m.prepareStockModules(ctx, inst, stock)
 			if err != nil {
 				return r, err
 			}
@@ -265,6 +265,9 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 			r.translatorFallback = reason == ksu.StockFallbackReason
 			return r, nil
 		}
+	}
+	if mode == setupLaunched {
+		m.checkGraphicsBackend(ctx, inst)
 	}
 	steps := []func(){
 		// 0) the notification tone off, once per instance and not in the first boot of a new one (notifysound.go,
@@ -410,7 +413,7 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 			if trackGPU {
 				gpuMode = inst.Config.Value("hw.gpu.mode")
 			}
-			m.firstBootInit(ctx, i, gpuMode)
+			m.firstBootInit(ctx, inst, gpuMode)
 			r.FirstBoot = true
 			prog.readyStep(readyStepTune)
 			return
