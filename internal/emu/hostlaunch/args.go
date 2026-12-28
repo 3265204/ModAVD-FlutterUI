@@ -106,6 +106,7 @@ type ArgsOptions struct {
 	NextPlay            bool
 	NextRamdisk         string
 	NextServiceID       string
+	NextDigitalis       string
 	NextDeviceNames     avd.DeviceNames
 	NextGraphicsBackend string
 	NextDeviceProfile   string
@@ -174,6 +175,9 @@ func NextArgs(avdName string, console, memoryMB int, o ArgsOptions, qemuExtra ..
 			}
 			if emubridge.IsDigest(o.NextServiceID) {
 				args[len(args)-1] += " " + contract.NextServiceBootArg + o.NextServiceID
+			}
+			if root.CurrentPlatform().Linux() && emubridge.IsDigest(o.NextDigitalis) {
+				args[len(args)-1] += " " + contract.NextDigitalisBootArg + o.NextDigitalis
 			}
 			args = append(args, "-ramdisk", o.NextRamdisk)
 		}

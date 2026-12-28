@@ -23,6 +23,13 @@ func (f bundleTransport) RoundTrip(req *http.Request) (*http.Response, error) { 
 var oldLinux = Version{0, 61, 0}
 var newLinux = Version{0, 62, 0}
 
+// An older installation has no guest files. They move with ui/flutter on
+// upgrade, including recovery from an interrupted swap.
+var linuxGuestFiles = []string{
+	"ui/flutter/data/engine-next/digitalis/SHA256SUMS",
+	"ui/flutter/data/engine-next/kernelsu/3.3.2/android16-6.12/ksuinit",
+}
+
 func linuxArchive(t *testing.T, v Version, extra ...tar.Header) []byte {
 	t.Helper()
 	var data bytes.Buffer
@@ -42,7 +49,11 @@ func linuxArchive(t *testing.T, v Version, extra ...tar.Header) []byte {
 	}
 	add(tar.Header{Name: top + "sdk/", Typeflag: tar.TypeDir}, nil)
 	files := map[string]bundleFile{}
-	for _, name := range append([]string{"README.md", "README.en.md", "ui/fishtank/lib64/libsample.so.1"}, bundleRequired...) {
+	names := append([]string{"README.md", "README.en.md", "ui/fishtank/lib64/libsample.so.1"}, bundleRequired...)
+	if v == newLinux {
+		names = append(names, linuxGuestFiles...)
+	}
+	for _, name := range names {
 		raw := []byte(name + " " + v.String())
 		files[name] = bundleFile{Size: int64(len(raw)), SHA256: fmt.Sprintf("%x", sha256.Sum256(raw))}
 		add(tar.Header{Name: top + name, Mode: 0755}, raw)
@@ -182,6 +193,12 @@ func checkLinuxBundle(t *testing.T, b *LinuxBundle, want Version) {
 	}
 	if err := verifyBundle(t.Context(), b.root, m); err != nil {
 		t.Fatal(err)
+	}
+	for _, name := range linuxGuestFiles {
+		_, present := m.Files[name]
+		if present != (want == newLinux) {
+			t.Fatalf("guest file %s present=%t after exchange to %s", name, present, want)
+		}
 	}
 	if _, err := os.Stat(filepath.Join(b.root, exchangeDir)); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("journal still present")

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"modavd/internal/avd"
+	"modavd/internal/emu/ksu"
 	emuwindow "modavd/internal/emu/window"
 	"modavd/internal/engine"
 	"modavd/internal/errs"
@@ -211,13 +212,15 @@ func (m *Manager) startBooted(ctx context.Context, i int, opt StartOptions) (res
 	}
 	res.Warnings = col.Messages()
 	if res.nextRestart {
-		if opt.nextRestarted {
+		// Falling back to Google is allowed once on top of the setup restart.
+		if opt.nextRestarted && (!res.translatorFallback || opt.translatorGoogle) {
 			return res, errs.New(errs.LaunchFailed, "重启后 KernelSU 设置仍未完成，请检查启动日志")
 		}
 		if m.bootStopped(i, res.qemu) {
 			return nil, errBootStopped
 		}
 		opt.nextRestarted = true
+		opt.translatorGoogle = opt.translatorGoogle || res.translatorFallback
 		if forward := opt.Progress; forward != nil && !opt.creating {
 			last := progressIme
 			opt.Progress = func(ev Progress) {
@@ -303,6 +306,10 @@ func (m *Manager) start(ctx context.Context, inst *avd.Instance, opt StartOption
 	}
 	// the instance's modavd.toml, once for this start: the launch and the after-boot setup go by it
 	settings := m.bootSettings(inst)
+	if rt.Setup == engine.SetupStock && (opt.translatorGoogle || inst.NextBridge != "" || opt.nextBridgeAction != "") {
+		// Only this boot. The saved preference still applies on the next start.
+		settings.NextTranslator = "google"
+	}
 	var bridgeErr error
 	inst, bridgeErr = m.prepareNextBridge(inst, &opt, &settings)
 	if bridgeErr != nil {
@@ -346,6 +353,7 @@ func (m *Manager) start(ctx context.Context, inst *avd.Instance, opt StartOption
 	endDataPrefetch := func() {}
 	defer func() { endDataPrefetch() }()
 	var nextIntent *nextServiceExpect
+	var stock ksu.StockModules
 	attempt, err := emuboot.StartRounds(opt.bootTraceReason, shutdownExitWait, func(reason string) (emuboot.Attempt, error) {
 		trace.EnterRound()
 		nextIntent = nil
@@ -481,6 +489,8 @@ func (m *Manager) start(ctx context.Context, inst *avd.Instance, opt StartOption
 			mode = setupLaunched
 			res.LogFile = plan.logPath
 			nextIntent = plan.nextServices
+			stock = plan.stock
+			stock.Restarted = opt.nextRestarted
 			// written before qemu shows up (a cancel may come first): until then it names qemu by its parent
 			// emulator.exe, and the deadline counts from the launch (qemu starts right after it; onQemu moves it to
 			// qemu's own start). Before the overlay: the round is published first.
@@ -716,7 +726,8 @@ func (m *Manager) start(ctx context.Context, inst *avd.Instance, opt StartOption
 		ctx = withoutAutoTrim(ctx)
 	}
 	setupTiming := trace.Begin("after-boot")
-	ab, err := m.afterBoot(ctx, inst, settings, mode, orientation, owedUntil, res.LogFile, opt.prefetchPackage, prog)
+	setupCtx := context.WithValue(ctx, stockModulesKey{}, stock)
+	ab, err := m.afterBoot(setupCtx, inst, settings, mode, orientation, owedUntil, res.LogFile, opt.prefetchPackage, prog)
 	switch {
 	case err != nil:
 		setupTiming.End("error")
@@ -736,6 +747,7 @@ func (m *Manager) start(ctx context.Context, inst *avd.Instance, opt StartOption
 	if ab.nextRestart {
 		res.nextRestart = true
 		res.bootTraceReason = ab.bootTraceReason
+		res.translatorFallback = ab.translatorFallback
 		prog.emit("ksu-restart", fmt.Sprintf("实例 %d：正在关机再开机以应用 KernelSU 更改", i), progressIme)
 		return res, nil
 	}

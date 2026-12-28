@@ -490,7 +490,7 @@ The Linux x64 manager schedules animations at the current monitor’s refresh ra
 
 To show the ModAVD icon in the application menu and taskbar, put the extracted directory in its final location and run `./install-desktop.sh` once without sudo. Search for ModAVD in the application menu to launch it or pin it to the taskbar. Run the script again if you move the directory. Run `./install-desktop.sh --uninstall` to remove the current user’s menu entry and keep the program and instances.
 
-The archive includes the `modavd` CLI and Flutter runtime. The host needs GTK 3. Supply the Android SDK and system image as described below. To check the SDK, open Engine components or run `./modavd --root "$PWD" check` in the extracted directory. The full ModAVD package includes the separate Next instance window (Fishtank). Install it separately for the FlutterUI preview.
+The archive includes the `modavd` CLI and Flutter runtime. The host needs GTK 3. Supply the Android SDK and system image as described below. To check the SDK, open Engine components or run `./modavd --root "$PWD" check` in the extracted directory. The full ModAVD package includes the separate Next instance window (Fishtank), Digitalis and KernelSU. Install these separately for the FlutterUI preview.
 
 When the manager reports the Next instance window, check its installation status under Engine components → Optional components. Select Refresh components after installation. Headless instances run without this component.
 
@@ -504,7 +504,7 @@ Start with `ModAVD-X.Y.Z-linux-x64.tar.gz` from [ModAVD releases](https://github
 
 Run `./modavd-gui` in the package directory. Open **App settings → Update manager**, select **Check for updates**, then **Download and install** when a new version appears. Save your game progress before confirming which running instances to stop. After downloading and verifying the package, the manager shuts those instances down gracefully and restarts itself. Start the instances again when ready.
 
-The updater checks stable Linux x64 packages in the main ModAVD GitHub repository. It replaces the manager, CLI, Flutter UI, Fishtank, bundled scripts and documentation. It keeps your SDK, system images, instances, app data, settings and desktop shortcuts. Store personal files outside `ui/flutter`, `ui/fishtank` and `LICENSES`. Local changes to bundled files stop the update.
+The updater checks stable Linux x64 packages in the main ModAVD GitHub repository. It replaces the manager, CLI, Flutter UI, Fishtank, Digitalis, KernelSU, bundled scripts and documentation. It keeps your SDK, system images, instances, app data, settings and desktop shortcuts. Store personal files outside `ui/flutter`, `ui/fishtank` and `LICENSES`. Local changes to bundled files stop the update.
 
 The installation directory must be writable and its filesystem must support atomic file exchange. If the new window exits before connecting to the manager, the previous version is restored. After an interrupted installation, leave `.modavd-updating` in place and run `./modavd-gui` again in the same directory to recover.
 
@@ -547,13 +547,21 @@ Run `./modavd-gui --root <directory>` to open the desktop manager. Running it ag
 
 With the instance off, set `hw.gpu.mode=host` (default) or `hw.gpu.mode=software` in its `config.ini`. Both windowed and headless launches use this setting. Run `info 0` after a cold boot to check the detected renderer.
 
+The full Linux x64 package includes Digitalis and KernelSU in `ui/flutter/data/engine-next/`. Once the Android SDK and image above are ready, the manager can use both components, even with an external `sdkRoot`. Package updates replace them together and preserve your SDK files. KernelSU runs inside Android and **gives the guest ADB shell root access**. Apps receive no grant by default. To disable it, set `next_kernelsu = "off"` under `[guest]` in the instance's `modavd.toml` and cold boot.
+
 In Linux Next, open **Instance settings → Advanced** for the device model, CPU and GPU names, and graphics backend. With host rendering on a Google Play image, **Vulkan** is the default. Android uses ANGLE to translate OpenGL ES to Vulkan. Choose **OpenGL** to use the emulator’s OpenGL ES translator instead. Save and cold boot to apply. Both modes keep saved names. GPU names apply only with Vulkan. This setting leaves native Vulkan apps and the host driver’s internal rendering choices alone.
 
 Use `modavd set <index> --graphics-backend opengl` or switch back with `--graphics-backend vulkan`. OpenGL requires the verified KernelSU files listed below. With default settings, select it directly. Installing the module takes one extra cold boot on first use. KernelSU runs in Android and gives the guest ADB shell root access. Apps receive no automatic grants. The manager leaves `next_kernelsu` untouched. An explicit `"off"` disables OpenGL selection. Switching back to Vulkan removes the graphics backend’s need for KernelSU.
 
-Linux Next uses the system model by default. Experimental device profiles require a Play image, a matching kernel and verified KernelSU files. Place `ksuinit`, `ksud` and `kernelsu.ko` in `<root>/sdk/emulator/engine-next/kernelsu/3.3.2/android16-6.12/` for the current profile. Device profiles do not require `manager.apk`.
+For a standalone manager, FlutterUI preview or older package without these files, place `ksuinit`, `ksud` and `kernelsu.ko` in `emulator/engine-next/kernelsu/3.3.2/android16-6.12/` in your SDK. Translation and device profiles work without `manager.apk`. Linux Next uses the system model by default. Experimental device profiles require a Play image, a matching kernel and verified KernelSU files.
 
-Back up the instance and explicitly set `next_kernelsu = "on"` under `[guest]` in its `modavd.toml`, then choose a preset. First use takes one extra cold boot. Selecting Vulkan and the system model, clearing all CPU and GPU names and cold booting restores the stock boot image and leaves installed guest files in place. With a preset active, KernelSU gives elevated access to the guest ADB shell only. Games may restrict this environment. The model preset sets the Android manufacturer, brand and model.
+Back up the instance first. Device presets still require explicit `next_kernelsu = "on"` under `[guest]` in the instance's `modavd.toml`. A preset sets the manufacturer, brand and model reported by Android.
+
+Android 17 x86_64 Google Play instances prefer Digitalis for ARM64 translation by default. If the package lacks these components, install the KernelSU files above, verify the [Digitalis v1.2.5](https://github.com/ModAVD/ModAVDDigitalis/releases/tag/v1.2.5) ZIP and extract it so that `<root>/sdk/emulator/engine-next/digitalis/` directly contains `SHA256SUMS` and `system/`. The manager does not download components at startup. Auto verifies each file and requires a match with the Digitalis entry in the package manifest. If there is no manifest or no such entry, Auto accepts only the official v1.2.5 release.
+
+Omit both `next_translator` and `next_kernelsu` under `[guest]` or set them to `"auto"` to load KernelSU automatically for verified Digitalis. First install or a module update takes one extra cold boot. Missing or invalid components cause an immediate fallback to the stock Google translator. If installation or verification in the guest fails, the manager cold boots once more with Google and checks again on the next start. Set `next_translator = "google"` to use stock translation. Explicit `"digitalis"` prefers a verified custom build in your SDK and reports an error if the component is broken or inactive.
+
+Games may restrict this environment. Disabling KernelSU restores the stock boot image and Google translation on the next cold boot. Installed guest files remain in place.
 
 The bundled Linux Next CLI supports **CPU and GPU names** in the device model settings. Select a model and choose **Use model preset** to fill four suggested names. Edit them individually or use **Clear names**. Selecting a different model alone preserves your edits. Blank fields use image defaults on the next cold boot. Older CLIs without name support keep the fields hidden.
 

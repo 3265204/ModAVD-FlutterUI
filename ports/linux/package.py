@@ -1,4 +1,4 @@
-"""Assemble a Linux x64 package from this run's FlutterUI and the registered Fishtank release."""
+"""Assemble a Linux x64 package from FlutterUI, Fishtank and verified Next guest components."""
 
 import argparse
 from contextlib import redirect_stdout
@@ -15,6 +15,10 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+# The release workflow uses isolated Python (-I).
+sys.path.insert(0, str(HERE))
+import guest_components
+
 PLATFORM = "linux-x64"
 WINDOW_MANIFEST = "window-runtime-manifest.json"
 PROGRAMS = {"modavd", "modavd-gui", "install-desktop.sh", "ui/flutter/modavd_fluent", "ui/fishtank/fishtank"}
@@ -27,7 +31,7 @@ REQUIRED = PROGRAMS | {
 
 
 def window_archives(pin):
-    """Only the window input can be fetched, never another platform or a previously assembled package."""
+    """Reject other platforms and previously assembled packages as window inputs."""
     if (not pin or pin["repo"] != "ModAVD/ModAVDPrebuilts"
             or not re.fullmatch(r"window-linux-x64-v[0-9]+\.[0-9]+\.[0-9]+", pin["tag"])):
         raise ValueError("Register linux-x64.window from ModAVD/ModAVDPrebuilts in package-inputs.json")
@@ -60,6 +64,8 @@ def unpack(archive, root, *, window=False):
             else:
                 allowed = (name in {"modavd", "modavd-gui", "install-desktop.sh", "LICENSE", "NOTICE"}
                            or name.startswith("ui/flutter/"))
+                if name == guest_components.GUEST or name.startswith(guest_components.GUEST + "/"):
+                    allowed = False
             if not allowed:
                 raise ValueError(f"Unexpected file in {archive.name}: {item.name}")
             path = root / name
@@ -129,11 +135,15 @@ def assemble(version, preview, window, pin, upstream, output):
         unpack(window / binary, root, window=True)
         for name in ("README.md", "README.en.md"):
             shutil.copyfile(ROOT / name, root / name)
-        manifest = {"version": version, "platform": PLATFORM, "inputs": inputs, "files": inventory(root)}
-        (root / "modavd-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-
         sources = Path(work) / (root.name + "-sources")
         sources.mkdir()
+        pins, versions = guest_components.stage(ROOT, commit, Path(work), root, sources)
+        inputs.update(pins)
+        files = inventory(root)
+        manifest = {"version": version, "platform": PLATFORM, "inputs": inputs, "files": files,
+                    "components": guest_components.components(versions, files)}
+        (root / "modavd-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
         (sources / "inputs.json").write_text(json.dumps(inputs, indent=2) + "\n", encoding="utf-8")
         for name in (source, WINDOW_MANIFEST):
             shutil.copyfile(window / name, sources / name)

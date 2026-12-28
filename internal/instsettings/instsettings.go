@@ -70,6 +70,7 @@ const (
 	KeyNDKDirectChain    = "guest.ndk_direct_chain"
 	KeyGfxWatchdogPatch  = "guest.gfx_watchdog_patch"
 	KeyNDKTablePatch     = "guest.ndk_table_patch"
+	KeyNextTranslator    = "guest.next_translator"
 	KeyNextKernelSU      = "guest.next_kernelsu"
 	KeyNextBalloon       = "guest.next_balloon"
 	KeyNextAppRoot       = "guest.next_app_root"
@@ -155,6 +156,7 @@ type Settings struct {
 	// LaunchPrefetch replays the last-played game's start-up reads into the guest page cache after a boot
 	LaunchPrefetch   bool
 	NextKernelSU     string
+	NextTranslator   string
 	NextBalloon      string
 	NextHostComposer string
 	NextAppRoot      bool
@@ -222,6 +224,15 @@ type option struct {
 	// value is not used.
 	passThrough bool
 	field       func(s *Settings) any // *bool, *string or *[]string
+}
+
+var translatorAuto, translatorName = translatorDefault()
+
+func translatorDefault() (string, string) {
+	if engine.Next.Runtime().Setup == engine.SetupStock {
+		return "digitalis", "Digitalis"
+	}
+	return "google", "Google"
 }
 
 var options = []option{
@@ -350,6 +361,13 @@ var options = []option{
 		zh:    "新引擎 Google Play 镜像开机加载 KernelSU，允许 adb shell 使用 root，默认不给应用。改成 off 可用原版系统，跳过需要 root 的开机步骤。",
 		en:    "Load KernelSU on the next engine's Google Play image. The adb shell gets root access. Apps get none by default. Set off to boot the stock system and skip steps that require root.",
 		field: func(s *Settings) any { return &s.NextKernelSU },
+	},
+	{
+		key: KeyNextTranslator, values: []string{AutoValue, "google", "digitalis"},
+		auto: translatorAuto, autoZh: translatorName, autoEn: translatorName,
+		zh:    `新引擎 Google Play 实例的 ARM64 转译层，冷启动后生效。自动模式优先使用 Digitalis，用不了时改用 Google。Linux 上会为通过校验的 Digitalis 自动加载 KernelSU，允许 adb shell 使用 root。设为 google 可使用原生转译，设 next_kernelsu = "off" 可关闭 KernelSU。`,
+		en:    `ARM64 translator for Google Play instances on the new engine. Auto prefers Digitalis and falls back to Google. On Linux, verified Digitalis loads KernelSU automatically, giving adb shell root access. Set google for stock translation or next_kernelsu = "off" to disable KernelSU. Changes take effect on the next cold boot.`,
+		field: func(s *Settings) any { return &s.NextTranslator },
 	},
 	{
 		key: KeyNextBalloon, values: []string{AutoValue, "on", "off"}, auto: "on", autoZh: "开", autoEn: "on",
@@ -1049,8 +1067,11 @@ func Template(k engine.Kind) []byte {
 	return []byte(b.String())
 }
 
-// Only the new engine's template lists its KernelSU, balloon and app root switches.
+// Only Linux Next can select its translator here.
 func inTemplate(o option, k engine.Kind) bool {
+	if o.key == KeyNextTranslator {
+		return k == engine.Next && k.Runtime().Setup == engine.SetupStock
+	}
 	return (o.key != KeyNextKernelSU && o.key != KeyNextBalloon && o.key != KeyNextAppRoot && o.key != KeyNextHostComposer) || k == engine.Next
 }
 

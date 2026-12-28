@@ -1536,7 +1536,7 @@
   "请选择第三方应用": "Choose a third-party app",
   "请选择要安装的 APK 文件": "Choose the APK file to install",
   "请选择要导入到的目标实例": "Select the instance to import into",
-  "请检查 sdk/emulator/engine-next/kernelsu 下的机型组件，或恢复系统默认机型后冷启动": "Check the device profile files under sdk/emulator/engine-next/kernelsu or select the system default and cold boot.",
+  "请检查 engine-next/kernelsu 下的 KernelSU 组件是否齐全": "Check that the KernelSU files under engine-next/kernelsu are complete",
   "请重新完整解压 ModAVD 发布包，恢复 sdk\\emulator\\engine-next\\kernelsu 里的文件": "Extract the complete ModAVD release package again to restore the files in sdk\\emulator\\engine-next\\kernelsu",
   "读 %s 失败：%v": "Reading %s failed: %v",
   "读不了 %s 已分配的区段：%v": "Cannot read the allocated ranges of %s: %v",
@@ -1735,5 +1735,16 @@
   "无法确认临时启动的实例 %d 的子进程身份": "cannot verify the temporary launcher's child for source %d",
   "临时启动的实例 %d 尚未注册可确认的子进程": "temporary launcher for source %d has not registered an identifiable child",
   "游戏源实例 %d 正在使用": "game source %d is in use",
-  "无法保存已确认的临时启动子进程": "Could not persist the verified child of the temporary launcher"
+  "无法保存已确认的临时启动子进程": "Could not persist the verified child of the temporary launcher",
+  "Digitalis 未匹配整包清单或受信任的 Linux 版本": "Digitalis matches neither the package manifest nor the trusted Linux release",
+  "实例 %d 未启用 Digitalis，请检查 Google Play 镜像和 KernelSU 设置": "Digitalis is inactive on instance %d. Check the Google Play image and KernelSU settings.",
+  "实例 %d 未安装完整的 Digitalis 组件，本次使用 Google 转译": "Instance %d has no complete Digitalis installation and uses the Google translator for this boot",
+  "实例 %d 本次使用 Google 转译：%v": "Instance %d uses the Google translator for this boot: %v",
+  "实例 %d 将重启并改用 Google 转译：%v": "Instance %d will restart with the Google translator: %v",
+  "重启后 Digitalis 模块仍未生效": "The Digitalis module is still inactive after the restart",
+  "实例 %d 已在 zygote64 中验证 Digitalis %s": "Instance %d verified Digitalis %s in zygote64",
+  "实例 %d 用的不是随包的 Digitalis": "Instance %d is using a custom Digitalis build",
+  "请检查 engine-next/digitalis 下的组件，或将 next_translator 改为 google 后冷启动": "Check the files in engine-next/digitalis or set next_translator to google and cold boot.",
+  "Digitalis 转译组件未能就绪：%v": "The Digitalis translation component is not ready: %v",
+  "Digitalis 组件未通过校验：%v": "The Digitalis component failed verification: %v"
 }

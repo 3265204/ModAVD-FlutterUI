@@ -16,6 +16,7 @@ import (
 
 	"modavd/internal/adb"
 	"modavd/internal/avd"
+	"modavd/internal/emu/ksu"
 	"modavd/internal/engine"
 	"modavd/internal/guest"
 	"modavd/internal/host"
@@ -54,12 +55,13 @@ const allowInstallSourcesScript = `set -o pipefail; ` +
 	`exit $fail`
 
 type afterBootResult struct {
-	nextRestart     bool
-	bootTraceReason string
-	nextServices    nextServiceExpect
-	FirstBoot       bool
-	HostIME         bool
-	ZygoteRestarted bool
+	translatorFallback bool
+	nextRestart        bool
+	bootTraceReason    string
+	nextServices       nextServiceExpect
+	FirstBoot          bool
+	HostIME            bool
+	ZygoteRestarted    bool
 	// GuestFixes: the guest library fixes this boot's setup mounted (their short names); the boot's early pass may
 	// have mounted some before this (Start unions the two).
 	GuestFixes      []string
@@ -235,19 +237,32 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 		return r, err
 	}
 
-	// Install only on a cold boot we launched with an explicit selection. Never
-	// restart an adopted VM because its settings changed while it was running.
-	if stock := selectStockModules(inst, settings); mode == setupLaunched && stock.any() {
+	// Stage all selected modules before restarting. Settings changes must never
+	// install a module or restart a VM we merely adopted.
+	if stock, _ := ctx.Value(stockModulesKey{}).(ksu.StockModules); mode == setupLaunched && stock.Any() {
 		if !running || m.bootStopped(i, p) {
 			return r, errBootStopped
 		}
-		restart, err := m.prepareStockModules(ctx, inst, stock)
-		if err != nil {
-			return r, err
+		var reason string
+		if stock.Digitalis {
+			reason, err = m.ksuService().PrepareStockDigitalis(ctx, inst, stock)
+			if err != nil {
+				return r, err
+			}
 		}
-		if restart {
+		if stock.HasDeviceModules() {
+			restart, err := m.prepareStockModules(ctx, inst, stock)
+			if err != nil {
+				return r, err
+			}
+			if restart && reason == "" {
+				reason = profileRestartReason
+			}
+		}
+		if reason != "" {
 			r.nextRestart = true
-			r.bootTraceReason = profileRestartReason
+			r.bootTraceReason = reason
+			r.translatorFallback = reason == ksu.StockFallbackReason
 			return r, nil
 		}
 	}

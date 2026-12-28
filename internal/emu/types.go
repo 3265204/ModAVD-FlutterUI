@@ -321,10 +321,11 @@ type StartOptions struct {
 	// installerXStockRecovery allows Bridge to boot once from the original system after the old overlays were archived.
 	installerXStockRecovery bool
 	// kernelSURamdisk is a private trial boot override used during KernelSU installation.
-	kernelSURamdisk string
-	nextRestarted   bool   // one cold restart for Play setup or app root revocation
-	bootTraceReason string // diagnostic reason only for this immediate launch
-	stopTraceOrigin string // label only the immediate cold restart, not subsequent boots
+	kernelSURamdisk  string
+	translatorGoogle bool   // one fallback boot without Digitalis
+	nextRestarted    bool   // one cold restart for Play setup or app root revocation
+	bootTraceReason  string // diagnostic reason only for this immediate launch
+	stopTraceOrigin  string // label only the immediate cold restart, not subsequent boots
 	// creating: create's own first boot (crud.go), which may boot an instance whose metadata says creating.
 	creating bool
 	// noAutoTrim: the caller trims itself after this boot (disk reclaim, reclaim.go), so the boot's
@@ -383,13 +384,14 @@ type StartResult struct {
 	// launchWindow: the qemu this call launched has the emulator window (false for a headless launch, and when it
 	// launched nothing). A start asked for a window launches headless while the execution bridge is still to be
 	// installed (bridgePrepLaunch); its last boot gets the window.
-	launchWindow      bool
-	bridgeSnapshot    *bridgeSnapshot
-	nextRestart       bool
-	bootTraceReason   string
-	nextBridgeChecked bool
-	qemu              host.Process // the boot this result belongs to, including across a bridge restart
-	launcher          host.Process // the emulator.exe this call started, named until qemu registers
+	launchWindow       bool
+	bridgeSnapshot     *bridgeSnapshot
+	translatorFallback bool
+	nextRestart        bool
+	bootTraceReason    string
+	nextBridgeChecked  bool
+	qemu               host.Process // the boot this result belongs to, including across a bridge restart
+	launcher           host.Process // the emulator.exe this call started, named until qemu registers
 }
 
 type StopOptions struct {

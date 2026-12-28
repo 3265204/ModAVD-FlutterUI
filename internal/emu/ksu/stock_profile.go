@@ -25,6 +25,11 @@ func profileZip() ([]byte, error) {
 // Only read the selected module's metadata. Treat a partial installation
 // as an error, so a damaged or disabled module is never silently replaced.
 func stockModuleProbe(suffix string) string {
+	var payload string
+	if suffix == digitalisSuffix {
+		payload = `  (cd "$dir" && sha256sum payload/SHA256SUMS) || exit 1
+`
+	}
 	return `su 0 sh -c '
 live=` + NextModuleDir + suffix + `
 pending=` + NextUpdateDir + suffix + `
@@ -39,7 +44,7 @@ for dir in "$live" "$pending"; do
   test ! -e "$dir/disable" && test ! -e "$dir/remove" || exit 1
   test "$dir" != "$pending" || echo ` + NextPendingMarker + `
   grep -E "^versionCode=[0-9]+$" "$dir/module.prop" || exit 1
-done'`
+` + payload + `done'`
 }
 
 // Stage once, then let Start handle the single, bounded cold restart.
@@ -53,6 +58,7 @@ func EnsureStockProfile(g GuestIO, p kernelsu.Profile, dir string, trace Trace, 
 
 type stockModuleSpec struct {
 	suffix, version string
+	digest          string // Digitalis modules with the same version can have different payloads.
 	archive         func() ([]byte, error)
 	// Only an explicitly recognised live version may be upgraded. Never
 	// replace a pending update or restart users of unchanged presets.
@@ -68,17 +74,23 @@ func ensureStockModule(g GuestIO, p kernelsu.Profile, dir string, trace Trace, s
 	if st.Disabled || st.Removed {
 		return false, fmt.Errorf("KernelSU module is disabled or removed")
 	}
+	target := &st.ModuleFiles
 	if st.Pending != nil {
-		if st.Pending.Version == spec.version {
-			return true, nil
+		target = st.Pending
+		if target.Version != spec.version {
+			return false, fmt.Errorf("unexpected pending KernelSU module version")
 		}
-		return false, fmt.Errorf("unexpected pending KernelSU module version")
 	}
-	if st.Version == spec.version {
-		return false, nil
-	}
-	if st.Version != "" {
-		if st.Version != spec.previous {
+	if target.Version == spec.version {
+		if spec.digest == "" || target.PayloadDigest == spec.digest {
+			return st.Pending != nil, nil
+		}
+		if target.PayloadDigest == "" {
+			return false, fmt.Errorf("missing Digitalis payload digest")
+		}
+		// Replace a stale Digitalis payload before the same cold restart.
+	} else if target.Version != "" {
+		if target.Version != spec.previous {
 			return false, fmt.Errorf("unsupported KernelSU module version")
 		}
 		if spec.keepPrevious {

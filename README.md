@@ -493,7 +493,7 @@ Linux x64 管理器窗口会按所在显示器的刷新率绘制动画，不改�
 
 要在应用菜单和任务栏显示 ModAVD 图标，把解压目录放到固定位置，运行一次 `./install-desktop.sh`（无需 sudo）。从应用菜单搜索 ModAVD 即可启动，也可将它固定到任务栏。移动目录后在新位置重新运行脚本。运行 `./install-desktop.sh --uninstall` 可移除当前用户的菜单入口，保留程序和实例。
 
-包内有命令行 `modavd` 和 Flutter 运行库，宿主需要 GTK 3。Android SDK 和系统镜像需按下文准备。可以先打开「引擎组件」核对 SDK，或在包内运行 `./modavd --root "$PWD" check`。ModAVD 整包已带 Next 实例的独立窗口组件（Fishtank），FlutterUI 预览包需另装。
+包内有命令行 `modavd` 和 Flutter 运行库，宿主需要 GTK 3。Android SDK 和系统镜像需按下文准备。可以先打开「引擎组件」核对 SDK，或在包内运行 `./modavd --root "$PWD" check`。ModAVD 整包已带 Next 实例的独立窗口组件（Fishtank）、Digitalis 转译和 KernelSU。FlutterUI 预览包需另装这些组件。
 
 当管理器报告 Next 实例窗口的安装状态时，可在「引擎组件」的「可选组件」中查看。安装后点击「刷新组件」即可更新状态。无头运行无需安装窗口组件。
 
@@ -507,7 +507,7 @@ Linux x64 管理器窗口会按所在显示器的刷新率绘制动画，不改�
 
 在整包目录运行 `./modavd-gui`，打开「应用设置 → 管理器更新」，点「检查更新」。找到新版后点「下载并安装」。有实例在运行时，先保存游戏进度，再确认要关闭的实例。下载和校验通过后，管理器会正常关闭这些实例并自动重启。需要自己重新打开实例。
 
-更新只从主仓的 GitHub 正式发布版获取 Linux x64 整包。更新的内容包括管理器、命令行、Flutter 界面、Fishtank、随包脚本和说明。SDK、系统镜像、实例、应用数据、配置和桌面快捷方式保留。请把自己的文件放在 `ui/flutter`、`ui/fishtank` 和 `LICENSES` 目录以外。更新器发现随包文件有本地修改时会停止并提示。
+更新只从主仓的 GitHub 正式发布版获取 Linux x64 整包。更新的内容包括管理器、命令行、Flutter 界面、Fishtank、Digitalis、KernelSU、随包脚本和说明。SDK、系统镜像、实例、应用数据、配置和桌面快捷方式保留。请把自己的文件放在 `ui/flutter`、`ui/fishtank` 和 `LICENSES` 目录以外。更新器发现随包文件有本地修改时会停止并提示。
 
 安装目录须可写，文件系统须支持原子交换文件。如果新版窗口在连接管理器前退出，管理器会恢复旧版。更新中断后，重新运行原目录的 `./modavd-gui`，保留 `.modavd-updating` 目录供恢复使用。
 
@@ -550,13 +550,21 @@ sdk/emulator/
 
 关闭实例后可在实例目录的 `config.ini` 设置 `hw.gpu.mode=host`（默认）或 `hw.gpu.mode=software`。带窗口和无头启动都使用该配置。下次冷启动后可用 `info 0` 核对实际渲染器。
 
+Linux x64 整包在 `ui/flutter/data/engine-next/` 下自带 Digitalis 和 KernelSU。准备好上面的 Android SDK 和系统镜像后即可使用。使用外部 `sdkRoot` 也从整包读取这两个组件。整包更新会一起更新它们，保留 SDK 中的文件。KernelSU 仅在 Android 客体内加载，**客体 ADB shell 可获得 root**，普通应用默认没有授权。要关闭，请在实例 `modavd.toml` 的 `[guest]` 下设 `next_kernelsu = "off"` 后冷启动。
+
 在 Linux Next 的「实例设置 → 高级设置」里可以选择机型、CPU 和 GPU 名称以及图形后端。Google Play 镜像使用硬件渲染时默认选择 **Vulkan**，由 Android 的 ANGLE 将 OpenGL ES 转为 Vulkan。选择 **OpenGL** 后改用模拟器的 OpenGL ES 转译器。保存后下次冷启动生效。两档都保留已填的名称，GPU 名称仅在 Vulkan 档应用。此设置不改变应用主动使用的 Vulkan API，也不指定宿主驱动的内部实现。
 
 也可以执行 `modavd set <编号> --graphics-backend opengl`，切回默认用 `--graphics-backend vulkan`。OpenGL 需要下文列出的 KernelSU 组件通过校验。在默认设置下直接选择即可，首次安装模块会多一次冷启动。仅在 Android 内加载 KernelSU，客体 ADB shell 可取得 root 权限，普通应用不会自动获权。管理器不会改写 `next_kernelsu`，明确设置为 `"off"` 时不能选 OpenGL。切回 Vulkan 后图形后端不再要求加载 KernelSU。
 
-Linux Next 默认使用系统机型。实验性的机型选择仅在 Google Play 镜像、内核匹配且 KernelSU 组件通过校验时可用。当前匹配的组件为 `ksuinit`、`ksud` 和 `kernelsu.ko`，目录是 `<根目录>/sdk/emulator/engine-next/kernelsu/3.3.2/android16-6.12/`。机型功能不需要 `manager.apk`。
+单独的管理器、FlutterUI 预览包或旧版整包没有这些文件时，可在 SDK 的 `emulator/engine-next/kernelsu/3.3.2/android16-6.12/` 下准备 `ksuinit`、`ksud` 和 `kernelsu.ko`。转译和机型功能都无需 `manager.apk`。Linux Next 默认使用系统机型。实验性的机型选择需要 Google Play 镜像、匹配的内核和校验通过的 KernelSU。
 
-请先备份实例，在该实例的 `modavd.toml` 的 `[guest]` 下明确设置 `next_kernelsu = "on"`，再从机型列表选择内置预设。首次启用会多一次冷启动。切回 Vulkan、改回系统默认机型、清空 CPU 和 GPU 名称并冷启动可恢复原始启动镜像，已安装的客体文件会保留。选择预设时，KernelSU 会给客体 ADB shell 高权限，不给普通应用授权。游戏可能限制这类运行环境。机型预设会设置 Android 报告的制造商、品牌和型号。
+请先备份实例。要选择机型预设，仍需在实例的 `modavd.toml` 的 `[guest]` 下明确设置 `next_kernelsu = "on"`。机型预设会设置 Android 报告的制造商、品牌和型号。
+
+Android 17 x86_64 Google Play 实例默认优先用 Digitalis 做 ARM64 转译。仅在没有随包组件时，才需准备上面的 KernelSU 文件，并把 [Digitalis v1.2.5](https://github.com/ModAVD/ModAVDDigitalis/releases/tag/v1.2.5) 的 ZIP 核对后解压到 `<根目录>/sdk/emulator/engine-next/digitalis/`，使其中直接包含 `SHA256SUMS` 和 `system/`。启动时不会下载组件。自动模式会逐项校验文件，并要求摘要匹配整包清单中的 Digitalis 记录。没有清单或没有该记录时，只自动接受官方 v1.2.5。
+
+在 `[guest]` 下省略 `next_translator` 和 `next_kernelsu` 或都设为 `"auto"`，管理器就能为通过校验的 Digitalis 自动加载 KernelSU。首次安装或更新模块时会多一次冷启动。缺少组件或校验不通过时直接使用 Google 原生转译。若安装或开机后验证失败，管理器会再冷启动一次改用 Google，下次启动重新检查。设 `next_translator = "google"` 可固定用原生转译。显式设为 `"digitalis"` 时优先使用 SDK 中通过校验的自定义组件，组件损坏或未生效时会报错。
+
+游戏可能限制使用 KernelSU 的环境。关闭 KernelSU 后，冷启动会恢复原始启动镜像和 Google 转译，已安装的客体文件会保留。
 
 Linux 整包自带的命令行程序支持机型下方的「CPU 和 GPU 名称」。选好机型后点「填入机型预设」，即可填入四个建议值。可以分别修改，也可以点「清空名称」。单独切换机型会保留手填值。空白项在下次冷启动时沿用镜像值。旧版命令行程序不提供名称设置时，界面隐藏这些字段。
 

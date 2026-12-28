@@ -13,6 +13,7 @@ import (
 
 	"modavd/internal/avd"
 	"modavd/internal/emu/hostlaunch"
+	"modavd/internal/emu/ksu"
 	"modavd/internal/engine"
 	"modavd/internal/errs"
 	"modavd/internal/instsettings"
@@ -50,22 +51,23 @@ func TestStockProfileOptIn(t *testing.T) {
 			// The shared settings resolver also returns "on" for auto. Only
 			// a valid per-instance choice opts in to profiles and names.
 			settings, _ := instsettings.Load(in.Dir, func(string) string { return "" })
-			if got := stockProfileOptIn(in, settings); got != tc.optIn {
+			if got := ksu.StockProfileOptIn(in, settings); got != tc.optIn {
 				t.Fatalf("opt-in = %t, want %t", got, tc.optIn)
 			}
-			launch := selectStockModules(in, settings).any()
+			launch := ksu.SelectStockModules(in, settings).Profile
 			if launch != tc.launch {
 				t.Fatalf("launch with profile = %t, want %t", launch, tc.launch)
 			}
 			// A saved SoC alone needs the names module, under exactly the same opt-in.
 			in.Config.Set("modavd.soc_model", "SM8650")
-			if got := selectStockModules(in, settings).any(); got != tc.optIn {
+			if got := ksu.SelectStockModules(in, settings).Names; got != tc.optIn {
 				t.Fatalf("launch with names = %t, want %t", got, tc.optIn)
 			}
 			in.Config.Set("modavd.soc_model", "")
-			options := hostlaunch.ArgsOptions{GPUMode: "host", NextDeviceProfile: in.DeviceProfile()}
+			options := hostlaunch.ArgsOptions{GPUMode: "host"}
 			if launch {
 				options.NextRamdisk = "fixture.img"
+				options.NextDeviceProfile = in.DeviceProfile()
 			}
 			args, err := launchArgsFor(in.Engine, in, 23010, 4096, options)
 			if err != nil {
@@ -164,21 +166,21 @@ func TestStockGraphicsSelection(t *testing.T) {
 	in := &avd.Instance{Config: avd.NewIni(), Engine: engine.Next}
 	in.Config.Set("image.sysdir.1", "system-images/android-37.0/google_apis_playstore/x86_64/")
 	in.Config.Set("hw.gpu.mode", "host")
-	if in.GraphicsBackend() != avd.GraphicsVulkan || selectStockModules(in, instsettings.Defaults()).any() {
-		t.Fatal("default Vulkan must use the stock ramdisk")
+	if in.GraphicsBackend() != avd.GraphicsVulkan || ksu.SelectStockModules(in, instsettings.Defaults()).HasDeviceModules() {
+		t.Fatal("default Vulkan must not require a graphics module")
 	}
 	in.Config.Set("modavd.deviceProfile", "iqoo-13")
 	in.Config.Set("modavd.soc_model", "SM8750")
 	in.Config.Set("modavd.gl_renderer", "Custom GPU")
 	for _, tc := range []struct {
-		setting string
-		gl, vk  stockModules
+		setting                string
+		autoModules, overrides bool
 	}{
-		{"", stockModules{openGL: true}, stockModules{}},
-		{"auto", stockModules{openGL: true}, stockModules{}},
-		{"on", stockModules{openGL: true, profile: true, names: true}, stockModules{profile: true, names: true}},
-		{"off", stockModules{}, stockModules{}},
-		{"broken", stockModules{}, stockModules{}},
+		{"", true, false},
+		{"auto", true, false},
+		{"on", true, true},
+		{"off", false, false},
+		{"broken", false, false},
 	} {
 		in.Dir = t.TempDir()
 		if tc.setting != "" {
@@ -188,15 +190,17 @@ func TestStockGraphicsSelection(t *testing.T) {
 		}
 		settings, _ := instsettings.Load(in.Dir, func(string) string { return "" })
 		in.Config.Set("modavd.graphicsBackend", "opengl")
-		if got := selectStockModules(in, settings); got != tc.gl {
-			t.Errorf("%q OpenGL got %+v, want %+v", tc.setting, got, tc.gl)
+		got := ksu.SelectStockModules(in, settings)
+		if got.Digitalis != tc.autoModules || got.OpenGL != tc.autoModules || got.Names != tc.overrides || got.Profile != tc.overrides {
+			t.Errorf("%q unexpected OpenGL modules: %+v", tc.setting, got)
 		}
 		if n := in.BootDeviceNames(); n.GLRenderer != nil || n.SoCModel == nil || *n.SoCModel != "SM8750" {
 			t.Fatal(n)
 		}
 		in.Config.Set("modavd.graphicsBackend", "vulkan")
-		if got := selectStockModules(in, settings); got != tc.vk {
-			t.Errorf("%q Vulkan got %+v, want %+v", tc.setting, got, tc.vk)
+		got = ksu.SelectStockModules(in, settings)
+		if got.Digitalis != tc.autoModules || got.OpenGL || got.Names != tc.overrides || got.Profile != tc.overrides {
+			t.Errorf("%q unexpected Vulkan modules: %+v", tc.setting, got)
 		}
 		if n := in.BootDeviceNames(); n.GLRenderer == nil || *n.GLRenderer != "Custom GPU" {
 			t.Fatal("dropped saved GPU")

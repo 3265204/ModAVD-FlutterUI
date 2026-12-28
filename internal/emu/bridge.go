@@ -15,6 +15,7 @@ import (
 
 	"modavd/internal/avd"
 	"modavd/internal/emu/contract"
+	"modavd/internal/emu/ksu"
 	"modavd/internal/engine"
 	"modavd/internal/errs"
 	"modavd/internal/host"
@@ -335,7 +336,8 @@ func (m *Manager) coldRestart(ctx context.Context, i int, opt StartOptions, expe
 	if err := m.waitQemuGone(ctx, i); err != nil {
 		return nil, err
 	}
-	if opt.bootTraceReason == profileRestartReason {
+	switch opt.bootTraceReason {
+	case profileRestartReason, ksu.DigitalisRestartReason, ksu.StockFallbackReason:
 		if err := waitProfilePorts(ctx, m.Root.Ports().Console(i), host.BusyPorts); err != nil {
 			return nil, err
 		}
@@ -348,7 +350,7 @@ func (m *Manager) coldRestart(ctx context.Context, i int, opt StartOptions, expe
 		// A regular Next module restart must preserve this boot's opt-out
 		// (or explicit request). A classic bridge restart still skips installation.
 		NoBridge: !opt.nextRestarted || opt.NoBridge, Headless: opt.nextRestarted && opt.Headless,
-		creating: opt.creating, nextRestarted: opt.nextRestarted, bootTraceReason: reason,
+		creating: opt.creating, nextRestarted: opt.nextRestarted, translatorGoogle: opt.translatorGoogle, bootTraceReason: reason,
 		nextBridgeAction: opt.nextBridgeAction, bridgeLocked: opt.bridgeLocked || opt.nextBridgeAction != "",
 		bridgeBoot: opt.bridgeBoot, bridgeRecovery: opt.bridgeRecovery,
 		prefetchPackage: opt.prefetchPackage})
