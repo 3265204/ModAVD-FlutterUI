@@ -16,7 +16,7 @@ import (
 // hw.gpu.mode, "" where none is recorded): a boot that chose software itself is not told to update its driver.
 func (m Service) RendererState(ctx context.Context, inst *avd.Instance, mode string) (renderer string, software, ok bool) {
 	if avd.DeviceNamesSupported(inst.Engine) {
-		names := inst.DeviceNames()
+		names := inst.BootDeviceNames()
 		if names.GLVendor != nil || names.GLRenderer != nil {
 			return "", false, false
 		}

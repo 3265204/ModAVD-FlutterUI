@@ -12,59 +12,84 @@ import (
 	"modavd/internal/instsettings"
 )
 
-// Auto means stock on Linux, even when the optional files have been installed.
-// Clear the profile and all four names to return to the original ramdisk.
-func stockProfileOptIn(in *avd.Instance, settings instsettings.Settings) bool {
+// A stock guest can load the verified GLES module when the user chooses
+// OpenGL. Keep the independent, file-only opt-in for profiles and names.
+func stockKernelSUAllowed(in *avd.Instance, settings instsettings.Settings) bool {
 	return in.NextPlay() && in.Engine.Runtime().Setup == engine.SetupStock &&
-		!settings.Unreadable() && !settings.Invalid(instsettings.KeyNextKernelSU) &&
-		settings.Source(instsettings.KeyNextKernelSU) == instsettings.File && settings.NextKernelSU == "on"
+		!settings.Unreadable() && !settings.Invalid(instsettings.KeyNextKernelSU) && settings.NextKernelSU == "on"
 }
 
-func launchWithProfile(in *avd.Instance, settings instsettings.Settings) bool {
-	if !stockProfileOptIn(in, settings) {
-		return false
+func stockProfileOptIn(in *avd.Instance, settings instsettings.Settings) bool {
+	return stockKernelSUAllowed(in, settings) && settings.Source(instsettings.KeyNextKernelSU) == instsettings.File
+}
+
+type stockModules struct {
+	profile, names, openGL bool
+}
+
+func (s stockModules) any() bool { return s.profile || s.names || s.openGL }
+
+func selectStockModules(in *avd.Instance, settings instsettings.Settings) stockModules {
+	var s stockModules
+	if !stockKernelSUAllowed(in, settings) {
+		return s
 	}
-	_, known := avd.LookupDeviceProfile(in.DeviceProfile())
-	return known || in.DeviceNames().HasValues()
+	s.openGL = in.GraphicsBackend() == avd.GraphicsOpenGL
+	if stockProfileOptIn(in, settings) {
+		_, s.profile = avd.LookupDeviceProfile(in.DeviceProfile())
+		s.names = in.BootDeviceNames().HasValues()
+	}
+	return s
 }
 
-func (m *Manager) deviceProfilesAvailable(in *avd.Instance) bool {
+// Verify the shared components once per device-options read or update.
+func (m *Manager) deviceAvailability(in *avd.Instance) (profiles, openGL bool) {
 	if in.Engine.Runtime().Setup != engine.SetupStock {
-		return nextServicesAvailable(in)
+		return nextServicesAvailable(in), false
 	}
 	settings, _ := instsettings.Load(in.Dir, os.Getenv)
-	if !stockProfileOptIn(in, settings) {
-		return false
+	if !stockKernelSUAllowed(in, settings) {
+		return false, false
+	}
+	profiles = stockProfileOptIn(in, settings)
+	openGL = in.GraphicsBackend() != ""
+	if !profiles && !openGL {
+		return false, false
 	}
 	p, dir, err := m.nextKernelSU()
 	if err != nil {
-		return false
+		return false, false
 	}
 	for _, file := range p.Files {
 		if !file.IsManager {
 			if _, err := p.ReadVerified(dir, file.Name); err != nil {
-				return false
+				return false, false
 			}
 		}
 	}
-	return true
+	return profiles, openGL
 }
 
-func (m *Manager) prepareStockProfile(ctx context.Context, in *avd.Instance) (bool, error) {
+func (m *Manager) prepareStockModules(ctx context.Context, in *avd.Instance, modules stockModules) (bool, error) {
 	profile, dir, err := m.nextKernelSU()
 	if err != nil {
 		return false, err
 	}
 	g := m.guestIO(ctx, in.Index)
 	guest := ksu.GuestIO{Shell: g.shell, ADB: g.adb}
-	selected, known := avd.LookupDeviceProfile(in.DeviceProfile())
-	// Both modules can be pending at once. Apply them in one cold restart.
+	selected, _ := avd.LookupDeviceProfile(in.DeviceProfile())
+	// Stage all requested modules before the single cold restart.
 	trace := ksuTraceOf(bootTiming(ctx))
 	restart := false
-	if known {
+	if modules.profile {
 		restart, err = ksu.EnsureStockProfile(guest, profile, dir, trace, selected.ID)
 	}
-	if err == nil && in.DeviceNames().HasValues() {
+	if err == nil && modules.openGL {
+		var staged bool
+		staged, err = ksu.EnsureOpenGL(guest, profile, dir, trace)
+		restart = restart || staged
+	}
+	if err == nil && modules.names {
 		var staged bool
 		staged, err = ksu.EnsureDeviceNames(guest, profile, dir, trace)
 		restart = restart || staged
@@ -75,10 +100,12 @@ func (m *Manager) prepareStockProfile(ctx context.Context, in *avd.Instance) (bo
 	if restart {
 		return true, nil
 	}
-	if name := m.missingBootName(ctx, in); name != "" {
-		return false, errs.Newf(errs.LaunchFailed, "实例 %d 未应用 CPU 或 GPU 名称（%s），请检查 KernelSU 和 ANGLE，或清空名称后冷启动", in.Index, name)
+	if modules.names {
+		if name := m.missingBootName(ctx, in); name != "" {
+			return false, errs.Newf(errs.LaunchFailed, "实例 %d 未应用 CPU 或 GPU 名称（%s），请检查 KernelSU 和 ANGLE，或清空名称后冷启动", in.Index, name)
+		}
 	}
-	if known && !m.bootModelMatches(ctx, in, selected) {
+	if modules.profile && !m.bootModelMatches(ctx, in, selected) {
 		return false, errs.Newf(errs.LaunchFailed, "实例 %d：Android 未应用所选机型 %s，请检查 KernelSU 或恢复默认后冷启动", in.Index, in.DeviceProfile())
 	}
 	return false, nil

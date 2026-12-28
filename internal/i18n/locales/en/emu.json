@@ -1,4 +1,7 @@
 {
+  "图形后端仅适用于使用硬件渲染的 Linux 新引擎 Google Play 实例": "Graphics backend selection requires a Linux Next Google Play instance with host rendering.",
+  "OpenGL 不可用，请检查 KernelSU 组件和实例是否禁用了 KernelSU": "OpenGL is unavailable. Check the KernelSU components and whether this instance has KernelSU disabled.",
+  "实例 %d 未确认图形后端 %s，请检查镜像和组件后重新冷启动": "Instance %d could not confirm graphics backend %s. Check the image and components and cold boot again.",
   "实例 %d 未应用 CPU 或 GPU 名称（%s），请检查 KernelSU 和 ANGLE，或清空名称后冷启动": "Instance %d did not apply the CPU or GPU names (%s). Check KernelSU and ANGLE, or clear the names and cold boot.",
   "CPU 和 GPU 名称设置仅适用于 Linux 新引擎": "CPU and GPU names are only available on Linux Next.",
   "此实例使用旧版 Linux 模拟器数据盘，请保留原文件并新建 Next 实例": "This instance uses an older Linux emulator disk. Keep the original files and create a new Next instance.",

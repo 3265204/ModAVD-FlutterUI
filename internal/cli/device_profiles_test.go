@@ -32,3 +32,22 @@ func TestIndependentDeviceNameFlags(t *testing.T) {
 		t.Fatalf("request = %+v, err = %v", req, err)
 	}
 }
+
+func TestGraphicsBackendCLI(t *testing.T) {
+	for input, want := range map[string]string{
+		"opengl": "opengl", "Vulkan": "vulkan", "": "", "auto": "", "vk": "", "opengl --gpu host": "",
+	} {
+		inv, err := parseArgs([]string{"set", "2", "--graphics-backend=" + input})
+		if err != nil {
+			t.Fatal(err)
+		}
+		req, err := buildUpdateRequest(inv)
+		if want == "" {
+			if err == nil {
+				t.Errorf("accepted %q", input)
+			}
+		} else if err != nil || req.GraphicsBackend == nil || *req.GraphicsBackend != want || req.FPS != nil || req.DeviceProfile != nil || req.DeviceNames.Changed() {
+			t.Errorf("backend %q: %+v, %v", input, req, err)
+		}
+	}
+}

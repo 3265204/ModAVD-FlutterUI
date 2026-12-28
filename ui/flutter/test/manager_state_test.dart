@@ -772,12 +772,13 @@ void main() {
       manager.api.deviceOptions = {
         ...options,
         'hardware_presets': {'pixel-11-pro': preset},
+        'opengl_available': true,
       };
       manager.api.current = {
         ...manager.api.current,
         'engine': 'next',
         'engine_caps': {...limits, 'known': true},
-        'config': {'soc_model': 'Original CPU'},
+        'config': {'soc_model': 'Original CPU', 'graphics_backend': 'vulkan'},
       };
       manager.instances = [manager.api.current];
       addTearDown(manager.api.close);
@@ -792,6 +793,7 @@ void main() {
       expect(find.byKey(const ValueKey('device_profile')), findsNothing);
       await toggleAdvanced(t, shell);
       await pick(t, 'device_profile', 'Pixel 11 Pro');
+      await pick(t, 'graphics_backend', 'OpenGL');
       expect(find.text('Original CPU'), findsOneWidget);
       Future<void> tapKey(String key) async {
         final control = find.byKey(ValueKey(key));
@@ -811,6 +813,11 @@ void main() {
       await t.pumpAndSettle();
       await t.enterText(gpu, 'Custom GPU (TM) 9');
       await t.pumpAndSettle();
+      await toggleAdvanced(t, shell);
+      expect(find.byKey(const ValueKey('graphics_backend')), findsNothing);
+      await toggleAdvanced(t, shell);
+      expect(find.text('OpenGL'), findsOneWidget);
+      expect(find.text('Custom GPU (TM) 9'), findsOneWidget);
       final save = find.text(shell.strings.save);
       await t.ensureVisible(save);
       await t.pumpAndSettle();
@@ -818,6 +825,7 @@ void main() {
       await t.pumpAndSettle();
       expect(manager.api.writes.single.$2, {
         'device_profile': 'pixel-11-pro',
+        'graphics_backend': 'opengl',
         ...preset,
         'gl_renderer': 'Custom GPU (TM) 9',
       });
@@ -828,6 +836,77 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+
+  for (final available in [true, false]) {
+    testWidgets(
+      available
+          ? 'select OpenGL from default Vulkan without a profile or confirmation'
+          : 'reset to Vulkan even when OpenGL is no longer available',
+      (t) async {
+        final manager = _Session();
+        manager.api.deviceOptions = {
+          ...options,
+          'profile_available': false,
+          'opengl_available': available,
+        };
+        manager.api.current = {
+          ...manager.api.current,
+          'engine': 'next',
+          'engine_caps': {...limits, 'known': true},
+          'config': {'graphics_backend': available ? 'vulkan' : 'opengl'},
+        };
+        manager.instances = [manager.api.current];
+        addTearDown(manager.api.close);
+        await t.pumpWidget(Launcher(manager: manager));
+        await t.pumpAndSettle();
+        final shell = t.state<ShellState>(find.byType(Shell));
+        shell.openInstance(2);
+        await t.pumpAndSettle();
+        shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+        final operation = shell.editInstance(manager.instances.single);
+        await t.pumpAndSettle();
+        await toggleAdvanced(t, shell);
+        expect(
+          find.text(
+            available ? 'Vulkan' : shell.strings.unavailableSelection('OpenGL'),
+          ),
+          findsOneWidget,
+        );
+        await pick(t, 'graphics_backend', available ? 'OpenGL' : 'Vulkan');
+        expect(manager.api.writes, isEmpty);
+        final save = find.text(shell.strings.save);
+        await t.ensureVisible(save);
+        await t.pumpAndSettle();
+        await t.tap(save);
+        await t.pumpAndSettle();
+        expect(manager.api.writes.single.$2, {
+          'graphics_backend': available ? 'opengl' : 'vulkan',
+        });
+        shell.go(0);
+        await t.pumpAndSettle();
+        await operation;
+        await t.pumpWidget(const SizedBox.shrink());
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
+
+  test('backend changes preserve custom names and handle legacy settings', () {
+    for (final value in [null, 'unknown', 1, 'auto', 'opengl', 'vulkan']) {
+      final draft = DeviceDraft.from({
+        'config': {'graphics_backend': value, 'gl_renderer': 'GPU 1'},
+      });
+      expect(draft.changes, isEmpty);
+      if (const {'vulkan', 'opengl'}.contains(value)) {
+        expect(draft.graphics, value);
+        draft.graphics = value == 'opengl' ? 'vulkan' : 'opengl';
+        expect(draft.changes, {'graphics_backend': draft.graphics});
+        expect(draft.names['gl_renderer'], 'GPU 1');
+      } else {
+        expect(draft.graphics, isNull);
+      }
+    }
+  });
 
   test(
     'hardware draft clears only the edited field and ignores legacy capabilities',
@@ -881,6 +960,7 @@ void main() {
         }
         await toggleAdvanced(t, shell);
         expect(profile, findsOneWidget);
+        expect(find.byKey(const ValueKey('graphics_backend')), findsNothing);
         if (reset) {
           expect(
             find.text(shell.strings.unavailableSelection('Pixel 11 Pro')),

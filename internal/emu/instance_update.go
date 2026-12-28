@@ -39,7 +39,7 @@ func (m *Manager) Update(ctx context.Context, i int, req UpdateRequest) (*Update
 	diskChange := req.DataPartitionGB != nil || req.DataDiskAuto
 	serviceChange := req.AppKeepalive != nil || req.Diagnostics != nil
 	var growSpec engine.Spec
-	if serviceChange || diskChange || req.SmartMemoryOptimization != nil || req.DeviceNames.Changed() || req.DeviceProfile != nil || req.ShowWindowFPS != nil {
+	if serviceChange || diskChange || req.SmartMemoryOptimization != nil || req.GraphicsBackend != nil || req.DeviceNames.Changed() || req.DeviceProfile != nil || req.ShowWindowFPS != nil {
 		spec, err := strictEngineAt(m, i, "没有修改")
 		if err != nil {
 			return nil, err
@@ -47,6 +47,14 @@ func (m *Manager) Update(ctx context.Context, i int, req UpdateRequest) (*Update
 		entryEngine = spec.Kind
 		if req.ShowWindowFPS != nil && spec.Kind != engine.Next {
 			return nil, errs.New(errs.Unsupported, "Android 帧率显示仅适用于新引擎")
+		}
+		if req.GraphicsBackend != nil {
+			if spec.Kind != in.Engine {
+				return nil, errs.New(errs.Unsupported, "图形后端仅适用于使用硬件渲染的 Linux 新引擎 Google Play 实例")
+			}
+			if err := in.ValidateGraphicsBackend(*req.GraphicsBackend); err != nil {
+				return nil, err
+			}
 		}
 		if req.DeviceNames.Changed() {
 			if spec.Kind != in.Engine || !avd.DeviceNamesSupported(spec.Kind) {
@@ -59,8 +67,16 @@ func (m *Manager) Update(ctx context.Context, i int, req UpdateRequest) (*Update
 		if req.DeviceProfile != nil && (spec.Kind != engine.Next || spec.Kind != in.Engine) {
 			return nil, errs.New(errs.Unsupported, "机型预设仅适用于新引擎")
 		}
-		if (req.DeviceNames.HasValues() || (req.DeviceProfile != nil && *req.DeviceProfile != avd.DefaultDeviceProfile)) && !m.deviceProfilesAvailable(in) {
-			return nil, errs.New(errs.Unsupported, "机型预设需要 Google Play 镜像和 KernelSU")
+		needsProfile := req.DeviceNames.HasValues() || (req.DeviceProfile != nil && *req.DeviceProfile != avd.DefaultDeviceProfile)
+		needsOpenGL := req.GraphicsBackend != nil && *req.GraphicsBackend == avd.GraphicsOpenGL
+		if needsProfile || needsOpenGL {
+			profiles, openGL := m.deviceAvailability(in)
+			if needsOpenGL && !openGL {
+				return nil, errs.New(errs.Unsupported, "OpenGL 不可用，请检查 KernelSU 组件和实例是否禁用了 KernelSU")
+			}
+			if needsProfile && !profiles {
+				return nil, errs.New(errs.Unsupported, "机型预设需要 Google Play 镜像和 KernelSU")
+			}
 		}
 		if req.SmartMemoryOptimization != nil && *req.SmartMemoryOptimization && (spec.Kind != engine.Next || !smartMemorySupported(in)) {
 			return nil, errs.New(errs.Unsupported, "智能优化内存需要 Windows 新引擎、Google Play 镜像和 KernelSU")
@@ -107,11 +123,12 @@ func (m *Manager) Update(ctx context.Context, i int, req UpdateRequest) (*Update
 		}
 	}
 	if req.Title != nil || req.MemoryMB != nil || req.CPU != nil || req.FPS != nil || req.Resolution != nil || req.DPI != nil ||
-		req.Orientation != nil || req.DataPartitionGB != nil || req.DataDiskAuto || req.Sound != nil || req.DeviceNames.Changed() || req.DeviceProfile != nil {
+		req.Orientation != nil || req.DataPartitionGB != nil || req.DataDiskAuto || req.Sound != nil || req.GraphicsBackend != nil || req.DeviceNames.Changed() || req.DeviceProfile != nil {
 		options := avd.UpdateOptions{
 			Title: req.Title, MemoryMB: req.MemoryMB, CPU: req.CPU, FPS: req.FPS, Resolution: req.Resolution,
 			DPI: req.DPI, Orientation: req.Orientation, DataPartitionGB: req.DataPartitionGB,
-			DataDiskAuto: req.DataDiskAuto, Sound: req.Sound, DeviceProfile: req.DeviceProfile, DeviceNames: req.DeviceNames,
+			DataDiskAuto: req.DataDiskAuto, Sound: req.Sound, GraphicsBackend: req.GraphicsBackend,
+			DeviceProfile: req.DeviceProfile, DeviceNames: req.DeviceNames,
 		}
 		if growSpec.Kind == engine.Next {
 			applied, err = m.updateNextGrowth(ctx, i, growSpec, options)
@@ -267,6 +284,7 @@ func (m *Manager) instanceConfig(in *avd.Instance) (InstanceConfig, *jsonord.Obj
 	cfg := InstanceConfig{MemoryMB: avd.MemoryFor(m.Root, i), FPS: fps, FPSInvalid: fpsInvalid, Resolution: in.Resolution()}
 	if in.Engine == engine.Next {
 		cfg.DeviceProfile = in.DeviceProfile()
+		cfg.GraphicsBackend = in.GraphicsBackend()
 		if avd.DeviceNamesSupported(in.Engine) {
 			cfg.DeviceNames = in.DeviceNames()
 		}

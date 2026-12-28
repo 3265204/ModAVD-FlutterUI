@@ -178,7 +178,8 @@ func (m *Manager) launchPlanFor(ctx context.Context, inst *avd.Instance, setting
 			nextServices = &expect
 		}
 	}
-	if (modules && settings.NextKernelSU != "off") || launchWithProfile(inst, settings) {
+	stock := selectStockModules(inst, settings)
+	if (modules && settings.NextKernelSU != "off") || stock.any() {
 		ramdisk, err = m.nextRamdisk()
 		if err != nil {
 			return nil, err
@@ -212,9 +213,15 @@ func (m *Manager) launchPlanFor(ctx context.Context, inst *avd.Instance, setting
 	o := presentation.ArgsOptions
 	o.NextRamdisk = ramdisk
 	o.NextServiceID = serviceID
-	o.NextDeviceProfile = inst.DeviceProfile()
-	if launchWithProfile(inst, settings) {
-		o.NextDeviceNames = inst.DeviceNames()
+	if modules || stock.profile {
+		o.NextDeviceProfile = inst.DeviceProfile()
+	}
+	o.NextGraphicsBackend = inst.GraphicsBackend()
+	if o.NextGraphicsBackend == avd.GraphicsOpenGL && !stock.openGL {
+		o.NextGraphicsBackend = avd.GraphicsVulkan
+	}
+	if stock.names {
+		o.NextDeviceNames = inst.BootDeviceNames()
 		if err := o.NextDeviceNames.Validate(); err != nil {
 			return nil, err
 		}

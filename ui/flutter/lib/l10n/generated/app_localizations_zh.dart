@@ -2330,6 +2330,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsConflict => '这些设置已在其他地方变更。你的编辑仍在，请先核对最新配置再保存。';
 
   @override
+  String get graphicsBackend => '图形后端';
+
+  @override
+  String get graphicsBackendHint =>
+      '默认用 Vulkan。OpenGL 会在下次冷启动时加载 KernelSU，允许安卓 ADB shell 获取 root 权限。已填的 GPU 名称仅在 Vulkan 档生效。';
+
+  @override
+  String get openGLUnavailable =>
+      'OpenGL 需要通过校验的 KernelSU 组件。请检查组件和实例是否禁用了 KernelSU。';
+
+  @override
   String get hardwareNames => 'CPU 和 GPU 名称';
 
   @override
