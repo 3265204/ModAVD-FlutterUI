@@ -109,14 +109,11 @@ jobs:
         run: |
           $bad = gofmt -l .
           if ($bad) { $bad; throw 'gofmt required' }
-      # These two packages most often break because of the PR itself (a missing translation, a stale .syso). Run them
-      # on their own so that the 4 minute full run is not needed to find out; the full run repeats them for a few seconds.
-      - name: i18n and syso tests
-        if: env.FULL == 'true'
-        run: go test ./internal/i18n ./cmd/modavd-gui
       - name: go vet
         if: env.FULL == 'true'
         run: go vet ./...
+      # The two emu processes select complementary tests. All other packages, including i18n and
+      # cmd/modavd-gui, still run in full. Keep retry decisions and the timing summary in one place.
       # Guest shell script tests are skipped on Windows (Git's sh is far too slow); Linux and macOS run them.
       # scripts/ci-gotest.ps1 runs go test -json and reruns the tests that failed once. Only the tests listed in
       # scripts/ci-retry-allowlist.txt turn green when the rerun passes; any other failure still fails the step (the
@@ -124,7 +121,7 @@ jobs:
       - name: go test
         if: env.FULL == 'true'
         shell: pwsh
-        run: scripts/ci-gotest.ps1
+        run: scripts/ci-gotest.ps1 -ParallelEmu
       - name: go test json (timings)
         if: ${{ !cancelled() && env.FULL == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

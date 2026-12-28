@@ -22,14 +22,15 @@ func startFakeEmulator(t *testing.T) *fakeEmulator { return wintest.Start(t) }
 // overlayHarness runs RunOverlay on its own thread and lets the test run code on it.
 type overlayHarness struct {
 	o      *Overlay
-	ended  chan error
+	done   chan struct{}
+	err    error // written before closing done, read only after it closes
 	t      *testing.T
 	events chan struct{}
 }
 
 func startOverlay(t *testing.T, opt OverlayOptions) *overlayHarness {
 	t.Helper()
-	h := &overlayHarness{ended: make(chan error, 1), t: t, events: make(chan struct{}, 64)}
+	h := &overlayHarness{done: make(chan struct{}), t: t, events: make(chan struct{}, 64)}
 	ready := make(chan *Overlay, 1)
 	userWake, userTick := opt.Wake, opt.Tick
 	opt.Wake = func(o *Overlay) {
@@ -50,17 +51,27 @@ func startOverlay(t *testing.T, opt OverlayOptions) *overlayHarness {
 			userTick(o)
 		}
 	}
-	go func() { h.ended <- RunOverlay(opt) }()
+	// A test and its cleanup may both wait for exit. Closing done wakes both.
+	go func() {
+		h.err = RunOverlay(opt)
+		close(h.done)
+	}()
 	select {
 	case h.o = <-ready:
+	case <-h.done:
+		t.Fatalf("the overlay exited before startup: %v", h.err)
 	case <-time.After(10 * time.Second):
 		t.Fatal("the overlay did not start")
 	}
 	t.Cleanup(func() {
 		h.o.Quit()
 		select {
-		case <-h.ended:
+		case <-h.done:
+			if h.err != nil {
+				t.Errorf("RunOverlay: %v", h.err)
+			}
 		case <-time.After(10 * time.Second):
+			t.Error("the overlay did not exit during cleanup")
 		}
 	})
 	return h
@@ -484,10 +495,7 @@ func TestQuitSurvivesALostMessage(t *testing.T) {
 		Wake: func(o *Overlay) { o.Sync(specsFor(f)) }})
 	h.o.quit.Store(true) // as Quit does, without the PostMessage that would carry it
 	select {
-	case err := <-h.ended:
-		if err != nil {
-			t.Errorf("RunOverlay: %v", err)
-		}
+	case <-h.done:
 	case <-time.After(3 * time.Second):
 		t.Fatal("the loop did not end on the latched request")
 	}
@@ -536,7 +544,7 @@ func TestCloseAndEndSessionAskTheOverlayToEnd(t *testing.T) {
 				t.Fatal("OnClose was not called")
 			}
 			select {
-			case <-h.ended:
+			case <-h.done:
 			case <-time.After(5 * time.Second):
 				t.Fatal("the loop did not end")
 			}
