@@ -15,14 +15,12 @@ class DeviceOptionsPanel extends StatefulWidget {
     required this.draft,
     required this.update,
     required this.row,
-    this.divider,
   });
 
   final Future<Json> Function() read;
   final DeviceDraft draft;
   final StateSetter update;
   final PerformanceRowBuilder row;
-  final Widget? divider;
 
   @override
   State<DeviceOptionsPanel> createState() => _DeviceOptionsPanelState();
@@ -170,6 +168,6 @@ class _DeviceOptionsPanelState extends State<DeviceOptionsPanel> {
 
   Widget _render(Widget row, {Widget? extra}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [?widget.divider, row, ?extra],
+    children: [row, ?extra],
   );
 }

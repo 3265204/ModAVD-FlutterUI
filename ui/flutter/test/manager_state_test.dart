@@ -738,6 +738,14 @@ void main() {
     expect(settingsConflict(base, updated, ['device_profile']), isTrue);
   });
 
+  Future<void> toggleAdvanced(WidgetTester t, ShellState shell) async {
+    final advanced = find.text(shell.strings.advanced);
+    await t.ensureVisible(advanced);
+    await t.pumpAndSettle();
+    await t.tap(advanced);
+    await t.pumpAndSettle();
+  }
+
   Future<void> pick(WidgetTester t, String field, String label) async {
     final box = find.descendant(
       of: find.byKey(ValueKey(field)),
@@ -781,6 +789,8 @@ void main() {
       shell.redraw(() => shell.detailTab = DeviceTab.configuration);
       final operation = shell.editInstance(manager.instances.single);
       await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('device_profile')), findsNothing);
+      await toggleAdvanced(t, shell);
       await pick(t, 'device_profile', 'Pixel 11 Pro');
       expect(find.text('Original CPU'), findsOneWidget);
       Future<void> tapKey(String key) async {
@@ -857,22 +867,20 @@ void main() {
         final operation = shell.editInstance(manager.instances.single);
         await t.pumpAndSettle();
         expect(manager.api.writes, isEmpty);
-        final group = find.byKey(const ValueKey('performance-resource-panel'));
         final profile = find.byKey(const ValueKey('device_profile'));
-        expect(find.descendant(of: group, matching: profile), findsOneWidget);
+        expect(profile, findsNothing);
+        expect(manager.api.deviceReads, 0);
         if (!reset) {
           final custom = find.byKey(const ValueKey('performance-custom'));
           await t.ensureVisible(custom);
           await t.tap(custom);
           await t.pumpAndSettle();
           final refresh = find.byKey(const ValueKey('performance-fps-preset'));
-          expect(find.descendant(of: group, matching: refresh), findsOneWidget);
-          expect(
-            t.getTopLeft(profile).dy,
-            greaterThan(t.getBottomLeft(refresh).dy),
-          );
-          expect(manager.api.deviceReads, 1);
+          expect(refresh, findsOneWidget);
+          expect(profile, findsNothing);
         }
+        await toggleAdvanced(t, shell);
+        expect(profile, findsOneWidget);
         if (reset) {
           expect(
             find.text(shell.strings.unavailableSelection('Pixel 11 Pro')),
@@ -922,9 +930,12 @@ void main() {
       final operation = shell.editInstance(manager.instances.single);
       await t.pumpAndSettle();
       expect(find.text('1536'), findsOneWidget);
+      expect(manager.api.deviceReads, 0);
+      await toggleAdvanced(t, shell);
       expect(manager.api.deviceReads, 1);
       expect(find.byKey(const ValueKey('device_profile')), findsNothing);
       expect(find.text(shell.strings.deviceOptionsReadError), findsNothing);
+      await toggleAdvanced(t, shell);
       await typeResource(t, 'cpu', '7');
       final save = find.text(shell.strings.save);
       await t.ensureVisible(save);

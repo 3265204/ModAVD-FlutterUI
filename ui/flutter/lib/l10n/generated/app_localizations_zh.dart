@@ -190,7 +190,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get advanced => '高级';
+  String get advanced => '高级设置';
 
   @override
   String get requirementsUnavailable => '无法读取必需组件。';

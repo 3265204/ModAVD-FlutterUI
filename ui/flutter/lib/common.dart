@@ -434,7 +434,7 @@ extension Controls on ShellState {
     bool changes = false,
     String? Function(Json)? validate,
     bool wide = false,
-    Widget Function(StateSetter update)? performance,
+    PerformancePicker Function(StateSetter update)? performance,
     Json Function()? performanceChanges,
     bool inline = false,
     Future<bool> Function(Json)? beforeFinish,
