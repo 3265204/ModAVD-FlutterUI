@@ -66,9 +66,9 @@ jobs:
           flutter config --no-analytics --enable-linux-desktop
           flutter pub get --enforce-lockfile
           flutter analyze --no-pub
-          flutter test --no-pub test/manager_launch_test.dart test/managed_owner_test.dart \
-            test/creation_flow_test.dart test/backend_test.dart test/windows_frame_bench_test.dart \
-            test/update_settings_test.dart
+      - name: Run the full Flutter test suite
+        working-directory: ui/flutter
+        run: flutter test --no-pub --concurrency=4
       - name: Test and build Linux manager
         run: |
           python3 -I scripts/test_install_desktop.py

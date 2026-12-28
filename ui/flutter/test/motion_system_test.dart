@@ -444,15 +444,35 @@ void main() {
     m.reads.complete('next', installed: false);
     await t.pumpAndSettle();
     expect(find.text('下载缺失组件'), findsOneWidget);
-    await t.tap(find.text('经典 · Android 14'));
-    await t.pump();
+    final submit = find.byKey(const ValueKey('create-batch-submit'));
+    expect(t.widget<FilledButton>(submit).onPressed, isNull);
+    // The editor no longer offers an engine picker. Reopen it, then retry
+    // a failed requirements check while the new response is still pending.
+    await t.tap(find.text('取消').last);
+    await t.pumpAndSettle();
+    m.reads.replies.remove('next');
+    unawaited(shell.createBatch());
+    await t.pump(const Duration(milliseconds: 220));
     expect(find.text('下载缺失组件'), findsNothing);
     expect(find.text('读取中…'), findsOneWidget);
-    m.reads.complete('classic');
+    m.reads.replies.remove('next')!.completeError(const Problem('offline'));
+    await t.pumpAndSettle();
+    final retry = find.text(shell.strings.retry);
+    expect(t.widget<FilledButton>(submit).onPressed, isNull);
+    await t.ensureVisible(retry);
+    await t.tap(retry);
+    await t.pump();
+    expect(retry, findsNothing);
+    expect(find.text('读取中…'), findsOneWidget);
+    expect(t.widget<FilledButton>(submit).onPressed, isNull);
+    m.reads.complete('next');
     await t.pumpAndSettle();
     expect(find.byKey(const ValueKey('editor-page')), findsOneWidget);
     expect(find.text('下载缺失组件'), findsNothing);
-    expect(m.reads.calls, ['next', 'classic']);
+    expect(m.reads.calls, ['next', 'next', 'next']);
+    expect(t.widget<FilledButton>(submit).onPressed, isNotNull);
+    await t.tap(find.byKey(const ValueKey('performance-custom')));
+    await t.pumpAndSettle();
     // A real footer button, using the same native modal as Escape.
     await t.tap(find.text('取消').last);
     await t.pumpAndSettle();
@@ -602,8 +622,15 @@ void main() {
       expect(statusX(), closeTo(initialX, .1));
       final shownAccent = t.getSize(marker).height;
       expect(shownAccent, closeTo(18 * .56, .1));
+      // At this width, CPU, memory and FPS disappear together. Their
+      // combined width exceeds the dock by 4 px, so Status moves right.
+      const collapsed = 78 + 92 + 76;
       void matchingAccents(double x) {
         final panelProgress = (start.right - x) / 242;
+        expect(
+          statusX(),
+          closeTo(initialX + (collapsed - 242) * panelProgress, .1),
+        );
         final markerProgress =
             (t.getSize(marker).height - shownAccent) / (18 - shownAccent);
         expect(markerProgress, closeTo(panelProgress, .015));
@@ -612,12 +639,12 @@ void main() {
       await t.pump(const Duration(milliseconds: 16));
       final at16 = t.getRect(list).right;
       final x16 = statusX();
-      expect(x16, lessThan(initialX));
+      expect(x16, greaterThan(initialX));
       expect(t.getRect(dock).left, closeTo(at16, 1));
       matchingAccents(at16);
       await t.pump(const Duration(milliseconds: 16));
       final first = t.getRect(list).right;
-      expect(statusX(), lessThan(x16));
+      expect(statusX(), greaterThan(x16));
       expect(first, lessThan(at16));
       // Neither a dead first frame (.28) nor the .27 jump. Check the actual
       // rendered 242px dock, not just the unit spring's timing.
@@ -673,7 +700,7 @@ void main() {
       await t.pumpAndSettle();
       final end = t.getRect(list).right;
       expect(end, closeTo(start.right - 242, 1));
-      expect(statusX(), closeTo(initialX - 242 + 92 + 76, .1));
+      expect(statusX(), closeTo(initialX - 242 + collapsed, .1));
       // QA evidence from a real rendered Launcher with an inert test backend.
       final edgeSamples = [
         start.right,
