@@ -12,28 +12,12 @@ import (
 	"modavd/internal/instsettings"
 )
 
-// Auto means stock on Linux, even when the optional files have been installed.
-// Returning to the system profile must also remove the guest ramdisk override.
-func stockProfileOptIn(in *avd.Instance, settings instsettings.Settings) bool {
-	return in.NextPlay() && in.Engine.Runtime().Setup == engine.SetupStock &&
-		!settings.Unreadable() && !settings.Invalid(instsettings.KeyNextKernelSU) &&
-		settings.Source(instsettings.KeyNextKernelSU) == instsettings.File && settings.NextKernelSU == "on"
-}
-
-func launchWithProfile(in *avd.Instance, settings instsettings.Settings) bool {
-	if !stockProfileOptIn(in, settings) {
-		return false
-	}
-	_, known := avd.LookupDeviceProfile(in.DeviceProfile())
-	return known
-}
-
 func (m *Manager) deviceProfilesAvailable(in *avd.Instance) bool {
 	if in.Engine.Runtime().Setup != engine.SetupStock {
 		return nextServicesAvailable(in)
 	}
 	settings, _ := instsettings.Load(in.Dir, os.Getenv)
-	if !stockProfileOptIn(in, settings) {
+	if !ksu.StockProfileOptIn(in, settings) {
 		return false
 	}
 	p, dir, err := m.nextKernelSU()

@@ -552,7 +552,13 @@ sdk/emulator/
 
 Linux Next 默认使用系统机型。实验性的机型选择仅在 Google Play 镜像、内核匹配且 KernelSU 组件通过校验时可用。当前匹配的组件为 `ksuinit`、`ksud` 和 `kernelsu.ko`，目录是 `<根目录>/sdk/emulator/engine-next/kernelsu/3.3.2/android16-6.12/`。机型功能不需要 `manager.apk`。
 
-请先备份实例，在该实例的 `modavd.toml` 的 `[guest]` 下明确设置 `next_kernelsu = "on"`，再从机型列表选择内置预设。首次启用会多一次冷启动。改回系统默认机型并重新开机就会使用原始启动镜像，已安装的客体文件会保留。选择预设时，KernelSU 会给客体 ADB shell 高权限，不给普通应用授权。游戏可能限制这类运行环境。机型预设会设置 Android 报告的制造商、品牌和型号。
+请先备份实例。要选择机型预设，仍需在实例的 `modavd.toml` 的 `[guest]` 下明确设置 `next_kernelsu = "on"`。机型预设会设置 Android 报告的制造商、品牌和型号。
+
+Android 17 x86_64 Google Play 实例默认优先用 Digitalis 做 ARM64 转译。请准备上面的 KernelSU 文件，并把 [Digitalis v1.2.5](https://github.com/ModAVD/ModAVDDigitalis/releases/tag/v1.2.5) 的 ZIP 核对后解压到 `<根目录>/sdk/emulator/engine-next/digitalis/`，使其中直接包含 `SHA256SUMS` 和 `system/`。启动时不会下载组件。自动模式会逐项校验文件，并要求摘要匹配整包清单中的 Digitalis 记录。没有清单或没有该记录时，只自动接受官方 v1.2.5。
+
+在 `[guest]` 下省略 `next_translator` 和 `next_kernelsu` 或都设为 `"auto"`，管理器就能为通过校验的 Digitalis 自动加载 KernelSU。首次安装或更新模块时会多一次冷启动。缺少组件或校验不通过时直接使用 Google 原生转译。若安装或开机后验证失败，管理器会再冷启动一次改用 Google，下次启动重新检查。设 `next_translator = "google"` 可固定用原生转译。显式设为 `"digitalis"` 允许通过校验的自定义组件，组件损坏或未生效时会报错。
+
+KernelSU 会让客体 ADB shell 获得 root，普通应用默认没有授权。游戏可能限制这类环境。设 `next_kernelsu = "off"` 后冷启动可关闭 KernelSU 和 Digitalis 并恢复原始启动镜像，已安装的客体文件会保留。
 
 搭配支持此功能的 Linux Next 命令行程序时，机型下方会显示「CPU 和 GPU 名称」。选好机型后点「填入机型预设」，即可填入四个建议值。可以分别修改，也可以点「清空名称」。单独切换机型会保留手填值。空白项在下次冷启动时沿用镜像值。旧版命令行程序不提供名称设置时，界面隐藏这些字段。
 

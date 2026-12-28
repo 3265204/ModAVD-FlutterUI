@@ -549,7 +549,13 @@ With the instance off, set `hw.gpu.mode=host` (default) or `hw.gpu.mode=software
 
 Linux Next uses the system model by default. Experimental device profiles require a Play image, a matching kernel and verified KernelSU files. Place `ksuinit`, `ksud` and `kernelsu.ko` in `<root>/sdk/emulator/engine-next/kernelsu/3.3.2/android16-6.12/` for the current profile. Device profiles do not require `manager.apk`.
 
-Back up the instance and explicitly set `next_kernelsu = "on"` under `[guest]` in its `modavd.toml`, then choose a preset. First use takes one extra cold boot. Selecting the system default and cold booting restores the stock boot image and leaves installed guest files in place. With a preset active, KernelSU gives elevated access to the guest ADB shell only. Games may restrict this environment. The model preset sets the Android manufacturer, brand and model.
+Back up the instance first. Device presets still require explicit `next_kernelsu = "on"` under `[guest]` in the instance's `modavd.toml`. A preset sets the manufacturer, brand and model reported by Android.
+
+Android 17 x86_64 Google Play instances prefer Digitalis for ARM64 translation by default. Install the KernelSU files above, verify the [Digitalis v1.2.5](https://github.com/ModAVD/ModAVDDigitalis/releases/tag/v1.2.5) ZIP and extract it so that `<root>/sdk/emulator/engine-next/digitalis/` directly contains `SHA256SUMS` and `system/`. The manager does not download components at startup. Auto verifies each file and requires a match with the Digitalis entry in the package manifest. If there is no manifest or no such entry, Auto accepts only the official v1.2.5 release.
+
+Omit both `next_translator` and `next_kernelsu` under `[guest]` or set them to `"auto"` to load KernelSU automatically for verified Digitalis. First install or a module update takes one extra cold boot. Missing or invalid components cause an immediate fallback to the stock Google translator. If installation or verification in the guest fails, the manager cold boots once more with Google and checks again on the next start. Set `next_translator = "google"` to use stock translation. Explicit `"digitalis"` allows verified custom builds and reports an error if the component is broken or inactive.
+
+KernelSU gives the guest ADB shell root access. Apps have no grant by default. Games may restrict this environment. Set `next_kernelsu = "off"` and cold boot to disable KernelSU and Digitalis and restore the stock boot image. Installed guest files remain in place.
 
 With a compatible Linux Next CLI, the device model settings also include **CPU and GPU names**. Select a model and choose **Use model preset** to fill four suggested names. Edit them individually or use **Clear names**. Selecting a different model alone preserves your edits. Blank fields use image defaults on the next cold boot. Older CLIs without name support keep the fields hidden.
 

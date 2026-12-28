@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"modavd/internal/avd"
+	"modavd/internal/emu/ksu"
 	"modavd/internal/emu/precheck"
 	"modavd/internal/engine"
 	"modavd/internal/errs"
@@ -24,8 +25,11 @@ import (
 // adbServerStartTimeout is how long a launch waits for the private server (AUTO-MAS ensure_adb_server default).
 const adbServerStartTimeout = 20 * time.Second
 
+type stockModulesKey struct{}
+
 // launchPlan is what prepareLaunch settled before emulator.exe is started.
 type launchPlan struct {
+	stock        ksu.StockModules
 	engine       engine.Kind
 	args         []string
 	env          []string // added to emulatorEnv: KeepGuestTimeZoneEnv (regionalLaunch), modavd.toml's (EmulatorEnv), the keymap's
@@ -178,11 +182,14 @@ func (m *Manager) launchPlanFor(ctx context.Context, inst *avd.Instance, setting
 			nextServices = &expect
 		}
 	}
-	if (modules && settings.NextKernelSU != "off") || launchWithProfile(inst, settings) {
+	var stock ksu.StockModules
+	if spec.Setup == engine.SetupStock {
+		stock, ramdisk, err = m.ksuService().PlanStockModules(inst, settings)
+	} else if modules && settings.NextKernelSU != "off" {
 		ramdisk, err = m.nextRamdisk()
-		if err != nil {
-			return nil, err
-		}
+	}
+	if err != nil {
+		return nil, err
 	}
 	port := m.Root.Ports().Console(i)
 	busy, err := host.BusyPorts([]int{port, port + 1, port + 2})
@@ -212,7 +219,10 @@ func (m *Manager) launchPlanFor(ctx context.Context, inst *avd.Instance, setting
 	o := presentation.ArgsOptions
 	o.NextRamdisk = ramdisk
 	o.NextServiceID = serviceID
-	o.NextDeviceProfile = inst.DeviceProfile()
+	if modules || stock.Profile {
+		o.NextDeviceProfile = inst.DeviceProfile()
+	}
+	o.NextDigitalis = stock.DigitalisDigest()
 	o.NextHostComposerOff = settings.NextHostComposer == "off"
 	span := bootTiming(ctx).Begin("balloon-launch-plan")
 	o.NextBalloon = m.nextBalloonEnabled(settings, ramdisk)
@@ -247,7 +257,7 @@ func (m *Manager) launchPlanFor(ctx context.Context, inst *avd.Instance, setting
 	}
 
 	env := presentation.LogAndEnvironment(inst, k, memoryMB, settings, regionalEnv, args, m.Log)
-	return &launchPlan{engine: k, args: args, env: env, logPath: logPath, memoryMB: memoryMB, nextServices: nextServices}, nil
+	return &launchPlan{engine: k, args: args, env: env, logPath: logPath, memoryMB: memoryMB, nextServices: nextServices, stock: stock}, nil
 }
 
 // Only the Play KernelSU module can load the guest driver. Even a

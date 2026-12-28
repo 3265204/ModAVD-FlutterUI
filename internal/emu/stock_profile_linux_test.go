@@ -13,6 +13,7 @@ import (
 
 	"modavd/internal/avd"
 	"modavd/internal/emu/hostlaunch"
+	"modavd/internal/emu/ksu"
 	"modavd/internal/engine"
 	"modavd/internal/errs"
 	"modavd/internal/instsettings"
@@ -48,18 +49,19 @@ func TestStockProfileOptIn(t *testing.T) {
 				}
 			}
 			// The shared settings resolver also returns "on" for auto. Only
-			// a valid per-instance choice is consent to load the extra files.
+			// an explicit choice enables the device overrides.
 			settings, _ := instsettings.Load(in.Dir, func(string) string { return "" })
-			if got := stockProfileOptIn(in, settings); got != tc.optIn {
+			if got := ksu.StockProfileOptIn(in, settings); got != tc.optIn {
 				t.Fatalf("opt-in = %t, want %t", got, tc.optIn)
 			}
-			launch := launchWithProfile(in, settings)
+			launch := ksu.SelectStockModules(in, settings).Profile
 			if launch != tc.launch {
 				t.Fatalf("launch with profile = %t, want %t", launch, tc.launch)
 			}
-			options := hostlaunch.ArgsOptions{GPUMode: "host", NextDeviceProfile: in.DeviceProfile()}
+			options := hostlaunch.ArgsOptions{GPUMode: "host"}
 			if launch {
 				options.NextRamdisk = "fixture.img"
+				options.NextDeviceProfile = in.DeviceProfile()
 			}
 			args, err := launchArgsFor(in.Engine, in, 23010, 4096, options)
 			if err != nil {
