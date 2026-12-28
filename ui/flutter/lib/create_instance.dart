@@ -730,8 +730,12 @@ extension CreateInstance on ShellState {
                             reason,
                             bad,
                             action: strings.retry,
-                            onTap: () =>
-                                redrawBatch(() => requirements = check(engine)),
+                            onTap: () {
+                              final retry = check(engine);
+                              redrawBatch(() {
+                                requirements = retry;
+                              });
+                            },
                           ),
                         ],
                       ],

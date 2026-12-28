@@ -142,9 +142,7 @@ void main() {
     }
   });
 
-  testWidgets('Latin and code remain distinct, with Windows Chinese fallback', (
-    t,
-  ) async {
+  testWidgets('Latin and code retain ordered Chinese fallbacks', (t) async {
     const paragraph = TextStyle(
       fontFamily: ManagerTypography.latin,
       fontFamilyFallback: ManagerTypography.fallback,
@@ -160,6 +158,9 @@ void main() {
     expect(ManagerTypography.fallback, [
       'Microsoft YaHei UI',
       'Microsoft YaHei',
+      'Noto Sans CJK SC',
+      'Source Han Sans SC',
+      'WenQuanYi Micro Hei',
     ]);
     expect(_width('IIII', paragraph), lessThan(_width('WWWW', paragraph)));
     expect(_width('IIII', mono), closeTo(_width('WWWW', mono), .01));
@@ -258,11 +259,13 @@ void main() {
     await t.tap(action);
     await t.pumpAndSettle();
     final content = find.byWidgetPredicate(
-      (w) => w is SelectableText && (w.data?.contains('DEV_FIXTURE_') ?? false),
+      (w) =>
+          w is SelectableText &&
+          (w.textSpan?.toPlainText().contains('DEV_FIXTURE_') ?? false),
     );
     expect(content, findsOneWidget);
     final widget = t.widget<SelectableText>(content);
-    expect(widget.data, contains('模拟器就绪'));
+    expect(widget.textSpan!.toPlainText(), contains('模拟器就绪'));
     expect(widget.style!.fontFamily, ManagerTypography.mono);
     expect(widget.style!.fontFamilyFallback, ManagerTypography.fallback);
     expect(_variableWeight(widget.style!), 450);
