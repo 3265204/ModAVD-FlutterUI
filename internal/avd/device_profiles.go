@@ -1,5 +1,7 @@
 package avd
 
+import "modavd/internal/root"
+
 // DeviceProfile overrides only public Android Build identity fields.
 type DeviceProfile struct {
 	ID           string `json:"id"`
@@ -17,7 +19,7 @@ const (
 
 // Keep existing IDs readable when upgrading from a development build.
 func DeviceProfiles() []DeviceProfile {
-	return []DeviceProfile{
+	profiles := []DeviceProfile{
 		{"pixel-11-pro", "Google Pixel 11 Pro", "Google", "google", "Pixel 11 Pro"},
 		{"galaxy-s26-ultra", "Samsung Galaxy S26 Ultra", "samsung", "samsung", "SM-S948B"},
 		{"xiaomi-18", "Xiaomi 18", "Xiaomi", "Xiaomi", "M261DB"},
@@ -32,6 +34,11 @@ func DeviceProfiles() []DeviceProfile {
 		{"xiaomi-14", "Xiaomi 14", "Xiaomi", "Xiaomi", "23127PN0CG"},
 		{"oneplus-12", "OnePlus 12", "OnePlus", "OnePlus", "CPH2581"},
 	}
+	// Only Linux ships the stock profile module with the additional selector.
+	if root.CurrentPlatform().Linux() {
+		profiles = append(profiles, DeviceProfile{"iqoo-13", "iQOO 13", "vivo", "vivo", "V2408A"})
+	}
+	return profiles
 }
 
 func LookupDeviceProfile(id string) (DeviceProfile, bool) {

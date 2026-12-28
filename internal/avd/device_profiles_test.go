@@ -3,7 +3,29 @@ package avd
 import (
 	"regexp"
 	"testing"
+
+	"modavd/internal/root"
 )
+
+func TestIQOO13Profile(t *testing.T) {
+	profile, ok := LookupDeviceProfile("iqoo-13")
+	names, hasNames := DeviceNamePresets()["iqoo-13"]
+	if !root.CurrentPlatform().Linux() {
+		if ok || hasNames {
+			t.Fatal("iQOO 13 requires the updated Linux stock module")
+		}
+		return
+	}
+	if !ok || profile.Name != "iQOO 13" || profile.Manufacturer != "vivo" || profile.Brand != "vivo" || profile.Model != "V2408A" {
+		t.Fatalf("iQOO 13 profile: %+v", profile)
+	}
+	want := []string{"QTI", "SM8750", "Qualcomm", "Adreno (TM) 830"}
+	for i, f := range names.Fields() {
+		if !hasNames || f.Value == nil || *f.Value != want[i] {
+			t.Errorf("unexpected iQOO 13 %s, want %q", f.Key, want[i])
+		}
+	}
+}
 
 func TestNextDeviceProfiles(t *testing.T) {
 	ids := map[string]bool{}

@@ -57,6 +57,12 @@ func TestStockProfileOptIn(t *testing.T) {
 			if launch != tc.launch {
 				t.Fatalf("launch with profile = %t, want %t", launch, tc.launch)
 			}
+			// A saved SoC alone needs the names module, under exactly the same opt-in.
+			in.Config.Set("modavd.soc_model", "SM8650")
+			if got := launchWithProfile(in, settings); got != tc.optIn {
+				t.Fatalf("launch with names = %t, want %t", got, tc.optIn)
+			}
+			in.Config.Set("modavd.soc_model", "")
 			options := hostlaunch.ArgsOptions{GPUMode: "host", NextDeviceProfile: in.DeviceProfile()}
 			if launch {
 				options.NextRamdisk = "fixture.img"

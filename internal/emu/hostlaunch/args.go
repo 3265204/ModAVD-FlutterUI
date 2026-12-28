@@ -106,6 +106,7 @@ type ArgsOptions struct {
 	NextPlay            bool
 	NextRamdisk         string
 	NextServiceID       string
+	NextDeviceNames     avd.DeviceNames
 	NextDeviceProfile   string
 	NextHostComposerOff bool   // opt out of gfxstream composition on this Next boot
 	NextBalloon         bool   // enable free page reporting on this Next boot
@@ -158,6 +159,7 @@ func NextArgs(avdName string, console, memoryMB int, o ArgsOptions, qemuExtra ..
 	if o.NextPlay {
 		args = append(args, "-append", fmt.Sprintf("sysctl.vm.dirty_expire_centisecs=%d sysctl.vm.dirty_writeback_centisecs=%d", guesttune.DirtyExpireCs, guesttune.DirtyWritebackCs))
 		if o.NextRamdisk != "" {
+			args[len(args)-1] += o.NextDeviceNames.BootArgs()
 			if profile, ok := avd.LookupDeviceProfile(o.NextDeviceProfile); ok {
 				args[len(args)-1] += " " + avd.DeviceProfileBootArg + profile.ID
 			}

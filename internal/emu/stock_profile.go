@@ -13,7 +13,7 @@ import (
 )
 
 // Auto means stock on Linux, even when the optional files have been installed.
-// Returning to the system profile must also remove the guest ramdisk override.
+// Clear the profile and all four names to return to the original ramdisk.
 func stockProfileOptIn(in *avd.Instance, settings instsettings.Settings) bool {
 	return in.NextPlay() && in.Engine.Runtime().Setup == engine.SetupStock &&
 		!settings.Unreadable() && !settings.Invalid(instsettings.KeyNextKernelSU) &&
@@ -25,7 +25,7 @@ func launchWithProfile(in *avd.Instance, settings instsettings.Settings) bool {
 		return false
 	}
 	_, known := avd.LookupDeviceProfile(in.DeviceProfile())
-	return known
+	return known || in.DeviceNames().HasValues()
 }
 
 func (m *Manager) deviceProfilesAvailable(in *avd.Instance) bool {
@@ -56,15 +56,29 @@ func (m *Manager) prepareStockProfile(ctx context.Context, in *avd.Instance) (bo
 		return false, err
 	}
 	g := m.guestIO(ctx, in.Index)
-	restart, err := ksu.EnsureStockProfile(ksu.GuestIO{Shell: g.shell, ADB: g.adb}, profile, dir, ksuTraceOf(bootTiming(ctx)))
+	guest := ksu.GuestIO{Shell: g.shell, ADB: g.adb}
+	selected, known := avd.LookupDeviceProfile(in.DeviceProfile())
+	// Both modules can be pending at once. Apply them in one cold restart.
+	trace := ksuTraceOf(bootTiming(ctx))
+	restart := false
+	if known {
+		restart, err = ksu.EnsureStockProfile(guest, profile, dir, trace, selected.ID)
+	}
+	if err == nil && in.DeviceNames().HasValues() {
+		var staged bool
+		staged, err = ksu.EnsureDeviceNames(guest, profile, dir, trace)
+		restart = restart || staged
+	}
 	if err != nil {
 		return false, errs.Wrap(errs.LaunchFailed, err, "新引擎 KernelSU 初始化失败："+err.Error())
 	}
 	if restart {
 		return true, nil
 	}
-	selected, ok := avd.LookupDeviceProfile(in.DeviceProfile())
-	if !ok || !m.bootModelMatches(ctx, in, selected) {
+	if name := m.missingBootName(ctx, in); name != "" {
+		return false, errs.Newf(errs.LaunchFailed, "实例 %d 未应用 CPU 或 GPU 名称（%s），请检查 KernelSU 和 ANGLE，或清空名称后冷启动", in.Index, name)
+	}
+	if known && !m.bootModelMatches(ctx, in, selected) {
 		return false, errs.Newf(errs.LaunchFailed, "实例 %d：Android 未应用所选机型 %s，请检查 KernelSU 或恢复默认后冷启动", in.Index, in.DeviceProfile())
 	}
 	return false, nil
