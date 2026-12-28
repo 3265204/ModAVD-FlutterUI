@@ -15,14 +15,12 @@ class DeviceOptionsPanel extends StatefulWidget {
     required this.draft,
     required this.update,
     required this.row,
-    this.divider,
   });
 
   final Future<Json> Function() read;
   final DeviceDraft draft;
   final StateSetter update;
   final PerformanceRowBuilder row;
-  final Widget? divider;
 
   @override
   State<DeviceOptionsPanel> createState() => _DeviceOptionsPanelState();
@@ -118,8 +116,9 @@ class _DeviceOptionsPanelState extends State<DeviceOptionsPanel> {
         if (snapshot.error case Problem(status: 404 || 405)) {
           return const SizedBox.shrink();
         }
-        return _render(
-          widget.row(strings.deviceModel, Text(strings.deviceOptionsReadError)),
+        return widget.row(
+          strings.deviceModel,
+          Text(strings.deviceOptionsReadError),
         );
       }
       if (options == null) return const SizedBox.shrink();
@@ -135,41 +134,69 @@ class _DeviceOptionsPanelState extends State<DeviceOptionsPanel> {
           options.profiles[draft.profile] ?? draft.profile,
         );
       }
-      return _render(
-        KeyedSubtree(
-          key: const ValueKey('device_profile'),
-          child: widget.row(
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _selector(
+            'device_profile',
             strings.deviceModel,
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 288),
-                child: Semantics(
-                  label: strings.deviceModel,
-                  child: choice(
-                    profiles,
-                    draft.profile,
-                    (value) => widget.update(() => draft.profile = value),
-                    width: double.infinity,
-                    enabled: profiles.length > 1,
-                  ),
-                ),
-              ),
-            ),
+            profiles,
+            draft.profile,
+            (value) => widget.update(() => draft.profile = value),
           ),
-        ),
-        extra:
-            options.hardware != null &&
-                (options.profileAvailable ||
-                    draft.names.values.any((v) => v.isNotEmpty))
-            ? _names(options)
-            : null,
+          if (draft.graphics case final backend?)
+            _selector(
+              'graphics_backend',
+              strings.graphicsBackend,
+              {
+                'vulkan': 'Vulkan',
+                if (options.openGLAvailable) 'opengl': 'OpenGL',
+                if (!options.openGLAvailable && backend == 'opengl')
+                  'opengl': strings.unavailableSelection('OpenGL'),
+              },
+              backend,
+              (value) => widget.update(() => draft.graphics = value),
+              hint: options.openGLAvailable
+                  ? strings.graphicsBackendHint
+                  : strings.openGLUnavailable,
+            ),
+          if (options.hardware != null &&
+              (options.profileAvailable ||
+                  draft.names.values.any((v) => v.isNotEmpty)))
+            _names(options),
+        ],
       );
     },
   );
 
-  Widget _render(Widget row, {Widget? extra}) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [?widget.divider, row, ?extra],
+  Widget _selector(
+    String key,
+    String label,
+    Map<String, String> choices,
+    String selected,
+    ValueChanged<String> onChanged, {
+    String? hint,
+  }) => KeyedSubtree(
+    key: ValueKey(key),
+    child: widget.row(
+      label,
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 288),
+          child: Semantics(
+            label: label,
+            child: choice(
+              choices,
+              selected,
+              onChanged,
+              width: double.infinity,
+              enabled: choices.length > 1,
+            ),
+          ),
+        ),
+      ),
+      hint: hint,
+    ),
   );
 }

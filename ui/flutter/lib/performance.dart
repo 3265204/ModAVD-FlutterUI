@@ -69,8 +69,7 @@ String _gb(int mb) =>
 /// Reuse the performance section's standard row layout for instance settings.
 typedef PerformanceRowBuilder =
     Widget Function(String label, Widget value, {String? hint});
-typedef PerformanceAdditionalRowBuilder =
-    Widget Function(PerformanceRowBuilder row, Widget? divider);
+typedef AdvancedSettingsBuilder = Widget Function(PerformanceRowBuilder row);
 
 /// A controlled input. The configuration editor and batch wizard each own
 /// their respective draft and decide when, if ever, to write it.
@@ -88,7 +87,7 @@ class PerformancePicker extends StatelessWidget {
     this.onWindowFps,
     this.smartMemory,
     this.onSmartMemory,
-    this.additionalRow,
+    this.advanced,
   });
   final PerformanceMode mode;
   final PerformancePlan selected;
@@ -101,10 +100,16 @@ class PerformancePicker extends StatelessWidget {
   final ValueChanged<bool>? onWindowFps;
   final bool? smartMemory;
   final ValueChanged<bool>? onSmartMemory;
-  final PerformanceAdditionalRowBuilder? additionalRow;
+  final AdvancedSettingsBuilder? advanced;
+
+  bool get hasAdvancedSettings => advanced != null;
+  Widget get advancedSettings =>
+      Builder(builder: (context) => _build(context, showAdvanced: true));
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _build(context, showAdvanced: false);
+
+  Widget _build(BuildContext context, {required bool showAdvanced}) {
     final strings = context.strings;
     final frames = limits.fps.choices;
     final theme = FluentTheme.of(context);
@@ -242,13 +247,10 @@ class PerformancePicker extends StatelessWidget {
       );
     }
 
-    Widget panel(Widget child, {Key? key, Color? fill}) => DecoratedBox(
-      key: key,
+    Widget panel(Widget child) => DecoratedBox(
       decoration: BoxDecoration(
-        color: fill ?? sheet,
-        border: fill == Colors.transparent
-            ? null
-            : Border.all(color: tokens.cardStroke, width: tokens.strokeWidth),
+        color: sheet,
+        border: Border.all(color: tokens.cardStroke, width: tokens.strokeWidth),
         borderRadius: BorderRadius.circular(8),
       ),
       child: child,
@@ -306,6 +308,8 @@ class PerformancePicker extends StatelessWidget {
                     ),
             );
           }
+
+          if (showAdvanced) return advanced!(row);
 
           final customFields = mode == PerformanceMode.custom
               ? Column(
@@ -415,34 +419,15 @@ class PerformancePicker extends StatelessWidget {
                   ),
                 ),
               ),
-              if (additionalRow case final extra?)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: panel(
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        MotionPresence(
-                          key: const ValueKey('performance-custom-settings'),
-                          child: customFields,
-                        ),
-                        extra(row, customFields == null ? null : divider()),
-                      ],
-                    ),
-                    key: const ValueKey('performance-resource-panel'),
-                    fill: customFields == null ? Colors.transparent : null,
-                  ),
-                )
-              else
-                MotionPresence(
-                  key: const ValueKey('performance-custom-settings'),
-                  child: customFields == null
-                      ? null
-                      : Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: panel(customFields),
-                        ),
-                ),
+              MotionPresence(
+                key: const ValueKey('performance-custom-settings'),
+                child: customFields == null
+                    ? null
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: panel(customFields),
+                      ),
+              ),
               if (windowFps case final checked?) ...[
                 const SizedBox(height: 12),
                 panel(

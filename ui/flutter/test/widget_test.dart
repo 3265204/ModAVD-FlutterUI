@@ -446,7 +446,10 @@ void main() {
       expect(find.text('关闭实例'), findsOneWidget);
       await t.sendKeyEvent(LogicalKeyboardKey.escape);
       await t.pumpAndSettle();
-      await t.tap(find.text('测试 2').first, buttons: kSecondaryMouseButton);
+      final thirdTile = find.descendant(of: grid, matching: find.text('测试 2'));
+      await t.ensureVisible(thirdTile);
+      await t.pumpAndSettle();
+      await t.tap(thirdTile.hitTestable(), buttons: kSecondaryMouseButton);
       await t.pumpAndSettle();
       expect(find.text('模拟器  #2'), findsOneWidget);
       expect(

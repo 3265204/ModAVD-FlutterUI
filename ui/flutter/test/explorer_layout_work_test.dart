@@ -90,12 +90,10 @@ void main() {
               matching: find.byWidgetPredicate(
                 (w) =>
                     w is Positioned &&
-                    (tiles
-                        ? w.left == 6 && w.right == 6 && w.height == 49
-                        : w.left == 0 &&
-                              w.right == 0 &&
-                              w.top == 1 &&
-                              w.bottom == 1),
+                    w.left == 0 &&
+                    w.right == 0 &&
+                    w.top == (tiles ? 0 : 1) &&
+                    w.bottom == (tiles ? 0 : 1),
               ),
             ),
           )

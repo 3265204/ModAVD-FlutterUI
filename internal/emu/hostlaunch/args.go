@@ -106,6 +106,8 @@ type ArgsOptions struct {
 	NextPlay            bool
 	NextRamdisk         string
 	NextServiceID       string
+	NextDeviceNames     avd.DeviceNames
+	NextGraphicsBackend string
 	NextDeviceProfile   string
 	NextHostComposerOff bool   // opt out of gfxstream composition on this Next boot
 	NextBalloon         bool   // enable free page reporting on this Next boot
@@ -155,9 +157,18 @@ func NextArgs(avdName string, console, memoryMB int, o ArgsOptions, qemuExtra ..
 		"-grpc", strconv.Itoa(console + 2),
 		"-grpc-use-token",
 	}
+	rendererFeatures := nextRendererFeatures
 	if o.NextPlay {
 		args = append(args, "-append", fmt.Sprintf("sysctl.vm.dirty_expire_centisecs=%d sysctl.vm.dirty_writeback_centisecs=%d", guesttune.DirtyExpireCs, guesttune.DirtyWritebackCs))
+		linuxHost := root.CurrentPlatform().Linux() && gpu == "host"
 		if o.NextRamdisk != "" {
+			if linuxHost && o.NextGraphicsBackend == avd.GraphicsOpenGL {
+				// API 37 requires GuestAngle with Minigbm. Keep it enabled
+				// and provision host GL before selecting the guest driver.
+				rendererFeatures += ";GuestVulkanOnly:disabled"
+				args[len(args)-1] += " " + avd.OpenGLBootArg
+			}
+			args[len(args)-1] += o.NextDeviceNames.BootArgs()
 			if profile, ok := avd.LookupDeviceProfile(o.NextDeviceProfile); ok {
 				args[len(args)-1] += " " + avd.DeviceProfileBootArg + profile.ID
 			}
@@ -165,6 +176,9 @@ func NextArgs(avdName string, console, memoryMB int, o ArgsOptions, qemuExtra ..
 				args[len(args)-1] += " " + contract.NextServiceBootArg + o.NextServiceID
 			}
 			args = append(args, "-ramdisk", o.NextRamdisk)
+		}
+		if linuxHost && o.NextGraphicsBackend == avd.GraphicsVulkan {
+			args = append(args, "-feature", "GuestAngle,Vulkan")
 		}
 	}
 	if !o.Sound {
@@ -195,7 +209,7 @@ func NextArgs(avdName string, console, memoryMB int, o ArgsOptions, qemuExtra ..
 		"-feature", "-WiFiPacketStream",
 		"-feature", "-BluetoothEmulation",
 		"-feature", "-Uwb",
-		"-renderer-features", nextRendererFeatures,
+		"-renderer-features", rendererFeatures,
 	)
 	if root.CurrentPlatform().Linux() {
 		args = append(args, "-no-qt")
