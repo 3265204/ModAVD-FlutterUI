@@ -19,6 +19,10 @@ type Shell func(context.Context, string, time.Duration) (string, error)
 
 var ErrUnavailable = errors.New("foreground frame timings unavailable")
 
+// ErrNoSample indicates a valid observation without a stable foreground
+// surface. Unreadable or malformed replies must not give full-screen advice.
+var ErrNoSample = fmt.Errorf("%w: no stable surface", ErrUnavailable)
+
 type Result struct {
 	DisplayHz  float64 `json:"display_hz"`
 	RenderHz   float64 `json:"render_hz"`
@@ -76,7 +80,7 @@ dumpsys display | grep -E 'mActiveSfDisplayMode=|mActiveRenderFrameRate='`
 	// A repeated record for the same Activity is harmless.
 	for _, other := range resumed.FindAllStringSubmatch(out, -1) {
 		if other[1] != a[1] {
-			return target{}, ErrUnavailable
+			return target{}, ErrNoSample
 		}
 	}
 	pkg := a[2]
@@ -110,12 +114,12 @@ dumpsys display | grep -E 'mActiveSfDisplayMode=|mActiveRenderFrameRate='`
 			continue
 		}
 		if t.layer != "" || found[1] != pkg || full(found[2]) != full(a[3]) {
-			return target{}, ErrUnavailable
+			return target{}, ErrNoSample
 		}
 		t.layer = name
 	}
 	if t.layer == "" {
-		return target{}, ErrUnavailable
+		return target{}, ErrNoSample
 	}
 	return t, nil
 }
@@ -155,7 +159,7 @@ done`, before.layer, polls, delay)
 		return Result{}, err
 	}
 	if before != after {
-		return Result{}, ErrUnavailable
+		return Result{}, ErrNoSample
 	}
 	return parse(raw, polls, before)
 }
@@ -250,7 +254,10 @@ func parse(raw string, polls int, t target) (Result, error) {
 	lo := float64(lastOpen-firstClose-1) / 100
 	hi := float64(lastClose-firstOpen+1) / 100
 	count := len(observed)
-	if lo < 2.9 || hi-lo > 0.25 || count < 2 || float64(count) > math.Ceil(t.display*hi)+1 {
+	if count < 2 {
+		return invalid, ErrNoSample
+	}
+	if lo < 2.9 || hi-lo > 0.25 || float64(count) > math.Ceil(t.display*hi)+1 {
 		return invalid, ErrUnavailable
 	}
 	secs := (lo + hi) / 2

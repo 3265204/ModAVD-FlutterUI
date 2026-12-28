@@ -524,6 +524,9 @@ func (b cliBackend) Update(ctx context.Context, i int, req emu.UpdateRequest) (*
 			args = append(args, "--"+field.flag+"="+*field.value)
 		}
 	}
+	if req.GraphicsBackend != nil {
+		args = append(args, "--graphics-backend="+*req.GraphicsBackend)
+	}
 	if req.DeviceProfile != nil {
 		args = append(args, "--device-profile="+*req.DeviceProfile)
 	}

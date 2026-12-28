@@ -922,9 +922,9 @@ extension InstancePage on ShellState {
         onWindowFps: (value) => update(() => windowFps = value),
         smartMemory: smartMemory,
         onSmartMemory: (value) => update(() => smartMemory = value),
-        additionalRow: device == null
+        advanced: device == null
             ? null
-            : (row, divider) => DeviceOptionsPanel(
+            : (row) => DeviceOptionsPanel(
                 key: ObjectKey(target),
                 read: () => runZoned(
                   () => backend.get('$route/device-options'),
@@ -933,7 +933,6 @@ extension InstancePage on ShellState {
                 draft: device,
                 update: update,
                 row: row,
-                divider: divider,
               ),
       ),
       performanceChanges: () => {

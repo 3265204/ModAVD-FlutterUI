@@ -190,7 +190,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get advanced => '高级';
+  String get advanced => '高级设置';
 
   @override
   String get requirementsUnavailable => '无法读取必需组件。';
@@ -1625,6 +1625,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get layerSampling => '正在测量…';
 
   @override
+  String get layerReadFailed => '无法读取图层帧率数据。请确认实例正在运行并重试。';
+
+  @override
   String get layerUnavailable => '未取得连续的图层时间戳。请保持同一游戏全屏后重试。';
 
   @override
@@ -2361,6 +2364,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsConflict => '这些设置已在其他地方变更。你的编辑仍在，请先核对最新配置再保存。';
+
+  @override
+  String get graphicsBackend => '图形后端';
+
+  @override
+  String get graphicsBackendHint =>
+      '默认用 Vulkan。OpenGL 会在下次冷启动时加载 KernelSU，允许安卓 ADB shell 获取 root 权限。已填的 GPU 名称仅在 Vulkan 档生效。';
+
+  @override
+  String get openGLUnavailable =>
+      'OpenGL 需要通过校验的 KernelSU 组件。请检查组件和实例是否禁用了 KernelSU。';
 
   @override
   String get hardwareNames => 'CPU 和 GPU 名称';

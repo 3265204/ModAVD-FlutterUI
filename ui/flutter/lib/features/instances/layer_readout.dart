@@ -1,6 +1,7 @@
 import 'package:fluent_ui/fluent_ui.dart';
 
 import '../../domain/layer_fps.dart';
+import '../../domain/manager_problem.dart';
 import '../../domain/values.dart';
 import '../../l10n/locale_policy.dart';
 
@@ -18,6 +19,7 @@ class _LayerReadoutState extends State<LayerReadout> {
   LayerSample? _sample;
   bool _busy = false;
   bool _failed = false;
+  bool _noSample = false;
 
   Future<void> _read() async {
     if (_busy) return;
@@ -27,8 +29,11 @@ class _LayerReadoutState extends State<LayerReadout> {
       _sample = null;
     });
     LayerSample? result;
+    var noSample = false;
     try {
       result = LayerSample.parse(await widget.read());
+    } on Problem catch (error) {
+      noSample = error.code == 'precheck_failed';
     } catch (_) {
       // Show a local message only. Backend errors may contain guest data.
     }
@@ -37,6 +42,7 @@ class _LayerReadoutState extends State<LayerReadout> {
       _busy = false;
       _sample = result;
       _failed = result == null;
+      _noSample = noSample;
     });
   }
 
@@ -61,7 +67,10 @@ class _LayerReadoutState extends State<LayerReadout> {
           ),
           if (_failed) ...[
             const SizedBox(height: 8),
-            Text(s.layerUnavailable, style: typography.caption),
+            Text(
+              _noSample ? s.layerUnavailable : s.layerReadFailed,
+              style: typography.caption,
+            ),
           ],
           if (r != null) ...[
             const SizedBox(height: 8),

@@ -153,6 +153,7 @@ func seedOfflineInstance(t *testing.T, r *root.Root, index int, engineKind strin
 		// The Linux manager only exposes its own Next Google Play image.
 		cfg.Set("image.sysdir.1", p.SystemImageDir)
 		cfg.Set("PlayStore.enabled", "yes")
+		cfg.Set("hw.gpu.mode", "host")
 		cfg.Set("modavd.gl_renderer", "Custom GPU 750")
 	}
 	if err := avd.WriteIni(avd.ConfigPath(r, index), cfg); err != nil {
@@ -469,6 +470,30 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 		if err != nil || devOpts == nil || len(devOpts.DeviceProfiles) == 0 {
 			t.Fatalf("DeviceOptions(0) = (%+v, %v), want non-empty profiles", devOpts, err)
 		}
+		if root.CurrentPlatform().Linux() {
+			iqoo, found := devOpts.HardwarePresets["iqoo-13"]
+			if !found || iqoo.SoCModel == nil || *iqoo.SoCModel != "SM8750" ||
+				!slices.ContainsFunc(devOpts.DeviceProfiles, func(p avd.DeviceProfile) bool { return p.ID == "iqoo-13" && p.Model == "V2408A" }) {
+				t.Fatal("bundled CLI lacks iQOO 13 or its hardware preset")
+			}
+			names := devOpts.HardwarePresets["oneplus-15"]
+			if len(devOpts.HardwarePresets) != len(devOpts.DeviceProfiles) || names.SoCModel == nil || *names.SoCModel != "SM8850" {
+				t.Fatalf("bundled CLI did not advertise hardware presets: %+v", devOpts.HardwarePresets)
+			}
+			if devOpts.OpenGLAvailable {
+				t.Fatal("OpenGL offered without verified components")
+			}
+			if _, err := b.Update(ctx, 0, emu.UpdateRequest{GraphicsBackend: ptrStr("opengl"), FPS: ptrInt(120)}); errs.CodeOf(err) != errs.Unsupported {
+				t.Fatalf("OpenGL without components: %v", err)
+			}
+			// Without a verified module, reject the entire update including FPS.
+			req := emu.UpdateRequest{DeviceNames: names, FPS: ptrInt(120)}
+			if _, err := b.Update(ctx, 0, req); errs.CodeOf(err) != errs.Unsupported {
+				t.Fatalf("Update with names but no module: %v", err)
+			}
+		} else if len(devOpts.HardwarePresets) != 0 {
+			t.Fatal("advertised Linux-only presets")
+		}
 		if _, err := b.DeviceOptions(ctx, 2); errs.CodeOf(err) != errs.Unsupported {
 			t.Fatalf("DeviceOptions(2 classic) err = %v (code=%s), want %s", err, errs.CodeOf(err), errs.Unsupported)
 		}
@@ -522,9 +547,32 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 		}
 		if root.CurrentPlatform().Linux() {
 			for _, cfg := range []emu.InstanceConfig{info.Config, listRes.Instances[0].Config} {
+				if cfg.GraphicsBackend != avd.GraphicsVulkan {
+					t.Fatalf("default backend = %q", cfg.GraphicsBackend)
+				}
 				if cfg.GLRenderer == nil || *cfg.GLRenderer != "Custom GPU 750" {
 					t.Fatal("CLI or poller did not retain GPU name")
 				}
+			}
+		}
+
+		if root.CurrentPlatform().Linux() {
+			if info.Config.FPS != 60 {
+				t.Fatal("a rejected update changed FPS")
+			}
+			selection, err := b.Update(ctx, 0, emu.UpdateRequest{GraphicsBackend: ptrStr("vulkan")})
+			if err != nil || selection.Applied["graphics_backend"] != "vulkan" || selection.Instance.Config.GraphicsBackend != "vulkan" || selection.Instance.Config.GLRenderer == nil {
+				t.Fatalf("backend-only update changed other settings: %+v, %v", selection, err)
+			}
+			// An explicit clear must still work when KernelSU is no longer available.
+			req := emu.UpdateRequest{DeviceNames: avd.DeviceNames{GLRenderer: ptrStr("")}}
+			updated, err := b.Update(ctx, 0, req)
+			if err != nil || updated.Applied["gl_renderer"] != "" || updated.Instance.Config.GLRenderer != nil {
+				t.Fatalf("clear renderer: %+v, %v", updated, err)
+			}
+			got, err := b.List(ctx)
+			if err != nil || len(got.Instances) == 0 || got.Instances[0].Config.GLRenderer != nil {
+				t.Fatalf("poller kept a cleared renderer: %+v, %v", got, err)
 			}
 		}
 

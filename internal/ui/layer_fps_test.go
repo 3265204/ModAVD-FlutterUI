@@ -36,6 +36,10 @@ func (b *fpsBackend) Shell(ctx context.Context, i int, command string, timeout t
 		return nil, ctx.Err()
 	}
 	switch b.fail {
+	case "no-layer":
+		if b.calls == 2 {
+			return &emu.ShellResult{Output: "42"}, nil
+		}
 	case "transport":
 		return nil, errors.New("org.example.private")
 	case "guest":
@@ -97,7 +101,7 @@ func TestLayerFPSHTTPRedactsFailures(t *testing.T) {
 	for _, mode := range []string{"transport", "guest", "parse"} {
 		b := &fpsBackend{fail: mode}
 		w := b.send(t, httptest.NewRequest(http.MethodGet, fpsURL, nil), true)
-		if w.Code != http.StatusUnprocessableEntity || b.calls != 1 || strings.Contains(w.Body.String(), "present_fps") {
+		if w.Code != http.StatusUnprocessableEntity || b.calls != 1 || !strings.Contains(w.Body.String(), "not_ready") || strings.Contains(w.Body.String(), "present_fps") {
 			t.Fatalf("mode=%s status=%d calls=%d body=%s", mode, w.Code, b.calls, w.Body)
 		}
 	}
@@ -111,5 +115,13 @@ func TestLayerFPSHTTPCancellation(t *testing.T) {
 	w := b.send(t, r, true)
 	if w.Code != 499 || b.calls != 3 || !b.sawCancellation {
 		t.Fatalf("status=%d calls=%d", w.Code, b.calls)
+	}
+}
+
+func TestLayerFPSHTTPNoForegroundLayer(t *testing.T) {
+	b := &fpsBackend{fail: "no-layer"}
+	w := b.send(t, httptest.NewRequest(http.MethodGet, fpsURL, nil), true)
+	if w.Code != http.StatusUnprocessableEntity || b.calls != 2 || !strings.Contains(w.Body.String(), "precheck_failed") {
+		t.Fatalf("unexpected response %d: %s", w.Code, w.Body)
 	}
 }

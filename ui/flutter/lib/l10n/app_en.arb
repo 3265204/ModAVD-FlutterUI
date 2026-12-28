@@ -926,6 +926,7 @@
   "layerHint": "Keep one game full screen for about 3 seconds.",
   "layerMeasure": "Measure FPS",
   "layerSampling": "Measuring…",
+  "layerReadFailed": "Could not read layer timing data. Check that the instance is running and try again.",
   "layerUnavailable": "Could not get a continuous sample. Keep the same game full screen and try again.",
   "layerRate": "Presented at {fps} FPS",
   "@layerRate": {
@@ -1359,6 +1360,9 @@
   "invalidSavedFps": "The saved target frame rate is invalid. Select a valid rate and save to repair it.",
   "targetFpsPresetRequired": "Select a target refresh rate preset.",
   "settingsConflict": "These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.",
+  "graphicsBackend": "Graphics backend",
+  "graphicsBackendHint": "Vulkan is the default. OpenGL loads KernelSU on the next cold boot, giving the Android ADB shell root access. Saved GPU names apply only with Vulkan.",
+  "openGLUnavailable": "OpenGL requires verified KernelSU components. Check the components and whether KernelSU is disabled.",
   "hardwareNames": "CPU and GPU names",
   "fillModelNames": "Use model preset",
   "resetModelNames": "Clear names",

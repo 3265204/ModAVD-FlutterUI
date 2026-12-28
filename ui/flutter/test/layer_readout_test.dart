@@ -4,6 +4,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:modavd_fluent/brand.dart';
 import 'package:modavd_fluent/domain/layer_fps.dart';
+import 'package:modavd_fluent/domain/manager_problem.dart';
 import 'package:modavd_fluent/domain/values.dart';
 import 'package:modavd_fluent/features/instances/layer_readout.dart';
 import 'package:modavd_fluent/l10n/generated/app_localizations.dart';
@@ -158,10 +159,29 @@ void main() {
       pending.completeError(StateError('private-guest-data'));
       await tester.pumpAndSettle();
       expect(find.textContaining('private-guest-data'), findsNothing);
-      expect(find.textContaining('continuous sample'), findsOneWidget);
+      expect(
+        find.textContaining('Could not read layer timing data'),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('only a missing sample suggests full screen', (tester) async {
+    await showReadout(
+      tester,
+      () async => throw Problem.remote(
+        'private-guest-data',
+        422,
+        code: 'precheck_failed',
+        details: {},
+      ),
+    );
+    await tester.tap(find.byKey(button));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('未取得连续'), findsOneWidget);
+    expect(find.textContaining('private-guest-data'), findsNothing);
+  });
 
   testWidgets('an old response cannot update a different instance', (
     tester,
@@ -176,7 +196,7 @@ void main() {
     expect(find.textContaining('59.7'), findsNothing);
     await tester.tap(find.byKey(button));
     await tester.pumpAndSettle();
-    expect(find.textContaining('未取得连续'), findsOneWidget);
+    expect(find.textContaining('无法读取图层帧率数据'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -3106,6 +3106,12 @@ abstract class AppLocalizations {
   /// **'Measuring…'**
   String get layerSampling;
 
+  /// No description provided for @layerReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read layer timing data. Check that the instance is running and try again.'**
+  String get layerReadFailed;
+
   /// No description provided for @layerUnavailable.
   ///
   /// In en, this message translates to:
@@ -4485,6 +4491,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.'**
   String get settingsConflict;
+
+  /// No description provided for @graphicsBackend.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphics backend'**
+  String get graphicsBackend;
+
+  /// No description provided for @graphicsBackendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Vulkan is the default. OpenGL loads KernelSU on the next cold boot, giving the Android ADB shell root access. Saved GPU names apply only with Vulkan.'**
+  String get graphicsBackendHint;
+
+  /// No description provided for @openGLUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenGL requires verified KernelSU components. Check the components and whether KernelSU is disabled.'**
+  String get openGLUnavailable;
 
   /// No description provided for @hardwareNames.
   ///

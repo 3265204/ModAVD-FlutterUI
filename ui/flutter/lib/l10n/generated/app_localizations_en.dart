@@ -1772,6 +1772,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get layerSampling => 'Measuring…';
 
   @override
+  String get layerReadFailed =>
+      'Could not read layer timing data. Check that the instance is running and try again.';
+
+  @override
   String get layerUnavailable =>
       'Could not get a continuous sample. Keep the same game full screen and try again.';
 
@@ -2555,6 +2559,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsConflict =>
       'These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.';
+
+  @override
+  String get graphicsBackend => 'Graphics backend';
+
+  @override
+  String get graphicsBackendHint =>
+      'Vulkan is the default. OpenGL loads KernelSU on the next cold boot, giving the Android ADB shell root access. Saved GPU names apply only with Vulkan.';
+
+  @override
+  String get openGLUnavailable =>
+      'OpenGL requires verified KernelSU components. Check the components and whether KernelSU is disabled.';
 
   @override
   String get hardwareNames => 'CPU and GPU names';

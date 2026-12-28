@@ -49,8 +49,11 @@ func MeasureLayerFPS(ctx context.Context, i int, shell func(context.Context, int
 	if errors.Is(err, context.DeadlineExceeded) {
 		return nil, errs.New(errs.Timeout, "测量前台图层帧率超时")
 	}
+	if errors.Is(err, layerfps.ErrNoSample) {
+		return nil, errs.New(errs.PrecheckFailed, "无法测量前台图层帧率。请确认实例正在运行，保持单个应用全屏显示并重试。")
+	}
 	if err != nil {
-		return nil, errs.New(errs.NotReady, "无法测量前台图层帧率。请确认实例正在运行，保持单个应用全屏显示并重试。")
+		return nil, errs.New(errs.NotReady, "无法读取或解析图层帧率数据。请确认实例正在运行并重试。")
 	}
 	return &result, nil
 }
