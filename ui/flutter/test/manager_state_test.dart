@@ -647,7 +647,7 @@ void main() {
   );
 
   testWidgets(
-    'switching a batch from Next to Classic discards incompatible settings',
+    'reopening a batch on a Classic-only root drops custom Next settings',
     (t) async {
       final manager = _Session()
         ..instances = []
@@ -667,9 +667,23 @@ void main() {
       await t.tap(find.byKey(const ValueKey('performance-custom')));
       await t.pumpAndSettle();
       await selectFps(t, 500);
-      final classic = find.text(shell.strings.classicAndroid14);
-      await t.ensureVisible(classic);
-      await t.tap(classic);
+      // Creation uses the available engine when the editor opens. A fresh
+      // Classic batch must never inherit 500 FPS from a discarded Next edit.
+      expect(find.text(shell.strings.classicAndroid14), findsNothing);
+      await t.tap(find.text(shell.strings.cancel).last);
+      await t.pumpAndSettle();
+      await t.tap(find.text(shell.strings.discard));
+      await t.pumpAndSettle();
+      await operation;
+      expect(manager.api.writes, isEmpty);
+      manager.info = {
+        'root': {
+          'engines': [
+            {'kind': 'classic'},
+          ],
+        },
+      };
+      final classic = shell.createBatch();
       await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey('performance-custom')));
       await t.pumpAndSettle();
@@ -685,7 +699,7 @@ void main() {
         'memory_mb': 6144,
         'fps': 60,
       });
-      await operation;
+      await classic;
       await t.pumpWidget(const SizedBox.shrink());
       expect(t.takeException(), isNull);
     },
