@@ -1,4 +1,7 @@
 {
+  "无法读取或解析图层帧率数据。请确认实例正在运行并重试。": "Could not read or parse layer timing data. Check that the instance is running and try again.",
+  "测量前台图层帧率超时": "Timed out measuring the foreground layer frame rate",
+  "无法测量前台图层帧率。请确认实例正在运行，保持单个应用全屏显示并重试。": "Cannot measure the foreground layer frame rate. Check that the instance is running, keep one app in full screen and try again.",
   "图形后端仅适用于使用硬件渲染的 Linux 新引擎 Google Play 实例": "Graphics backend selection requires a Linux Next Google Play instance with host rendering.",
   "OpenGL 不可用，请检查 KernelSU 组件和实例是否禁用了 KernelSU": "OpenGL is unavailable. Check the KernelSU components and whether this instance has KernelSU disabled.",
   "实例 %d 未确认图形后端 %s，请检查镜像和组件后重新冷启动": "Instance %d could not confirm graphics backend %s. Check the image and components and cold boot again.",

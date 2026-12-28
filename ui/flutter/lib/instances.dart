@@ -890,6 +890,34 @@ extension InstancePage on ShellState {
         }),
         onFpsSelected: () => repairFps = fpsInvalid,
         onTune: (value) => update(() => tuned = value),
+        layerReadout: item['engine'] != 'next' || item['booted'] != true
+            ? null
+            : LayerReadout(
+                key: ObjectKey(target),
+                read: () async {
+                  bool sameInstance() =>
+                      mounted &&
+                      m.live &&
+                      !m.expired &&
+                      chosen == index &&
+                      target.matches(
+                        m.sessionKey,
+                        m.instances
+                            .where((row) => row['index'] == index)
+                            .firstOrNull,
+                        sameProcess: true,
+                      );
+                  if (!sameInstance()) throw Problem(strings.instanceChanged);
+                  final data = await runZoned(
+                    () => backend.get('$route/layer-fps'),
+                    zoneValues: {
+                      Backend.pageReadCancellation: _paneAbort.future,
+                    },
+                  );
+                  if (!sameInstance()) throw Problem(strings.instanceChanged);
+                  return data;
+                },
+              ),
         windowFps: windowFps,
         onWindowFps: (value) => update(() => windowFps = value),
         smartMemory: smartMemory,

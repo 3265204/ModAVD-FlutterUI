@@ -1626,6 +1626,42 @@ class AppLocalizationsZh extends AppLocalizations {
   String get refreshTarget => '目标刷新率';
 
   @override
+  String get layerTitle => '前台图层帧率';
+
+  @override
+  String get layerHint => '保持游戏全屏，采样约 3 秒。';
+
+  @override
+  String get layerMeasure => '测量帧率';
+
+  @override
+  String get layerSampling => '正在测量…';
+
+  @override
+  String get layerReadFailed => '无法读取图层帧率数据。请确认实例正在运行并重试。';
+
+  @override
+  String get layerUnavailable => '未取得连续的图层时间戳。请保持同一游戏全屏后重试。';
+
+  @override
+  String layerRate(String fps) {
+    return '本次呈现 $fps FPS';
+  }
+
+  @override
+  String layerTiming(String count, String seconds, String gap) {
+    return '$count 帧 · $seconds 秒 · 帧间隔 P95 $gap ms';
+  }
+
+  @override
+  String layerDisplay(String display, String render) {
+    return '虚拟屏幕 $display Hz · 系统渲染 $render Hz';
+  }
+
+  @override
+  String get layerCaveat => '仅统计前台图层的呈现时间戳，无法判断游戏逻辑更新频率。';
+
+  @override
   String resourceRange(String label, int low, int high) {
     return '$label 请输入 $low 到 $high 之间的整数。';
   }

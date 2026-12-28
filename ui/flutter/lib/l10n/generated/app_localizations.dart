@@ -3106,6 +3106,66 @@ abstract class AppLocalizations {
   /// **'Target refresh rate'**
   String get refreshTarget;
 
+  /// No description provided for @layerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Foreground layer'**
+  String get layerTitle;
+
+  /// No description provided for @layerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep one game full screen for about 3 seconds.'**
+  String get layerHint;
+
+  /// No description provided for @layerMeasure.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure FPS'**
+  String get layerMeasure;
+
+  /// No description provided for @layerSampling.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring…'**
+  String get layerSampling;
+
+  /// No description provided for @layerReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read layer timing data. Check that the instance is running and try again.'**
+  String get layerReadFailed;
+
+  /// No description provided for @layerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not get a continuous sample. Keep the same game full screen and try again.'**
+  String get layerUnavailable;
+
+  /// No description provided for @layerRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Presented at {fps} FPS'**
+  String layerRate(String fps);
+
+  /// No description provided for @layerTiming.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} frames · {seconds} s · P95 interval {gap} ms'**
+  String layerTiming(String count, String seconds, String gap);
+
+  /// No description provided for @layerDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Display {display} Hz · System render rate {render} Hz'**
+  String layerDisplay(String display, String render);
+
+  /// No description provided for @layerCaveat.
+  ///
+  /// In en, this message translates to:
+  /// **'This measures layer presentations. It cannot determine the game simulation rate.'**
+  String get layerCaveat;
+
   /// No description provided for @resourceRange.
   ///
   /// In en, this message translates to:

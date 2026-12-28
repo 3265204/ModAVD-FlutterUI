@@ -83,6 +83,7 @@ class PerformancePicker extends StatelessWidget {
     required this.onTune,
     this.fpsInvalid = false,
     this.onFpsSelected,
+    this.layerReadout,
     this.windowFps,
     this.onWindowFps,
     this.smartMemory,
@@ -96,6 +97,7 @@ class PerformancePicker extends StatelessWidget {
   final ValueChanged<PerformancePlan> onTune;
   final bool fpsInvalid;
   final VoidCallback? onFpsSelected;
+  final Widget? layerReadout;
   final bool? windowFps;
   final ValueChanged<bool>? onWindowFps;
   final bool? smartMemory;
@@ -428,6 +430,12 @@ class PerformancePicker extends StatelessWidget {
                         child: panel(customFields),
                       ),
               ),
+              if (layerReadout case final readout?) ...[
+                const SizedBox(height: 12),
+                panel(
+                  row(strings.layerTitle, readout, hint: strings.layerHint),
+                ),
+              ],
               if (windowFps case final checked?) ...[
                 const SizedBox(height: 12),
                 panel(

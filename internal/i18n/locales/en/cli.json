@@ -1,4 +1,8 @@
 {
+  "测量前台图层实际呈现的帧率": "Measure the foreground layer presentation rate",
+  "在运行中的实例上采样约 3 秒。请保持一个全屏 SurfaceView。图层呈现帧率无法反映游戏逻辑的更新次数。": "Samples a running instance for about 3 seconds. Keep one SurfaceView in full screen. Layer presentations cannot establish the game simulation rate.",
+  "前台图层呈现 %.2f FPS（%.2f 秒内 %d 帧），帧间隔 P95 为 %.2f ms\n": "Foreground layer %.2f FPS (%.2f seconds, %d frames), P95 interval %.2f ms\n",
+  "虚拟屏 %.2f Hz，系统渲染 %.2f Hz\n": "Virtual display %.2f Hz, system rendering %.2f Hz\n",
   "图形后端只能是 vulkan 或 opengl": "Choose vulkan or opengl for the graphics backend.",
   "Linux 新引擎的图形后端，下次冷启动生效": "Linux Next graphics backend for the next cold boot",
   "新引擎：SoC 厂商名称": "Next engine: SoC manufacturer",
