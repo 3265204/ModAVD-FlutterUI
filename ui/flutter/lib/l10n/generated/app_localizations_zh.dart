@@ -399,7 +399,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recentLogcat => '显示最近的 Logcat 输出。';
 
   @override
-  String get liveLogcatHint => '点击查看时，从运行中的实例读取最近 2000 行 logcat。';
+  String get liveLogcatHint => '实例运行时读取最近 2000 行 logcat，关机后查看已有存档。';
 
   @override
   String get androidCrashLog => 'Android 崩溃日志';

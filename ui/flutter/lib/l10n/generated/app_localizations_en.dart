@@ -443,7 +443,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get liveLogcatHint =>
-      'Select View to read the last 2,000 logcat lines from the running instance.';
+      'View the last 2,000 logcat lines while the instance is running or an existing archive after shutdown.';
 
   @override
   String get androidCrashLog => 'Android crash log';

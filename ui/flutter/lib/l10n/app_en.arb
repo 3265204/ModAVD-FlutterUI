@@ -240,7 +240,7 @@
   "view": "View",
   "androidLog": "Android log",
   "recentLogcat": "Shows recent Logcat output.",
-  "liveLogcatHint": "Select View to read the last 2,000 logcat lines from the running instance.",
+  "liveLogcatHint": "View the last 2,000 logcat lines while the instance is running or an existing archive after shutdown.",
   "androidCrashLog": "Android crash log",
   "androidCrashLogHint": "Select View to read the Android crash buffer and Unity CRASH logs from the running instance.",
   "crashLogIsEmpty": "No recent crash reports found. Check again after an app crashes.",

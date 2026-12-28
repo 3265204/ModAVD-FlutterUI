@@ -812,7 +812,7 @@ abstract class AppLocalizations {
   /// No description provided for @liveLogcatHint.
   ///
   /// In en, this message translates to:
-  /// **'Select View to read the last 2,000 logcat lines from the running instance.'**
+  /// **'View the last 2,000 logcat lines while the instance is running or an existing archive after shutdown.'**
   String get liveLogcatHint;
 
   /// No description provided for @androidCrashLog.
