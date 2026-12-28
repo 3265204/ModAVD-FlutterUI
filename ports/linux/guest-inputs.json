@@ -1,0 +1,26 @@
+{
+  "digitalis": {
+    "repo": "ModAVD/ModAVDDigitalis",
+    "tag": "v1.2.5",
+    "commit": "18f25e80088a0b9392a8dfb7cd95da4a1089bf8e",
+    "files": {
+      "modavd-digitalis-1.2.5.zip": "dc72802931f1f8fc5109034f3362661890774ebe672d5e1f4d83f9c48ed342cd",
+      "SHA256SUMS.txt": "c7ea31fdc2e94379941d141feabed5e9f49aa14b2969ac87316d410fa7cd649a"
+    }
+  },
+  "kernelsu": {
+    "repo": "ModAVD/ModAVDKernelSU",
+    "tag": "v1.0.0",
+    "commit": "c8b9800e909769a324aac51ff9f97d3fc0c6b91f",
+    "files": {
+      "a17-api37-6.12.env": "afbabd7d0cfad538add683246418d4d214c3cbbc1506e36d636f7e35e5ffa8b2"
+    }
+  },
+  "kernelsu-upstream": {
+    "repo": "ModAVD/ModAVDKernelSU",
+    "tag": "upstream-v3.3.2",
+    "files": {
+      "KernelSU-v3.3.2.tar.gz": "3a1e9a6dfa129e12afd043cba6ac7595b3014ed2884c4226e20cee9fdaad4f8e"
+    }
+  }
+}

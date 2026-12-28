@@ -1,2 +1,2 @@
-Linux 新引擎 Play 实例默认用 KernelSU 加载 Digitalis，不可用时退回 Google 转译
-Linux Next Play loads Digitalis with KernelSU by default and falls back to Google translation when unavailable
+Linux 整包自带 Digitalis 和 KernelSU，默认优先用 Digitalis，失败回退 Google
+Linux packages include Digitalis and KernelSU, preferring Digitalis and falling back to Google translation

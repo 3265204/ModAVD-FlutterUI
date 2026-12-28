@@ -110,7 +110,7 @@ func NextSystemImageComponent() SDKComponent {
 func (r *Root) NextKernelSUStatus() ComponentStatus {
 	c := ComponentStatus{ID: "kernelsu-next", Name: "KernelSU", Optional: true}
 	p := kernelsu.WindowsX64API37Profile
-	dir := p.NextDir(r.EngineEmulatorDir())
+	dir := p.NextDir(r.NextGuestDir())
 	for _, f := range p.Files {
 		if f.IsManager {
 			continue
@@ -317,6 +317,22 @@ func containsFunc(list []string, f func(string) bool) bool {
 }
 
 // ---- the new engine's files and versions --------------------------------------------------------------
+
+// LinuxGuestDir is part of the existing Linux updater's ui/flutter unit.
+// External SDKs and user files remain outside the package inventory.
+const LinuxGuestDir = "ui/flutter/data/engine-next"
+
+// NextGuestDir selects a single guest component tree for this installation.
+// Older packages and standalone CLIs use the separately prepared SDK.
+func (r *Root) NextGuestDir() string {
+	if CurrentPlatform().Linux() {
+		dir := filepath.Join(r.Dir, LinuxGuestDir)
+		if _, err := os.Lstat(dir); !errors.Is(err, os.ErrNotExist) {
+			return dir
+		}
+	}
+	return r.EngineEmulatorDir()
+}
 
 // EngineEmulatorDir is <sdk>\emulator\<NextEngineDir>.
 func (r *Root) EngineEmulatorDir() string {

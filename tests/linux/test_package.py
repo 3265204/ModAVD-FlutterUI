@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "ports/linux"))
 import package
+import guest_components as guests
 
 
 def tar(path, files, links=()):
@@ -65,7 +66,18 @@ class LinuxPackageTest(unittest.TestCase):
         tar(self.source, ["src/window.cpp"])
         (self.work / package.WINDOW_MANIFEST).write_text('{"platform":"linux-x64"}')
         assets = self.work / "assets"
-        with patch.object(package, "ROOT", repo):
+        def stage(checkout, commit, work, root, sources):
+            self.assertEqual(checkout, repo)
+            for name in ("digitalis/SHA256SUMS", "digitalis/system/lib64/libberberis_arm64.so",
+                         "digitalis/system/bin/berberis_program_runner_binfmt_misc_arm64",
+                         *("kernelsu/3.3.2/android16-6.12/" + n for n in guests.KSU_FILES)):
+                path = root / guests.GUEST / name
+                path.parent.mkdir(exist_ok=True, parents=True)
+                path.write_bytes(b"checked")
+            (sources / "KernelSU-v3.3.2.tar.gz").write_bytes(b"source")
+            return {"digitalis": {"tag": "v1.2.5"}}, {"digitalis": "1.2.5", "kernelsu": "3.3.2"}
+
+        with patch.object(package, "ROOT", repo), patch.object(guests, "stage", stage):
             package.assemble("1.2.3", self.preview, self.work, self.pin, repo, assets)
 
         base = "ModAVD-1.2.3-linux-x64"
@@ -74,6 +86,15 @@ class LinuxPackageTest(unittest.TestCase):
             manifest = json.load(runtime.extractfile(base + "/modavd-manifest.json"))
             self.assertEqual((manifest["version"], manifest["platform"]), ("1.2.3", "linux-x64"))
             self.assertEqual(manifest["inputs"]["window"], self.pin)
+            self.assertEqual(manifest["inputs"]["digitalis"]["tag"], "v1.2.5")
+            for component, version in (("digitalis", "1.2.5"), ("kernelsu", "3.3.2")):
+                entry = manifest["components"][component]
+                self.assertEqual(entry["version"], version)
+                self.assertEqual(len(entry["files"]), 3)
+                for name, item in entry["files"].items():
+                    self.assertTrue(name.startswith(guests.GUEST + "/" + component + "/"))
+                    self.assertEqual(manifest["files"][name], item)
+                    self.assertEqual(runtime.extractfile(base + "/" + name).read(), b"checked")
             self.assertEqual(runtime.getmember(base + "/" + lib).linkname, "libexample.so.1")
             for name in package.PROGRAMS:
                 self.assertEqual(runtime.getmember(base + "/" + name).mode, 0o755)
@@ -81,6 +102,7 @@ class LinuxPackageTest(unittest.TestCase):
         with tarfile.open(assets / (base + "-sources.tar.gz")) as sources:
             prefix = base + "-sources/"
             self.assertEqual(json.load(sources.extractfile(prefix + "inputs.json")), manifest["inputs"])
+            self.assertEqual(sources.extractfile(prefix + "KernelSU-v3.3.2.tar.gz").read(), b"source")
             self.assertEqual(sources.extractfile(prefix + self.source.name).read(), self.source.read_bytes())
             with tarfile.open(fileobj=sources.extractfile(prefix + "FlutterUI.tar.gz")) as flutter:
                 self.assertEqual(flutter.extractfile("FlutterUI/build.sh").read(), b"committed")
@@ -90,10 +112,33 @@ class LinuxPackageTest(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 tar(self.runtime, [name])
                 package.unpack(self.runtime, self.work / "root", window=True)
-        for name in ("sdk/emulator/emulator", "mas-avd.json", "ui/fishtank/fishtank"):
+        for name in ("sdk/emulator/emulator", "mas-avd.json", "ui/fishtank/fishtank",
+                     guests.GUEST, guests.GUEST + "/digitalis/SHA256SUMS", guests.GUEST + "/kernelsu/ksud"):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 tar(self.preview, [name])
                 package.unpack(self.preview, self.work / "root")
+
+    def test_kernel_assets_match_the_selected_manager_and_source(self):
+        files = {name: {"repo": "ModAVD/ModAVDKernelSU",
+                        "tag": "v1.0.0" if name == "kernelsu.ko" else "upstream-v3.3.2",
+                        "asset": name, "sha256": "1" * 64}
+                 for name in guests.KSU_FILES}
+        files["manager.apk"] = {}
+        pins = guests.guest_inputs({"files": files})
+        self.assertEqual(pins["kernelsu"]["files"]["kernelsu.ko"], "1" * 64)
+        self.assertEqual(pins["kernelsu-upstream"]["files"]["ksuinit"], "1" * 64)
+        self.assertNotIn("manager.apk", pins["kernelsu-upstream"]["files"])
+        for key, value in (("repo", "another/repo"), ("tag", "v9.9.9")):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "source pin"):
+                guests.guest_inputs({"files": {**files, "ksud": {**files["ksud"], key: value}}})
+
+    def test_incomplete_components_rejected(self):
+        for names in ([], ["digitalis/SHA256SUMS"],
+                      ["digitalis/SHA256SUMS", "digitalis/system/lib64/libberberis_arm64.so",
+                       "digitalis/system/bin/berberis_program_runner_binfmt_misc_arm64", "kernelsu/ksud"]):
+            files = {guests.GUEST + "/" + path: {} for path in names}
+            with self.subTest(names=names), self.assertRaisesRegex(ValueError, "Incomplete"):
+                guests.components({"digitalis": "1.2.5", "kernelsu": "3.3.2"}, files)
 
     def test_links_cannot_escape_or_dangle(self):
         for target in ("../outside", "/outside", "absent.so.1"):

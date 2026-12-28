@@ -101,13 +101,19 @@ func (s Service) warnCustomDigitalis(index int, bundle *digitalisBundle) {
 	}
 }
 
-func digitalisRelease(r *root.Root, digest string) string {
-	const sumsPath = "sdk/emulator/engine-next/digitalis/SHA256SUMS"
+func digitalisRelease(r *root.Root, dir, digest string) string {
+	// Bind trust to the exact location selected for this boot. Never use
+	// the standalone digest to bypass a missing or broken bundle entry.
+	bundled := dir == filepath.Join(r.Dir, root.LinuxGuestDir, "digitalis")
+	sumsPath := "sdk/emulator/engine-next/digitalis/SHA256SUMS"
+	if bundled {
+		sumsPath = root.LinuxGuestDir + "/digitalis/SHA256SUMS"
+	}
 	c, err := r.PackagedComponent("digitalis")
 	if err == nil && c.Files[sumsPath].SHA256 == digest {
 		return c.Version
 	}
-	if digest == linuxDigitalis125 &&
+	if !bundled && digest == linuxDigitalis125 &&
 		(errors.Is(err, os.ErrNotExist) || errors.Is(err, root.ErrComponentAbsent)) {
 		return "1.2.5"
 	}
@@ -130,7 +136,7 @@ func loadDigitalis(r *root.Root, dir string) (digitalisBundle, error) {
 		return bundle, fmt.Errorf("invalid Digitalis manifest")
 	}
 	bundle.Digest = guestpatch.SHA256Hex(manifest)
-	bundle.Version = digitalisRelease(r, bundle.Digest)
+	bundle.Version = digitalisRelease(r, dir, bundle.Digest)
 	bundle.files = append(bundle.files, ModuleFile{"payload/SHA256SUMS", manifest})
 	remaining := int64(32 << 20)
 	for line := range strings.Lines(list) {
@@ -163,7 +169,14 @@ func PlayDigitalisDir(engineDir string) string { return filepath.Join(engineDir,
 // selection still allows a locally built component after per-file checks.
 func (m *StockModules) CheckDigitalis(r *root.Root) (string, error) {
 	m.bundle = nil
-	dir := PlayDigitalisDir(r.EngineEmulatorDir())
+	dir := PlayDigitalisDir(r.NextGuestDir())
+	if !m.autoDigitalis {
+		// An explicit choice keeps a manually installed build usable.
+		local := PlayDigitalisDir(r.EngineEmulatorDir())
+		if _, err := os.Lstat(local); !errors.Is(err, os.ErrNotExist) {
+			dir = local
+		}
+	}
 	info, err := os.Lstat(dir)
 	if err != nil {
 		return "", err
