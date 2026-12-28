@@ -275,6 +275,12 @@ Apple Silicon macOS 的组件下载/导入使用 API35 Google Play ARM64 r9，�
 - `POST /api/components/fetch` 的 `engine: "next"`：补全新引擎的组件，见上表；进度、取消沿用补全任务。
 - 新引擎的新建、开机返回 `not_ready` 时，`error.details.missing_components` 说明缺的是哪一部分（见「错误」）：有 `system-image` 可以去补全，页面给下载入口；有 `emulator` 只能重新安装或更新整包。页面不会把人导到经典的组件页。
 
+### 单 CCD 绑核（Linux x64 新引擎）
+
+AMD 主机有多组共享三级缓存时，`config.ccd_groups` 给出各组的 `id`、物理核数 `cores`、逻辑处理器数 `logical` 和范围 `cpus`。`PATCH /api/instances/{i}` 接收字符串 `ccd_affinity`，可选 `"off"`（默认）、`"auto"` 或本机组号（如 `"0"`）。省略时保留原值。只调整该实例的 KVM 虚拟核线程，自动选择以外部负载为依据。关闭时恢复仍由管理器控制的线程范围。
+
+保存后约两秒可通过 `GET /api/instances/{i}` 核对。关机时只返回保存的 `config.ccd_affinity`。运行时选中单 CCD 后，确认绑定才返回 `ccd.active` 和 `ccd.workers`。若运行核数超过单组逻辑处理器容量，`ccd.exceeds_capacity` 为真，保留设置并沿用系统调度。
+
 ### 数据盘 `InstanceConfig.data_disk_mode`、`InstanceInfo.data_space`
 
 - `config.data_disk_mode`：`auto`（自动扩盘：数据盘一开始就是 256 GB，按实际写入占电脑硬盘；`mas-avd.json` 没写模式的旧实例也是，下次开机前扩到 256 GB）或 `manual`（指定大小，`data_partition_gb` 就是用户给的）。新建和设置里二选一，选指定大小才有大小输入框。

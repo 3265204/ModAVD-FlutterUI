@@ -2576,6 +2576,63 @@ class AppLocalizationsEn extends AppLocalizations {
       'These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.';
 
   @override
+  String ccdUsingSMT(int cores) {
+    return 'Each group has up to $cores physical cores. This selection uses hardware threads on the same cores.';
+  }
+
+  @override
+  String ccdOverLimit(int count) {
+    return 'One group allows up to $count logical CPUs. This core count uses system scheduling and retains the single-CCD preference.';
+  }
+
+  @override
+  String get ccdNotEnough =>
+      'The running vCPU count exceeds one group. System scheduling is active.';
+
+  @override
+  String get ccdAffinity => 'Single CCD';
+
+  @override
+  String get ccdOffHint =>
+      'Use system scheduling. Turning this off restores the original CPU range for managed threads.';
+
+  @override
+  String get ccdOff => 'Off · System scheduling';
+
+  @override
+  String get ccdAuto => 'Auto · By load';
+
+  @override
+  String ccdChoice(int id, int cores) {
+    return 'CCD $id · $cores physical cores';
+  }
+
+  @override
+  String get ccdHint => 'Applies to vCPU threads. Save to switch live.';
+
+  @override
+  String get ccdAutoHint =>
+      'Switches between L3 groups only after a sustained load imbalance, at least 30 seconds apart.';
+
+  @override
+  String ccdCpus(String cpus) {
+    return 'Logical processors $cpus.';
+  }
+
+  @override
+  String get ccdUnavailable =>
+      'Multiple L3 groups are unavailable. Choose Off to clear the saved setting.';
+
+  @override
+  String get ccdUnconfirmed =>
+      'Binding unconfirmed. Wait a moment after saving, then refresh.';
+
+  @override
+  String ccdActive(int id, int count) {
+    return 'Bound to CCD $id · $count vCPU threads';
+  }
+
+  @override
   String get graphicsBackend => 'Graphics backend';
 
   @override

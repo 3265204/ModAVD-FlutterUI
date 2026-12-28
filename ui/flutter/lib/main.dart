@@ -40,6 +40,8 @@ import 'features/components/component_plan.dart';
 import 'features/components/component_license_dialog.dart';
 import 'presentation/editor_session.dart';
 import 'domain/instance_target.dart';
+import 'domain/ccd_affinity.dart';
+import 'features/instances/ccd_panel.dart';
 import 'domain/device_options.dart';
 import 'features/instances/device_options_panel.dart';
 import 'domain/manager_launch.dart';
