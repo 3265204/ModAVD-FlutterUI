@@ -13,6 +13,7 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import ci_scope
 import component_release as r
 from prepare_component_version import prepare
 
@@ -80,6 +81,25 @@ class ReleaseTest(unittest.TestCase):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(data.encode() if isinstance(data, str) else data)
         return p
+
+    def test_pr_diff_in_a_shallow_merge_checkout(self):
+        self.file("old.go", "package example\n")
+        self.commit("common ancestor")
+        self.git("checkout", "--quiet", "-b", "topic")
+        self.git("mv", "old.go", "guide.md")
+        self.commit("move code into documentation")
+        head = self.git("rev-parse", "HEAD")
+        self.git("checkout", "--quiet", "main")
+        self.file("other.go", "package example\n")
+        self.commit("advance base")
+        base = self.git("rev-parse", "HEAD")
+        self.git("merge", "--quiet", "--no-ff", "topic", "-m", "synthetic merge")
+        dest = self.tmp / "checkout"
+        self.git("clone", "--quiet", "--depth=2", self.repo.as_uri(), str(dest))
+        with cwd(dest):
+            paths = ci_scope.changed_paths(dict(base=dict(sha=base), head=dict(sha=head)))
+            self.assertCountEqual(paths, ["old.go", "guide.md"])
+            self.assertEqual(ci_scope.classify(paths), dict(docs_only=False, skip_preview=False))
 
     def test_numeric_tag_ancestry_and_published_baseline(self):
         record = r.validate(self.repo, "v1.0.0", self.head, self.releases)
@@ -385,9 +405,77 @@ class ReleaseTest(unittest.TestCase):
         self.assertNotIn("run-id:", workflow)
         self.assertNotIn("ref: main", workflow)
         self.assertEqual(workflow.count("uses: actions/checkout"), workflow.count("persist-credentials: false"))
-        for line in workflow.splitlines():
+        action = (HERE.parent / ".github/actions/portable-macos/action.yml").read_text(encoding="utf-8")
+        ci = (HERE.parent / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        for line in (workflow + "\n" + ci + "\n" + action).splitlines():
+            if line.strip() in ("- uses: $/.github/actions/portable-macos", "uses: $/.github/actions/portable-macos"):
+                continue
             if "uses: " in line:
                 self.assertRegex(line, r"@[a-f0-9]{40}\b")
+
+
+class NativePreviewScope(unittest.TestCase):
+    def test_scope_preserves_both_filters(self):
+        for files, docs, skip_preview in (
+            ([], False, False),
+            (["docs/guide.md", "changelog.d/a.fix.md"], True, True),
+            (["internal/docs.md"], True, False),
+            (["internal/ui/web/help.md"], False, False),
+            (["internal/guest/proxyd/data.md"], False, False),
+            (["ui/flutter/lib/main.dart"], False, True),
+            (["docs/guide.md", "ui/flutter/test/app_test.dart"], False, True),
+            ([".github/workflows/ci.yml"], False, True),
+            ([".github/workflows/release.yml"], False, False),
+            ([".github/actions/portable-macos/action.yml"], False, True),
+            (["build.ps1"], False, False),
+            (["go.sum"], False, False),
+            (["docs/go.md", "docs/build.md"], True, True),
+            (["main.go"], False, False),
+            (["dir/old_test.go", "docs/new.md"], False, False),
+            (["cmd/gui/data", "README.md"], False, False),
+            (["scripts/test.py"], False, False),
+            (["ui/a\nb.md"], True, True),
+        ):
+            with self.subTest(files=files):
+                self.assertEqual(ci_scope.classify(files), dict(docs_only=docs, skip_preview=skip_preview))
+
+    def test_merge_parents_and_paths(self):
+        pr = {"base": {"sha": "base"}, "head": {"sha": "head"}}
+        with patch.object(ci_scope.subprocess, "check_output", side_effect=[b"merge base head", b"a.go\0new\nname.md\0"]) as run:
+            self.assertEqual(ci_scope.changed_paths(pr), ["a.go", "new\nname.md"])
+            self.assertIn("--no-renames", run.call_args.args[0])
+        for rev in (b"head base", b"merge head base", b"merge old head", b"shallow"):
+            with patch.object(ci_scope.subprocess, "check_output", return_value=rev):
+                self.assertEqual(ci_scope.changed_paths(pr), [])
+
+    def test_unverified_diff_runs_all_checks(self):
+        with patch.dict(os.environ, {"GITHUB_EVENT_NAME": "pull_request", "GITHUB_EVENT_PATH": "missing/event.json"}):
+            self.assertEqual(ci_scope.flags(), dict(docs_only=False, skip_preview=False))
+        for event in ("push", "workflow_dispatch", "merge_group"):
+            with patch.dict(os.environ, {"GITHUB_EVENT_NAME": event}), patch.object(ci_scope, "changed_paths") as changes:
+                self.assertEqual(ci_scope.flags(), dict(docs_only=False, skip_preview=False))
+                changes.assert_not_called()
+
+    def test_separate_head_build_and_merge_tests(self):
+        ci = (HERE.parent / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        release = (HERE.parent / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        action = (HERE.parent / ".github/actions/portable-macos/action.yml").read_text(encoding="utf-8")
+        self.assertIn("github.event_name == 'push' || github.event_name == 'workflow_dispatch'", ci.split("\n  portable-macos:", 1)[1])
+        fallback, mac = release.split("\n  portable-macos:", 1)[1].split("\n  macos:", 1)
+        self.assertIn("needs.validate.result != 'success' || needs.validate.outputs.skip_preview == 'true'", fallback)
+        self.assertIn("needs.validate.outputs.docs_only != 'true'", fallback)
+        mac, bundle = mac.split("\n  assemble:", 1)
+        self.assertIn("needs.validate.outputs.skip_preview != 'true'", mac)
+        self.assertIn("ref: ${{ needs.validate.outputs.commit }}", mac)
+        self.assertIn("ref: ${{ github.sha }}", mac)
+        self.assertIn("!cancelled() && steps.merge_checkout.outcome == 'success'", mac)
+        self.assertIn("uses: $/.github/actions/portable-macos", mac)
+        self.assertIn("directory: portable", mac)
+        self.assertIn("github.event_name == 'pull_request' && needs.macos.result != 'success'", bundle)
+        self.assertIn("No macos-15 start recorded", bundle)
+        self.assertIn("run: go vet ./...", action)
+        self.assertIn("run: go test ./...", action)
+        self.assertIn("cache: false", action)
 
 
 if __name__ == "__main__":
