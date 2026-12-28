@@ -235,13 +235,13 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 		return r, err
 	}
 
-	// Install only on a cold boot we launched with an explicit preset. Never
+	// Install only on a cold boot we launched with an explicit selection. Never
 	// restart an adopted VM because its settings changed while it was running.
-	if mode == setupLaunched && launchWithProfile(inst, settings) {
+	if stock := selectStockModules(inst, settings); mode == setupLaunched && stock.any() {
 		if !running || m.bootStopped(i, p) {
 			return r, errBootStopped
 		}
-		restart, err := m.prepareStockProfile(ctx, inst)
+		restart, err := m.prepareStockModules(ctx, inst, stock)
 		if err != nil {
 			return r, err
 		}
@@ -250,6 +250,9 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 			r.bootTraceReason = profileRestartReason
 			return r, nil
 		}
+	}
+	if mode == setupLaunched {
+		m.checkGraphicsBackend(ctx, inst)
 	}
 	steps := []func(){
 		// 0) the notification tone off, once per instance and not in the first boot of a new one (notifysound.go,
@@ -395,7 +398,7 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 			if trackGPU {
 				gpuMode = inst.Config.Value("hw.gpu.mode")
 			}
-			m.firstBootInit(ctx, i, gpuMode)
+			m.firstBootInit(ctx, inst, gpuMode)
 			r.FirstBoot = true
 			prog.readyStep(readyStepTune)
 			return

@@ -1,12 +1,18 @@
 import 'values.dart';
 
 final class DeviceOptions {
-  DeviceOptions._(this.profileAvailable, this.profiles, this.hardware);
+  DeviceOptions._(
+    this.profileAvailable,
+    this.openGLAvailable,
+    this.profiles,
+    this.hardware,
+  );
 
   // Older managers omit this capability. Do not infer it from a model ID.
   final Map<String, Map<String, String>>? hardware;
 
   final bool profileAvailable;
+  final bool openGLAvailable;
   final Map<String, String> profiles;
 
   static DeviceOptions? read(Json row) {
@@ -46,13 +52,23 @@ final class DeviceOptions {
                 },
           }
         : null;
-    return DeviceOptions._(available, profiles, hardware);
+    return DeviceOptions._(
+      available,
+      row['opengl_available'] == true,
+      profiles,
+      hardware,
+    );
   }
 }
 
 final class DeviceDraft {
   DeviceDraft.from(Json instance)
     : _profile = val(obj(instance['config'])['device_profile'], 'default'),
+      _graphics = switch (obj(instance['config'])['graphics_backend']) {
+        final String mode when const {'vulkan', 'opengl'}.contains(mode) =>
+          mode,
+        _ => null,
+      },
       _original = {
         for (final key in fields) key: val(obj(instance['config'])[key]),
       };
@@ -66,11 +82,14 @@ final class DeviceDraft {
   final Map<String, String> _original;
   late final names = Map.of(_original);
 
+  final String? _graphics;
+  late String? graphics = _graphics;
   final String _profile;
   late String profile = _profile;
 
   Json get changes => {
     if (profile != _profile) 'device_profile': profile,
+    if (graphics != null && graphics != _graphics) 'graphics_backend': graphics,
     for (final key in fields)
       if (names[key]!.trim() != _original[key]) key: names[key]!.trim(),
   };

@@ -6,11 +6,10 @@ import (
 	"modavd/internal/kernelsu"
 )
 
-// Keep this subset separate from the full ModAVD package. The stock host
-// needs only the existing Build profile hook, never the linker or GPU fixes.
+// The Build profile and the optional SoC/GLES names have independent modules.
 const profileSuffix = "_profile"
 const profileModuleID = NextModuleID + profileSuffix
-const profileVersion = "1"
+const profileVersion = "2" // Adds the iQOO 13 selector; v1 still supports the previous profiles.
 
 const profileProperties = "id=" + profileModuleID + "\nname=ModAVD device profile\n" +
 	"version=" + profileVersion + "\nversionCode=" + profileVersion + "\n" +
@@ -23,11 +22,12 @@ func profileZip() ([]byte, error) {
 	})
 }
 
-// Only read the profile module's metadata. Treat a partial installation
+// Only read the selected module's metadata. Treat a partial installation
 // as an error, so a damaged or disabled module is never silently replaced.
-const stockProfileProbe = `su 0 sh -c '
-live=` + NextModuleDir + profileSuffix + `
-pending=` + NextUpdateDir + profileSuffix + `
+func stockModuleProbe(suffix string) string {
+	return `su 0 sh -c '
+live=` + NextModuleDir + suffix + `
+pending=` + NextUpdateDir + suffix + `
 if ! test -x /data/adb/ksud; then
   test ! -e "$live" && test ! -e "$pending" || exit 1
   echo missing
@@ -40,28 +40,50 @@ for dir in "$live" "$pending"; do
   test "$dir" != "$pending" || echo ` + NextPendingMarker + `
   grep -E "^versionCode=[0-9]+$" "$dir/module.prop" || exit 1
 done'`
+}
 
 // Stage once, then let Start handle the single, bounded cold restart.
 // A failed probe must not overwrite an installation or a user's disable flag.
-func EnsureStockProfile(g GuestIO, p kernelsu.Profile, dir string, trace Trace) (bool, error) {
-	st, err := readModule(g, stockProfileProbe)
+func EnsureStockProfile(g GuestIO, p kernelsu.Profile, dir string, trace Trace, profileID string) (bool, error) {
+	return ensureStockModule(g, p, dir, trace, stockModuleSpec{
+		suffix: profileSuffix, version: profileVersion, archive: profileZip,
+		previous: "1", keepPrevious: profileID != "iqoo-13",
+	})
+}
+
+type stockModuleSpec struct {
+	suffix, version string
+	archive         func() ([]byte, error)
+	// Only an explicitly recognised live version may be upgraded. Never
+	// replace a pending update or restart users of unchanged presets.
+	previous     string
+	keepPrevious bool
+}
+
+func ensureStockModule(g GuestIO, p kernelsu.Profile, dir string, trace Trace, spec stockModuleSpec) (bool, error) {
+	st, err := readModule(g, stockModuleProbe(spec.suffix))
 	if err != nil {
 		return false, err
 	}
 	if st.Disabled || st.Removed {
-		return false, fmt.Errorf("ModAVD device profile module is disabled or removed")
+		return false, fmt.Errorf("KernelSU module is disabled or removed")
 	}
 	if st.Pending != nil {
-		if st.Pending.Version == profileVersion {
+		if st.Pending.Version == spec.version {
 			return true, nil
 		}
-		return false, fmt.Errorf("unexpected pending device profile module")
+		return false, fmt.Errorf("unexpected pending KernelSU module version")
 	}
-	if st.Version == profileVersion {
+	if st.Version == spec.version {
 		return false, nil
 	}
 	if st.Version != "" {
-		return false, fmt.Errorf("unsupported device profile module version")
+		if st.Version != spec.previous {
+			return false, fmt.Errorf("unsupported KernelSU module version")
+		}
+		if spec.keepPrevious {
+			return false, nil
+		}
 	}
 	var daemon []byte
 	if !st.Installed {
@@ -70,7 +92,7 @@ func EnsureStockProfile(g GuestIO, p kernelsu.Profile, dir string, trace Trace) 
 			return false, err
 		}
 	}
-	data, err := profileZip()
+	data, err := spec.archive()
 	if err != nil {
 		return false, err
 	}
