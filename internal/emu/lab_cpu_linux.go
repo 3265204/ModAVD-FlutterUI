@@ -7,6 +7,8 @@ import (
 
 	"golang.org/x/sys/cpu"
 	"modavd/internal/avd"
+	"modavd/internal/host"
+	"modavd/internal/linux"
 )
 
 // Same CPU profile used by the Digitalis microbenchmarks. No host passthrough,
@@ -21,6 +23,10 @@ func labCPUArgs(in *avd.Instance) []string {
 	if profile == "" {
 		profile = in.Config.Value("modavd.experimental.labCpu")
 	}
+	// A legacy explicit benchmark override (including "off") still wins.
+	if profile == "" && in.OptimizeRuntime() && kvmLabInstructions() {
+		profile = "fma-avx2"
+	}
 	x := &cpu.X86
 	return labCPUChoice(profile, x.HasAVX, x.HasAVX2, x.HasFMA, x.HasBMI1, x.HasBMI2)
 }
@@ -31,3 +37,6 @@ func labCPUChoice(profile string, avx, avx2, fma, bmi1, bmi2 bool) []string {
 	}
 	return []string{"-cpu", labCPUModel}
 }
+
+func setLabSwapGuard(o *host.StartOptions, mb int) { o.LabSwapGuardMB = mb }
+func hasLabSwapGuard(pid uint32) bool              { return linux.HasLabSwapGuard(pid) }

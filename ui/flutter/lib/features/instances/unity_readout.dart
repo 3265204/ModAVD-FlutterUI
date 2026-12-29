@@ -121,6 +121,15 @@ class _UnityReadoutState extends State<UnityReadout> {
       };
       note = [metrics, decision].nonNulls.join('\n');
       if (note.isEmpty) note = strings.unityCollecting;
+      if (reading.cpuVerified != null || reading.swapVerified != null) {
+        String confirmed(bool? v) =>
+            v == true ? strings.runtimeConfirmed : strings.runtimeUnconfirmed;
+        final active = strings.runtimeActive(
+          confirmed(reading.cpuVerified),
+          confirmed(reading.swapVerified),
+        );
+        note = '$note\n$active';
+      }
     }
     return Padding(
       padding: const EdgeInsets.only(top: 10),

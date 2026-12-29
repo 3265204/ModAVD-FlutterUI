@@ -39,12 +39,15 @@ func (m *Manager) Update(ctx context.Context, i int, req UpdateRequest) (*Update
 	diskChange := req.DataPartitionGB != nil || req.DataDiskAuto
 	serviceChange := req.AppKeepalive != nil || req.Diagnostics != nil
 	var growSpec engine.Spec
-	if serviceChange || diskChange || req.FixedCPUPerformance != nil || req.UnityRefresh != nil || req.SmartMemoryOptimization != nil || req.DeviceProfile != nil || req.ShowWindowFPS != nil {
+	if serviceChange || diskChange || req.RuntimePerformance != nil || req.FixedCPUPerformance != nil || req.UnityRefresh != nil || req.SmartMemoryOptimization != nil || req.DeviceProfile != nil || req.ShowWindowFPS != nil {
 		spec, err := strictEngineAt(m, i, "没有修改")
 		if err != nil {
 			return nil, err
 		}
 		entryEngine = spec.Kind
+		if req.RuntimePerformance != nil && (spec.Kind != engine.Next || in.RuntimePerformance() == nil) {
+			return nil, errs.New(errs.Unsupported, "CPU 与内存优化仅适用于独立 AOSP 实验镜像")
+		}
 		if req.FixedCPUPerformance != nil && (spec.Kind != engine.Next || in.FixedCPUPerformance() == nil) {
 			return nil, errs.New(errs.Unsupported, "固定 CPU 最高档仅适用于独立 AOSP 实验镜像")
 		}
@@ -110,10 +113,11 @@ func (m *Manager) Update(ctx context.Context, i int, req UpdateRequest) (*Update
 			return nil, err
 		}
 	}
-	if req.Title != nil || req.MemoryMB != nil || req.CPU != nil || req.FPS != nil || req.FixedCPUPerformance != nil || req.UnityRefresh != nil || req.Resolution != nil || req.DPI != nil ||
+	if req.Title != nil || req.MemoryMB != nil || req.CPU != nil || req.FPS != nil || req.RuntimePerformance != nil || req.FixedCPUPerformance != nil || req.UnityRefresh != nil || req.Resolution != nil || req.DPI != nil ||
 		req.Orientation != nil || req.DataPartitionGB != nil || req.DataDiskAuto || req.Sound != nil || req.DeviceProfile != nil {
 		options := avd.UpdateOptions{
 			UnityRefresh:        req.UnityRefresh,
+			RuntimePerformance:  req.RuntimePerformance,
 			FixedCPUPerformance: req.FixedCPUPerformance,
 			Title:               req.Title, MemoryMB: req.MemoryMB, CPU: req.CPU, FPS: req.FPS, Resolution: req.Resolution,
 			DPI: req.DPI, Orientation: req.Orientation, DataPartitionGB: req.DataPartitionGB,
@@ -291,6 +295,7 @@ func (m *Manager) instanceConfig(in *avd.Instance) (InstanceConfig, *jsonord.Obj
 	cfg.Sound = avd.SoundModeMeta(meta)
 	cfg.UnityRefresh = in.UnityRefreshMode()
 	cfg.FixedCPUPerformance = in.FixedCPUPerformance()
+	cfg.RuntimePerformance = in.RuntimePerformance()
 	cfg.ShowWindowFPS = in.Engine == engine.Next && windowfps.Enabled(meta)
 	cfg.SmartMemoryOptimization = smartMemoryEnabled(meta)
 	cfg.AppKeepalive = keepBackgroundApps(meta)

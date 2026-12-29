@@ -3100,6 +3100,36 @@ abstract class AppLocalizations {
   /// **'Customize settings'**
   String get customizeResources;
 
+  /// No description provided for @runtimePerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'CPU and memory optimization'**
+  String get runtimePerformance;
+
+  /// No description provided for @runtimePerformanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On the next cold boot, enable FMA, AVX2, BMI1 and BMI2 if the host and KVM support them. If memory allows, cap swap for the emulator at 1 GiB. This may use more RAM. Select Read FPS to verify.'**
+  String get runtimePerformanceHint;
+
+  /// No description provided for @runtimeConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'verified'**
+  String get runtimeConfirmed;
+
+  /// No description provided for @runtimeUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'unconfirmed'**
+  String get runtimeUnconfirmed;
+
+  /// No description provided for @runtimeActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Current session · CPU extensions {cpu} · 1 GiB swap cap {swap}'**
+  String runtimeActive(String cpu, String swap);
+
   /// No description provided for @fixedCpuPerformance.
   ///
   /// In en, this message translates to:

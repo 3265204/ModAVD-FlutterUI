@@ -1772,6 +1772,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customizeResources => 'Customize settings';
 
   @override
+  String get runtimePerformance => 'CPU and memory optimization';
+
+  @override
+  String get runtimePerformanceHint =>
+      'On the next cold boot, enable FMA, AVX2, BMI1 and BMI2 if the host and KVM support them. If memory allows, cap swap for the emulator at 1 GiB. This may use more RAM. Select Read FPS to verify.';
+
+  @override
+  String get runtimeConfirmed => 'verified';
+
+  @override
+  String get runtimeUnconfirmed => 'unconfirmed';
+
+  @override
+  String runtimeActive(String cpu, String swap) {
+    return 'Current session · CPU extensions $cpu · 1 GiB swap cap $swap';
+  }
+
+  @override
   String get fixedCpuPerformance => 'Keep virtual CPUs at maximum';
 
   @override

@@ -32,3 +32,27 @@ func TestFixedCPUFlag(t *testing.T) {
 		}
 	}
 }
+
+func TestRuntimePerformanceFlag(t *testing.T) {
+	for _, s := range []string{"on", "off", "1", "performance", "on -append unsafe"} {
+		inv, err := parseArgs([]string{"set", "8", "--runtime-performance", s})
+		if !root.CurrentPlatform().UnityRefreshLab() {
+			if err == nil {
+				t.Fatal("non-lab CLI accepted lab option")
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		req, err := buildUpdateRequest(inv)
+		if s != "on" && s != "off" {
+			if errs.CodeOf(err) != errs.InvalidArgument {
+				t.Fatalf("unexpected result for %q: %v", s, err)
+			}
+		} else if err != nil || req.RuntimePerformance == nil || *req.RuntimePerformance != (s == "on") ||
+			req.FixedCPUPerformance != nil || req.CPU != nil || req.FPS != nil || req.UnityRefresh != nil || req.DeviceProfile != nil {
+			t.Fatalf("bad update for %q: %+v %v", s, req, err)
+		}
+	}
+}

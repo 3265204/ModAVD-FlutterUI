@@ -1623,6 +1623,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get customizeResources => '自定义配置';
 
   @override
+  String get runtimePerformance => 'CPU 与内存优化';
+
+  @override
+  String get runtimePerformanceHint =>
+      '下次冷启动时，主机和 KVM 均支持才启用 FMA、AVX2、BMI1 和 BMI2。内存充足时为模拟器单独设置 1 GiB 交换上限，可能多用物理内存。点「读取帧率」查看实际状态。';
+
+  @override
+  String get runtimeConfirmed => '已确认';
+
+  @override
+  String get runtimeUnconfirmed => '未确认';
+
+  @override
+  String runtimeActive(String cpu, String swap) {
+    return '本次运行 · CPU 扩展$cpu · 1 GiB 交换上限$swap';
+  }
+
+  @override
   String get fixedCpuPerformance => '固定 CPU 最高档';
 
   @override

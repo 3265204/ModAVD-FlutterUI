@@ -447,6 +447,7 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 		if root.CurrentPlatform().UnityRefreshLab() && mode == setupLaunched {
 			m.checkBootModel(ctx, inst)
 			m.checkFixedCPUPerformance(ctx, inst)
+			m.checkRuntimePerformance(ctx, inst)
 			if err := m.enableUnityRefreshLab(ctx, inst); err != nil {
 				return r, err
 			}

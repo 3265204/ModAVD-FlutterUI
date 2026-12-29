@@ -39,6 +39,7 @@ type StartOptions struct {
 	Output         *os.File
 	OutputPath     string
 	NoErrorDialogs bool // Windows only
+	LabSwapGuardMB int  // opt-in guest memory size for the lab orphan helper
 }
 
 var bootSeconds = sync.OnceValues(func() (uint64, error) {
@@ -455,10 +456,11 @@ var orphanHelper atomic.Value
 func SetOrphanHelper(path string) { orphanHelper.Store(path) }
 
 type spawnRequest struct {
-	Exe        string   `json:"exe"`
-	Args       []string `json:"args"`
-	Dir        string   `json:"dir,omitempty"`
-	OutputPath string   `json:"output_path,omitempty"`
+	LabSwapGuardMB int      `json:"lab_swap_guard_mb,omitempty"`
+	Exe            string   `json:"exe"`
+	Args           []string `json:"args"`
+	Dir            string   `json:"dir,omitempty"`
+	OutputPath     string   `json:"output_path,omitempty"`
 }
 
 type spawnReply struct {
@@ -482,7 +484,7 @@ func StartOrphan(exe string, args []string, opt StartOptions) (Process, error) {
 	if err != nil {
 		return Process{}, launchError(exe, err)
 	}
-	request, err := json.Marshal(spawnRequest{path, args, opt.Dir, opt.OutputPath})
+	request, err := json.Marshal(spawnRequest{Exe: path, Args: args, Dir: opt.Dir, OutputPath: opt.OutputPath, LabSwapGuardMB: opt.LabSwapGuardMB})
 	if err != nil {
 		return Process{}, launchError(exe, err)
 	}
@@ -519,6 +521,9 @@ func SpawnHelperMain(args []string, stdout *os.File) int {
 	if len(args) != 1 || json.Unmarshal([]byte(args[0]), &req) != nil || req.Exe == "" {
 		_ = reply.Encode(spawnReply{Error: "中转进程的 JSON 参数无效或没有要启动的程序"})
 		return 1
+	}
+	if req.LabSwapGuardMB > 0 {
+		tryLabSwapGuard(req.LabSwapGuardMB)
 	}
 	p, err := StartDetached(req.Exe, req.Args, StartOptions{Dir: req.Dir, OutputPath: req.OutputPath})
 	if err != nil {

@@ -1,4 +1,6 @@
 {
+  "仅在主机和 KVM 支持时启用额外指令，内存充足时限制实例交换，下次冷启动生效": "Use supported CPU extensions and cap instance swap when memory permits, starting on the next cold boot.",
+  "--runtime-performance 只能是 on 或 off": "--runtime-performance must be on or off.",
   "固定虚拟 CPU 最高档，下次冷启动生效": "Set virtual CPUs to the highest step on the next cold boot.",
   "--fixed-cpu-performance 只能是 on 或 off": "--fixed-cpu-performance must be on or off.",
   "选择已安装的机型预设，default 恢复默认，下次冷启动生效": "Choose an installed device profile, or default to reset. Takes effect on the next cold boot.",

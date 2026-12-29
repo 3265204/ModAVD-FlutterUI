@@ -38,6 +38,7 @@ type Screencap struct {
 type InstanceConfig struct {
 	ShowWindowFPS       bool   `json:"show_window_fps"`
 	UnityRefresh        *int   `json:"unity_refresh,omitempty"`
+	RuntimePerformance  *bool  `json:"runtime_performance,omitempty"`
 	FixedCPUPerformance *bool  `json:"fixed_cpu_performance,omitempty"`
 	DeviceProfile       string `json:"device_profile,omitempty"`
 	MemoryMB            int    `json:"memory_mb"` // what the next boot passes as -memory
@@ -242,6 +243,7 @@ type CreateRequest struct {
 
 type UpdateRequest struct {
 	UnityRefresh        *int
+	RuntimePerformance  *bool
 	FixedCPUPerformance *bool
 	ShowWindowFPS       *bool
 	DeviceProfile       *string

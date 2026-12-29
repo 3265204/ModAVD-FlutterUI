@@ -1408,6 +1408,7 @@ func FreeIndex(plan root.PortPlan, existing map[int]bool, busy func(ports []int)
 type UpdateOptions struct {
 	UnityRefresh        *int
 	FixedCPUPerformance *bool
+	RuntimePerformance  *bool
 	DeviceProfile       *string
 	Title               *string
 	MemoryMB            *int
@@ -1469,6 +1470,9 @@ func Update(r *root.Root, i int, opt UpdateOptions) (map[string]any, error) {
 	if in.Engine != engine.Classic && in.Engine != engine.Next {
 		return nil, errs.Newf(errs.Unsupported, "实例 %d 的引擎 %q 这一版不认识，不能修改设置", i, in.Engine)
 	}
+	if opt.RuntimePerformance != nil && in.RuntimePerformance() == nil {
+		return nil, errs.New(errs.Unsupported, "CPU 与内存优化仅适用于独立 AOSP 实验镜像")
+	}
 	if opt.FixedCPUPerformance != nil && in.FixedCPUPerformance() == nil {
 		return nil, errs.New(errs.Unsupported, "固定 CPU 最高档仅适用于独立 AOSP 实验镜像")
 	}
@@ -1501,7 +1505,7 @@ func Update(r *root.Root, i int, opt UpdateOptions) (map[string]any, error) {
 		return nil, soundModeInvalid()
 	}
 	// Sound alone also works with an old out-of-range data disk.
-	if opt.Sound != nil && opt.FixedCPUPerformance == nil && opt.UnityRefresh == nil && opt.DeviceProfile == nil && opt.Title == nil && opt.MemoryMB == nil && opt.CPU == nil && opt.FPS == nil &&
+	if opt.Sound != nil && opt.RuntimePerformance == nil && opt.FixedCPUPerformance == nil && opt.UnityRefresh == nil && opt.DeviceProfile == nil && opt.Title == nil && opt.MemoryMB == nil && opt.CPU == nil && opt.FPS == nil &&
 		opt.Resolution == nil && opt.DPI == nil && opt.Orientation == nil && opt.DataPartitionGB == nil && !opt.DataDiskAuto {
 		if _, err := r.ReadMetadata(); err != nil {
 			return nil, err
@@ -1623,6 +1627,13 @@ func Update(r *root.Root, i int, opt UpdateOptions) (map[string]any, error) {
 		}
 		changes = append(changes, [2]string{fixedCPUKey, value})
 	}
+	if opt.RuntimePerformance != nil {
+		value := "0"
+		if *opt.RuntimePerformance {
+			value = "1"
+		}
+		changes = append(changes, [2]string{runtimePerformanceKey, value})
+	}
 	if opt.UnityRefresh != nil {
 		changes = append(changes, [2]string{unityModeKey, strconv.Itoa(*opt.UnityRefresh)})
 	}
@@ -1698,6 +1709,9 @@ func Update(r *root.Root, i int, opt UpdateOptions) (map[string]any, error) {
 	}
 	if opt.FixedCPUPerformance != nil {
 		applied["fixed_cpu_performance"] = *opt.FixedCPUPerformance
+	}
+	if opt.RuntimePerformance != nil {
+		applied["runtime_performance"] = *opt.RuntimePerformance
 	}
 	if opt.UnityRefresh != nil {
 		applied["unity_refresh"] = *opt.UnityRefresh
