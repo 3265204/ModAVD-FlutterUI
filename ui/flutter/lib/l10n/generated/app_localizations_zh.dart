@@ -1153,7 +1153,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String selectInstallHint(String executable) {
-    return '仅用于诊断提供本机会话文件的旧版管理器。使用 Flutter 整包时，请直接打开安装目录里的 $executable。';
+    return '请选择可信的 ModAVD 工作区，目录中应包含 sdk。点击「启动并连接」会启动该工作区的 $executable 管理服务。';
   }
 
   @override
@@ -2460,46 +2460,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showWindowFpsHint => '在模拟器窗口左上角显示安卓画面的实际帧率，下次打开窗口时生效。';
 
   @override
+  String get nextMacWelcomeAppearance => '这里的设置只用于欢迎页。连接后使用工作区的外观与语言。';
+
+  @override
   String get nextMacChooseWorkspace => '选择工作区';
-
-  @override
-  String get nextMacChange => '切换工作区';
-
-  @override
-  String get nextMacIntro => '打开已有的 Next 工作区';
-
-  @override
-  String get nextMacHint => '选择包含 mas-avd.json 和 SDK 的可信目录。实例与游戏数据留在原位置。';
 
   @override
   String get nextMacUnavailable => '未找到可用的工作区。请重新选择包含 mas-avd.json 的可信目录。';
 
   @override
-  String get nextMacBundle => '随包工具缺失或已更改。请重新打开完整的 ModAVD 应用。';
-
-  @override
-  String get nextMacInvalid => '未能确认操作结果。请刷新实例列表并核对配置。';
-
-  @override
-  String get nextMacBusy => '实例正在处理其他操作，请稍后刷新。';
-
-  @override
   String get nextMacPorts => '实例端口不可用，请检查工作区的端口配置。';
 
   @override
-  String get nextMacNotReady => '启动条件未满足，请检查运行环境。';
-
-  @override
-  String get nextMacWindowError => '窗口配对不可用。可先无头启动，或重新构建本机版以恢复配对。';
-
-  @override
-  String get nextMacNoWindow => '当前管理器未提供窗口模式。仍可无头运行和同步关机。';
-
-  @override
   String get nextMacTimeout => '等待超时。操作可能仍在进行，请刷新后再试。';
-
-  @override
-  String get nextMacStopError => '未确认同步关机。请核对实例状态，暂勿移除磁盘。';
 
   @override
   String get nextMacSettingsError => '未能打开 Android 设置，请检查实例状态。';
@@ -2532,37 +2505,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get nextMacExists => '同名连接已存在，请选择其他目录。';
 
   @override
-  String get nextMacPreferences => '未能读写本机快捷方式，请检查应用支持目录的权限。';
-
-  @override
-  String get nextMacScreenError => '未能读取画面，请等待 Android 完成开机后重试。';
+  String get nextMacPreferences => '未能读写本机偏好或快捷方式，请检查应用支持目录的权限。';
 
   @override
   String get nextMacFailed => '操作未完成，请刷新后检查实例状态。';
-
-  @override
-  String get nextMacDone => '操作已完成';
-
-  @override
-  String get nextMacDrawn => 'Android 已绘制应用画面';
-
-  @override
-  String get nextMacDrawTimeout => '应用已启动，等待 Android 绘制画面超时。';
-
-  @override
-  String get nextMacDrawUnknown => '应用已启动，暂时无法确认 Android 的绘制状态。';
-
-  @override
-  String get nextMacApplies => '已保存，下次开机时生效。';
-
-  @override
-  String get nextMacCleaned => '快捷方式已清理，游戏数据未改动。';
-
-  @override
-  String get nextMacReady => '运行环境就绪';
-
-  @override
-  String get nextMacEnvironment => '运行环境';
 
   @override
   String get nextMacHeadless => '无头启动';
@@ -2586,15 +2532,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get nextMacNewWindow => '启动并打开窗口';
 
   @override
-  String get nextMacOfflineHint => '可以直接打开窗口，也可以无头启动后连接自动化工具。';
-
-  @override
-  String get nextMacNewProfile => 'Next 实例';
-
-  @override
-  String get nextMacDpi => '屏幕密度 (DPI)';
-
-  @override
   String get nextMacInstallWarning =>
       '普通安装可能覆盖同名应用。请确认文件来源和目标实例。添加 PlayCover 游戏时请使用“添加游戏”。';
 
@@ -2609,9 +2546,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get nextMacLegacy => '原实例已移除或重建。快捷方式不会转交给复用该编号的新实例。';
-
-  @override
-  String get nextMacClean => '清理无效快捷方式';
 
   @override
   String get nextMacRemoveGame => '移除快捷方式';
@@ -2684,35 +2618,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '将同名 JSON 放入 maa-cli 的 profiles 目录。MaaEnd 和 M9A 可新建 ADB 控制器并填写下方两项。MaaFramework.json 仅供对照。';
 
   @override
-  String get nextMacStatus => '正在执行操作…';
-
-  @override
-  String get nextMacRefreshing => '正在读取工作区…';
-
-  @override
-  String nextMacCount(int online, int total) {
-    return '共 $total 个实例，$online 个运行中';
-  }
-
-  @override
-  String nextMacManager(String version) {
-    return '管理器 $version';
-  }
-
-  @override
-  String get nextMacEnlarge => '放大截图';
-
-  @override
-  String get nextMacSnapshot => '手动截图 · 仅展示本次画面';
-
-  @override
   String nextMacInstance(String name) {
     return '目标实例为 $name';
   }
-
-  @override
-  String get nextMacLicenses => '开源许可';
-
-  @override
-  String get nextMacFree => '磁盘可用空间';
 }

@@ -7,7 +7,9 @@ enum MaaExport {
               parent.hasPrefix("/"), parent.unicodeScalars.allSatisfy({
                   CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "/._-")).contains($0)
               }) else { throw BridgeFailure.export }
-        let (base, _) = try WorkspaceFiles.checkedRoot(parent)
+        guard let (base, _) = try? WorkspaceFiles.checkedRoot(parent) else {
+            throw BridgeFailure.export
+        }
         let binding = try MaaBinding(WorkspaceFiles(path), request: request)
         try binding.checkDevice()
 

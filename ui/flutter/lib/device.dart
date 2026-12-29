@@ -61,6 +61,8 @@ extension Device on ShellState {
                   ? strings.retry
                   : running
                   ? strings.shutDown
+                  : Platform.isMacOS && x['engine'] == 'next'
+                  ? strings.nextMacHeadless
                   : strings.start,
               powerAction(x),
               primary: !running,
@@ -134,6 +136,8 @@ extension Device on ShellState {
               if (val(x['creation_error']).isNotEmpty)
                 strip(safe(x['creation_error']), bad),
               title(strings.instanceActions),
+              if (Platform.isMacOS && known && x['engine'] == 'next')
+                ..._nextControls(x, idle),
               commands([
                 if (val(x['path']).isNotEmpty)
                   button(
@@ -455,6 +459,7 @@ extension Device on ShellState {
   }
 
   List<Widget> apps(Json x, String route, bool online) => [
+    if (Platform.isMacOS && x['engine'] == 'next') _nextGames(x),
     line(
       FluentIcons.package,
       strings.installApk,

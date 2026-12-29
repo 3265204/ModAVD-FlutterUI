@@ -17,8 +17,6 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      FLUTTER_REVISION: 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,6 +29,7 @@ jobs:
             libgtk-3-dev liblzma-dev libstdc++-12-dev desktop-file-utils
       - name: Set dependency cache paths
         run: |
+          cat scripts/flutter-sdk.env >> "$GITHUB_ENV"
           echo "FLUTTER_SDK_PATH=$RUNNER_TEMP/flutter-sdk" >> "$GITHUB_ENV"
           echo "PUB_CACHE=$RUNNER_TEMP/flutter-pub-cache" >> "$GITHUB_ENV"
       - name: Cache Flutter SDK and engine
@@ -48,7 +47,7 @@ jobs:
           sdk="$FLUTTER_SDK_PATH"
           if [ ! -d "$sdk/.git" ]; then
             git init "$sdk"
-            git -C "$sdk" fetch --depth=1 https://github.com/flutter/flutter.git refs/tags/3.50.2:refs/tags/3.50.2
+            git -C "$sdk" fetch --depth=1 https://github.com/flutter/flutter.git "refs/tags/${FLUTTER_VERSION}:refs/tags/${FLUTTER_VERSION}"
             git -C "$sdk" checkout --detach FETCH_HEAD
           fi
           revision="$(git -C "$sdk" rev-parse HEAD)"

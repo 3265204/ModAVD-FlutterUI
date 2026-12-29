@@ -97,7 +97,7 @@ def check_volume(mount, expected):
     for name in mandatory - {APP, "Applications"}:
         p = mount / name
         require(p.is_file() and not p.is_symlink() and p.stat().st_size > 0)
-    contents, _ = verify(mount / APP)
+    contents = verify(mount / APP)
     require(contents == expected, "Mounted application differs from the sealed input")
 
 

@@ -1255,7 +1255,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String selectInstallHint(String executable) {
-    return 'For diagnostics only. Select an installation that provides a local session file. For a bundled Flutter installation, open $executable instead.';
+    return 'Choose a trusted ModAVD workspace containing the sdk folder. Start and connect launches the workspace’s $executable service.';
   }
 
   @override
@@ -2384,7 +2384,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get language => 'Language';
 
   @override
-  String get activeLanguage => 'Current language:';
+  String get activeLanguage => 'Current language: ';
 
   @override
   String get languageFallback =>
@@ -2659,55 +2659,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'Shows the actual Android frame rate in the top-left corner of the emulator window. Takes effect the next time the window opens.';
 
   @override
+  String get nextMacWelcomeAppearance =>
+      'These choices apply to the welcome screen. Once connected, the workspace controls the theme and language.';
+
+  @override
   String get nextMacChooseWorkspace => 'Choose workspace';
-
-  @override
-  String get nextMacChange => 'Switch workspace';
-
-  @override
-  String get nextMacIntro => 'Open a Next workspace';
-
-  @override
-  String get nextMacHint =>
-      'Choose a trusted folder containing mas-avd.json and the SDK. Instances and games stay in that folder.';
 
   @override
   String get nextMacUnavailable =>
       'Choose a trusted workspace with a readable mas-avd.json file.';
 
   @override
-  String get nextMacBundle =>
-      'Bundled tools are missing or changed. Reopen the complete ModAVD application.';
-
-  @override
-  String get nextMacInvalid =>
-      'The result could not be verified. Refresh the list and check the configuration.';
-
-  @override
-  String get nextMacBusy => 'The instance is busy. Refresh in a moment.';
-
-  @override
   String get nextMacPorts => 'Check the port settings for this workspace.';
-
-  @override
-  String get nextMacNotReady =>
-      'Check the environment before starting this instance.';
-
-  @override
-  String get nextMacWindowError =>
-      'Window pairing is unavailable. Start headless or rebuild the local app to restore pairing.';
-
-  @override
-  String get nextMacNoWindow =>
-      'Window mode is unavailable. Headless operation and synchronized shutdown are available.';
 
   @override
   String get nextMacTimeout =>
       'The operation may still be running. Refresh before retrying.';
-
-  @override
-  String get nextMacStopError =>
-      'Synchronized shutdown was not confirmed. Check the instance before disconnecting storage.';
 
   @override
   String get nextMacSettingsError =>
@@ -2751,42 +2718,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nextMacPreferences =>
-      'Could not read or save shortcuts. Check the Application Support folder permissions.';
-
-  @override
-  String get nextMacScreenError =>
-      'Wait for Android to finish starting and try capturing the screen again.';
+      'Could not read or save local preferences or shortcuts. Check Application Support permissions.';
 
   @override
   String get nextMacFailed =>
       'The operation did not finish. Refresh and check the instance.';
-
-  @override
-  String get nextMacDone => 'Done';
-
-  @override
-  String get nextMacDrawn => 'Android rendered the app.';
-
-  @override
-  String get nextMacDrawTimeout =>
-      'App launched. Timed out waiting for Android to draw it.';
-
-  @override
-  String get nextMacDrawUnknown =>
-      'App launched. Android drawing status is unavailable.';
-
-  @override
-  String get nextMacApplies => 'Saved. Changes apply on the next start.';
-
-  @override
-  String get nextMacCleaned =>
-      'Shortcuts removed. Game data was left in place.';
-
-  @override
-  String get nextMacReady => 'Environment ready';
-
-  @override
-  String get nextMacEnvironment => 'Environment';
 
   @override
   String get nextMacHeadless => 'Start headless';
@@ -2810,16 +2746,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nextMacNewWindow => 'Start with window';
 
   @override
-  String get nextMacOfflineHint =>
-      'Open a window or start headless to connect an automation tool.';
-
-  @override
-  String get nextMacNewProfile => 'Next instance';
-
-  @override
-  String get nextMacDpi => 'Display density (DPI)';
-
-  @override
   String get nextMacInstallWarning =>
       'A regular install may replace an existing app. Verify the file source and instance. For PlayCover, use Add game.';
 
@@ -2835,9 +2761,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get nextMacLegacy =>
       'An instance was removed or recreated. Its shortcuts will not follow a reused slot.';
-
-  @override
-  String get nextMacClean => 'Remove stale shortcuts';
 
   @override
   String get nextMacRemoveGame => 'Remove shortcut';
@@ -2912,35 +2835,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Place the matching JSON file in the maa-cli profiles folder. In MaaEnd and M9A create an ADB controller with both values below. MaaFramework.json is for reference only.';
 
   @override
-  String get nextMacStatus => 'Working…';
-
-  @override
-  String get nextMacRefreshing => 'Reading workspace…';
-
-  @override
-  String nextMacCount(int online, int total) {
-    return '$online running out of $total instances';
-  }
-
-  @override
-  String nextMacManager(String version) {
-    return 'Manager $version';
-  }
-
-  @override
-  String get nextMacEnlarge => 'Enlarge screenshot';
-
-  @override
-  String get nextMacSnapshot => 'Manual capture · Single frame';
-
-  @override
   String nextMacInstance(String name) {
     return 'Target instance is $name';
   }
-
-  @override
-  String get nextMacLicenses => 'Open source licenses';
-
-  @override
-  String get nextMacFree => 'Available disk space';
 }

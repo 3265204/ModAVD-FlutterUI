@@ -2,29 +2,32 @@
 
 **简体中文** | [English](macos-flutter.en.md)
 
-## 打开工作区
+## 连接工作区
 
-本机预览版要求 Apple Silicon、macOS 13 或更高版本及已准备好的 [Next 工作区](https://github.com/ModAVD/ModAVD/tree/main/ports/macos)。构建机和使用者需相同。把镜像里的 `ModAVD.app` 拖到“应用程序”，启动后用 ⌘O 选择包含 `mas-avd.json` 的可信工作区。应用会使用该工作区的 SDK，实例数据留在原处。镜像不包含 Android SDK、镜像、账号、游戏或实例。
+需要 Apple Silicon、macOS 13 或更高版本、已准备的 [Next 工作区](https://github.com/ModAVD/ModAVD/tree/main/ports/macos) 和独立的 [ModAVDManager](https://github.com/ModAVD/ModAVDManager)。本机 DMG 提供 FlutterUI 与 Maa 适配器。Manager、NextDisplay、SDK、系统镜像、游戏和实例数据留在镜像外。
 
-- ⌘R 刷新列表，⌘N 新建实例。配置修改若需重启，界面会提示。移除会删除实例数据，请先核对目标。
-- **启动并打开窗口** 通过 Manager 打开 NextDisplay。隐藏和分离窗口都保留运行中的 Android。**关闭实例** 会请求同步关机，退出 FlutterUI 本身不会关机。
-- **手动截图** 在列表下方显示一次画面。点击可以放大，关闭预览或切换实例可清除显示。应用不自动抓屏，不把截图写入偏好设置。
-- **运行环境** 查看依赖、虚拟化、端口和存储情况。应用在当前账户的 `Library/Application Support/org.modavd.flutter/workspace.json` 保存工作区路径及身份、外观和快捷方式。移动工作区后请重新选择。
+1. 将镜像中的 `ModAVD.app` 拖到“应用程序”。若工作区自带同名的 Manager 应用，请保留它。
+2. 启动 FlutterUI，按 ⌘O 选择自己信任的工作区根目录。确认路径下有 `sdk`、`mas-avd.json` 和可用的 HTTP Manager 后，点击 **启动并连接**。也可给 FlutterUI 可执行文件传 `--root "$WORKSPACE"` 直接连接。
+3. ⌘R 刷新列表，⌘N 新建实例。在概览中选择无头启动，或在已配置 NextDisplay 的环境中选择 **启动并打开窗口**。隐藏保留当前显示会话，分离关闭显示会话。两者均保留运行中的 Android。要停止实例，请在管理器中关机。
+
+前端按顺序查找根目录下的 `ModAVD`、`ModAVD.app/Contents/MacOS/ModAVD`、`tools/modavd-manager` 和下文的本机配对入口。`tools/modavd` 只提供 CLI，无法提供所需的 HTTP 服务。启动参数为 `--root <目录> --no-window`。已运行的服务可通过 `~/Library/Application Support/ModAVD/ui-*.json` 发现。
+
+三个平台共用 `Backend`、`Manager` 和 `Shell`。客户端校验监听进程、根目录和 `GET /api/info` 的 `api_version == 1`，订阅 SSE 任务事件并通过二进制接口读取截图。重连不会重放写请求。隐藏窗口需要 `engine_caps.window_hide`。欢迎页的主题和语言、上次选择的路径及快捷方式保存到 `~/Library/Application Support/ModAVDFluent`，连接后使用工作区的共享外观设置。
 
 ## 添加游戏
 
-1. 在目标实例点击 **添加游戏**。对已经安装的 Android 客户端，填写显示名称和准确的包名，可追加 `/.MainActivity` 一类启动页。
-2. 仅在打开此对话框时，应用会检查 PlayCover 的 Applications 目录下各个直接子应用的 `Info.plist`，按 bundle ID 识别三款国服客户端。未发现时仍可手动添加已安装的 Android 游戏。
-3. **需要保留当前会话时请继续使用 PlayCover。** 尚未验证可跨平台迁移登录状态或本地存档。默认不允许启动独立安装。切换游戏会清除单独登录的选择和 APK 路径。应用不读取登录凭据或游戏数据，不会删除源应用。
-4. 接受独立登录后，可从发行商网站取得单个官方 Android APK 并在本机选择。先精确查询包名，已安装时直接启动。缺包才会用 `install --new-package` 安装，要求支持该参数的 Manager，拒绝包名不符、符号链接和覆盖。**安装 APK** 是另一个需要确认的普通安装入口，可能覆盖同包名应用。请自行确认安装来源，包名不能证明发布者身份。
+**要求免登录时，请保留并继续使用 PlayCover。** 当前三款游戏均未验证发行商支持的跨平台会话或私有存档交接。客户端不会读取登录凭据或游戏容器，也不会删除原应用。
+
+1. 在实例的 **应用** 页选择 **添加游戏**。只有打开此对话框时，才会检查 PlayCover 的 Applications 目录下直接子应用的 `Info.plist`。识别依据为 bundle ID。也可以直接填写已安装安卓应用的名称与包名，可带 `/.MainActivity` 等启动页。
+2. 选中 PlayCover 游戏后，独立安卓客户端选项默认为关闭。切换游戏会清空该选择及 APK 路径。愿意单独登录时，可从发行商网站取得官方 APK 并选择本地文件。
+3. 启动前核对实际安装列表。已安装则直接启动。缺包时，只有 Manager 声明 `install_new_package` 且实例具有 `created_at` 才能确认首次安装。检查文件名、目标实例与包名。仅接受不超过 4 GiB 的单个 APK，拒绝符号链接、包名不符和覆盖安装。包名不能证明发布者身份。
+4. **安装 APK** 是单独的普通安装入口，可能替换同名应用。游戏快捷方式仅在确认启动成功且具备创建标记后保存。快捷方式绑定工作区、编号和创建标记。删除或重建实例后，可到设置页移除失效快捷方式，即使列表已清空也适用。移除快捷方式不会卸载游戏。
 
 | 游戏 | PlayCover 标识 | Android 包名 |
 | --- | --- | --- |
 | [明日方舟](https://ak.hypergryph.com/) | `com.hypergryph.arknights` | `com.hypergryph.arknights` |
 | [明日方舟：终末地](https://endfield.hypergryph.com/) | `com.hypergryph.endfield` | `com.hypergryph.endfield` |
 | [重返未来：1999](https://re.bluepoch.com/) | `com.bluepoch.m.reverse1999` | `com.shenlan.m.reverse1999` |
-
-启动成功后才保存快捷方式。工作区、实例编号和创建时间必须同时匹配。即使删除了最后一个实例，仍可清理无效快捷方式。清理快捷方式不会卸载游戏。
 
 ## Maa 连接
 
@@ -35,14 +38,16 @@
 
 保留整个导出目录。适配器每次调用读取一次工作区配置，检查目标实例创建时间、SDK、ADB 文件和端口，再固定到实例脚本服务与序列号。更改其他实例标题不影响连接。重建实例、更换 SDK 或修改端口后请重新导出。此适配器仅实现上述连接所需的 ADB 子集。连接成功不保证具体游戏脚本可用。
 
-## 从源码验证与构建
+目录允许 `0700` 或 `0755` 等仅属主可写的权限。`connection.json` 必须保持 `0600`，不能是链接。移动目录后，配置中的绝对路径需要重新核对。
 
-在仓库根目录运行。准备 Apple Silicon 的 Command Line Tools、Python 3.12 和 Flutter 3.50.2，将 `FLUTTER_ROOT` 指向提交 `7ba05ddf9b7af365a5d690bd7c42718d74a17a75`。使用 Flutter 的 macOS AOT 产物和 Swift 命令行宿主，界面由现有 FlutterUI 绘制。Windows 和 Linux 的启动与会话交接路径保留。
+## 验证和构建
 
-### 运行测试
+在仓库根目录执行。准备 Command Line Tools、Python 3.12 和 [固定版本的 Flutter](../scripts/flutter-sdk.env)，设置 `FLUTTER_ROOT`。宿主使用 Swift 编译器与 Flutter macOS AOT 框架。
 
 ```sh
+. scripts/flutter-sdk.env
 export PATH="$FLUTTER_ROOT/bin:$PATH"
+test "$(git -C "$FLUTTER_ROOT" rev-parse HEAD)" = "$FLUTTER_REVISION"
 (
   cd ui/flutter
   flutter --no-version-check precache --macos
@@ -54,19 +59,55 @@ export PATH="$FLUTTER_ROOT/bin:$PATH"
 )
 python3 -B -I -m unittest discover -s scripts/macos
 python3 -B -I scripts/macos/build.py --native-tests
-python3 -B -I scripts/macos/build.py --runner-test
+python3 -B -I scripts/macos/build.py --runner-test --offline
 ```
 
-### 制作本地镜像
+编译时仅在一次性副本的 package config v2 中为插件注册文件提供 `package:modavd_generated/` 地址。当前 SDK 会把该文件的绝对路径写进 AOT。构建器核对生成的地址并拒绝残留的本机路径。升级 SDK 时需同时检查该假设与原生插件布局。
 
-另备 Go 1.26.5、经审查的 [Manager](https://github.com/ModAVD/ModAVDManager/pull/747) 源码目录 `MANAGER` 和按 [Core 步骤](https://github.com/ModAVD/ModAVD/tree/main/ports/macos/next-display) 构建的发行型 `NextDisplay.app` 路径 `DISPLAY_APP`。要求 Manager JSON 协议 2 和窗口协议 1。禁用显示端测试开关。将 `BUILD_ROOT` 指向应用包和工作区之外的独立构建目录，输出目录必须尚不存在。
+### 制作 DMG
+
+设置独立的 `BUILD_ROOT`，确保输出目录尚不存在。上面的命令已填充 Flutter 缓存。`--offline` 适用于已备齐依赖的环境。版本默认来自 `pubspec.yaml`，也接受 `--version X.Y.Z-beta.K`。省略 `--dmg` 可只构建应用。
 
 ```sh
 python3 -m venv "$BUILD_ROOT/dmg-venv"
 "$BUILD_ROOT/dmg-venv/bin/python" -m pip install --require-hashes --only-binary=:all: -r scripts/macos/dmg-requirements.txt
 "$BUILD_ROOT/dmg-venv/bin/python" -B -I scripts/macos/build.py \
-  --manager "$MANAGER" --display "$DISPLAY_APP" --output "$BUILD_ROOT/package" --dmg
+  --offline --output "$BUILD_ROOT/package" --dmg
 (cd "$BUILD_ROOT/package" && shasum -a 256 -c *.dmg.sha256)
 ```
 
-省略 `--dmg` 可只生成应用包。打包器验证签名、资源清单和只读挂载的内容。测试配对仅登记在构建用户的系统临时目录中，镜像不携带配对文件。系统清理后，重新构建并使用新的应用包以恢复窗口模式。无配对时仍可无头运行。此版本为本机 ad-hoc 签名，未经公证，不用于分发。Developer ID 发行签名应移除本机配对分支。CI 仅检查代码、测试和链接，不下载 Android 组件，也不发布镜像。
+打包器只读挂载并核对文件清单与签名，再弹出镜像。产物使用本地 ad-hoc 签名，未经公证，仅供本机验证。CI 不下载 Android 组件，不发放开发配对，也不发布镜像。
+
+### 可选的本机开发配对
+
+默认构建不启用开发配对。若要让本机 ad-hoc 签名的 Manager 和 NextDisplay 相互验证，构建 FlutterUI 时显式加入 `--local-peer`。此选项不会生成配对文件。下列示例仅适用于缺少 HTTP Manager 的开发工作区。把两端程序放在当前用户的本地磁盘目录，外置盘只保存工作区和指向该目录的链接。
+
+准备经审查的独立 Manager 源码副本 `MANAGER`、其要求的 Go 工具链、[Core](https://github.com/ModAVD/ModAVD/tree/main/ports/macos/next-display) 构建的发行型 `DISPLAY_APP`（窗口 v1，关闭测试开关）和现有工作区 `WORKSPACE`。使用绝对路径。保留各组件及依赖的许可文件。窗口协议要求本机配对中的 Manager 使用 `org.modavd.cli` 签名标识，构建入口仍为 HTTP 服务 `./cmd/modavd-gui`。
+
+```sh
+PROGRAM="$HOME/Library/Application Support/ModAVD/Manager.noindex"
+(
+  set -eu
+  : "${MANAGER:?}" "${WORKSPACE:?}" "${DISPLAY_APP:?}"
+  test -f "$WORKSPACE/mas-avd.json"
+  test ! -e "$WORKSPACE/.modavd-manager.noindex"
+  test ! -L "$WORKSPACE/.modavd-manager.noindex"
+  umask 077
+  mkdir -p "$(dirname "$PROGRAM")"
+  mkdir "$PROGRAM"
+  mkdir "$PROGRAM/.modavd-window.noindex"
+  (
+    cd "$MANAGER"
+    go run ./internal/tools/macosproxyd
+    go build -mod=readonly -trimpath -buildvcs=false -ldflags="-s -w" \
+      -o "$PROGRAM/ModAVD" ./cmd/modavd-gui
+    cp LICENSE NOTICE "$PROGRAM/"
+  )
+  codesign --force --sign - --timestamp=none --identifier org.modavd.cli "$PROGRAM/ModAVD"
+  ditto "$DISPLAY_APP" "$PROGRAM/.modavd-window.noindex/NextDisplay.app"
+  python3 -B -I scripts/macos/local_peer.py --root "$PROGRAM"
+  ln -s "$PROGRAM" "$WORKSPACE/.modavd-manager.noindex"
+)
+```
+
+重复运行 `python3 -B -I scripts/macos/local_peer.py --root "$PROGRAM"` 会复用两端签名摘要均一致的私有记录。系统清理用户临时目录后，退出正在运行的 Manager，再运行该命令并重新连接即可。换版前关闭实例和 Manager，为旧程序执行同一命令并追加 `--retire`，只移除精确匹配的记录。不要复制临时记录到安装包或其他账户。

@@ -8,7 +8,10 @@ final class AppDelegate: FlutterAppDelegate {
     private var bridge: NextBridge?
 
     override func applicationDidFinishLaunching(_ notification: Notification) {
-        let view = FlutterViewController(project: nil)
+        let project = FlutterDartProject()
+        project.dartEntrypointArguments = Array(CommandLine.arguments.dropFirst())
+        let view = FlutterViewController(project: project)
+        FileSelectorPlugin.register(with: view.registrar(forPlugin: "FileSelectorPlugin"))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1120, height: 740),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: false)
@@ -16,7 +19,7 @@ final class AppDelegate: FlutterAppDelegate {
         window.isReleasedWhenClosed = false
         host = window
         mainFlutterWindow = window
-        bridge = NextBridge(view, window: window)
+        bridge = NextBridge(view)
         let frame = window.frame
         window.contentViewController = view
         window.setFrame(frame, display: true)

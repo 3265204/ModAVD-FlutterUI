@@ -1,7 +1,11 @@
-import 'next_workspace.dart';
 import 'values.dart';
 
-/// Neither source files nor website content supplies command arguments.
+typedef DeviceId = ({String root, int index, String created});
+
+bool validSlot(Object? slot) =>
+    slot is int && slot >= 0 && slot <= 9 && slot != 5;
+
+/// Only these fixed mappings can enter the first-install route.
 enum PlayCoverGame {
   arknights(
     'com.hypergryph.arknights',
@@ -54,7 +58,13 @@ bool validGameLabel(String label) =>
     !RegExp(r'[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]').hasMatch(label);
 
 final class GameShortcut {
-  const GameShortcut(this.device, this.target, this.label);
+  const GameShortcut(
+    this.device,
+    this.target,
+    this.label, {
+    this.window = true,
+  });
+  final bool window;
   final DeviceId device;
   final String target, label;
 
@@ -64,6 +74,7 @@ final class GameShortcut {
     'createdAt': device.created,
     'target': target,
     'label': label,
+    'window': window,
   };
 
   static GameShortcut? parse(Json entry) {
@@ -86,16 +97,21 @@ final class GameShortcut {
       (root: root, index: slot, created: birth is String ? birth : ''),
       target,
       label,
+      window: entry['window'] != false,
     );
   }
 
-  bool staleIn(NextInventory inventory) =>
-      inventory.root.id == device.root &&
-      (device.created.isEmpty ||
-          inventory.instances[device.index]?.id != device);
+  bool belongsTo(DeviceId item) => device.created.isNotEmpty && device == item;
+  bool orphaned(Iterable<Json> instances) {
+    final row = instances.where((x) => x['index'] == device.index).firstOrNull;
+    // An older manager may omit created_at. A missing value alone is
+    // insufficient evidence that the instance has been replaced.
+    return row == null ||
+        device.created.isEmpty ||
+        (val(row['created_at']).isNotEmpty &&
+            row['created_at'] != device.created);
+  }
 
-  bool belongsTo(NextInstance item) =>
-      device.created.isNotEmpty && device == item.id;
   bool sameAs(GameShortcut other) =>
       target == other.target && device == other.device;
 }
@@ -107,7 +123,7 @@ final class GameRequest {
     : source = null,
       apk = null {
     if (!validGameLabel(label) || !validGameTarget(target)) {
-      throw NextError.invalid;
+      throw const FormatException('Invalid game request');
     }
   }
   GameRequest.separate(
@@ -118,42 +134,13 @@ final class GameRequest {
     this.apk,
   }) : source = game,
        target = game.package {
-    if (!consent || !validGameLabel(label)) throw NextError.invalid;
+    if (!consent || !validGameLabel(label)) {
+      throw const FormatException('Invalid game request');
+    }
   }
   final PlayCoverGame? source;
   final String target, label;
   final String? apk;
   final bool window;
   String get package => target.split('/').first;
-}
-
-// Only a validated package (never an activity, a title or a path) reaches
-// this fixed guest query. An absent package can return 0 or 1 on Android.
-String queryPackage(String package) {
-  if (!validGameTarget(package) || package.contains('/')) {
-    throw NextError.invalid;
-  }
-  return 'pm path --user 0 $package 2>&1; echo modavd-path:\$?';
-}
-
-bool packagePresent(Json result) {
-  if (result['exit_code'] != 0 || result['output'] is! String) {
-    throw NextError.query;
-  }
-  final lines = (result['output'] as String)
-      .replaceAll('\r\n', '\n')
-      .split('\n');
-  if (lines.last.isEmpty) lines.removeLast();
-  if (lines.isEmpty) throw NextError.query;
-  final marker = lines.removeLast();
-  if (lines.isEmpty &&
-      (marker == 'modavd-path:1' || marker == 'modavd-path:0')) {
-    return false;
-  }
-  if (marker == 'modavd-path:0' &&
-      lines.isNotEmpty &&
-      lines.every(RegExp(r'^package:/[^\r\n\x00]+\.apk$').hasMatch)) {
-    return true;
-  }
-  throw NextError.query;
 }

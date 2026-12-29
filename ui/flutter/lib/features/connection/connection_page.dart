@@ -18,8 +18,10 @@ class ConnectionPage extends StatelessWidget {
     required this.onConnect,
     required this.onConnectRoot,
     required this.onRefreshDiscovery,
+    this.onAppearance,
   });
 
+  final VoidCallback? onAppearance;
   final bool connecting;
   final Object? issue;
   final TextEditingController folder;
@@ -48,7 +50,25 @@ class ConnectionPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ModAvdBrand.logo(strings, large: true),
+              Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: ModAvdBrand.logo(strings, large: true),
+                    ),
+                  ),
+                  if (onAppearance != null)
+                    Tooltip(
+                      message: strings.appearanceLanguage,
+                      child: IconButton(
+                        key: const ValueKey('welcome-settings'),
+                        icon: const Icon(FluentIcons.settings),
+                        onPressed: connecting ? null : onAppearance,
+                      ),
+                    ),
+                ],
+              ),
               const SizedBox(height: 20),
               Text(
                 connecting ? strings.openingModAvd : strings.launchModAvd,

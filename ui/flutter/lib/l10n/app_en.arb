@@ -667,7 +667,7 @@
     }
   },
   "advancedConnection": "Advanced connection",
-  "selectInstallHint": "For diagnostics only. Select an installation that provides a local session file. For a bundled Flutter installation, open {executable} instead.",
+  "selectInstallHint": "Choose a trusted ModAVD workspace containing the sdk folder. Start and connect launches the workspace’s {executable} service.",
   "@selectInstallHint": {
     "placeholders": {
       "executable": {
@@ -1283,7 +1283,7 @@
   "theme": "Theme",
   "themeHint": "Shared with the emulator. Running emulators pick up changes after restart.",
   "language": "Language",
-  "activeLanguage": "Current language:",
+  "activeLanguage": "Current language: ",
   "languageFallback": " (English is used here for the currently selected language)",
   "otherLanguage": "Other language selected in ModAVD",
   "shortcuts": "Shortcuts",
@@ -1396,20 +1396,11 @@
   "showWindowFps": "Show Android FPS",
   "showWindowFpsLinuxHint": "The top-left counter measures the Android display stream. Compatible Linux windows update as soon as you save.",
   "showWindowFpsHint": "Shows the actual Android frame rate in the top-left corner of the emulator window. Takes effect the next time the window opens.",
+  "nextMacWelcomeAppearance": "These choices apply to the welcome screen. Once connected, the workspace controls the theme and language.",
   "nextMacChooseWorkspace": "Choose workspace",
-  "nextMacChange": "Switch workspace",
-  "nextMacIntro": "Open a Next workspace",
-  "nextMacHint": "Choose a trusted folder containing mas-avd.json and the SDK. Instances and games stay in that folder.",
   "nextMacUnavailable": "Choose a trusted workspace with a readable mas-avd.json file.",
-  "nextMacBundle": "Bundled tools are missing or changed. Reopen the complete ModAVD application.",
-  "nextMacInvalid": "The result could not be verified. Refresh the list and check the configuration.",
-  "nextMacBusy": "The instance is busy. Refresh in a moment.",
   "nextMacPorts": "Check the port settings for this workspace.",
-  "nextMacNotReady": "Check the environment before starting this instance.",
-  "nextMacWindowError": "Window pairing is unavailable. Start headless or rebuild the local app to restore pairing.",
-  "nextMacNoWindow": "Window mode is unavailable. Headless operation and synchronized shutdown are available.",
   "nextMacTimeout": "The operation may still be running. Refresh before retrying.",
-  "nextMacStopError": "Synchronized shutdown was not confirmed. Check the instance before disconnecting storage.",
   "nextMacSettingsError": "Could not open Android Settings. Check the instance.",
   "nextMacGameError": "Could not launch the game. Check the Android package, activity and installation.",
   "nextMacWrongPackage": "The APK package did not match the game. Nothing was installed.",
@@ -1420,17 +1411,8 @@
   "nextMacUnsupported": "This instance or Manager does not support the action.",
   "nextMacExportError": "Export failed. Check the running instance and choose a writable folder without spaces or special characters.",
   "nextMacExists": "A connection with this name exists. Choose a different folder.",
-  "nextMacPreferences": "Could not read or save shortcuts. Check the Application Support folder permissions.",
-  "nextMacScreenError": "Wait for Android to finish starting and try capturing the screen again.",
+  "nextMacPreferences": "Could not read or save local preferences or shortcuts. Check Application Support permissions.",
   "nextMacFailed": "The operation did not finish. Refresh and check the instance.",
-  "nextMacDone": "Done",
-  "nextMacDrawn": "Android rendered the app.",
-  "nextMacDrawTimeout": "App launched. Timed out waiting for Android to draw it.",
-  "nextMacDrawUnknown": "App launched. Android drawing status is unavailable.",
-  "nextMacApplies": "Saved. Changes apply on the next start.",
-  "nextMacCleaned": "Shortcuts removed. Game data was left in place.",
-  "nextMacReady": "Environment ready",
-  "nextMacEnvironment": "Environment",
   "nextMacHeadless": "Start headless",
   "nextMacOpenWindow": "Open window",
   "nextMacShow": "Show window",
@@ -1438,15 +1420,11 @@
   "nextMacDetach": "Detach window",
   "nextMacAndroid": "Android Settings",
   "nextMacNewWindow": "Start with window",
-  "nextMacOfflineHint": "Open a window or start headless to connect an automation tool.",
-  "nextMacNewProfile": "Next instance",
-  "nextMacDpi": "Display density (DPI)",
   "nextMacInstallWarning": "A regular install may replace an existing app. Verify the file source and instance. For PlayCover, use Add game.",
   "nextMacGames": "Games",
   "nextMacAddGame": "Add game",
   "nextMacStartingGame": "Checking and launching the game…",
   "nextMacLegacy": "An instance was removed or recreated. Its shortcuts will not follow a reused slot.",
-  "nextMacClean": "Remove stale shortcuts",
   "nextMacRemoveGame": "Remove shortcut",
   "nextMacInstalled": "Installed Android game",
   "nextMacPackage": "Package or package/activity",
@@ -1469,29 +1447,6 @@
   "nextMacCopyAdb": "Copy ADB path",
   "nextMacCopySerial": "Copy serial",
   "nextMacMaaHelp": "Place the matching JSON file in the maa-cli profiles folder. In MaaEnd and M9A create an ADB controller with both values below. MaaFramework.json is for reference only.",
-  "nextMacStatus": "Working…",
-  "nextMacRefreshing": "Reading workspace…",
-  "nextMacCount": "{online} running out of {total} instances",
-  "@nextMacCount": {
-    "placeholders": {
-      "online": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "nextMacManager": "Manager {version}",
-  "@nextMacManager": {
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
-  "nextMacEnlarge": "Enlarge screenshot",
-  "nextMacSnapshot": "Manual capture · Single frame",
   "nextMacInstance": "Target instance is {name}",
   "@nextMacInstance": {
     "placeholders": {
@@ -1499,7 +1454,5 @@
         "type": "String"
       }
     }
-  },
-  "nextMacLicenses": "Open source licenses",
-  "nextMacFree": "Available disk space"
+  }
 }

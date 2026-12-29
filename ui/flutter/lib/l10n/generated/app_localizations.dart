@@ -2216,7 +2216,7 @@ abstract class AppLocalizations {
   /// No description provided for @selectInstallHint.
   ///
   /// In en, this message translates to:
-  /// **'For diagnostics only. Select an installation that provides a local session file. For a bundled Flutter installation, open {executable} instead.'**
+  /// **'Choose a trusted ModAVD workspace containing the sdk folder. Start and connect launches the workspace’s {executable} service.'**
   String selectInstallHint(String executable);
 
   /// No description provided for @installDirectory.
@@ -4177,7 +4177,7 @@ abstract class AppLocalizations {
   /// No description provided for @activeLanguage.
   ///
   /// In en, this message translates to:
-  /// **'Current language:'**
+  /// **'Current language: '**
   String get activeLanguage;
 
   /// No description provided for @languageFallback.
@@ -4666,29 +4666,17 @@ abstract class AppLocalizations {
   /// **'Shows the actual Android frame rate in the top-left corner of the emulator window. Takes effect the next time the window opens.'**
   String get showWindowFpsHint;
 
+  /// No description provided for @nextMacWelcomeAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'These choices apply to the welcome screen. Once connected, the workspace controls the theme and language.'**
+  String get nextMacWelcomeAppearance;
+
   /// No description provided for @nextMacChooseWorkspace.
   ///
   /// In en, this message translates to:
   /// **'Choose workspace'**
   String get nextMacChooseWorkspace;
-
-  /// No description provided for @nextMacChange.
-  ///
-  /// In en, this message translates to:
-  /// **'Switch workspace'**
-  String get nextMacChange;
-
-  /// No description provided for @nextMacIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'Open a Next workspace'**
-  String get nextMacIntro;
-
-  /// No description provided for @nextMacHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a trusted folder containing mas-avd.json and the SDK. Instances and games stay in that folder.'**
-  String get nextMacHint;
 
   /// No description provided for @nextMacUnavailable.
   ///
@@ -4696,59 +4684,17 @@ abstract class AppLocalizations {
   /// **'Choose a trusted workspace with a readable mas-avd.json file.'**
   String get nextMacUnavailable;
 
-  /// No description provided for @nextMacBundle.
-  ///
-  /// In en, this message translates to:
-  /// **'Bundled tools are missing or changed. Reopen the complete ModAVD application.'**
-  String get nextMacBundle;
-
-  /// No description provided for @nextMacInvalid.
-  ///
-  /// In en, this message translates to:
-  /// **'The result could not be verified. Refresh the list and check the configuration.'**
-  String get nextMacInvalid;
-
-  /// No description provided for @nextMacBusy.
-  ///
-  /// In en, this message translates to:
-  /// **'The instance is busy. Refresh in a moment.'**
-  String get nextMacBusy;
-
   /// No description provided for @nextMacPorts.
   ///
   /// In en, this message translates to:
   /// **'Check the port settings for this workspace.'**
   String get nextMacPorts;
 
-  /// No description provided for @nextMacNotReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Check the environment before starting this instance.'**
-  String get nextMacNotReady;
-
-  /// No description provided for @nextMacWindowError.
-  ///
-  /// In en, this message translates to:
-  /// **'Window pairing is unavailable. Start headless or rebuild the local app to restore pairing.'**
-  String get nextMacWindowError;
-
-  /// No description provided for @nextMacNoWindow.
-  ///
-  /// In en, this message translates to:
-  /// **'Window mode is unavailable. Headless operation and synchronized shutdown are available.'**
-  String get nextMacNoWindow;
-
   /// No description provided for @nextMacTimeout.
   ///
   /// In en, this message translates to:
   /// **'The operation may still be running. Refresh before retrying.'**
   String get nextMacTimeout;
-
-  /// No description provided for @nextMacStopError.
-  ///
-  /// In en, this message translates to:
-  /// **'Synchronized shutdown was not confirmed. Check the instance before disconnecting storage.'**
-  String get nextMacStopError;
 
   /// No description provided for @nextMacSettingsError.
   ///
@@ -4813,68 +4759,14 @@ abstract class AppLocalizations {
   /// No description provided for @nextMacPreferences.
   ///
   /// In en, this message translates to:
-  /// **'Could not read or save shortcuts. Check the Application Support folder permissions.'**
+  /// **'Could not read or save local preferences or shortcuts. Check Application Support permissions.'**
   String get nextMacPreferences;
-
-  /// No description provided for @nextMacScreenError.
-  ///
-  /// In en, this message translates to:
-  /// **'Wait for Android to finish starting and try capturing the screen again.'**
-  String get nextMacScreenError;
 
   /// No description provided for @nextMacFailed.
   ///
   /// In en, this message translates to:
   /// **'The operation did not finish. Refresh and check the instance.'**
   String get nextMacFailed;
-
-  /// No description provided for @nextMacDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Done'**
-  String get nextMacDone;
-
-  /// No description provided for @nextMacDrawn.
-  ///
-  /// In en, this message translates to:
-  /// **'Android rendered the app.'**
-  String get nextMacDrawn;
-
-  /// No description provided for @nextMacDrawTimeout.
-  ///
-  /// In en, this message translates to:
-  /// **'App launched. Timed out waiting for Android to draw it.'**
-  String get nextMacDrawTimeout;
-
-  /// No description provided for @nextMacDrawUnknown.
-  ///
-  /// In en, this message translates to:
-  /// **'App launched. Android drawing status is unavailable.'**
-  String get nextMacDrawUnknown;
-
-  /// No description provided for @nextMacApplies.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved. Changes apply on the next start.'**
-  String get nextMacApplies;
-
-  /// No description provided for @nextMacCleaned.
-  ///
-  /// In en, this message translates to:
-  /// **'Shortcuts removed. Game data was left in place.'**
-  String get nextMacCleaned;
-
-  /// No description provided for @nextMacReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Environment ready'**
-  String get nextMacReady;
-
-  /// No description provided for @nextMacEnvironment.
-  ///
-  /// In en, this message translates to:
-  /// **'Environment'**
-  String get nextMacEnvironment;
 
   /// No description provided for @nextMacHeadless.
   ///
@@ -4918,24 +4810,6 @@ abstract class AppLocalizations {
   /// **'Start with window'**
   String get nextMacNewWindow;
 
-  /// No description provided for @nextMacOfflineHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Open a window or start headless to connect an automation tool.'**
-  String get nextMacOfflineHint;
-
-  /// No description provided for @nextMacNewProfile.
-  ///
-  /// In en, this message translates to:
-  /// **'Next instance'**
-  String get nextMacNewProfile;
-
-  /// No description provided for @nextMacDpi.
-  ///
-  /// In en, this message translates to:
-  /// **'Display density (DPI)'**
-  String get nextMacDpi;
-
   /// No description provided for @nextMacInstallWarning.
   ///
   /// In en, this message translates to:
@@ -4965,12 +4839,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'An instance was removed or recreated. Its shortcuts will not follow a reused slot.'**
   String get nextMacLegacy;
-
-  /// No description provided for @nextMacClean.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove stale shortcuts'**
-  String get nextMacClean;
 
   /// No description provided for @nextMacRemoveGame.
   ///
@@ -5104,59 +4972,11 @@ abstract class AppLocalizations {
   /// **'Place the matching JSON file in the maa-cli profiles folder. In MaaEnd and M9A create an ADB controller with both values below. MaaFramework.json is for reference only.'**
   String get nextMacMaaHelp;
 
-  /// No description provided for @nextMacStatus.
-  ///
-  /// In en, this message translates to:
-  /// **'Working…'**
-  String get nextMacStatus;
-
-  /// No description provided for @nextMacRefreshing.
-  ///
-  /// In en, this message translates to:
-  /// **'Reading workspace…'**
-  String get nextMacRefreshing;
-
-  /// No description provided for @nextMacCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{online} running out of {total} instances'**
-  String nextMacCount(int online, int total);
-
-  /// No description provided for @nextMacManager.
-  ///
-  /// In en, this message translates to:
-  /// **'Manager {version}'**
-  String nextMacManager(String version);
-
-  /// No description provided for @nextMacEnlarge.
-  ///
-  /// In en, this message translates to:
-  /// **'Enlarge screenshot'**
-  String get nextMacEnlarge;
-
-  /// No description provided for @nextMacSnapshot.
-  ///
-  /// In en, this message translates to:
-  /// **'Manual capture · Single frame'**
-  String get nextMacSnapshot;
-
   /// No description provided for @nextMacInstance.
   ///
   /// In en, this message translates to:
   /// **'Target instance is {name}'**
   String nextMacInstance(String name);
-
-  /// No description provided for @nextMacLicenses.
-  ///
-  /// In en, this message translates to:
-  /// **'Open source licenses'**
-  String get nextMacLicenses;
-
-  /// No description provided for @nextMacFree.
-  ///
-  /// In en, this message translates to:
-  /// **'Available disk space'**
-  String get nextMacFree;
 }
 
 class _AppLocalizationsDelegate

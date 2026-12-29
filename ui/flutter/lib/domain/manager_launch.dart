@@ -8,10 +8,7 @@ import 'package:path/path.dart' as paths;
 /// the standardized local HTTP API v1 (`--root <dir> --no-window` +
 /// `ui-*.json` discovery).
 final class ManagerLaunch {
-  const ManagerLaunch({
-    this.initialRoot,
-    this.autoConnect = false,
-  });
+  const ManagerLaunch({this.initialRoot, this.autoConnect = false});
 
   /// Optional ModAVD installation root from `--root` or adjacent detection.
   final String? initialRoot;
@@ -23,10 +20,42 @@ final class ManagerLaunch {
   static final _win = paths.Context(style: paths.Style.windows);
   static final _posix = paths.Context(style: paths.Style.posix);
 
-  static String managerExecutableName({required bool windows, bool macOS = false}) {
+  static String managerExecutableName({
+    required bool windows,
+    bool macOS = false,
+  }) {
     if (windows) return 'ModAVD.exe';
     if (macOS) return 'ModAVD';
     return 'modavd-gui';
+  }
+
+  /// Official macOS components keep the HTTP manager in the app bundle
+  /// and `tools`. A local developer root can instead have a bare ModAVD.
+  static String executablePath(
+    String root, {
+    required bool windows,
+    bool macOS = false,
+  }) {
+    final ctx = windows ? _win : _posix;
+    final primary = ctx.join(
+      root,
+      managerExecutableName(windows: windows, macOS: macOS),
+    );
+    if (!windows && macOS) {
+      for (final path in [
+        primary,
+        ctx.join(root, 'ModAVD.app', 'Contents', 'MacOS', 'ModAVD'),
+        ctx.join(root, 'tools', 'modavd-manager'),
+        // An explicit workspace link to the current user's private pair.
+        ctx.join(root, '.modavd-manager.noindex', 'ModAVD'),
+      ]) {
+        if (FileSystemEntity.typeSync(path, followLinks: false) ==
+            FileSystemEntityType.file) {
+          return path;
+        }
+      }
+    }
+    return primary;
   }
 
   /// Parses `--root <path>` or `--root=<path>` from CLI arguments.
@@ -84,9 +113,7 @@ final class ManagerLaunch {
     bool macOS = false,
   }) {
     final ctx = windows ? _win : _posix;
-    final exe = File(
-      ctx.join(dir, managerExecutableName(windows: windows, macOS: macOS)),
-    );
+    final exe = File(executablePath(dir, windows: windows, macOS: macOS));
     final sdk = Directory(ctx.join(dir, 'sdk'));
     return exe.existsSync() && sdk.existsSync();
   }

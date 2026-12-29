@@ -15,10 +15,9 @@ enum PlayCover {
     /// Only when the user opens the game picker. A display name is not an
     /// identifier. Never follow links, recurse, or inspect a game container.
     static func discover(in root: URL) -> [String] {
-        guard root.resolvingSymlinksInPath().path == root.path,
-              (try? attributes(root, directory: true)) != nil,
+        guard let directory = try? canonicalNode(root, directory: true),
               let children = try? FileManager.default.contentsOfDirectory(
-                  at: root, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
+                  at: directory, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
         else { return [] }
         var result = Set<String>()
         for url in children where url.pathExtension.lowercased() == "app" {

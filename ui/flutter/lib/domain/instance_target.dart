@@ -16,10 +16,11 @@ final class InstanceTarget {
     val(row['name']),
     val(row['title']),
     val(row['path']),
+    row['created_at'],
     val(row['engine'], 'classic'),
   );
   static Record _processOf(Json row) =>
-      (row['pid'], row['started_at_ms'], row['started_at']);
+      (row['pid'], row['started_at_ms'], row['started_at'], row['serial']);
 
   bool matches(Object current, Json? row, {bool sameProcess = false}) =>
       identical(current, session) &&
@@ -50,3 +51,12 @@ bool settingsConflict(Json original, Json current, Iterable<String> changed) {
 
   return changed.any((key) => field(original, key) != field(current, key));
 }
+
+/// Preserve a CLI-provided resolution in the common editor. The form
+/// compares the original value and submits only fields the user changed.
+Map<String, String> resolutionChoices(Object? current) => {
+  '720': '1280 × 720',
+  '1080': '1920 × 1080',
+  if (current is int && current > 0 && current != 720 && current != 1080)
+    '$current': '${current}p',
+};

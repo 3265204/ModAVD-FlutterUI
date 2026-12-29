@@ -27,6 +27,9 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:path/path.dart' as path;
 
 import 'backend.dart';
+import 'application/next_actions.dart';
+import 'domain/next_games.dart';
+import 'features/next/next_games.dart';
 import 'presentation/mica_backdrop.dart';
 import 'model.dart';
 import 'live_viewer.dart';
@@ -87,6 +90,7 @@ import 'motion_presence.dart';
 import 'manager_focus_mode.dart';
 
 part 'common.dart';
+part 'features/next/next_tools.dart';
 part 'instances.dart';
 part 'create_instance.dart';
 part 'editor_page.dart';
@@ -146,16 +150,20 @@ Future<void> main(List<String> args) async {
     arguments: args,
   );
   final manager = Manager.forLaunch(entry);
+  if (Platform.isMacOS) manager.loadWelcome(ViewPreference.local);
   final tiles = await ViewPreference.read();
   final lastRoot = await ViewPreference.readLastRoot();
   final initialRoot = entry.initialRoot ?? lastRoot;
   if (entry.autoConnect && entry.initialRoot != null) {
     unawaited(
-      manager.connect(entry.initialRoot!, launch: true).then((_) {
-        ViewPreference.saveLastRoot(entry.initialRoot!);
-      }).catchError((Object _) {
-        // The window presents Manager.issue on the connection page.
-      }),
+      manager
+          .connect(entry.initialRoot!, launch: true)
+          .then((_) {
+            ViewPreference.saveLastRoot(entry.initialRoot!);
+          })
+          .catchError((Object _) {
+            // The window presents Manager.issue on the connection page.
+          }),
     );
   }
   runApp(
@@ -252,10 +260,12 @@ class Launcher extends StatefulWidget {
   final bool initialTiles;
   final String? initialRoot;
   final ValueChanged<bool>? onViewChanged;
+  final bool? customFrame;
   const Launcher({
     super.key,
     required this.manager,
     this.shell,
+    this.customFrame,
     this.initialTiles = false,
     this.initialRoot,
     this.onViewChanged,
@@ -401,6 +411,8 @@ class _LauncherState extends State<Launcher> {
     valueListenable: widget.manager.uiPreferences,
     child: Shell(
       key: widget.shell,
+      customFrame:
+          widget.customFrame ?? (Platform.isWindows || Platform.isLinux),
       manager: widget.manager,
       initialTiles: widget.initialTiles,
       initialRoot: widget.initialRoot,
@@ -545,7 +557,9 @@ class Shell extends StatefulWidget {
   final bool initialTiles;
   final String? initialRoot;
   final ValueChanged<bool>? onViewChanged;
+  final bool customFrame;
   const Shell({
+    required this.customFrame,
     super.key,
     required this.manager,
     required this.initialTiles,
@@ -907,6 +921,7 @@ class ShellState extends State<Shell>
     }
     WidgetsBinding.instance.addObserver(this);
     _searchFlyout.addListener(_scheduleTitleBarMetrics);
+    if (Platform.isMacOS) nextBridge.setMethodCallHandler(_nextShortcut);
     ManagerLicenses.ensureRegistered();
     _exitListener = AppLifecycleListener(
       onExitRequested: requestEditorExit,
@@ -1047,6 +1062,7 @@ class ShellState extends State<Shell>
     WidgetsBinding.instance.removeObserver(this);
     _modalBarrierSource?.removeListener(_scheduleTitleBarMetrics);
     _searchFlyout.removeListener(_scheduleTitleBarMetrics);
+    if (Platform.isMacOS) nextBridge.setMethodCallHandler(null);
     _paneAbort.complete();
     cache.clear();
     layoutReveal = null;
@@ -1184,6 +1200,7 @@ class ShellState extends State<Shell>
     onConnect: (launch) => connect(launch),
     onConnectRoot: (root) => connect(false, rootOverride: root),
     onRefreshDiscovery: () => unawaited(_refreshDiscoveredRoots()),
+    onAppearance: m.welcomeFiles == null ? null : _welcomeAppearance,
   );
 
   Widget caption(String cmd, String name, IconData glyph) {
@@ -1369,10 +1386,8 @@ class ShellState extends State<Shell>
                     ),
             )
           : null,
-      onDragStarted: Platform.isWindows || Platform.isLinux
-          ? () => window('drag')
-          : null,
-      captionControls: Platform.isWindows || Platform.isLinux
+      onDragStarted: widget.customFrame ? () => window('drag') : null,
+      captionControls: widget.customFrame
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [

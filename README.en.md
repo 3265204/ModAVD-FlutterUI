@@ -2,19 +2,23 @@
 
 [简体中文](README.md) | **English**
 
-A standalone Flutter desktop frontend (Windows and Linux) for [ModAVD](https://github.com/ModAVD/ModAVD). It contains no Go backend code and communicates exclusively with an upstream [ModAVDManager](https://github.com/ModAVD/ModAVDManager) installation over the standardized local HTTP API v1 (`GET /api/info` `api_version: 1`).
+A standalone Flutter desktop frontend (Windows, Linux and a local Apple Silicon preview) for [ModAVD](https://github.com/ModAVD/ModAVD). It contains no Go backend code and communicates exclusively with an upstream [ModAVDManager](https://github.com/ModAVD/ModAVDManager) installation over the standardized local HTTP API v1 (`GET /api/info` `api_version: 1`).
 
 ## How it connects (Standardized HTTP API v1)
 
 This frontend follows the upstream `ModAVDManager` [third-party front-end contract](https://github.com/ModAVD/ModAVDManager/blob/main/internal/ui/API.en.md#connecting-a-third-party-front-end):
 
-1. **Launch & discovery**: Supports `--root <ModAVD-dir>`, automatic detection when placed inside a ModAVD root or `<root>/ui/flutter/`, and scanning `ui-*.json` state files (`%LOCALAPPDATA%\ModAVD` on Windows; `$XDG_CACHE_HOME/ModAVD` or `~/.cache/ModAVD` on Linux) for one-click connection to running managers. When the target root is not yet running, it launches `<manager> --root <dir> --no-window`.
+1. **Launch & discovery**: Supports `--root <ModAVD-dir>`, automatic detection when placed inside a ModAVD root or `<root>/ui/flutter/`, and scanning `ui-*.json` state files (`%LOCALAPPDATA%\ModAVD` on Windows; `$XDG_CACHE_HOME/ModAVD` or `~/.cache/ModAVD` on Linux, `~/Library/Application Support/ModAVD` on macOS) for one-click connection to running managers. When the target root is not yet running, it launches `<manager> --root <dir> --no-window`.
 2. **Contract verification**: Calls `GET /api/info` to verify `api_version == 1` and root ownership, sends `Cookie: modavd_ui_<port>=<token>` and `Origin: http://127.0.0.1:<port>`, and validates local loopback listener ownership.
 3. **Automatic reconnect**: When the SSE stream drops, returns 401/403, or the upstream manager restarts on a new port/token after an update, the client automatically re-scans `ui-*.json` and reconnects seamlessly.
 
 ## Build & Test
 
-Requires Flutter 3.50.2 (see `FLUTTER_REVISION` in the GitHub Actions workflows):
+Use the Flutter version pinned in [scripts/flutter-sdk.env](scripts/flutter-sdk.env).
+
+### macOS
+
+See the [local Apple Silicon preview](docs/macos-flutter.en.md). Connect a separate Manager to control Next instances, add Android games and export Maa connections. PlayCover detection identifies games. Sessions and local saves remain in the original app.
 
 ### Windows
 

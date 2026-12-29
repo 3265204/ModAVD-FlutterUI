@@ -5,8 +5,31 @@ func check(_ ok: @autoclosure () throws -> Bool, _ message: String) throws {
     if try !ok() { fatalError(message) }
 }
 
+func checkListener() throws {
+    let fd = socket(AF_INET, SOCK_STREAM, 0)
+    defer { close(fd) }
+    var address = sockaddr_in()
+    address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+    address.sin_family = sa_family_t(AF_INET)
+    address.sin_addr = in_addr(s_addr: inet_addr("127.0.0.1"))
+    var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+    try withUnsafeMutablePointer(to: &address) { ptr in
+        try ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { socketAddress in
+            try check(bind(fd, socketAddress, length) == 0 && listen(fd, 1) == 0, "test listen")
+            try check(getsockname(fd, socketAddress, &length) == 0, "test port")
+        }
+    }
+    let port = Int32(UInt16(bigEndian: address.sin_port))
+    let executable = try canonicalNode(URL(fileURLWithPath: CommandLine.arguments[0])).path
+    try check(managerOwner(getpid(), port, executable), "loopback owner")
+    try check(!managerOwner(getpid(), port + 1, executable), "wrong port")
+    try check(!managerOwner(getpid(), port, "/bin/sh"), "wrong executable")
+    try check(!managerOwner(getppid(), port, executable), "wrong process")
+}
+try checkListener()
+
 let fm = FileManager.default
-let folder = fm.temporaryDirectory.resolvingSymlinksInPath()
+let folder = try canonicalNode(fm.temporaryDirectory, directory: true)
     .appendingPathComponent("next-tests-\(UUID().uuidString)", isDirectory: true)
 try fm.createDirectory(at: folder, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
 defer { try? fm.removeItem(at: folder) }
@@ -25,6 +48,9 @@ case "$7" in
     shell) printf %s "$8" ;;
     devices) printf 'List of devices attached\\nemulator-31100\\tdevice\\nemulator-31110\\tdevice\\n\\n' ;;
     version) echo 'Android Debug Bridge' ;;
+    big) /usr/bin/head -c 60000 /dev/zero | /usr/bin/tr '\\000' x ;;
+    oversize) /usr/bin/head -c 90000 /dev/zero ;;
+    stall) exec /bin/sleep 30 ;;
     *) exit 5 ;;
 esac
 """
@@ -44,6 +70,22 @@ let request: Object = [
     "adb_exe": exe.path, "port_base": 31100, "adb_server_port": 31150, "script_adb_server_port": 31149,
 ]
 let helper = URL(fileURLWithPath: CommandLine.arguments[1])
+let binding = try MaaBinding(WorkspaceFiles(root.path), request: request)
+try check(try binding.read(["big"]) == String(repeating: "x", count: 60000), "large ADB output")
+try check((try? binding.read(["oversize"])) == nil, "oversized ADB output")
+let started = Date()
+try check((try? binding.read(["stall"])) == nil && Date().timeIntervalSince(started) < 10, "ADB timeout")
+let alias = folder.appendingPathComponent("linked")
+try fm.createSymbolicLink(at: alias, withDestinationURL: root)
+try check(try canonicalNode(alias.appendingPathComponent("sdk/platform-tools/adb")).path == exe.path,
+          "linked ancestor")
+try check((try? WorkspaceFiles.checkedRoot(alias.path)) == nil, "linked final directory")
+var invalidParent = request
+invalidParent["parent"] = alias.path
+do {
+    _ = try MaaExport.write(invalidParent, helper: helper)
+    fatalError("invalid export parent")
+} catch BridgeFailure.export {}
 let result = try MaaExport.write(request, helper: helper)
 let proxy = folder.appendingPathComponent("modavd-31149-0/adb")
 try check(result["path"] as? String == proxy.path && result["serial"] as? String == "emulator-31100", "pair")
@@ -63,14 +105,22 @@ func run(_ args: [String], _ expected: String?) throws {
     process.standardOutput = pipe
     process.standardError = FileHandle.nullDevice
     try process.run()
-    process.waitUntilExit()
     let output = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+    process.waitUntilExit()
     if let expected {
         try check(process.terminationStatus == 0 && output == expected, "unexpected output for \(args)")
     } else {
         try check(process.terminationStatus != 0 && output.isEmpty, "accepted \(args)")
     }
 }
+let exported = proxy.deletingLastPathComponent()
+let connection = exported.appendingPathComponent("connection.json")
+chmod(exported.path, 0o775)
+try run(["version"], nil)
+chmod(exported.path, 0o755)
+chmod(connection.path, 0o644)
+try run(["version"], nil)
+chmod(connection.path, 0o600)
 let selected = ["-s", "emulator-31100"]
 try run(["devices", "-l"], "List of devices attached\nemulator-31100\tdevice\n\n")
 try run(["connect", "emulator-31100"], "already connected to emulator-31100\n")

@@ -1,30 +1,33 @@
-# Local FlutterUI preview for Apple Silicon
+# Local Apple Silicon preview of FlutterUI
 
 [简体中文](macos-flutter.md) | **English**
 
-## Open a workspace
+## Connect a workspace
 
-Use the local build on the same Mac and user account that built it. It requires Apple Silicon, macOS 13 or later and a prepared [Next workspace](https://github.com/ModAVD/ModAVD/tree/main/ports/macos). Drag `ModAVD.app` to Applications, open it and press ⌘O to select a trusted directory containing `mas-avd.json`. The app uses that workspace’s SDK and keeps the data there. The DMG excludes Android SDK files, system images, accounts, games and instances.
+Use Apple Silicon with macOS 13 or later, a prepared [Next workspace](https://github.com/ModAVD/ModAVD/tree/main/ports/macos) and a separate [ModAVDManager](https://github.com/ModAVD/ModAVDManager) installation. The local DMG supplies FlutterUI and the Maa adapter. Manager, NextDisplay, the SDK, system images, games and instance data stay outside it.
 
-- ⌘R refreshes the list. ⌘N creates an instance. Changes that need a restart are marked. Check the target before removing an instance, as removal deletes its data.
-- **Start with window** asks Manager to open NextDisplay. Hiding or detaching a window keeps Android running. Use the shutdown control to request a synchronized shutdown. Quitting FlutterUI leaves running instances alone.
-- **Manual screenshot** shows a single frame under the list. Click to enlarge it. Close the preview or select another instance to clear it. The app never polls for frames or saves them in preferences.
-- The environment dialog shows dependencies, virtualization, ports and storage. User settings in `Library/Application Support/org.modavd.flutter/workspace.json` store workspace identity and path, appearance and shortcuts. Reselect a workspace after moving it.
+1. Drag `ModAVD.app` from the image to Applications. Keep any Manager app of the same name inside the workspace.
+2. Start FlutterUI. Press ⌘O to select a trusted workspace root. Check that it contains `sdk`, `mas-avd.json` and a usable HTTP Manager. Click **Start and connect**. Passing `--root "$WORKSPACE"` to the FlutterUI executable connects directly.
+3. Press ⌘R to refresh or ⌘N to create an instance. In the overview, start headless or choose **Start with window** if NextDisplay is configured. Hiding keeps the display session. Detaching ends that session. Android keeps running in both cases. Shut down the instance from the manager to stop it.
+
+FlutterUI looks for `ModAVD`, `ModAVD.app/Contents/MacOS/ModAVD`, `tools/modavd-manager` and the development link described below, in that order under the root. The `tools/modavd` CLI cannot serve the required HTTP API. The client launches the manager with `--root <dir> --no-window`. It discovers running services via `~/Library/Application Support/ModAVD/ui-*.json`.
+
+All three platforms share `Backend`, `Manager` and `Shell`. The client validates listener ownership, root and `api_version == 1` in `GET /api/info`. It consumes SSE job events and binary screenshots. Reconnecting never replays a write. Hiding requires `engine_caps.window_hide`. Welcome screen theme and language, the last selected root and shortcuts live in `~/Library/Application Support/ModAVDFluent`. A connected client uses shared workspace appearance settings.
 
 ## Add a game
 
-1. Choose **Add game** on the target instance. For an installed Android client, enter a display name and exact package, optionally followed by a launcher activity such as `/.MainActivity`.
-2. Only when opening the dialog, the app checks `Info.plist` in direct child apps of the PlayCover Applications directory. It recognizes the three mainland China clients below by bundle ID. Manual entry remains available without PlayCover.
-3. **Stay in PlayCover if you need the current session.** Cross-platform transfer of sign-in state or local saves has not been verified. Installing a separate client is disabled by default. Switching games clears the opt-in and APK selection. The app leaves the source installed and never reads credentials or game data.
-4. If you accept signing in separately, get a single official Android APK from the publisher and choose it locally. An exact package query comes first. Existing clients launch directly. A missing package requires a Manager that supports `install --new-package`. The flow refuses package mismatches, symbolic links and replacement. The separate **Install APK** command asks for confirmation and can replace an existing package. Confirm the source yourself. Matching the package name does not establish publisher identity.
+**Keep using PlayCover if you need your current session.** No publisher-supported transfer of sessions or private saves has been verified for these three titles. The client leaves credentials, game containers and original apps untouched.
+
+1. Choose **Add game** on the instance's **Apps** tab. Opening this dialog triggers a scan of `Info.plist` files in direct child apps of PlayCover's Applications directory. Matching uses the bundle identifier. Alternatively, enter the name and exact package of an installed Android game, optionally with an activity such as `/.MainActivity`.
+2. A detected game starts with the separate Android client option unchecked. Switching games clears that choice and any selected APK. If you accept a separate sign-in, obtain the official APK from the publisher and select the local file.
+3. The app checks the live package list before launch. An installed package opens directly. For a missing package, a first install requires both `install_new_package` support and an instance with `created_at`. Review the filename, target and package. Use a single APK up to 4 GiB. Symbolic links, mismatched packages and replacement installs are refused. A package name cannot prove publisher identity.
+4. The separate **Install APK** action may replace an existing app. A shortcut is saved only after a successful game launch with an instance creation marker. It follows the workspace, slot and creation marker. Remove stale shortcuts in Settings even after deleting the last instance. Removing a shortcut leaves the game installed.
 
 | Game | PlayCover identifier | Android package |
 | --- | --- | --- |
 | [Arknights](https://ak.hypergryph.com/) | `com.hypergryph.arknights` | `com.hypergryph.arknights` |
 | [Arknights: Endfield](https://endfield.hypergryph.com/) | `com.hypergryph.endfield` | `com.hypergryph.endfield` |
 | [Reverse: 1999](https://re.bluepoch.com/) | `com.bluepoch.m.reverse1999` | `com.shenlan.m.reverse1999` |
-
-Only a confirmed launch creates a shortcut. Workspace, slot and instance creation time must match. Stale shortcuts can be removed even after deleting the last instance. Removing one leaves the game installed.
 
 ## Maa connections
 
@@ -35,14 +38,16 @@ Export a connection on a running instance. Select a local directory you own with
 
 Keep the entire exported directory. On each call the adapter parses the workspace configuration once, checks instance creation time, SDK, ADB file and ports, then uses the instance’s script server and serial. Renaming another instance leaves this connection valid. Export again after recreating an instance, replacing the SDK or changing ports. The adapter implements a subset of ADB for these connections. Test game scripts separately.
 
-## Build and test from source
+The directory can use modes such as `0700` or `0755` with only owner write access. Keep `connection.json` at `0600` and never use a link for it. Recheck absolute paths in profiles after moving a directory.
 
-Run from the repository root on Apple Silicon with Command Line Tools, Python 3.12 and Flutter 3.50.2. Point `FLUTTER_ROOT` at revision `7ba05ddf9b7af365a5d690bd7c42718d74a17a75`. A Swift command-line build hosts the existing FlutterUI using macOS AOT frameworks. The Windows and Linux startup and session handoffs remain in place.
+## Test and build
 
-### Verification
+Run from the repository root with Command Line Tools, Python 3.12 and the [pinned Flutter SDK](../scripts/flutter-sdk.env). Set `FLUTTER_ROOT`. The host uses the Swift compiler and Flutter macOS AOT frameworks.
 
 ```sh
+. scripts/flutter-sdk.env
 export PATH="$FLUTTER_ROOT/bin:$PATH"
+test "$(git -C "$FLUTTER_ROOT" rev-parse HEAD)" = "$FLUTTER_REVISION"
 (
   cd ui/flutter
   flutter --no-version-check precache --macos
@@ -54,19 +59,55 @@ export PATH="$FLUTTER_ROOT/bin:$PATH"
 )
 python3 -B -I -m unittest discover -s scripts/macos
 python3 -B -I scripts/macos/build.py --native-tests
-python3 -B -I scripts/macos/build.py --runner-test
+python3 -B -I scripts/macos/build.py --runner-test --offline
 ```
 
-### Build a local disk image
+The current SDK embeds an absolute plugin registrant path in the AOT snapshot. Only in the disposable build copy, the builder gives that file a `package:modavd_generated/` URI using package config v2. It checks the resulting URI and rejects leaked local paths. Recheck this assumption and the native plugin layout when updating the SDK.
 
-Also prepare Go 1.26.5, a reviewed [Manager checkout](https://github.com/ModAVD/ModAVDManager/pull/747) at `MANAGER` and the release `NextDisplay.app` at `DISPLAY_APP` built using the [Core instructions](https://github.com/ModAVD/ModAVD/tree/main/ports/macos/next-display). Use Manager JSON protocol 2 and window protocol 1. Disable the display test flags. Set `BUILD_ROOT` to a separate build directory outside any app or workspace. The package output directory must be new.
+### Create a DMG
+
+Set `BUILD_ROOT` to a separate build directory. Use a new output directory. The steps above populate the Flutter cache for `--offline`. The version defaults to `pubspec.yaml`. You can specify `--version X.Y.Z-beta.K`. Omit `--dmg` for the app alone.
 
 ```sh
 python3 -m venv "$BUILD_ROOT/dmg-venv"
 "$BUILD_ROOT/dmg-venv/bin/python" -m pip install --require-hashes --only-binary=:all: -r scripts/macos/dmg-requirements.txt
 "$BUILD_ROOT/dmg-venv/bin/python" -B -I scripts/macos/build.py \
-  --manager "$MANAGER" --display "$DISPLAY_APP" --output "$BUILD_ROOT/package" --dmg
+  --offline --output "$BUILD_ROOT/package" --dmg
 (cd "$BUILD_ROOT/package" && shasum -a 256 -c *.dmg.sha256)
 ```
 
-Omit `--dmg` for just the app. The builder verifies signatures, file inventory and the read-only mounted volume. Local pairing is registered only in the builder’s system temporary directory. The DMG carries no pairing file. If the OS clears it, rebuild and use the resulting app to restore window mode. Headless mode remains available. This ad-hoc build is unnotarized and for local testing only. Retire the local pairing path for a Developer ID release. CI checks the code, tests and runner link without downloading Android components or publishing an image.
+The builder mounts the disk image read-only, checks the inventory and signatures, then ejects it. The ad-hoc signed, unnotarized build is for local validation only. CI neither fetches Android components nor issues development pairings or publishes disk images.
+
+### Optional local development pairing
+
+Default builds disable development pairing. To authenticate locally ad-hoc signed builds of Manager and NextDisplay, pass `--local-peer` when building FlutterUI. That flag does not create a pairing file. The example below is for a development workspace lacking an HTTP Manager. Both programs reside on the user's local disk. The external drive holds the workspace and a directory link.
+
+Use absolute paths for a reviewed, separate Manager source copy in `MANAGER`, the release-mode `DISPLAY_APP` built by [Core](https://github.com/ModAVD/ModAVD/tree/main/ports/macos/next-display) (window v1, test options off) and an existing `WORKSPACE`. Use the Go toolchain required by Manager and retain component and dependency notices. The window protocol expects the signing identifier `org.modavd.cli` for this local pairing. The executable is the `./cmd/modavd-gui` HTTP server.
+
+```sh
+PROGRAM="$HOME/Library/Application Support/ModAVD/Manager.noindex"
+(
+  set -eu
+  : "${MANAGER:?}" "${WORKSPACE:?}" "${DISPLAY_APP:?}"
+  test -f "$WORKSPACE/mas-avd.json"
+  test ! -e "$WORKSPACE/.modavd-manager.noindex"
+  test ! -L "$WORKSPACE/.modavd-manager.noindex"
+  umask 077
+  mkdir -p "$(dirname "$PROGRAM")"
+  mkdir "$PROGRAM"
+  mkdir "$PROGRAM/.modavd-window.noindex"
+  (
+    cd "$MANAGER"
+    go run ./internal/tools/macosproxyd
+    go build -mod=readonly -trimpath -buildvcs=false -ldflags="-s -w" \
+      -o "$PROGRAM/ModAVD" ./cmd/modavd-gui
+    cp LICENSE NOTICE "$PROGRAM/"
+  )
+  codesign --force --sign - --timestamp=none --identifier org.modavd.cli "$PROGRAM/ModAVD"
+  ditto "$DISPLAY_APP" "$PROGRAM/.modavd-window.noindex/NextDisplay.app"
+  python3 -B -I scripts/macos/local_peer.py --root "$PROGRAM"
+  ln -s "$PROGRAM" "$WORKSPACE/.modavd-manager.noindex"
+)
+```
+
+Repeated runs of `python3 -B -I scripts/macos/local_peer.py --root "$PROGRAM"` reuse a private record matching both signature digests. If the OS clears the user temporary directory, exit Manager, run the command again and reconnect. Before replacing either program, shut down instances and Manager, then add `--retire` to that command for the old pair. It removes only exact matches. Keep these temporary records out of installers and other accounts.

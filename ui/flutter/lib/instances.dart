@@ -716,7 +716,10 @@ extension InstancePage on ShellState {
         strings.unsavedAppData,
       );
     } else {
-      await mutate('$route/start');
+      await mutate(
+        '$route/start',
+        body: {if (Platform.isMacOS && x['engine'] == 'next') 'headless': true},
+      );
     }
   }
 
@@ -793,7 +796,7 @@ extension InstancePage on ShellState {
           strings.resolution,
           number: true,
           initial: val(c['resolution'], '1080'),
-          choices: const {'720': '1280 × 720', '1080': '1920 × 1080'},
+          choices: resolutionChoices(c['resolution']),
         ),
         Field(
           'orientation',

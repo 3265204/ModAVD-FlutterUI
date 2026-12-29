@@ -14,13 +14,14 @@ import 'domain/manager_launch.dart';
 import 'domain/manager_update.dart';
 import 'domain/instance_state.dart';
 import 'domain/jobs.dart';
+import 'transport/view_preference.dart';
 export 'domain/engine_resources.dart';
 export 'domain/jobs.dart';
 export 'domain/proxy_state.dart';
 export 'domain/instance_state.dart';
 
-/// Read-only snapshot of the manager's per-user preferences. No frontend
-/// theme or language setting is stored on disk.
+/// The connected manager owns its per-user settings. The disconnected
+/// welcome screen can have its own client-only defaults.
 typedef UiPreferences = ({
   String? theme,
   String? languageChoice,
@@ -65,6 +66,19 @@ class Manager extends ChangeNotifier implements GallerySource {
        _reconnectTimeout = reconnectTimeout ?? const Duration(seconds: 1),
        _reconnectPollInterval =
            reconnectPollInterval ?? const Duration(milliseconds: 50);
+
+  ClientFiles? welcomeFiles;
+
+  void loadWelcome(ClientFiles files) {
+    welcomeFiles = files;
+    final saved = files.appearance();
+    uiPreferences.value = (
+      theme: saved.theme,
+      languageChoice: saved.language,
+      language: saved.language,
+      systemLanguage: null,
+    );
+  }
 
   final Backend Function(Session) _openBackend;
   final Future<Session?> Function(String root) _reopenSession;
@@ -307,6 +321,7 @@ class Manager extends ChangeNotifier implements GallerySource {
     _api?.close();
     _api = null;
     _connectedRoot = null;
+    if (welcomeFiles case final files?) loadWelcome(files);
     live = expired = connecting = false;
     issue = null;
     info = {};
@@ -599,7 +614,8 @@ class Manager extends ChangeNotifier implements GallerySource {
         _abortFeed = null;
         live = false;
         expired = true;
-        issue = lastError ?? const Problem.local(ManagerFault.sessionExpired, 401);
+        issue =
+            lastError ?? const Problem.local(ManagerFault.sessionExpired, 401);
         if (!_viewSuspended) notifyListeners();
         return;
       }

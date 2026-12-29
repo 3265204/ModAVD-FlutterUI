@@ -1,9 +1,12 @@
 import 'dart:async';
-import 'dart:io' show Platform;
+import 'dart:io' show Directory, Platform;
 import 'dart:ui' show AppExitResponse;
 
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:modavd_fluent/domain/next_games.dart';
+import 'package:modavd_fluent/transport/view_preference.dart';
 import 'package:modavd_fluent/backend.dart';
 import 'package:modavd_fluent/main.dart';
 import 'package:modavd_fluent/live_viewer.dart';
@@ -82,6 +85,9 @@ class _Loopback extends Backend {
     bool binary = false,
     bool plain = false,
   }) {
+    if (method == 'GET' && route == '/update') {
+      return Future.value(<String, dynamic>{});
+    }
     if (method == 'GET' && route == '/components') {
       return Future.value(<String, dynamic>{'components': []});
     }
@@ -1042,6 +1048,112 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+
+  testWidgets('settings removes a last orphan without touching another root', (
+    t,
+  ) async {
+    final directory = Directory.systemTemp.createTempSync('next-orphan-');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final files = ClientFiles(directory);
+    for (final root in ['1:1', '1:2']) {
+      files.changeGame(
+        GameShortcut(
+          (root: root, index: 0, created: 'original'),
+          'com.example.game',
+          'Game $root',
+        ),
+      );
+    }
+    final manager = _Session()
+      ..welcomeFiles = files
+      ..instances = [];
+    addTearDown(manager.api.close);
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const bridge = MethodChannel('modavd/next');
+    messenger.setMockMethodCallHandler(bridge, (call) async {
+      expect(call.method, 'identity');
+      return '1:1';
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(bridge, null));
+    await t.pumpWidget(Launcher(manager: manager));
+    await t.pumpAndSettle();
+    final shell = t.state<ShellState>(find.byType(Shell));
+    shell.go(5);
+    await t.pumpAndSettle();
+    expect(find.text('Game 1:1'), findsOneWidget);
+    expect(find.text('Game 1:2'), findsNothing);
+    final remove = find.text(shell.strings.nextMacRemoveGame);
+    await t.ensureVisible(remove);
+    await t.pumpAndSettle();
+    await t.tap(remove);
+    await t.pumpAndSettle();
+    expect(find.text('Game 1:1'), findsNothing);
+    expect(files.games().single.device.root, '1:2');
+    expect(manager.api.writes, isEmpty);
+    await t.pumpWidget(const SizedBox.shrink());
+    expect(t.takeException(), isNull);
+  });
+
+  for (final resolution in [900, 1440]) {
+    testWidgets(
+      'Next editor preserves unnamed ${resolution}p instances until an explicit edit',
+      (t) async {
+        final manager = _Session();
+        addTearDown(manager.api.close);
+        manager.api.current = {
+          ...manager.api.current,
+          'name': 'mas_2',
+          'title': '',
+          'engine': 'next',
+          'created_at': 'a',
+          'engine_caps': {...limits, 'known': true},
+          'config': {
+            'cpu': 3,
+            'memory_mb': 1536,
+            'fps': 240,
+            'resolution': resolution,
+          },
+        };
+        manager.instances = [manager.api.current];
+        await t.pumpWidget(Launcher(manager: manager));
+        await t.pumpAndSettle();
+        final shell = t.state<ShellState>(find.byType(Shell));
+        for (final edit in [false, true]) {
+          shell.openInstance(2);
+          await t.pumpAndSettle();
+          shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+          final operation = shell.editInstance(manager.instances.single);
+          await t.pumpAndSettle();
+          final title = find.byWidgetPredicate(
+            (w) => w is TextBox && w.placeholder == shell.strings.instanceName,
+          );
+          expect(t.widget<TextBox>(title).controller!.text, isEmpty);
+          expect(
+            find.byWidgetPredicate(
+              (w) => w is ManagerComboBox<String> && w.value == '$resolution',
+            ),
+            findsOneWidget,
+          );
+          await t.ensureVisible(title);
+          if (edit) await t.enterText(title, 'Title only');
+          final save = find.text(shell.strings.save);
+          await t.ensureVisible(save);
+          await t.pumpAndSettle();
+          await t.tap(save);
+          await t.pumpAndSettle();
+          shell.go(0);
+          await t.pumpAndSettle();
+          await operation;
+          if (!edit) expect(manager.api.writes, isEmpty);
+        }
+        expect(manager.api.writes.single.$1, 'PATCH');
+        expect(manager.api.writes.single.$2, {'title': 'Title only'});
+        await t.pumpWidget(const SizedBox.shrink());
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('Next live FPS switch changes only the overlay preference', (
     t,

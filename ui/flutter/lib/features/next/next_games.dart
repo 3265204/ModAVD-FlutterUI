@@ -1,15 +1,17 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:path/path.dart' as p;
 
-import '../../application/next_controller.dart';
+import '../tools/target_dialogs.dart';
 import '../../domain/next_games.dart';
-import '../../domain/next_workspace.dart';
+import '../../domain/values.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/locale_policy.dart';
 import '../../motion_overlays.dart';
 import '../../presentation/manager_controls.dart';
 import '../../presentation/manager_text.dart';
+
+const nextBridge = MethodChannel('modavd/next');
 
 extension GameText on AppLocalizations {
   String titleFor(PlayCoverGame game) => switch (game) {
@@ -20,9 +22,14 @@ extension GameText on AppLocalizations {
 }
 
 class GamePicker extends StatefulWidget {
-  const GamePicker({super.key, required this.controller, required this.item});
-  final NextController controller;
-  final NextInstance item;
+  const GamePicker({
+    super.key,
+    required this.item,
+    required this.windows,
+    required this.newPackage,
+  });
+  final Json item;
+  final bool windows, newPackage;
   @override
   State<GamePicker> createState() => _GamePickerState();
 }
@@ -32,8 +39,8 @@ class _GamePickerState extends State<GamePicker> {
   List<PlayCoverGame>? _games;
   PlayCoverGame? _source;
   String? _apk;
-  bool _consent = false;
-  late bool _window = widget.controller.windows;
+  bool _consent = false, _failed = false;
+  late bool _window = widget.windows;
 
   @override
   void initState() {
@@ -44,7 +51,9 @@ class _GamePickerState extends State<GamePicker> {
   Future<void> _read() async {
     List<PlayCoverGame> found;
     try {
-      found = await widget.controller.discover();
+      found = PlayCoverGame.detected(
+        await nextBridge.invokeListMethod<String>('playCover') ?? [],
+      );
     } catch (_) {
       found = [];
     }
@@ -65,11 +74,43 @@ class _GamePickerState extends State<GamePicker> {
 
   Future<void> _choose() async {
     final source = _source;
-    final path = await widget.controller.chooseApk();
+    final strings = context.strings;
+    String? path;
+    try {
+      path = await pickApk(
+        strings,
+        strings.instanceLabel(widget.item),
+        widget.item['index'] as int,
+      );
+    } on PlatformException {
+      if (mounted) setState(() => _failed = true);
+      return;
+    }
     if (mounted && source == _source && _consent && path != null) {
       setState(() => _apk = path);
     }
   }
+
+  // Fluent's Checkbox lays its content out in an unconstrained Row.
+  // Reserve the indicator and gap so long translated labels can wrap.
+  Widget _check(
+    String label,
+    bool checked,
+    ValueChanged<bool> change, {
+    Key? key,
+  }) => LayoutBuilder(
+    builder: (_, bounds) => Checkbox(
+      key: key,
+      checked: checked,
+      content: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: (bounds.maxWidth - 32).clamp(0.0, double.infinity),
+        ),
+        child: Text(label),
+      ),
+      onChanged: (v) => setState(() => change(v == true)),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +129,7 @@ class _GamePickerState extends State<GamePicker> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              s.nextMacInstance(s.instanceLabel(widget.item.row)),
+              s.nextMacInstance(s.instanceLabel(widget.item)),
               style: TextStyle(color: secondaryInk(context)),
             ),
             gap12,
@@ -125,36 +166,39 @@ class _GamePickerState extends State<GamePicker> {
                 gap8,
                 Text(s.nextMacSessionHint),
                 gap12,
-                Checkbox(
-                  key: const ValueKey('separate-client'),
-                  checked: _consent,
-                  content: Text(s.nextMacConsent),
-                  onChanged: (v) => setState(() {
-                    _consent = v == true;
-                    _apk = null;
-                  }),
-                ),
+                _check(s.nextMacConsent, _consent, (v) {
+                  _consent = v;
+                  _apk = null;
+                }, key: const ValueKey('separate-client')),
                 if (_consent) ...[
                   gap12,
                   Text(s.nextMacCheckGame),
                   gap8,
-                  if (!widget.controller.newPackage) Text(s.nextMacUnsupported),
+                  if (!widget.newPackage) Text(s.nextMacUnsupported),
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,
                     children: [
                       Button(
-                        onPressed: widget.controller.newPackage
-                            ? _choose
-                            : null,
+                        onPressed: widget.newPackage ? _choose : null,
                         child: Text(s.nextMacApk),
                       ),
                       HyperlinkButton(
-                        onPressed: () => widget.controller.website(game),
+                        onPressed: () async {
+                          try {
+                            await nextBridge.invokeMethod<void>(
+                              'website',
+                              game.website,
+                            );
+                          } on PlatformException {
+                            if (mounted) setState(() => _failed = true);
+                          }
+                        },
                         child: Text(s.nextMacOfficial),
                       ),
                     ],
                   ),
+                  if (_failed) Text(s.nextMacFailed),
                   if (_apk != null)
                     Row(
                       children: [
@@ -192,13 +236,9 @@ class _GamePickerState extends State<GamePicker> {
                   ),
                 ),
               ],
-              if (widget.controller.windows && (game == null || _consent)) ...[
+              if (widget.windows && (game == null || _consent)) ...[
                 gap12,
-                Checkbox(
-                  checked: _window,
-                  content: Text(s.nextMacOpenWindow),
-                  onChanged: (v) => setState(() => _window = v == true),
-                ),
+                _check(s.nextMacOpenWindow, _window, (v) => _window = v),
               ],
             ],
           ],
@@ -228,145 +268,6 @@ class _GamePickerState extends State<GamePicker> {
               : null,
           child: Text(s.nextMacPlay),
         ),
-      ],
-    );
-  }
-}
-
-class GameShortcuts extends StatelessWidget {
-  const GameShortcuts({
-    super.key,
-    required this.controller,
-    required this.item,
-  });
-  final NextController controller;
-  final NextInstance item;
-
-  Future<void> _add(BuildContext context) async {
-    final request = await showManagerDialog<GameRequest>(
-      context: context,
-      builder: (_) => GamePicker(controller: controller, item: item),
-    );
-    if (context.mounted &&
-        request != null &&
-        controller.current?.boot == item.boot) {
-      await controller.play(item, request);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.strings;
-    final enabled = !controller.busy && item.editable;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                s.nextMacGames,
-                style: FluentTheme.of(context).typography.bodyStrong,
-              ),
-            ),
-            Button(
-              key: const ValueKey('add-game'),
-              onPressed: enabled ? () => _add(context) : null,
-              child: Text(s.nextMacAddGame),
-            ),
-          ],
-        ),
-        for (final game in controller.games(item))
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: ManagerSettingCard(
-              compact: true,
-              title: Text(game.label, overflow: TextOverflow.ellipsis),
-              description: Text(game.target, overflow: TextOverflow.ellipsis),
-              onPressed: enabled
-                  ? () => controller.play(
-                      item,
-                      GameRequest.existing(
-                        game.target,
-                        game.label,
-                        window: controller.windows,
-                      ),
-                    )
-                  : null,
-              trailing: Tooltip(
-                message: s.nextMacRemoveGame,
-                child: IconButton(
-                  icon: const WindowsIcon(WindowsIcons.delete, size: 14),
-                  onPressed: controller.busy
-                      ? null
-                      : () => controller.forget(game: game),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class MaaPanel extends StatelessWidget {
-  const MaaPanel({super.key, required this.item, required this.controller});
-  final NextInstance item;
-  final NextController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.strings;
-    final pair = controller.connection;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                s.nextMacMaa,
-                style: FluentTheme.of(context).typography.bodyStrong,
-              ),
-            ),
-            Button(
-              key: const ValueKey('export-maa'),
-              onPressed: !controller.busy && item.online
-                  ? () => controller.exportMaa(item)
-                  : null,
-              child: Text(s.nextMacExport),
-            ),
-          ],
-        ),
-        gap8,
-        Text(
-          s.nextMacMaaTip,
-          style: TextStyle(fontSize: 12, color: secondaryInk(context)),
-        ),
-        if (item.online && pair != null && pair.boot == item.boot) ...[
-          gap8,
-          Text(s.nextMacMaaHelp),
-          gap8,
-          Text(pair.path),
-          Text(pair.serial),
-          gap8,
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              Button(
-                onPressed: () =>
-                    Clipboard.setData(ClipboardData(text: pair.path)),
-                child: Text(s.nextMacCopyAdb),
-              ),
-              Button(
-                onPressed: () =>
-                    Clipboard.setData(ClipboardData(text: pair.serial)),
-                child: Text(s.nextMacCopySerial),
-              ),
-            ],
-          ),
-        ],
       ],
     );
   }

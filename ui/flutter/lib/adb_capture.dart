@@ -4,6 +4,7 @@ part of 'backend.dart';
 // subprocess, no server startup, no scanned ports and no caller-provided command.
 extension PrivateAdbCapture on Backend {
   Future<Uint8List> captureManually(int index) async {
+    if (Platform.isMacOS) return thumbnail(index, Completer<void>().future);
     if ((!Platform.isWindows && !Platform.isLinux) ||
         index < 0 ||
         index > 9 ||

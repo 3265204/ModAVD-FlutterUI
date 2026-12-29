@@ -12,6 +12,7 @@ from unittest.mock import patch
 import build
 import bundle
 import dmg
+import local_peer
 
 
 class ImageTests(unittest.TestCase):
@@ -121,6 +122,35 @@ class BundleTests(unittest.TestCase):
         self.framework = self.bundle / "Contents/Frameworks/App.framework"
         self.framework.mkdir(parents=True)
 
+    def test_version_and_notices(self):
+        for value in ("0.55.0", "0.55.0-beta.5"):
+            self.assertEqual(build.bundle_version(value), "0.55.0")
+        for value in ("0.55.0-preview", "v1.0.0", "1.2.3-beta.", "../1.2.3"):
+            with self.assertRaises(ValueError):
+                build.bundle_version(value)
+        for name in ("LICENSE.md", "LICENSE.txt", "COPYING"):
+            path = self.root / name
+            path.write_text("notice")
+            self.assertEqual(build.license_file(self.root), path)
+            path.unlink()
+        with self.assertRaises(ValueError):
+            build.license_file(self.root)
+
+    def test_peer_reuse_and_scoped_retirement(self):
+        pins = b"a" * 40 + b"\n" + b"b" * 40 + b"\n"
+        other = pins.replace(b"a", b"c")
+        self.root.chmod(0o700)
+        local_peer.update(self.root, other)
+        local_peer.update(self.root, pins)
+        (self.root / ("mv.peer." + "d" * 16)).mkdir()
+        (self.root / ("mv.peer." + "e" * 16)).symlink_to(self.bundle)
+        local_peer.update(self.root, pins)
+        def contents():
+            return sorted(p.read_bytes() for p in self.root.glob("mv.peer.*") if p.is_file())
+        self.assertEqual(contents(), [pins, other])
+        local_peer.update(self.root, pins, retire=True)
+        self.assertEqual(contents(), [other])
+
     def test_only_relative_framework_links_are_allowed(self):
         binary = self.framework / "Versions/A/App"
         binary.parent.mkdir(parents=True)
@@ -169,7 +199,7 @@ class BundleTests(unittest.TestCase):
         (self.root / "Applications").symlink_to("/Applications")
         for name in (".DS_Store", ".VolumeIcon.icns", ".background.tiff"):
             (self.root / name).write_bytes(b"x")
-        with patch.object(dmg, "verify", return_value=({"main": b"same"}, None)) as verify:
+        with patch.object(dmg, "verify", return_value={"main": b"same"}) as verify:
             dmg.check_volume(self.root, {"main": b"same"})
             verify.assert_called_once_with(self.bundle)
             with self.assertRaisesRegex(ValueError, "differs"):

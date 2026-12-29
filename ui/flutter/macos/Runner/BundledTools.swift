@@ -2,31 +2,73 @@ import Darwin
 import Foundation
 import Security
 
-/// Signed tools are peers of this runner, never looked up in the chosen root.
-struct BundledTools {
-    let cli, helper: URL
-    private let cliStamp, helperStamp: String
-    private let peer: String?
+/// The frontend ships only the Maa adapter. The external HTTP manager
+/// belongs to the explicitly selected workspace.
+enum BundledTools {
+    static func maaHelper(in app: URL = Bundle.main.bundleURL) throws -> URL {
+        let bundle = try canonicalNode(app, directory: true)
+        let candidate = bundle.appendingPathComponent("Contents/Resources/Tools/maa-adb")
+        let helper = try canonicalNode(candidate)
+        guard helper.path == candidate.path else { throw BridgeFailure.bundle }
+        _ = try verify(bundle, role: "org.modavd.flutter")
+        _ = try verify(helper, role: "org.modavd.maa-adb")
+        return helper
+    }
 
-    init() throws {
-        let app = Bundle.main.bundleURL
-        let directory = app.appendingPathComponent("Contents/Resources/Tools")
-        cli = directory.appendingPathComponent("modavd")
-        helper = directory.appendingPathComponent("maa-adb")
-        guard cli.path == cli.resolvingSymlinksInPath().path,
-              helper.path == helper.resolvingSymlinksInPath().path else { throw BridgeFailure.bundle }
-        _ = try Self.verify(app, role: "org.modavd.flutter")
-        let manager = try Self.verify(cli, role: "org.modavd.cli")
-        _ = try Self.verify(helper, role: "org.modavd.maa-adb")
-        cliStamp = stamp(try attributes(cli))
-        helperStamp = stamp(try attributes(helper))
-        #if LOCAL_PEER
-        let display = try Self.verify(directory.appendingPathComponent("NextDisplay.app"),
-                                      role: "org.modavd.NextDisplay.lab")
-        peer = Self.localPeer(manager, display)
-        #else
-        peer = nil
-        #endif
+    static func prepare(root: String, executable: String) throws -> [String: String] {
+        let folder = try canonicalNode(URL(fileURLWithPath: root, isDirectory: true), directory: true)
+        let binary = try canonicalNode(URL(fileURLWithPath: executable))
+        let rootPrefix = folder.path + "/"
+        let info = try attributes(binary)
+        guard info.st_mode & 0o022 == 0 else { throw BridgeFailure.bundle }
+        var result = ["executable": binary.path]
+        // AppKit and Security.framework may need removable-volume consent
+        // before a display on an external workspace can authenticate its
+        // manager. Allow one explicit directory link to a user-only install.
+        // The executable and app themselves are never symlinks.
+        let program: URL
+        if binary.path.hasPrefix(rootPrefix) {
+            program = folder
+        } else {
+            #if LOCAL_PEER
+            let link = URL(fileURLWithPath: root, isDirectory: true)
+                .appendingPathComponent(".modavd-manager.noindex/ModAVD")
+            let local = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+                .appendingPathComponent("Library/Application Support/ModAVD/Manager.noindex", isDirectory: true)
+            program = try canonicalNode(local, directory: true)
+            let directory = try attributes(program, directory: true)
+            guard link.path == executable, binary.path == program.appendingPathComponent("ModAVD").path,
+                  directory.st_uid == geteuid(), directory.st_mode & 0o777 == 0o700,
+                  info.st_uid == geteuid() else { throw BridgeFailure.bundle }
+            #else
+            throw BridgeFailure.bundle
+            #endif
+        }
+        switch binary.path.dropFirst(program.path.count + 1) {
+        case "ModAVD.app/Contents/MacOS/ModAVD":
+            _ = try verify(folder.appendingPathComponent("ModAVD.app"), role: "org.modavd.manager")
+        case "tools/modavd-manager":
+            _ = try verify(binary, role: "org.modavd.manager-cli")
+        case "ModAVD":
+            let manager = try verify(binary, role: "org.modavd.cli")
+            let relative = ".modavd-window.noindex/NextDisplay.app"
+            let candidate = program.appendingPathComponent(relative)
+            guard let display = try? canonicalNode(candidate, directory: true),
+                  candidate.path == display.path else { return result }
+            let hash = try verify(display, role: "org.modavd.NextDisplay.lab")
+            result["display"] = relative
+            #if LOCAL_PEER
+            if let peer = localPeer(manager, hash) {
+                result["peer"] = peer
+            }
+            #else
+            _ = (manager, hash)
+            #endif
+            // Without a local manifest Manager requires Developer ID for both peers.
+        default:
+            throw BridgeFailure.bundle
+        }
+        return result
     }
 
     private static func verify(_ url: URL, role: String) throws -> Data {
@@ -70,11 +112,4 @@ struct BundledTools {
     }
     #endif
 
-    func validated() throws -> Object {
-        guard let one = try? attributes(cli), stamp(one) == cliStamp,
-              let two = try? attributes(helper), stamp(two) == helperStamp else { throw BridgeFailure.bundle }
-        var result: Object = ["cli": cli.path, "home": NSHomeDirectory()]
-        if let peer { result["peer"] = peer }
-        return result
-    }
 }

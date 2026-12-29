@@ -17,7 +17,7 @@ do {
     guard let executable = Bundle.main.executableURL else { throw BridgeFailure.invalid }
     let folder = executable.deletingLastPathComponent()
     let info = try attributes(folder, directory: true)
-    guard info.st_uid == geteuid(), info.st_mode & 0o777 == 0o700 else { throw BridgeFailure.invalid }
+    guard info.st_uid == geteuid(), info.st_mode & 0o022 == 0 else { throw BridgeFailure.invalid }
     let data = try readRegular(folder.appendingPathComponent("connection.json"), limit: 16384, privateFile: true)
     let binding = try JSONDecoder().decode(MaaBinding.self, from: data)
     try binding.validate()

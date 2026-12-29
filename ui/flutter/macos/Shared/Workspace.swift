@@ -16,6 +16,18 @@ func attributes(_ url: URL, directory: Bool = false) throws -> stat {
     return info
 }
 
+// POSIX keeps /private/var and /private/tmp canonical even when Foundation
+// shortens their spelling. Follow ancestors, never the selected final node.
+func canonicalNode(_ url: URL, directory: Bool = false) throws -> URL {
+    let before = try attributes(url, directory: directory)
+    guard let resolved = realpath(url.path, nil) else { throw BridgeFailure.invalid }
+    defer { free(resolved) }
+    let result = URL(fileURLWithPath: String(cString: resolved), isDirectory: directory)
+    let after = try attributes(result, directory: directory)
+    guard identity(after) == identity(before) else { throw BridgeFailure.stale }
+    return result
+}
+
 func identity(_ info: stat) -> String {
     "\(info.st_dev):\(info.st_ino)"
 }
@@ -53,8 +65,8 @@ struct WorkspaceFiles {
     let config: Object
 
     static func checkedRoot(_ path: String) throws -> (URL, String) {
-        let url = URL(fileURLWithPath: path, isDirectory: true)
-        guard path.hasPrefix("/"), url.resolvingSymlinksInPath().path == path,
+        guard path.hasPrefix("/"), !path.utf8.contains(0),
+              let url = try? canonicalNode(URL(fileURLWithPath: path, isDirectory: true), directory: true),
               !url.pathComponents.contains(where: { $0.lowercased().hasSuffix(".app") }),
               let info = try? attributes(url, directory: true), info.st_uid == geteuid(),
               info.st_mode & 0o002 == 0 else { throw BridgeFailure.workspace }

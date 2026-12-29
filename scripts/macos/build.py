@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Apple Silicon FlutterUI local build. Requires a reviewed Manager checkout and release NextDisplay."""
+"""Apple Silicon FlutterUI local build. Standalone HTTP client and Maa adapter."""
 
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 from pathlib import Path
 import platform
 import plistlib
 import re
-import secrets
 import shutil
 import subprocess
 import sys
@@ -18,13 +18,12 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from bundle import (APP, CLI_ROLE, DISPLAY, MAA_ROLE, MIN_OS, UI_ROLE, development_peer,
-                    display_input, require, run, verify)
+from bundle import APP, MAA_ROLE, MIN_OS, UI_ROLE, require, run, verify
 
 REPO = HERE.parent.parent
 UI = REPO / "ui/flutter"
 SWIFT = UI / "macos"
-REVISION = "7ba05ddf9b7af365a5d690bd7c42718d74a17a75"  # Flutter 3.50.2
+REVISION = dict(line.split("=", 1) for line in (HERE.parent / "flutter-sdk.env").read_text().splitlines())["FLUTTER_REVISION"]
 
 
 def sign(path, role=None):
@@ -52,11 +51,11 @@ def native_tests():
         helper, tests = folder / "maa-adb", folder / "native-tests"
         maa(helper)
         compile_swift([*shared(), SWIFT / "Runner/MaaExport.swift", SWIFT / "Runner/PlayCover.swift",
-                       SWIFT / "Tests/main.swift"], tests)
+                       SWIFT / "Tests/main.swift"], tests, "-import-objc-header", SWIFT / "Runner/Owner.h")
         subprocess.run([tests, helper], check=True)
 
 
-def flutter_source(stage, tool):
+def flutter_source(stage, tool, *, offline=False):
     # Flutter retains its generated plugin registrant URI in the AOT snapshot.
     # Provide a package URI for that source in a disposable build tree. Never
     # edit the user's package config or patch a compiled binary.
@@ -67,7 +66,7 @@ def flutter_source(stage, tool):
         shutil.copyfile(UI / name, source / name)
     for name in ("lib", "assets"):
         shutil.copytree(UI / name, source / name)
-    subprocess.run(tool + ["pub", "get", "--enforce-lockfile"], cwd=source, check=True)
+    subprocess.run(tool + ["pub", "get", "--enforce-lockfile"] + (["--offline"] if offline else []), cwd=source, check=True)
     path = source / ".dart_tool/package_config.json"
     packages = json.loads(path.read_bytes())
     require(packages["configVersion"] == 2)
@@ -89,55 +88,50 @@ def verify_aot(binary, source):
                 "Local source path in App.framework")
 
 
-def frameworks(stage, sdk):
+def frameworks(stage, sdk, version, *, offline=False):
     require(run("git", "-C", sdk, "rev-parse", "HEAD").decode().strip() == REVISION, "Wrong Flutter revision")
     target = stage / "aot"
     tool = [sdk / "bin/flutter", "--no-version-check"]
-    source = flutter_source(stage, tool)
+    source = flutter_source(stage, tool, offline=offline)
+    define = base64.b64encode(f"MODAVD_FRONTEND_VERSION={version}".encode()).decode("ascii")
     subprocess.run(tool + ["assemble", f"--output={target}", "-dTargetPlatform=darwin", "-dDarwinArchs=arm64",
-                          "-dBuildMode=release", "-dTargetFile=lib/main.dart", "-dTreeShakeIcons=false",
+                          "-dBuildMode=release", f"-dDartDefines={define}", "-dTargetFile=lib/main.dart", "-dTreeShakeIcons=false",
                           "-dTrackWidgetCreation=false", "-dDartObfuscation=false",
                           "release_macos_bundle_flutter_assets"], cwd=source, check=True)
     verify_aot(target / "App.framework/App", source)
     return target
 
 
-def runner(aot, destination):
-    compile_swift([*shared(), *(SWIFT / "Runner").glob("*.swift")], destination, "-D", "LOCAL_PEER",
+def runner(aot, destination, *, local_peer=False):
+    # Resolve the native file selector from the lockfile-backed, disposable
+    # package config, not an arbitrary directory in the global pub cache.
+    from urllib.parse import urlparse, unquote
+    config = aot.parent / "ui/.dart_tool/package_config.json"
+    plugin, = [entry for entry in json.loads(config.read_bytes())["packages"]
+               if entry["name"] == "file_selector_macos"]
+    uri = urlparse(plugin["rootUri"])
+    require(uri.scheme == "file" and not uri.netloc)
+    directory = Path(unquote(uri.path)) / "macos/file_selector_macos/Sources/file_selector_macos"
+    sources = [*shared(), *(SWIFT / "Runner").glob("*.swift"), *directory.glob("*.swift")]
+    flags = ["-D", "LOCAL_PEER"] if local_peer else []
+    compile_swift(sources, destination, *flags, "-import-objc-header", SWIFT / "Runner/Owner.h",
                   "-F", aot, "-framework", "FlutterMacOS", "-Xlinker", "-rpath",
                   "-Xlinker", "@executable_path/../Frameworks")
+    return directory / "Resources/PrivacyInfo.xcprivacy"
 
 
-def manager_tool(repo, dest, resources, serial):
-    env = dict(os.environ, MACOSX_DEPLOYMENT_TARGET=MIN_OS, CGO_ENABLED="1", GOOS="darwin", GOARCH="arm64",
-               GOWORK="off", GOTOOLCHAIN="local")
-    for name in ("CGO_CFLAGS", "CGO_CXXFLAGS", "CGO_LDFLAGS"):
-        env[name] = f"-O2 -g -mmacosx-version-min={MIN_OS}"
+def bundle_version(version):
+    match = re.fullmatch(r"([0-9]+\.[0-9]+\.[0-9]+)(?:-beta\.([0-9]+))?", version)
+    require(match, "Version must be X.Y.Z or X.Y.Z-beta.K")
+    return match[1]
 
-    def go(*args):
-        return run("go", *args, cwd=repo, env=env).decode().strip()
 
-    go("build", "-mod=readonly", "-trimpath", "-buildvcs=false", "-ldflags=-s -w -buildid=" + serial,
-       "-o", dest, ".")
-    sign(dest, CLI_ROLE)
-    modules = go("list", "-mod=readonly", "-deps", "-f",
-                 "{{if .Module}}{{if not .Module.Main}}{{.Module.Path}} {{.Module.Version}}{{end}}{{end}}", ".")
-    with (resources / "Go-Dependencies.txt").open("w", encoding="utf-8") as report:
-        print("Go runtime", go("env", "GOVERSION"), file=report)
-        print((Path(go("env", "GOROOT")) / "LICENSE").read_text(), file=report)
-        for line in sorted(set(modules.splitlines())):
-            if line.strip():
-                name, version = line.split()
-                folder = Path(go("list", "-mod=readonly", "-m", "-f", "{{.Dir}}", name))
-                require(folder.is_absolute())
-                print(name, version, file=report)
-                print((folder / "LICENSE").read_text(), file=report)
-    response = json.loads(run(dest, "--root", ".", "--quiet", "--json", "version",
-                              cwd=resources.parent.parent.parent))
-    require(response.get("ok") is True and response["data"]["protocol"] == 2)
-    version = response["data"]["version"]
-    require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version))
-    return version
+def license_file(folder):
+    for name in ("LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING", "COPYING.md", "COPYING.txt"):
+        path = folder / name
+        if path.is_file() and not path.is_symlink() and path.stat().st_size:
+            return path
+    raise ValueError("Missing license notice")
 
 
 def icon(stage, resources):
@@ -151,9 +145,8 @@ def icon(stage, resources):
     run("iconutil", "-c", "icns", iconset, "-o", resources / "ModAVD.icns")
 
 
-def assemble(stage, manager, display, sdk):
-    display_input(display)
-    aot = frameworks(stage, sdk)
+def assemble(stage, sdk, version, *, local_peer=False, offline=False):
+    aot = frameworks(stage, sdk, version, offline=offline)
     bundle = stage / APP
     contents = bundle / "Contents"
     frameworks_dir = contents / "Frameworks"
@@ -163,7 +156,8 @@ def assemble(stage, manager, display, sdk):
     binary.parent.mkdir(parents=True)
     tools.mkdir(parents=True)
     frameworks_dir.mkdir()
-    runner(aot, binary)
+    privacy = runner(aot, binary, local_peer=local_peer)
+    shutil.copyfile(privacy, resources / "PrivacyInfo.xcprivacy")
     maa(tools / "maa-adb")
     for name in ("App", "FlutterMacOS"):
         framework = frameworks_dir / (name + ".framework")
@@ -171,27 +165,17 @@ def assemble(stage, manager, display, sdk):
         os.chmod(framework / name, 0o755)
         sign(framework)
     icon(stage, resources)
-    for file in ("LICENSE", "NOTICE"):
-        shutil.copyfile(REPO / file, resources / ("FlutterUI-" + file + ".txt"))
-        shutil.copyfile(manager / file, resources / ("Manager-" + file + ".txt"))
-    shutil.copyfile(sdk / "LICENSE", resources / "Flutter-LICENSE.txt")
-
-    # New local code identities separate builds, including identical sources.
-    # The outer app neither stores the peer label nor needs a Finder index.
-    serial = str(secrets.randbelow(900000000) + 100000000)
-    version = manager_tool(manager, tools / "modavd", resources, serial)
-    peer = tools / DISPLAY
-    shutil.copytree(display, peer)
-    plist = peer / "Contents/Info.plist"
-    display_info = plistlib.loads(plist.read_bytes())
-    display_info.pop("ModAVDLocalBuildNumber", None)
-    display_info["CFBundleVersion"] = serial
-    plist.write_bytes(plistlib.dumps(display_info))
-    sign(peer)
+    shutil.copyfile(license_file(REPO), resources / "FlutterUI-LICENSE.txt")
+    shutil.copyfile(REPO / "NOTICE", resources / "FlutterUI-NOTICE.txt")
+    shutil.copyfile(license_file(sdk), resources / "Flutter-LICENSE.txt")
+    # Version belongs to the standalone frontend. The Manager version is
+    # reported by /api/info, never inferred from the DMG or a bundled CLI.
+    numeric = bundle_version(version)
     (contents / "Info.plist").write_bytes(plistlib.dumps(dict(
         CFBundleName="ModAVD", CFBundleDisplayName="ModAVD", CFBundleExecutable="ModAVD",
         CFBundleIdentifier=UI_ROLE, CFBundleInfoDictionaryVersion="6.0", CFBundlePackageType="APPL",
-        CFBundleIconFile="ModAVD.icns", CFBundleShortVersionString=version, CFBundleVersion=version,
+        CFBundleIconFile="ModAVD.icns", CFBundleShortVersionString=numeric, CFBundleVersion=numeric,
+        ModAVDFrontendVersion=version,
         CFBundleDevelopmentRegion="zh-Hans", CFBundleLocalizations=["zh-Hans", "en"],
         LSMinimumSystemVersion=MIN_OS, NSHighResolutionCapable=True, NSPrincipalClass="NSApplication",
     )))
@@ -203,8 +187,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--native-tests", action="store_true")
     parser.add_argument("--runner-test", action="store_true")
-    parser.add_argument("--manager", type=Path)
-    parser.add_argument("--display", type=Path)
+    parser.add_argument("--version", help="Frontend version (defaults to pubspec.yaml)")
+    parser.add_argument("--offline", action="store_true", help="Resolve the lockfile from a prepared pub cache")
+    parser.add_argument("--local-peer", action="store_true", help="Allow an existing local Manager/display pair")
     parser.add_argument("--flutter", type=Path, default=os.environ.get("FLUTTER_ROOT"))
     parser.add_argument("--output", type=Path)
     parser.add_argument("--dmg", action="store_true", help="Publish a local disk image instead of an app directory")
@@ -219,20 +204,21 @@ def main():
         return
     require(args.flutter is not None, "Set FLUTTER_ROOT or pass --flutter")
     sdk = args.flutter.resolve(strict=True)
+    version = args.version or re.search(r"(?m)^version:\s*([^+\s]+)", (UI / "pubspec.yaml").read_text())[1]
+    bundle_version(version)
     if args.runner_test:
         with tempfile.TemporaryDirectory() as work:
-            runner(frameworks(Path(work), sdk), Path(work) / "ModAVD")
+            runner(frameworks(Path(work), sdk, version, offline=args.offline), Path(work) / "ModAVD", local_peer=args.local_peer)
         return
-    if not (args.manager and args.display and args.output):
-        parser.error("provide --manager, --display and a fresh --output directory")
+    if not args.output:
+        parser.error("provide a fresh --output directory")
     output = args.output.absolute()
     require(not os.path.lexists(output), "Use a new output directory")
-    manager = args.manager.resolve(strict=True)
     output.parent.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(prefix=".flutter-stage-", dir=output.parent) as temporary:
         stage = Path(temporary)
-        app, version = assemble(stage, manager, args.display.absolute(), sdk)
-        files, pins = verify(app)
+        app, version = assemble(stage, sdk, version, local_peer=args.local_peer, offline=args.offline)
+        files = verify(app)
         product = stage / "product"
         product.mkdir()
         if args.dmg:
@@ -240,10 +226,9 @@ def main():
             dmg.create(app, version, files, product)
         else:
             app.rename(product / APP)
-        with development_peer(pins):
-            # A staging directory on the same filesystem. Never merge into an existing product.
-            require(not os.path.lexists(output))
-            product.rename(output)
+        # A staging directory on the same filesystem. Never merge into an existing product.
+        require(not os.path.lexists(output))
+        product.rename(output)
     print("Local Flutter build verified.")
 
 

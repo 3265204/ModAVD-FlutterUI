@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
 import hashlib
 import os
 from pathlib import Path
 import plistlib
 import re
-import secrets
 import stat
 import subprocess
 
@@ -48,7 +46,7 @@ def signature(path, role):
 
 def display_input(app):
     require(app.name == DISPLAY and app.is_dir() and not app.is_symlink())
-    signature(app, DISPLAY_ROLE)
+    code = signature(app, DISPLAY_ROLE)
     info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
     require(info.get("LSMinimumSystemVersion") == MIN_OS and info.get("CFBundleExecutable") == "NextDisplay")
     legal = app / "Contents/Resources/Legal"
@@ -58,6 +56,7 @@ def display_input(app):
     payload = binary.read_bytes()
     require(not any(key in payload for key in (b"--probe", b"--lab", b"--fail-setup")), "Test display")
     require(not any(p.is_symlink() for p in app.rglob("*")))
+    return code
 
 
 def fingerprint(bundle, forbidden):
@@ -101,41 +100,10 @@ def verify(bundle):
             and info.get("LSMinimumSystemVersion") == MIN_OS)
     signature(bundle, UI_ROLE)
     tools = bundle / "Contents/Resources/Tools"
-    require({p.name for p in tools.iterdir()} == {"modavd", "maa-adb", DISPLAY})
+    require({p.name for p in tools.iterdir()} == {"maa-adb"})
     signature(tools / "maa-adb", MAA_ROLE)
-    pins = (signature(tools / "modavd", CLI_ROLE), signature(tools / DISPLAY, DISPLAY_ROLE))
-    require(pins[0] != pins[1])
     frameworks = bundle / "Contents/Frameworks"
     require({p.name for p in frameworks.iterdir()} == {"App.framework", "FlutterMacOS.framework"})
     for name in ("App", "FlutterMacOS"):
         require(run("lipo", "-archs", frameworks / (name + ".framework") / name).strip() == b"arm64")
-    return fingerprint(bundle, pins), b"\n".join(pins) + b"\n"
-
-
-@contextmanager
-def development_peer(pins):
-    """Only the local builder can issue a pair. Never store its label in the app or the DMG."""
-    require(re.fullmatch(rb"[0-9a-f]{40}\n[0-9a-f]{40}\n", pins) and pins[:40] != pins[41:81])
-    root = Path(run("/usr/bin/getconf", "DARWIN_USER_TEMP_DIR").decode().strip()).resolve(strict=True)
-    require(Path("/private/var/folders") in root.parents)
-    parent = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
-    try:
-        st = os.fstat(parent)
-        require(st.st_uid == os.getuid() and stat.S_IMODE(st.st_mode) == 0o700)
-        name = "mv.peer." + secrets.token_hex(8)
-        fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
-                     0o600, dir_fd=parent)
-        own = os.fstat(fd)
-        try:
-            require(stat.S_IMODE(own.st_mode) == 0o600 and own.st_uid == os.getuid() and own.st_nlink == 1)
-            require(os.write(fd, pins) == len(pins))
-            os.fsync(fd)
-            yield
-        except BaseException:
-            if os.path.samestat(own, os.stat(name, dir_fd=parent, follow_symlinks=False)):
-                os.unlink(name, dir_fd=parent)
-            raise
-        finally:
-            os.close(fd)
-    finally:
-        os.close(parent)
+    return fingerprint(bundle, ())

@@ -4,12 +4,13 @@
 
 <!-- AGENTS.md 和 AGENTS.en.md 逐节对应：改了其中一份，请在同一个 PR 里把另一份也改了。 -->
 
-本仓库是 ModAVD 的独立 Flutter 桌面端前端（Windows 与 Linux），不包含任何 Go 后端代码。所有后端能力均通过上游 [ModAVDManager](https://github.com/ModAVD/ModAVDManager) 的标准化本机 HTTP API v1（`GET /api/info` `api_version == 1`）调用。
+本仓库是 ModAVD 的独立 Flutter 桌面端前端（Windows、Linux 和 Apple Silicon 本机预览版），不包含任何 Go 后端代码。所有后端能力均通过上游 [ModAVDManager](https://github.com/ModAVD/ModAVDManager) 的标准化本机 HTTP API v1（`GET /api/info` `api_version == 1`）调用。
 
 ## 目录
 
-- `ui/flutter/`：Flutter 桌面应用源码（Dart + Windows/Linux 原生 Runner）与测试。详细开发约定见 `ui/flutter/AGENTS.md`。
+- `ui/flutter/`：Flutter 桌面应用源码（Dart + Windows/Linux/macOS 原生 Runner）与测试。详细开发约定见 `ui/flutter/AGENTS.md`。
 - `build-flutterui.ps1`：Windows x64 独立客户端构建脚本（输出 `out\flutterui\`）。
+- `scripts/macos/build.py` 构建 Apple Silicon 本机预览版，见 [macOS 指南](docs/macos-flutter.md)。
 - `build.sh`：Linux x64 独立客户端构建脚本（输出 `out/flutter-linux-x64/`）。
 - `scripts/install-desktop.sh` 与 `scripts/test_install_desktop.py`：Linux 桌面快捷方式安装器与测试。
 
