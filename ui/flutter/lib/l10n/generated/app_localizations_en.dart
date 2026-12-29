@@ -1769,6 +1769,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get performance => 'Performance';
 
   @override
+  String allowExtendedCpu(int count) {
+    return 'Allow more than $count CPU cores';
+  }
+
+  @override
+  String cpuReturnToStandard(int count) {
+    return 'Turning this off selects $count cores. Save and cold boot to apply.';
+  }
+
+  @override
+  String get cpuColdBoot =>
+      'Use the CPU slider under Custom to choose more cores. Save and cold boot to apply. More cores can increase scheduling overhead.';
+
+  @override
   String get customizeResources => 'Customize settings';
 
   @override

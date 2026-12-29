@@ -1210,6 +1210,11 @@ func TestCreateAndUpdateSchemaForHost(t *testing.T) {
 			t.Errorf("update %s does not match the host's engines: %s", name, s)
 		}
 	}
+	for _, schema := range []map[string]any{c, u} {
+		if got := schema["cpu"].(map[string]any)["maximum"]; got != engine.NextMaxCPU() {
+			t.Errorf("CPU maximum %v, want %d", got, engine.NextMaxCPU())
+		}
+	}
 	if got := c["memory_mb"].(map[string]any)["maximum"]; got != engine.NextMaxMemoryMB {
 		t.Errorf("create memory maximum %v, want %v", got, engine.NextMaxMemoryMB)
 	}
