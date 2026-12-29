@@ -1775,6 +1775,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get refreshTarget => 'Target refresh rate';
 
   @override
+  String get layerTitle => 'Foreground layer';
+
+  @override
+  String get layerHint => 'Keep one game full screen for about 3 seconds.';
+
+  @override
+  String get layerMeasure => 'Measure FPS';
+
+  @override
+  String get layerSampling => 'Measuring…';
+
+  @override
+  String get layerUnavailable =>
+      'Could not get a continuous sample. Keep the same game full screen and try again.';
+
+  @override
+  String layerRate(String fps) {
+    return 'Presented at $fps FPS';
+  }
+
+  @override
+  String layerTiming(String count, String seconds, String gap) {
+    return '$count frames · $seconds s · P95 interval $gap ms';
+  }
+
+  @override
+  String layerDisplay(String display, String render) {
+    return 'Display $display Hz · System render rate $render Hz';
+  }
+
+  @override
+  String get layerCaveat =>
+      'This measures layer presentations. It cannot determine the game simulation rate.';
+
+  @override
   String resourceRange(String label, int low, int high) {
     return 'Enter a whole number between $low and $high for $label.';
   }
@@ -2557,6 +2592,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stageShutdown => 'Setup complete. Shutting down the emulator';
+
+  @override
+  String get gamePerformance => 'Game performance mode';
+
+  @override
+  String get gamePerformanceHint =>
+      'Above 60 Hz, switch supported games from standard to performance mode at boot. Turn this off or select 60 Hz or less and restart to restore standard mode. Games can still cap their own frame rate.';
 
   @override
   String get showWindowFps => 'Show Android FPS';

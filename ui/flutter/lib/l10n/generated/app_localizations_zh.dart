@@ -1626,6 +1626,39 @@ class AppLocalizationsZh extends AppLocalizations {
   String get refreshTarget => '目标刷新率';
 
   @override
+  String get layerTitle => '前台图层帧率';
+
+  @override
+  String get layerHint => '保持游戏全屏，采样约 3 秒。';
+
+  @override
+  String get layerMeasure => '测量帧率';
+
+  @override
+  String get layerSampling => '正在测量…';
+
+  @override
+  String get layerUnavailable => '未取得连续的图层时间戳。请保持同一游戏全屏后重试。';
+
+  @override
+  String layerRate(String fps) {
+    return '本次呈现 $fps FPS';
+  }
+
+  @override
+  String layerTiming(String count, String seconds, String gap) {
+    return '$count 帧 · $seconds 秒 · 帧间隔 P95 $gap ms';
+  }
+
+  @override
+  String layerDisplay(String display, String render) {
+    return '虚拟屏幕 $display Hz · 系统渲染 $render Hz';
+  }
+
+  @override
+  String get layerCaveat => '仅统计前台图层的呈现时间戳，无法判断游戏逻辑更新频率。';
+
+  @override
   String resourceRange(String label, int low, int high) {
     return '$label 请输入 $low 到 $high 之间的整数。';
   }
@@ -2363,6 +2396,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get stageShutdown => '初始化完成，正在关闭模拟器';
+
+  @override
+  String get gamePerformance => '游戏性能模式';
+
+  @override
+  String get gamePerformanceHint =>
+      '高于 60 Hz 时，开机会为支持的游戏从标准模式切到性能模式。关闭或调回 60 Hz 及以下后再开机可恢复。游戏自身的帧率限制仍有效。';
 
   @override
   String get showWindowFps => '显示 Android 帧率';

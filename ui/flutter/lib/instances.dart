@@ -777,6 +777,11 @@ extension InstancePage on ShellState {
         ? c['show_window_fps'] as bool
         : null;
     var windowFps = initialWindowFps;
+    final initialGamePerformance =
+        item['engine'] == 'next' && c['game_performance'] is bool
+        ? c['game_performance'] as bool
+        : null;
+    var gamePerformance = initialGamePerformance;
     final device = item['engine'] == 'next' ? DeviceDraft.from(item) : null;
     final values = await form(
       strings.instanceSettingsTitle(strings.instanceLabel(item)),
@@ -890,6 +895,36 @@ extension InstancePage on ShellState {
         }),
         onFpsSelected: () => repairFps = fpsInvalid,
         onTune: (value) => update(() => tuned = value),
+        layerReadout: item['engine'] != 'next' || item['booted'] != true
+            ? null
+            : LayerReadout(
+                key: ObjectKey(target),
+                read: () async {
+                  bool sameInstance() =>
+                      mounted &&
+                      m.live &&
+                      !m.expired &&
+                      chosen == index &&
+                      target.matches(
+                        m.sessionKey,
+                        m.instances
+                            .where((row) => row['index'] == index)
+                            .firstOrNull,
+                        sameProcess: true,
+                      );
+                  if (!sameInstance()) throw Problem(strings.instanceChanged);
+                  final data = await runZoned(
+                    () => backend.get('$route/layer-fps'),
+                    zoneValues: {
+                      Backend.pageReadCancellation: _paneAbort.future,
+                    },
+                  );
+                  if (!sameInstance()) throw Problem(strings.instanceChanged);
+                  return data;
+                },
+              ),
+        gamePerformance: gamePerformance,
+        onGamePerformance: (value) => update(() => gamePerformance = value),
         windowFps: windowFps,
         onWindowFps: (value) => update(() => windowFps = value),
         smartMemory: smartMemory,
@@ -913,6 +948,9 @@ extension InstancePage on ShellState {
         if (tuned.cpu != original.cpu) 'cpu': tuned.cpu,
         if (tuned.ram != original.ram) 'memory_mb': tuned.ram,
         if (repairFps || tuned.fps != original.fps) 'fps': tuned.fps,
+        if (gamePerformance != null &&
+            gamePerformance != initialGamePerformance)
+          'game_performance': gamePerformance,
         if (windowFps != null && windowFps != initialWindowFps)
           'show_window_fps': windowFps,
         if (smartMemory != null && smartMemory != initialSmartMemory)

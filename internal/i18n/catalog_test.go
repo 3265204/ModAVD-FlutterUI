@@ -49,6 +49,11 @@ func goKeys(t *testing.T, root string) []sourceKey {
 			return err
 		}
 		if d.IsDir() {
+			// The ignored distribution tree can contain complete old source
+			// copies. Only the live sources contribute keys to this catalog.
+			if p == filepath.Join(root, "out") {
+				return filepath.SkipDir
+			}
 			name := d.Name()
 			if p != root && (strings.HasPrefix(name, ".") || name == "testdata" || name == "web" || name == "i18n") {
 				return filepath.SkipDir

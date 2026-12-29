@@ -926,6 +926,45 @@
   "performance": "Performance",
   "customizeResources": "Customize settings",
   "refreshTarget": "Target refresh rate",
+  "layerTitle": "Foreground layer",
+  "layerHint": "Keep one game full screen for about 3 seconds.",
+  "layerMeasure": "Measure FPS",
+  "layerSampling": "Measuring…",
+  "layerUnavailable": "Could not get a continuous sample. Keep the same game full screen and try again.",
+  "layerRate": "Presented at {fps} FPS",
+  "@layerRate": {
+    "placeholders": {
+      "fps": {
+        "type": "String"
+      }
+    }
+  },
+  "layerTiming": "{count} frames · {seconds} s · P95 interval {gap} ms",
+  "@layerTiming": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      },
+      "gap": {
+        "type": "String"
+      }
+    }
+  },
+  "layerDisplay": "Display {display} Hz · System render rate {render} Hz",
+  "@layerDisplay": {
+    "placeholders": {
+      "display": {
+        "type": "String"
+      },
+      "render": {
+        "type": "String"
+      }
+    }
+  },
+  "layerCaveat": "This measures layer presentations. It cannot determine the game simulation rate.",
   "resourceRange": "Enter a whole number between {low} and {high} for {label}.",
   "@resourceRange": {
     "placeholders": {
@@ -1338,6 +1377,8 @@
   "stageGraphics": "Adjusting graphics compatibility",
   "stageSetup": "Finishing Android setup",
   "stageShutdown": "Setup complete. Shutting down the emulator",
+  "gamePerformance": "Game performance mode",
+  "gamePerformanceHint": "Above 60 Hz, switch supported games from standard to performance mode at boot. Turn this off or select 60 Hz or less and restart to restore standard mode. Games can still cap their own frame rate.",
   "showWindowFps": "Show Android FPS",
   "showWindowFpsLinuxHint": "The top-left counter measures the Android display stream. Compatible Linux windows update as soon as you save.",
   "showWindowFpsHint": "Shows the actual Android frame rate in the top-left corner of the emulator window. Takes effect the next time the window opens."
