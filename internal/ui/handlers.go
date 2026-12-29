@@ -246,6 +246,7 @@ func (s *server) handleUpdate(w http.ResponseWriter, r *http.Request) {
 		DataDiskAuto            bool            `json:"data_disk_auto"`
 		BossKey                 *string         `json:"boss_key"`
 		AppKeepalive            *bool           `json:"app_keepalive"`
+		GamePerformance         *bool           `json:"game_performance"`
 		ShowWindowFPS           *bool           `json:"show_window_fps"`
 		DeviceProfile           *string         `json:"device_profile"`
 		SmartMemoryOptimization *bool           `json:"smart_memory_optimization"`
@@ -260,8 +261,8 @@ func (s *server) handleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.Title == nil && body.MemoryMB == nil && body.CPU == nil && body.FPS == nil && body.Resolution == nil && body.DPI == nil && body.Orientation == nil &&
-		body.DataPartitionGB == nil && !body.DataDiskAuto && body.Diagnostics == nil && sound == nil && body.AppKeepalive == nil && body.SmartMemoryOptimization == nil && body.DeviceProfile == nil && body.ShowWindowFPS == nil && body.BossKey == nil && body.Language == nil && body.TimeZone == nil {
-		writeError(w, errs.New(errs.Usage, "没有要改的设置").WithAdvice("至少给出 title、memory_mb、cpu、fps、resolution、dpi、orientation、data_partition_gb、data_disk_auto、language、time_zone、diagnostics、sound、app_keepalive、boss_key、smart_memory_optimization、device_profile、show_window_fps 中的一项"))
+		body.DataPartitionGB == nil && !body.DataDiskAuto && body.Diagnostics == nil && sound == nil && body.AppKeepalive == nil && body.SmartMemoryOptimization == nil && body.DeviceProfile == nil && body.ShowWindowFPS == nil && body.GamePerformance == nil && body.BossKey == nil && body.Language == nil && body.TimeZone == nil {
+		writeError(w, errs.New(errs.Usage, "没有要改的设置").WithAdvice("至少给出 title、memory_mb、cpu、fps、resolution、dpi、orientation、data_partition_gb、data_disk_auto、language、time_zone、diagnostics、sound、app_keepalive、boss_key、smart_memory_optimization、device_profile、show_window_fps、game_performance 中的一项"))
 		return
 	}
 	release, err := s.beginInstanceAction(kindSettings, i)
@@ -274,7 +275,7 @@ func (s *server) handleUpdate(w http.ResponseWriter, r *http.Request) {
 		Language: body.Language, TimeZone: body.TimeZone,
 		FPS: body.FPS, Resolution: body.Resolution, DPI: body.DPI, Orientation: body.Orientation,
 		DataPartitionGB: body.DataPartitionGB, DataDiskAuto: body.DataDiskAuto,
-		Diagnostics: body.Diagnostics, BossKey: body.BossKey, Sound: sound, AppKeepalive: body.AppKeepalive, SmartMemoryOptimization: body.SmartMemoryOptimization, DeviceProfile: body.DeviceProfile, ShowWindowFPS: body.ShowWindowFPS})
+		Diagnostics: body.Diagnostics, BossKey: body.BossKey, Sound: sound, AppKeepalive: body.AppKeepalive, SmartMemoryOptimization: body.SmartMemoryOptimization, DeviceProfile: body.DeviceProfile, ShowWindowFPS: body.ShowWindowFPS, GamePerformance: body.GamePerformance})
 	if err != nil {
 		writeError(w, err)
 		return

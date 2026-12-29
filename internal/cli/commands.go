@@ -106,6 +106,7 @@ var (
 	optLanguage        = flagSpec{"language", kindString, "host|preserve|语言", "Windows：host 按宿主界面语言设置一次，preserve 保持安卓语言，或指定 zh-CN、en-US 等语言"}
 	optTimeZone        = flagSpec{"timezone", kindString, "host|preserve|IANA", "Windows：只设一次，在新建后第一次开机（set 改了就在下次开机），之后保留安卓里的修改（旧版模拟器每次开机仍会重设）。host 按宿主时区；preserve 管理器不传时区，由模拟器自己判断（Windows 上模拟器认不出宿主时区，安卓会用 GMT）；或指定 Asia/Shanghai、Etc/UTC 等 IANA 时区"}
 	optDiagnostics     = flagSpec{"diagnostics", kindString, "on|off", "诊断模式：即时增加日志保留；off 立即删回平常规则"}
+	optGamePerformance = flagSpec{"game-performance", kindString, "on|off", "新引擎 Google Play：高于 60 Hz 时为支持的游戏选择性能模式，下次开机生效（on 或 off）"}
 	optAppKeepalive    = flagSpec{"app-keepalive", kindString, "on|off", "应用保活：默认 off，第三方应用连续在后台满 60 秒后结束；on 保留后台应用。下次开机生效。"}
 	optSound           = flagSpec{"sound", kindString, "always|window|off", "声音：always（或 on）一直开启，window 只在带窗口时开启（无头开机不带声卡），off 不开启（默认）；下次开机生效，有声卡时会多占一些 CPU"}
 	optBossKey         = flagSpec{"boss-key", kindString, "组合", "老板键，比如 Ctrl+Alt+Shift+1（Ctrl、Alt、Shift 至少带一个，不收 Win）；none 是不要（只有 Windows）"}
@@ -280,6 +281,12 @@ func init() {
 			run: runInfo, human: humanOf(formatInfo),
 		},
 		{
+			name: "layer-fps", args: "<i>", summary: "测量前台图层实际呈现的帧率",
+			details:  "在运行中的实例上采样约 3 秒。请保持一个全屏 SurfaceView。图层呈现帧率无法反映游戏逻辑的更新次数。",
+			posNames: []string{"实例编号"}, minPos: 1, maxPos: 1,
+			run: runLayerFPS, human: humanOf(formatLayerFPS),
+		},
+		{
 			name: "status", args: "<i>", summary: "一台实例的状态",
 			details: "status：offline 已关机 / starting 开机中 / online 运行中 / creating 新建中 / create_failed 新建失败；" +
 				"running 是 qemu 进程在不在，booted 是 Android 开完没有（新建中这两个可能是 true，以 status 为准）；" +
@@ -306,14 +313,14 @@ func init() {
 			run:   runCreate, human: humanCreate, exit: exitBatch,
 		},
 		{
-			name: "set", args: "<i> [--title T] [--memory M] [--cpu N] [--fps F] [--resolution 1080|720] [--dpi auto|N] [--orientation landscape|portrait] [--data-gb auto|N] [--language host|preserve|语言] [--timezone host|preserve|IANA] [--diagnostics on|off] [--sound always|window|off] [--app-keepalive on|off] [--boss-key 组合|none]",
+			name: "set", args: "<i> [--title T] [--memory M] [--cpu N] [--fps F] [--resolution 1080|720] [--dpi auto|N] [--orientation landscape|portrait] [--data-gb auto|N] [--language host|preserve|语言] [--timezone host|preserve|IANA] [--diagnostics on|off] [--sound always|window|off] [--app-keepalive on|off] [--boss-key 组合|none] [--game-performance on|off]",
 			summary: "修改实例设置、诊断模式和老板键",
 			details: "至少给一个选项。诊断模式和老板键立即生效；其它改动下次开机生效。诊断模式最多多用约 4 GiB 磁盘和 48 MiB 客体内存，日志可能含账号信息，只存本机；关闭立即删回平常保留规则。" +
 				dataDiskHelp + "数据盘只能改大，游戏数据不动：下次开机时模拟器（0.36 起）扩大磁盘镜像，开机后再在线扩大文件系统。" +
 				"--sound 设这台的声音，下次开机起生效：always（老的 on 也是它）一直开启，带窗口和无头都有声音；window 只在带窗口时开启，无头开机（AUTO-MAS、脚本）不带声卡；默认 off 不开启。有声卡时会多占一些 CPU。" +
 				"--boss-key 是这台的老板键：管理器开着时（窗口关了、留在托盘也算），按一下藏起这台带窗口运行的模拟器窗口，再按一下叫回来；" +
 				"几台设成同一个键就一起藏、一起显示。没设过时编号 0–9 默认 Ctrl+Alt+Shift+编号，超过 9 没有；none 是不要。立即生效，只有 Windows。",
-			flags:    []flagSpec{optTitle, optMemory, optCPU, optFPS, optResolution, optDPI, optOrientation, optDataGB, optLanguage, optTimeZone, optDiagnostics, optSound, optAppKeepalive, optBossKey},
+			flags:    []flagSpec{optTitle, optMemory, optCPU, optFPS, optResolution, optDPI, optOrientation, optDataGB, optLanguage, optTimeZone, optDiagnostics, optSound, optAppKeepalive, optBossKey, optGamePerformance},
 			posNames: []string{"实例编号"}, minPos: 1, maxPos: 1,
 			final: true,
 			run:   runSet, human: humanOf(formatUpdate),
@@ -886,6 +893,14 @@ func buildUpdateRequest(inv *invocation) (emu.UpdateRequest, error) {
 		}
 		req.Sound = &mode
 	}
+	if inv.isSet("game-performance") {
+		value := strings.ToLower(strings.TrimSpace(inv.strOpt("game-performance")))
+		if value != "on" && value != "off" {
+			return req, errs.New(errs.InvalidArgument, "--game-performance 只能是 on 或 off")
+		}
+		on := value == "on"
+		req.GamePerformance = &on
+	}
 	if inv.isSet("app-keepalive") {
 		value := strings.ToLower(inv.strOpt("app-keepalive"))
 		if value != "on" && value != "off" {
@@ -899,8 +914,8 @@ func buildUpdateRequest(inv *invocation) (emu.UpdateRequest, error) {
 		req.BossKey = &k
 	}
 	if req.Title == nil && req.MemoryMB == nil && req.CPU == nil && req.FPS == nil && req.Resolution == nil && req.DPI == nil && req.Orientation == nil && req.DataPartitionGB == nil &&
-		!req.DataDiskAuto && req.Diagnostics == nil && req.Sound == nil && req.AppKeepalive == nil && req.BossKey == nil && req.Language == nil && req.TimeZone == nil {
-		return req, errs.New(errs.Usage, "没有要改的内容：至少给 --title、--memory、--cpu、--fps、--resolution、--dpi、--orientation、--data-gb、--language、--timezone、--diagnostics、--sound、--app-keepalive、--boss-key 中的一个").
+		!req.DataDiskAuto && req.Diagnostics == nil && req.Sound == nil && req.AppKeepalive == nil && req.GamePerformance == nil && req.BossKey == nil && req.Language == nil && req.TimeZone == nil {
+		return req, errs.New(errs.Usage, "没有要改的内容：至少给 --title、--memory、--cpu、--fps、--resolution、--dpi、--orientation、--data-gb、--language、--timezone、--diagnostics、--sound、--app-keepalive、--boss-key、--game-performance 中的一个").
 			WithAdvice(findCommand("set").usageAdvice())
 	}
 	return req, nil

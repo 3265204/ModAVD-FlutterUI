@@ -1,4 +1,10 @@
 {
+  "测量前台图层帧率超时": "Timed out measuring the foreground layer frame rate",
+  "无法测量前台图层帧率。请确认实例正在运行，保持单个应用全屏显示并重试。": "Cannot measure the foreground layer frame rate. Check that the instance is running, keep one app in full screen and try again.",
+  "实例 %d 已为 %d 个游戏开启性能模式，为 %d 个游戏恢复标准模式": "Instance %d enabled performance mode for %d games and restored standard mode for %d games.",
+  "实例 %d 部分游戏模式未能同步，下次开机重试": "Instance %d could not sync some game modes. It will try again at the next boot.",
+  "游戏性能模式需要新引擎的 Google Play 镜像": "Game performance mode requires a Google Play image on the next engine.",
+  "实例 %d 未能同步 Android 刷新率，下次开机重试": "Instance %d could not sync the Android refresh rate. Will retry on the next boot.",
   "Android 帧率显示仅适用于新引擎": "The Android FPS overlay is only available with the Next engine.",
   "机型预设仅适用于新引擎": "Device profiles are only supported on Next.",
   "机型预设需要 Google Play 镜像和 KernelSU": "Device profiles require a Google Play image and KernelSU.",

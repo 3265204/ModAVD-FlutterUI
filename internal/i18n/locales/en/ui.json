@@ -1,4 +1,5 @@
 {
+  "测量前台图层帧率只接受实例编号": "Frame rate measurement accepts only an instance number",
   "修改应用 root 设置": "Change root access for apps",
   "正在修改应用 root 设置": "Changing root access for apps",
   "请指定 enabled 为 true 或 false": "Set enabled to true or false.",
@@ -343,5 +344,5 @@
   "实例 %d 回收并整理完成": "instance %d reclaimed and compacted",
   "已打开同包 Flutter 管理器窗口 (PID %d)": "Opened the bundled Flutter manager window (PID %d)",
   "保存迁移提示设置失败": "Could not save the migration reminder preference",
-  "至少给出 title、memory_mb、cpu、fps、resolution、dpi、orientation、data_partition_gb、data_disk_auto、language、time_zone、diagnostics、sound、app_keepalive、boss_key、smart_memory_optimization、device_profile、show_window_fps 中的一项": "Give at least one of title, memory_mb, cpu, fps, resolution, dpi, orientation, data_partition_gb, data_disk_auto, language, time_zone, diagnostics, sound, app_keepalive, boss_key, smart_memory_optimization, device_profile or show_window_fps"
+  "至少给出 title、memory_mb、cpu、fps、resolution、dpi、orientation、data_partition_gb、data_disk_auto、language、time_zone、diagnostics、sound、app_keepalive、boss_key、smart_memory_optimization、device_profile、show_window_fps、game_performance 中的一项": "Give at least one of title, memory_mb, cpu, fps, resolution, dpi, orientation, data_partition_gb, data_disk_auto, language, time_zone, diagnostics, sound, app_keepalive, boss_key, smart_memory_optimization, device_profile, show_window_fps or game_performance"
 }

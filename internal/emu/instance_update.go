@@ -9,6 +9,7 @@ import (
 
 	"modavd/internal/avd"
 	"modavd/internal/bosskey"
+	"modavd/internal/emu/guesttune"
 	"modavd/internal/engine"
 	"modavd/internal/errs"
 	"modavd/internal/host"
@@ -39,12 +40,15 @@ func (m *Manager) Update(ctx context.Context, i int, req UpdateRequest) (*Update
 	diskChange := req.DataPartitionGB != nil || req.DataDiskAuto
 	serviceChange := req.AppKeepalive != nil || req.Diagnostics != nil
 	var growSpec engine.Spec
-	if serviceChange || diskChange || req.SmartMemoryOptimization != nil || req.DeviceProfile != nil || req.ShowWindowFPS != nil {
+	if serviceChange || diskChange || req.SmartMemoryOptimization != nil || req.DeviceProfile != nil || req.ShowWindowFPS != nil || req.GamePerformance != nil {
 		spec, err := strictEngineAt(m, i, "没有修改")
 		if err != nil {
 			return nil, err
 		}
 		entryEngine = spec.Kind
+		if req.GamePerformance != nil && (spec.Kind != engine.Next || !in.NextPlay()) {
+			return nil, errs.New(errs.Unsupported, "游戏性能模式需要新引擎的 Google Play 镜像")
+		}
 		if req.ShowWindowFPS != nil && spec.Kind != engine.Next {
 			return nil, errs.New(errs.Unsupported, "Android 帧率显示仅适用于新引擎")
 		}
@@ -149,6 +153,22 @@ func (m *Manager) Update(ctx context.Context, i int, req UpdateRequest) (*Update
 			return nil, err
 		}
 		applied["app_keepalive"] = *req.AppKeepalive
+	}
+	if req.GamePerformance != nil {
+		if err := m.Root.EditInstanceMeta(i, func(meta *jsonord.Obj) error {
+			spec, err := strictEngineMeta(i, meta)
+			if err != nil {
+				return err
+			}
+			if spec.Kind != engine.Next {
+				return errs.New(errs.NotReady, "实例引擎已变更，请重试")
+			}
+			meta.Set(guesttune.GamePerformanceKey, jsonord.NewBool(*req.GamePerformance))
+			return nil
+		}); err != nil {
+			return nil, err
+		}
+		applied["game_performance"] = *req.GamePerformance
 	}
 	nextBoot := len(applied) > 0
 	// Read when the window program starts, not at boot: not a next-boot change.
@@ -275,6 +295,10 @@ func (m *Manager) instanceConfig(in *avd.Instance) (InstanceConfig, *jsonord.Obj
 		cfg.DataDiskMode = avd.DataDiskAuto
 	}
 	cfg.Sound = avd.SoundModeMeta(meta)
+	if in.NextPlay() {
+		prefer, _ := meta.Get(guesttune.GamePerformanceKey).BoolVal()
+		cfg.GamePerformance = &prefer
+	}
 	cfg.ShowWindowFPS = in.Engine == engine.Next && windowfps.Enabled(meta)
 	cfg.SmartMemoryOptimization = smartMemoryEnabled(meta)
 	cfg.AppKeepalive = keepBackgroundApps(meta)

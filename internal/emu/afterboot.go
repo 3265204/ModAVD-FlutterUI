@@ -94,6 +94,26 @@ const (
 	setupNextRebooted
 )
 
+// A confirmed Android-only reboot belongs to the running Next engine,
+// even when the stock Linux image has no guest modules.
+func (mode bootSetup) afterGuestRestart(kind engine.Kind, rebooted bool) bootSetup {
+	if mode == setupOwed && kind == engine.Next && rebooted {
+		return setupNextRebooted
+	}
+	return mode
+}
+
+func (mode bootSetup) stockRefresh(ctx context.Context, inst *avd.Instance, firstBoot bool, svc guesttune.Service) (attempted, ok bool) {
+	switch {
+	case mode == setupNextRebooted:
+		return true, svc.RestoreRenderMode(ctx, inst)
+	case mode == setupLaunched || mode == setupOwed || firstBoot:
+		return true, svc.SyncRefresh(ctx, inst, mode == setupLaunched)
+	default:
+		return false, false
+	}
+}
+
 // afterBoot is AUTO-MAS _after_boot: the per-boot tuning (gone after a reboot, also one of the guest alone: the boot
 // watch then runs it again, see bootwatch.go) plus the one-time first-boot setup.
 // Ordinary failures are only warnings; an unsupported host API stops the boot. ctx is checked between the steps
@@ -121,6 +141,13 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 			return r, err
 		}
 		if !r.nextRestart {
+			// Windows Next Play advertises the virtual display mode through QEMU,
+			// but Android can still select its default 60 Hz render vote.
+			if inst.NextPlay() && (mode != setupAdopted || r.FirstBoot) {
+				trace.Run("guest-refresh", func() {
+					m.finishRefresh(ctx, inst, m.guestTune().SyncRefresh(ctx, inst, mode == setupLaunched))
+				})
+			}
 			if captivePortalFallback(runtime.GOOS == "windows", inst.NextPlay(), settings) {
 				trace.Run("captive-portal", func() { m.startCaptivePortalFallback(ctx, i) })
 			} else {
@@ -435,11 +462,15 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 
 	tail := []func(){tune, shot, diskLog, dataSpace, writeback, balloon, cpuinfo, persistent, installSources, ime,
 		network, idlepoll, logs, firstBoot, keepalive, orient, trim, dlDisk, resWatch, vkMode, bake, clock}
-	// Only the ordinary first boot and orientation policy are available on
-	// the stock Linux emulator. Keep the same cancellation and progress path.
+	// The stock Linux emulator only needs unprivileged setup steps.
 	stock := setupMode == engine.SetupStock
 	if stock {
-		steps, tail = nil, []func(){firstBoot, orient}
+		refresh := func() {
+			if attempted, ok := mode.stockRefresh(ctx, inst, r.FirstBoot, m.guestTune()); attempted {
+				m.finishRefresh(ctx, inst, ok)
+			}
+		}
+		steps, tail = nil, []func(){firstBoot, orient, refresh}
 		if settings.CaptivePortalHTTPSURL != "" {
 			steps = []func(){httpsProbe}
 		}
@@ -596,4 +627,24 @@ func lastNonEmptyLine(out string) string {
 
 func orText(s, def string) string {
 	return contract.OrText(s, def)
+}
+
+// Run before handing off to launchers. Some games read the mode only once at startup.
+func (m *Manager) finishRefresh(ctx context.Context, inst *avd.Instance, refreshed bool) {
+	if ctx.Err() != nil {
+		return
+	}
+	if !refreshed {
+		m.Log.Warnf("实例 %d 未能同步 Android 刷新率，下次开机重试", inst.Index)
+	}
+	if !inst.NextPlay() {
+		return
+	}
+	changed, restored, ok := m.guestTune().SyncGamePerformance(ctx, inst, refreshed)
+	if !ok && ctx.Err() == nil {
+		m.Log.Warnf("实例 %d 部分游戏模式未能同步，下次开机重试", inst.Index)
+	}
+	if changed+restored > 0 {
+		m.Log.Infof("实例 %d 已为 %d 个游戏开启性能模式，为 %d 个游戏恢复标准模式", inst.Index, changed, restored)
+	}
 }
