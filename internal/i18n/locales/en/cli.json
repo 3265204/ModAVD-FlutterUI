@@ -1,4 +1,6 @@
 {
+  "--graphics-backend 只能是 opengl 或 vulkan": "--graphics-backend must be opengl or vulkan.",
+  "选择图形后端，下次冷启动生效": "Select a graphics backend for the next cold boot.",
   "仅将虚拟核线程调度到单个 CCD，保存后可在运行中切换": "Restrict only vCPU threads to a single CCD. Changes apply while the instance is running.",
   "仅在主机和 KVM 支持时启用额外指令，内存充足时限制实例交换，下次冷启动生效": "Use supported CPU extensions and cap instance swap when memory permits, starting on the next cold boot.",
   "--runtime-performance 只能是 on 或 off": "--runtime-performance must be on or off.",

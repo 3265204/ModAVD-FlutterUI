@@ -518,6 +518,8 @@
   "ccdUnavailable": "此主机没有可用的多组三级缓存，选择关闭可移除旧设置。",
   "ccdUnconfirmed": "单 CCD 绑定未确认。保存后稍等再读，或检查可用的逻辑处理器。",
   "ccdActive": "已绑定 CCD {id} · {count} 个虚拟核线程",
+  "graphicsBackend": "图形后端",
+  "graphicsBackendHint": "下次冷启动生效。Vulkan 使用 ANGLE 转译 OpenGL ES，有机型预设时同步匹配 SoC 和 GPU 名称。遇到花屏或闪退可切回 OpenGL。",
   "runtimePerformance": "CPU 与内存优化",
   "runtimePerformanceHint": "下次冷启动时，主机和 KVM 均支持才启用 FMA、AVX2、BMI1 和 BMI2。内存充足时为模拟器单独设置 1 GiB 交换上限，可能多用物理内存。点「读取帧率」查看实际状态。",
   "runtimeConfirmed": "已确认",

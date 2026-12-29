@@ -785,6 +785,12 @@ extension InstancePage on ShellState {
     var fixedCpu = initialFixedCpu;
     final ccd = item['engine'] == 'next' ? CCDSetting.read(c) : null;
     var ccdMode = ccd?.mode;
+    final initialGraphics = switch (c['graphics_backend']) {
+      'opengl' ||
+      'vulkan' when item['engine'] == 'next' => c['graphics_backend'] as String,
+      _ => null,
+    };
+    var graphics = initialGraphics;
     final initialRuntime = switch (c['runtime_performance']) {
       final bool value when item['engine'] == 'next' => value,
       _ => null,
@@ -941,6 +947,8 @@ extension InstancePage on ShellState {
         ccdMode: ccdMode,
         ccdGroups: ccd?.groups ?? const [],
         onCCDMode: (value) => update(() => ccdMode = value),
+        graphicsBackend: graphics,
+        onGraphicsBackend: (value) => update(() => graphics = value),
         runtimePerformance: optimizeRuntime,
         onRuntimePerformance: (value) => update(() => optimizeRuntime = value),
         fixedCpuPerformance: fixedCpu,
@@ -991,6 +999,8 @@ extension InstancePage on ShellState {
         if (tuned.ram != original.ram) 'memory_mb': tuned.ram,
         if (repairFps || tuned.fps != original.fps) 'fps': tuned.fps,
         if (ccdMode != null && ccdMode != ccd?.mode) 'ccd_affinity': ccdMode,
+        if (graphics != null && graphics != initialGraphics)
+          'graphics_backend': graphics,
         if (optimizeRuntime != null && optimizeRuntime != initialRuntime)
           'runtime_performance': optimizeRuntime,
         if (fixedCpu != null && fixedCpu != initialFixedCpu)

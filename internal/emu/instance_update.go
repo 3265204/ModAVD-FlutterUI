@@ -39,12 +39,15 @@ func (m *Manager) Update(ctx context.Context, i int, req UpdateRequest) (*Update
 	diskChange := req.DataPartitionGB != nil || req.DataDiskAuto
 	serviceChange := req.AppKeepalive != nil || req.Diagnostics != nil
 	var growSpec engine.Spec
-	if serviceChange || diskChange || req.CCDAffinity != nil || req.RuntimePerformance != nil || req.FixedCPUPerformance != nil || req.UnityRefresh != nil || req.SmartMemoryOptimization != nil || req.DeviceProfile != nil || req.ShowWindowFPS != nil {
+	if serviceChange || diskChange || req.CCDAffinity != nil || req.GraphicsBackend != nil || req.RuntimePerformance != nil || req.FixedCPUPerformance != nil || req.UnityRefresh != nil || req.SmartMemoryOptimization != nil || req.DeviceProfile != nil || req.ShowWindowFPS != nil {
 		spec, err := strictEngineAt(m, i, "没有修改")
 		if err != nil {
 			return nil, err
 		}
 		entryEngine = spec.Kind
+		if err := m.validateLabGraphics(in, spec.Kind, req); err != nil {
+			return nil, err
+		}
 		if req.CCDAffinity != nil {
 			if spec.Kind != engine.Next || in.UnityRefreshMode() == nil {
 				return nil, errs.New(errs.Unsupported, "单 CCD 只适用于 Linux 实验版的多组三级缓存主机")
@@ -121,10 +124,11 @@ func (m *Manager) Update(ctx context.Context, i int, req UpdateRequest) (*Update
 			return nil, err
 		}
 	}
-	if req.Title != nil || req.MemoryMB != nil || req.CPU != nil || req.FPS != nil || req.RuntimePerformance != nil || req.FixedCPUPerformance != nil || req.UnityRefresh != nil || req.Resolution != nil || req.DPI != nil ||
+	if req.Title != nil || req.MemoryMB != nil || req.CPU != nil || req.FPS != nil || req.GraphicsBackend != nil || req.RuntimePerformance != nil || req.FixedCPUPerformance != nil || req.UnityRefresh != nil || req.Resolution != nil || req.DPI != nil ||
 		req.Orientation != nil || req.DataPartitionGB != nil || req.DataDiskAuto || req.Sound != nil || req.DeviceProfile != nil {
 		options := avd.UpdateOptions{
 			UnityRefresh:        req.UnityRefresh,
+			GraphicsBackend:     req.GraphicsBackend,
 			RuntimePerformance:  req.RuntimePerformance,
 			FixedCPUPerformance: req.FixedCPUPerformance,
 			Title:               req.Title, MemoryMB: req.MemoryMB, CPU: req.CPU, FPS: req.FPS, Resolution: req.Resolution,
@@ -312,6 +316,7 @@ func (m *Manager) instanceConfig(in *avd.Instance) (InstanceConfig, *jsonord.Obj
 	cfg.Sound = avd.SoundModeMeta(meta)
 	cfg.UnityRefresh = in.UnityRefreshMode()
 	cfg.FixedCPUPerformance = in.FixedCPUPerformance()
+	cfg.GraphicsBackend = in.GraphicsBackend()
 	cfg.RuntimePerformance = in.RuntimePerformance()
 	ccdConfig(&cfg, in, meta)
 	cfg.ShowWindowFPS = in.Engine == engine.Next && windowfps.Enabled(meta)

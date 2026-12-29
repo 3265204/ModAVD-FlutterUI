@@ -90,6 +90,8 @@ class PerformancePicker extends StatelessWidget {
     this.ccdMode,
     this.ccdGroups = const [],
     this.onCCDMode,
+    this.graphicsBackend,
+    this.onGraphicsBackend,
     this.runtimePerformance,
     this.onRuntimePerformance,
     this.fixedCpuPerformance,
@@ -115,6 +117,8 @@ class PerformancePicker extends StatelessWidget {
   final String? ccdMode;
   final List<CCDGroup> ccdGroups;
   final ValueChanged<String>? onCCDMode;
+  final String? graphicsBackend;
+  final ValueChanged<String>? onGraphicsBackend;
   final bool? runtimePerformance;
   final ValueChanged<bool>? onRuntimePerformance;
   final bool? fixedCpuPerformance;
@@ -131,6 +135,7 @@ class PerformancePicker extends StatelessWidget {
   bool get hasAdvancedSettings =>
       limits.hasExtendedCpu ||
       fixedCpuPerformance != null ||
+      graphicsBackend != null ||
       runtimePerformance != null ||
       ccdMode != null ||
       unityRefresh != null;
@@ -471,6 +476,26 @@ class PerformancePicker extends StatelessWidget {
                       ),
                       hint: strings.runtimePerformanceHint,
                       toggle: true,
+                    ),
+                  ),
+                ],
+                if (graphicsBackend case final backend?) ...[
+                  const SizedBox(height: 12),
+                  panel(
+                    row(
+                      strings.graphicsBackend,
+                      Semantics(
+                        key: const ValueKey('graphics-backend'),
+                        label: strings.graphicsBackend,
+                        child: choice(
+                          const {'opengl': 'OpenGL', 'vulkan': 'Vulkan'},
+                          backend,
+                          (value) => onGraphicsBackend?.call(value),
+                          enabled: onGraphicsBackend != null,
+                          width: double.infinity,
+                        ),
+                      ),
+                      hint: strings.graphicsBackendHint,
                     ),
                   ),
                 ],

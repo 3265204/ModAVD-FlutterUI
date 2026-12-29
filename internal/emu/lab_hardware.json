@@ -1,0 +1,87 @@
+{
+  "default": {},
+  "galaxy-a08": {
+    "debug.angle.gl_renderer": "Mali-G57 MC2",
+    "debug.angle.gl_vendor": "ARM",
+    "ro.soc.manufacturer": "MediaTek",
+    "ro.soc.model": "MT6789"
+  },
+  "galaxy-a18": {
+    "debug.angle.gl_renderer": "Mali-G57 MC2",
+    "debug.angle.gl_vendor": "ARM",
+    "ro.soc.manufacturer": "MediaTek",
+    "ro.soc.model": "MT6789"
+  },
+  "galaxy-a57-5g": {
+    "debug.angle.gl_renderer": "Samsung Xclipse 550",
+    "debug.angle.gl_vendor": "Samsung",
+    "ro.soc.manufacturer": "Samsung",
+    "ro.soc.model": "Exynos 1680"
+  },
+  "galaxy-s24-ultra": {
+    "debug.angle.gl_renderer": "Adreno (TM) 750",
+    "debug.angle.gl_vendor": "Qualcomm",
+    "ro.soc.manufacturer": "QTI",
+    "ro.soc.model": "SM8650"
+  },
+  "galaxy-s26-ultra": {
+    "debug.angle.gl_renderer": "Adreno (TM) 840",
+    "debug.angle.gl_vendor": "Qualcomm",
+    "ro.soc.manufacturer": "QTI",
+    "ro.soc.model": "SM8850"
+  },
+  "iqoo-13": {
+    "debug.angle.gl_renderer": "Adreno (TM) 830",
+    "debug.angle.gl_vendor": "Qualcomm",
+    "ro.soc.manufacturer": "QTI",
+    "ro.soc.model": "SM8750"
+  },
+  "oneplus-12": {
+    "debug.angle.gl_renderer": "Adreno (TM) 750",
+    "debug.angle.gl_vendor": "Qualcomm",
+    "ro.soc.manufacturer": "QTI",
+    "ro.soc.model": "SM8650"
+  },
+  "oneplus-15": {
+    "debug.angle.gl_renderer": "Adreno (TM) 840",
+    "debug.angle.gl_vendor": "Qualcomm",
+    "ro.soc.manufacturer": "QTI",
+    "ro.soc.model": "SM8850"
+  },
+  "pixel-11-pro": {
+    "debug.angle.gl_renderer": "PowerVR C-Series CXTP-48-1536",
+    "debug.angle.gl_vendor": "Imagination Technologies",
+    "ro.soc.manufacturer": "Google",
+    "ro.soc.model": "Tensor G6"
+  },
+  "pixel-8": {
+    "debug.angle.gl_renderer": "Mali-G715",
+    "debug.angle.gl_vendor": "ARM",
+    "ro.soc.manufacturer": "Google",
+    "ro.soc.model": "Tensor G3"
+  },
+  "pixel-9-pro": {
+    "debug.angle.gl_renderer": "Mali-G715",
+    "debug.angle.gl_vendor": "ARM",
+    "ro.soc.manufacturer": "Google",
+    "ro.soc.model": "Tensor G4"
+  },
+  "redmi-note-17": {
+    "debug.angle.gl_renderer": "Adreno (TM) 613",
+    "debug.angle.gl_vendor": "Qualcomm",
+    "ro.soc.manufacturer": "QTI",
+    "ro.soc.model": "SM4450"
+  },
+  "xiaomi-14": {
+    "debug.angle.gl_renderer": "Adreno (TM) 750",
+    "debug.angle.gl_vendor": "Qualcomm",
+    "ro.soc.manufacturer": "QTI",
+    "ro.soc.model": "SM8650"
+  },
+  "xiaomi-18": {
+    "debug.angle.gl_renderer": "Adreno (TM) 845",
+    "debug.angle.gl_vendor": "Qualcomm",
+    "ro.soc.manufacturer": "QTI",
+    "ro.soc.model": "SM8950"
+  }
+}

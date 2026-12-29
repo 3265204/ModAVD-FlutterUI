@@ -1408,6 +1408,7 @@ func FreeIndex(plan root.PortPlan, existing map[int]bool, busy func(ports []int)
 type UpdateOptions struct {
 	UnityRefresh        *int
 	FixedCPUPerformance *bool
+	GraphicsBackend     *string
 	RuntimePerformance  *bool
 	DeviceProfile       *string
 	Title               *string
@@ -1470,6 +1471,9 @@ func Update(r *root.Root, i int, opt UpdateOptions) (map[string]any, error) {
 	if in.Engine != engine.Classic && in.Engine != engine.Next {
 		return nil, errs.Newf(errs.Unsupported, "实例 %d 的引擎 %q 这一版不认识，不能修改设置", i, in.Engine)
 	}
+	if opt.GraphicsBackend != nil && (in.GraphicsBackend() == nil || !ValidGraphicsBackend(*opt.GraphicsBackend)) {
+		return nil, errs.New(errs.InvalidArgument, "图形后端仅支持实验版的 OpenGL 或 Vulkan")
+	}
 	if opt.RuntimePerformance != nil && in.RuntimePerformance() == nil {
 		return nil, errs.New(errs.Unsupported, "CPU 与内存优化仅适用于独立 AOSP 实验镜像")
 	}
@@ -1505,7 +1509,7 @@ func Update(r *root.Root, i int, opt UpdateOptions) (map[string]any, error) {
 		return nil, soundModeInvalid()
 	}
 	// Sound alone also works with an old out-of-range data disk.
-	if opt.Sound != nil && opt.RuntimePerformance == nil && opt.FixedCPUPerformance == nil && opt.UnityRefresh == nil && opt.DeviceProfile == nil && opt.Title == nil && opt.MemoryMB == nil && opt.CPU == nil && opt.FPS == nil &&
+	if opt.Sound != nil && opt.GraphicsBackend == nil && opt.RuntimePerformance == nil && opt.FixedCPUPerformance == nil && opt.UnityRefresh == nil && opt.DeviceProfile == nil && opt.Title == nil && opt.MemoryMB == nil && opt.CPU == nil && opt.FPS == nil &&
 		opt.Resolution == nil && opt.DPI == nil && opt.Orientation == nil && opt.DataPartitionGB == nil && !opt.DataDiskAuto {
 		if _, err := r.ReadMetadata(); err != nil {
 			return nil, err
@@ -1604,6 +1608,9 @@ func Update(r *root.Root, i int, opt UpdateOptions) (map[string]any, error) {
 	}
 
 	var changes [][2]string
+	if opt.GraphicsBackend != nil {
+		changes = append(changes, [2]string{graphicsBackendKey, *opt.GraphicsBackend})
+	}
 	if opt.DeviceProfile != nil {
 		changes = append(changes, [2]string{deviceProfileKey, *opt.DeviceProfile})
 	}
@@ -1692,6 +1699,9 @@ func Update(r *root.Root, i int, opt UpdateOptions) (map[string]any, error) {
 		}
 	}
 	applied := map[string]any{}
+	if opt.GraphicsBackend != nil {
+		applied["graphics_backend"] = *opt.GraphicsBackend
+	}
 	if opt.DeviceProfile != nil {
 		applied["device_profile"] = *opt.DeviceProfile
 	}

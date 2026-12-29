@@ -949,6 +949,70 @@ void main() {
     });
   }
 
+  for (final initial in ['opengl', 'vulkan']) {
+    final target = initial == 'vulkan' ? 'opengl' : 'vulkan';
+    const labels = {'vulkan': 'Vulkan', 'opengl': 'OpenGL'};
+    testWidgets('graphics backend saves only its new value from $initial', (
+      t,
+    ) async {
+      final manager = _Session();
+      manager.api.current = {
+        ...manager.api.current,
+        'engine': 'next',
+        'engine_caps': {...limits, 'known': true, 'kernelsu': false},
+        'config': {
+          'cpu': 4,
+          'memory_mb': 6144,
+          'fps': 144,
+          'unity_refresh': 1,
+          'device_profile': 'oneplus-15',
+          'graphics_backend': initial,
+          'fixed_cpu_performance': true,
+        },
+      };
+      manager.instances = [manager.api.current];
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      shell.openInstance(2);
+      await t.pumpAndSettle();
+      shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+      final operation = shell.editInstance(manager.instances.single);
+      await t.pumpAndSettle();
+      final toggle = find.byKey(const ValueKey('graphics-backend'));
+      expect(toggle, findsNothing);
+      await toggleAdvanced(t, shell);
+      await t.ensureVisible(toggle);
+      await t.pumpAndSettle();
+      expect(find.text(shell.strings.graphicsBackendHint), findsOneWidget);
+      expect(find.text(labels[initial]!), findsWidgets);
+      expect(manager.api.writes, isEmpty);
+      final fixed = find.byKey(const ValueKey('fixed-cpu-performance'));
+      expect(t.widget<ToggleSwitch>(fixed).checked, isTrue);
+      await t.tap(toggle);
+      await t.pumpAndSettle();
+      expect(find.text(labels[target]!), findsWidgets);
+      expect(find.text('Vulkan (ANGLE)'), findsNothing);
+      await t.tap(find.text(labels[target]!).last);
+      await t.pumpAndSettle();
+      expect(find.text(labels[target]!), findsWidgets);
+      expect(t.widget<ToggleSwitch>(fixed).checked, isTrue);
+      final save = find.text(shell.strings.save);
+      await t.ensureVisible(save);
+      await t.pumpAndSettle();
+      await t.tap(save);
+      await t.pumpAndSettle();
+      expect(manager.api.writes.single.$1, 'PATCH');
+      expect(manager.api.writes.single.$2, {'graphics_backend': target});
+      shell.go(0);
+      await t.pumpAndSettle();
+      await operation;
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    });
+  }
+
   for (final initial in [false, true]) {
     testWidgets(
       'runtime optimization switch saves only its new value from $initial',

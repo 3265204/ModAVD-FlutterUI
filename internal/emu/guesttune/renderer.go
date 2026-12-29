@@ -6,6 +6,7 @@ import (
 	"modavd/internal/emu/contract"
 	"modavd/internal/engine"
 	"modavd/internal/jsonord"
+	"modavd/internal/root"
 	"strings"
 )
 
@@ -15,7 +16,13 @@ import (
 // it and say so instead of putting up with it silently. mode is the render setting this boot runs with (config.ini
 // hw.gpu.mode, "" where none is recorded): a boot that chose software itself is not told to update its driver.
 func (m Service) RendererState(ctx context.Context, i int, mode string) (renderer string, software, ok bool) {
-	res := m.Shell(ctx, i, "dumpsys SurfaceFlinger | grep GLES", 0)
+	cmd := "dumpsys SurfaceFlinger | grep GLES"
+	// As in Manager #610, never classify an application-facing preset
+	// as the physical renderer. Check this boot, not a pending selection.
+	if root.CurrentPlatform().UnityRefreshLab() {
+		cmd = `test -z "$(getprop debug.angle.gl_renderer)$(getprop debug.angle.gl_vendor)" && ` + cmd
+	}
+	res := m.Shell(ctx, i, cmd, 0)
 	if res.Code == 0 {
 		renderer = glesRenderer(res.Out)
 	}

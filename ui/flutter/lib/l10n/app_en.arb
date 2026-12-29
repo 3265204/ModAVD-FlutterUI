@@ -993,6 +993,8 @@
       }
     }
   },
+  "graphicsBackend": "Graphics backend",
+  "graphicsBackendHint": "Applies on the next cold boot. Vulkan uses ANGLE for OpenGL ES and applies the preset SoC and GPU names when available. Switch back to OpenGL if graphics break or apps crash.",
   "runtimePerformance": "CPU and memory optimization",
   "runtimePerformanceHint": "On the next cold boot, enable FMA, AVX2, BMI1 and BMI2 if the host and KVM support them. If memory allows, cap swap for the emulator at 1 GiB. This may use more RAM. Select Read FPS to verify.",
   "runtimeConfirmed": "verified",

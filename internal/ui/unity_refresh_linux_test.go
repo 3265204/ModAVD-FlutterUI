@@ -26,7 +26,7 @@ type unityBackend struct {
 func (b *unityBackend) Update(_ context.Context, i int, req emu.UpdateRequest) (*emu.UpdateResult, error) {
 	b.updates++
 	b.chosenCCD = req.CCDAffinity
-	return &emu.UpdateResult{Instance: emu.InstanceInfo{Index: i, Config: emu.InstanceConfig{UnityRefresh: req.UnityRefresh, FixedCPUPerformance: req.FixedCPUPerformance, RuntimePerformance: req.RuntimePerformance}}}, nil
+	return &emu.UpdateResult{Instance: emu.InstanceInfo{Index: i, Config: emu.InstanceConfig{UnityRefresh: req.UnityRefresh, FixedCPUPerformance: req.FixedCPUPerformance, GraphicsBackend: req.GraphicsBackend, RuntimePerformance: req.RuntimePerformance}}}, nil
 }
 func (b *unityBackend) DiagnoseFrames(_ context.Context, i int) (*emu.FrameDiagnosis, error) {
 	b.reads++
@@ -91,6 +91,20 @@ func TestUnityRefreshHTTP(t *testing.T) {
 			t.Fatalf("bad input %s: %d", bad, w.Code)
 		}
 	}
+	drivers := []string{"opengl", "vulkan"}
+	for _, v := range drivers {
+		w = request("PATCH", instance, fmt.Sprintf(`{"graphics_backend":%q}`, v))
+		var res emu.UpdateResult
+		if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &res) != nil || res.Instance.Config.GraphicsBackend == nil || *res.Instance.Config.GraphicsBackend != v || res.Instance.Config.RuntimePerformance != nil || res.Instance.Config.UnityRefresh != nil {
+			t.Fatalf("bad backend request %s", w.Body.String())
+		}
+	}
+	for _, bad := range []string{"null", "true", "[]", "1", "{}"} {
+		w = request("PATCH", instance, `{"graphics_backend":`+bad+`}`)
+		if w.Code != http.StatusBadRequest {
+			t.Fatal("bad backend type", bad, w.Code)
+		}
+	}
 	for _, v := range []bool{true, false} {
 		w = request("PATCH", instance, fmt.Sprintf(`{"fixed_cpu_performance":%t}`, v))
 		var res emu.UpdateResult
@@ -131,7 +145,7 @@ func TestUnityRefreshHTTP(t *testing.T) {
 			t.Fatal(bad, w.Code)
 		}
 	}
-	if b.updates != 11 {
+	if b.updates != 11+len(drivers) {
 		t.Fatal("invalid PATCH reached backend")
 	}
 }
