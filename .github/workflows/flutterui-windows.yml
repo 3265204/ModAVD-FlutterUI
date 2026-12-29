@@ -1,9 +1,9 @@
-name: FlutterUI Windows preview
+name: FlutterUI Windows
 on:
   push:
-    branches: [main, flutterui-integration]
+    branches: [main]
   pull_request:
-    branches: [main, flutterui-integration]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -18,25 +18,11 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 30
     env:
-      GOTOOLCHAIN: local
       FLUTTER_REVISION: 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - id: go
-        name: Read the upstream Go toolchain
-        shell: pwsh
-        run: |
-          $version = (Select-String -LiteralPath go.mod -Pattern '^toolchain\s+go(\S+)$').Matches.Groups[1].Value
-          if (-not $version) { throw 'go.mod has no Go toolchain version.' }
-          "version=$version" >> $env:GITHUB_OUTPUT
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: ${{ steps.go.outputs.version }}
-          cache-dependency-path: |
-            go.mod
-            go.sum
       - name: Set dependency cache paths
         shell: pwsh
         run: |
@@ -69,7 +55,7 @@ jobs:
             throw 'Flutter SDK revision mismatch.'
           }
           (Join-Path $sdk 'bin') >> $env:GITHUB_PATH
-      - name: Check Dart and launcher configuration
+      - name: Analyze and test Flutter frontend
         working-directory: ui/flutter
         shell: pwsh
         run: |
@@ -77,22 +63,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Flutter dependency restore failed.' }
           flutter analyze --no-pub
           if ($LASTEXITCODE -ne 0) { throw 'Flutter analysis failed.' }
-          flutter test --no-pub test/manager_launch_test.dart test/creation_flow_test.dart
-          if ($LASTEXITCODE -ne 0) { throw 'Flutter launcher test failed.' }
-      - name: Build Windows Go manager, CLI and Flutter
+          flutter test --no-pub --concurrency=4
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter tests failed.' }
+      - name: Build standalone Windows FlutterUI
         shell: pwsh
         run: ./build-flutterui.ps1
-      - name: Verify the GUI is Flutter-only and the CLI is unchanged
-        shell: pwsh
-        run: |
-          $gui = go version -m ./out/flutterui/ModAVD.exe
-          if ($LASTEXITCODE -ne 0 -or -not ($gui -match '-tags=modavd_flutter')) {
-            throw 'The manager executable is missing the Flutter distribution build tag.'
-          }
-          $cli = go version -m ./out/flutterui/tools/modavd.exe
-          if ($LASTEXITCODE -ne 0 -or ($cli -match '-tags=modavd_flutter')) {
-            throw 'The CLI must not use the Flutter distribution build tag.'
-          }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ModAVD-FlutterUI-windows-x64

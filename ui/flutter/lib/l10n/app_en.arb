@@ -687,7 +687,7 @@
   "chooseInstallation": "Select installation folder",
   "browse": "Browse…",
   "connectExisting": "Connect to running service",
-  "localSessionHint": "Connects only to a local protocol 2 service. Session credentials are not saved after disconnecting.",
+  "localSessionHint": "Connects only to a local ModAVDManager HTTP API v1 service. Session credentials are not saved after disconnecting.",
   "collapseSidebar": "Collapse sidebar",
   "expandSidebar": "Expand sidebar",
   "searchEmulator": "Search emulators",
@@ -1264,7 +1264,7 @@
       }
     }
   },
-  "managerProtocol": "{root}    ·    Protocol {protocol}",
+  "managerProtocol": "{root}    ·    API v{protocol}",
   "@managerProtocol": {
     "placeholders": {
       "root": {

@@ -111,11 +111,6 @@ static gboolean my_application_local_command_line(GApplication* application,
   // Strip out the first argument as it is the binary name.
   self->dart_entrypoint_arguments = g_strdupv(*arguments + 1);
 
-  if (g_strv_length(self->dart_entrypoint_arguments) == 1 &&
-      g_strcmp0(self->dart_entrypoint_arguments[0], "--managed-session") == 0) {
-    modavd_receive_bootstrap();
-  }
-
   g_autoptr(GError) error = nullptr;
   if (!g_application_register(application, nullptr, &error)) {
     g_warning("Failed to register: %s", error->message);

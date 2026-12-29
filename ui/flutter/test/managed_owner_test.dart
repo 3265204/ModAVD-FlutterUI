@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:modavd_fluent/backend.dart';
@@ -7,103 +5,70 @@ import 'package:modavd_fluent/backend.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('Linux accepts only a managed session for the local package', () {
-    const root = '/tmp/Flutter test';
-    Session launch(String image, int pid) => Session.managed(
-      executable: '$root/ui/flutter/modavd_fluent',
-      parentPid: pid,
-      parentImagePath: image,
-      packet: jsonEncode({
-        'bootstrap': 1,
-        'pid': 12,
-        'port': 3456,
-        'url': 'http://127.0.0.1:3456/',
-        'root': root,
-        'token': 'b' * 64,
-      }),
+  test('stateDirectory follows API v1 OS conventions', () {
+    final winDir = Session.stateDirectory(
+      windows: true,
+      linux: false,
+      macOS: false,
+      environment: {'LOCALAPPDATA': r'C:\Users\Alice\AppData\Local'},
     );
-    expect(launch('$root/modavd-gui', 12).root, root);
-    expect(() => launch('/tmp/modavd-gui', 12), throwsA(isA<Problem>()));
-    expect(() => launch('$root/modavd-gui', 13), throwsA(isA<Problem>()));
+    expect(winDir?.path, r'C:\Users\Alice\AppData\Local\ModAVD');
+
+    final linuxXdg = Session.stateDirectory(
+      windows: false,
+      linux: true,
+      macOS: false,
+      environment: {'XDG_CACHE_HOME': '/tmp/cache', 'HOME': '/home/alice'},
+    );
+    expect(linuxXdg?.path, '/tmp/cache/ModAVD');
+
+    final linuxHome = Session.stateDirectory(
+      windows: false,
+      linux: true,
+      macOS: false,
+      environment: {'HOME': '/home/alice'},
+    );
+    expect(linuxHome?.path, '/home/alice/.cache/ModAVD');
+
+    final macDir = Session.stateDirectory(
+      windows: false,
+      linux: false,
+      macOS: true,
+      environment: {'HOME': '/Users/alice'},
+    );
+    expect(macDir?.path, '/Users/alice/Library/Application Support/ModAVD');
   });
 
-  test(
-    'managed bootstrap pins the renamed OS parent in the same package',
-    () async {
-      const executable = r'C:\ModAVD\ui\flutter\modavd_fluent.exe';
-      final state = <String, Object>{
-        'bootstrap': 1,
-        'pid': 912,
-        'port': 47149,
-        'url': 'http://127.0.0.1:47149/',
-        'root': r'C:\ModAVD',
-        'token': 'a' * 64,
-      };
-      const manager = r'C:\ModAVD\ModAVD-FlutterUI(beta).exe';
-      Session boot(
-        String exe,
-        int parent,
-        Map<String, Object> fields, {
-        String image = manager,
-      }) => Session.managed(
-        executable: exe,
-        parentPid: parent,
-        parentImagePath: image,
-        packet: jsonEncode(fields),
-      );
-      final accepted = boot(executable, 912, state);
-      expect(accepted.root, r'C:\ModAVD');
-      expect(accepted.pid, 912);
-      const owner = MethodChannel('modavd/owner');
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      List<Object?>? args;
-      messenger.setMockMethodCallHandler(owner, (call) async {
-        expect(call.method, 'check');
-        args = List<Object?>.from(call.arguments as List);
-        return true;
-      });
-      addTearDown(() => messenger.setMockMethodCallHandler(owner, null));
-      expect(await accepted.validOwner(), isTrue);
-      expect(args, [912, 47149, manager]);
-      expect(
-        await boot(
-          executable,
-          912,
-          state,
-          image: r'C:\ModAVD\ModAVD.exe',
-        ).validOwner(),
-        isTrue,
-      );
-      expect(args, [912, 47149, r'C:\ModAVD\ModAVD.exe']);
-      expect(
-        () => boot(executable, 912, state, image: r'C:\Other\ModAVD.exe'),
-        throwsA(isA<Problem>()),
-      );
-      expect(
-        () => boot(executable, 912, state, image: 'ModAVD.exe'),
-        throwsA(isA<Problem>()),
-      );
-      expect(() => boot(executable, 913, state), throwsA(isA<Problem>()));
-      expect(
-        () => boot(r'C:\Other\modavd_fluent.exe', 912, state),
-        throwsA(isA<Problem>()),
-      );
-      expect(
-        () => boot(executable, 912, {...state, 'root': r'C:\Other'}),
-        throwsA(isA<Problem>()),
-      );
-      expect(
-        () => boot(executable, 912, {
-          ...state,
-          'url': 'http://example.org:47149/',
-        }),
-        throwsA(isA<Problem>()),
-      );
-      expect(
-        () => boot(executable, 912, {...state, 'bootstrap': 2}),
-        throwsA(isA<Problem>()),
-      );
-    },
-  );
+  test('Session.fromState and validOwner pin the platform manager executable', () async {
+    const owner = MethodChannel('modavd/owner');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    List<Object?>? args;
+    messenger.setMockMethodCallHandler(owner, (call) async {
+      expect(call.method, 'check');
+      args = List<Object?>.from(call.arguments as List);
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(owner, null));
+
+    final winSession = Session.fromState({
+      'pid': 912,
+      'port': 47149,
+      'url': 'http://127.0.0.1:47149/',
+      'root': r'C:\ModAVD',
+      'token': 'a' * 64,
+    }, windows: true);
+    expect(await winSession.validOwner(), isTrue);
+    expect(args, [912, 47149, r'C:\ModAVD\ModAVD.exe']);
+
+    final linuxSession = Session.fromState({
+      'pid': 1234,
+      'port': 51234,
+      'url': 'http://127.0.0.1:51234/',
+      'root': '/opt/ModAVD',
+      'token': 'b' * 64,
+    }, windows: false);
+    expect(await linuxSession.validOwner(), isTrue);
+    expect(args, [1234, 51234, '/opt/ModAVD/modavd-gui']);
+  });
 }

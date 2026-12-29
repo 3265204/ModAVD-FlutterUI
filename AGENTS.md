@@ -1,33 +1,27 @@
-# ModAVDManager 维护规矩
+# ModAVD-FlutterUI 维护规矩
 
 **简体中文** | [English](AGENTS.en.md)
 
-<!-- AGENTS.md 和 AGENTS.en.md 逐节对应：改了其中一份，请在同一个 PR 里把另一份也改了。AI 工具自己只会读 AGENTS.md。 -->
+<!-- AGENTS.md 和 AGENTS.en.md 逐节对应：改了其中一份，请在同一个 PR 里把另一份也改了。 -->
 
-通用参与、分支、提交、隐私和发版规矩见 ModAVD 主仓库的 [AGENTS.md](https://github.com/ModAVD/ModAVD/blob/main/AGENTS.md)。本文件只补充管理器仓库自己的约定。
+本仓库是 ModAVD 的独立 Flutter 桌面端前端（Windows 与 Linux），不包含任何 Go 后端代码。所有后端能力均通过上游 [ModAVDManager](https://github.com/ModAVD/ModAVDManager) 的标准化本机 HTTP API v1（`GET /api/info` `api_version == 1`）调用。
 
 ## 目录
 
-- 根目录的 `main.go` 是命令行和 MCP 服务 `modavd.exe` 的入口，`cmd/modavd-gui/` 是图形管理器 `ModAVD.exe` 的入口，`cmd/modavd-proxyd/` 是装进实例里的按应用代理（客体一侧，Linux）。`internal/` 是它们的实现。
-- `build.ps1` 负责构建（输出 `out\tools\modavd.exe`、`out\ModAVD.exe`），`release/` 保留旧版的发布说明和校验和（新版本由 CI 生成），`changelog.d/` 保存发版条目（见 `changelog.d/README.md`），`scripts/` 放页面脚本的 Node 测试、仓库检查和测量脚本。
-- Wails v3 单独升级，不并入每月的 Go 模块依赖更新；升级后按 Windows 窗口核对清单重新验证。
+- `ui/flutter/`：Flutter 桌面应用源码（Dart + Windows/Linux 原生 Runner）与测试。详细开发约定见 `ui/flutter/AGENTS.md`。
+- `build-flutterui.ps1`：Windows x64 独立客户端构建脚本（输出 `out\flutterui\`）。
+- `build.sh`：Linux x64 独立客户端构建脚本（输出 `out/flutter-linux-x64/`）。
+- `scripts/install-desktop.sh` 与 `scripts/test_install_desktop.py`：Linux 桌面快捷方式安装器与测试。
 
-## 测试
+## 后端接口约束
 
-- 改 Go 代码至少运行 `go vet ./...` 和 `go test ./...`，`gofmt -l .` 不能有输出。再分别设 `GOOS=darwin GOARCH=arm64`、`GOOS=linux GOARCH=amd64` 跑 `go vet ./...`；设了 `GOOS` 只跑 `go vet`，不跑 `go test`。
-- CI（`.github/workflows/ci.yml`）在 Windows 上还会跑 `scripts/` 里的一部分 Node 测试、`build.ps1`、隐私扫描和 Python 脚本测试，在 macOS、Ubuntu 上跑 `go vet`、`go test`。改了 `internal/ui/web/` 的页面脚本，就在本地跑对应的 `node --test scripts/test_*.mjs`。
-- Windows GUI、更新、签名和问题包路径的改动要在 PR 里写清实际运行过的检查。
+- 严禁重新引入 Go 源码或绕过标准化 HTTP API。
+- 启动与连接严格遵循上游 `ModAVDManager` 的 `internal/ui/API.md`（第三方界面连接规范）：使用 `--root <dir> --no-window` 启动管理器、扫描 `ui-*.json` 发现会话、校验 `api_version == 1` 与根目录归属、断线或 401 时重新读取状态文件重连。
+- 不调用上游标记为「内部」的接口，不将令牌写入命令行参数、环境变量或日志。
 
-## 做事
+## 验证
 
-- 脚本和测试使用临时根目录，不读取生产根目录或真实用户数据。
-- 管理器的用户可见改动在同一个 PR 中补 `changelog.d/<名字>.<feat|fix|change|remove>.md`，两行：先中文、再英文。
-- 界面和命令行显示的中文就是翻译的键：新加或改了中文字符串，按 `internal/i18n/README.md` 补英文译文（`TestCatalog` 会查）。
-- 中英成对的文档（`X.md`、`X.en.md`）两份一起改。
-- `scripts/privacy.py` 和 ModAVD 主仓库的逐字节相同（CI 会核对），要改先在 ModAVD 改；只有 `scripts/privacy-allowlist.json` 是本仓库自己的。
-
-## 管理器发版
-
-- 管理器版本 M 和 ModAVD 整包版本 B 分开。主页与更新门槛用本机根目录的 B；CLI、MCP、GUI 和下载请求标识用当前程序的 M。整包可以连续复用同一管理器，不能为 B 改 M、资源或签名。
-- 从已合入组织 `main` 的提交打规范的 `vX.Y.Z` 管理器 tag；正式构建在临时源码副本里写入 M，Windows 同步再生成两份版本资源。开发基线无需逐版修改。不得为测试推 tag 或创建 Release。
-- Windows x64 双构建比对是必需验收；macOS ARM64 与 Linux x64 各自验收，缺项照实标明。核对发布附件及 `SHA256SUMS.txt`；生产发版和同 tag 重试见[操作说明](docs/component-release.md)。
+- 改 Dart 代码后在 `ui/flutter/` 运行 `flutter analyze --no-pub` 与 `flutter test --no-pub --concurrency=4`。
+- 改文案后同步更新 `ui/flutter/lib/l10n/app_en.arb` 和 `app_zh.arb` 并运行 `flutter gen-l10n`。
+- 改 Linux 脚本后运行 `python3 -I scripts/test_install_desktop.py`。
+- 测试使用临时目录或模拟服务端，不修改生产 ModAVD 安装目录中的真实用户数据。

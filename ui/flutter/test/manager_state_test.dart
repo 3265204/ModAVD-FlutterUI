@@ -122,6 +122,7 @@ class _Events extends _Loopback {
     switch (route) {
       case '/info':
         return {
+          'api_version': 1,
           'protocol': 2,
           'root': {'root': session.root},
         };
@@ -1328,7 +1329,7 @@ void main() {
           t.binding.handleAppLifecycleStateChanged(state);
       state(AppLifecycleState.resumed);
       addTearDown(() => state(AppLifecycleState.resumed));
-      await manager.connectManaged(() async => events.session);
+      await manager.connectSession(() async => events.session);
       await t.pumpWidget(Launcher(manager: manager));
       await t.pumpAndSettle();
       expect(manager.live, isTrue);

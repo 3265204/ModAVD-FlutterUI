@@ -2,7 +2,6 @@
 // resize frame, native caption drag, system menu and snap target stay Win32.
 #include <windows.h>
 #include <shellapi.h>
-#include <tlhelp32.h>
 #include <windowsx.h>
 #include <commctrl.h>
 #include <dwmapi.h>
@@ -79,8 +78,6 @@ struct SystemColorPalette {
 std::unique_ptr<Channel> channel;
 std::unique_ptr<Channel> motion_channel;
 std::optional<bool> last_motion_disabled;
-std::string bootstrap;
-DWORD manager_parent = 0;
 
 bool hover = false;
 bool tracking = false;
@@ -103,43 +100,6 @@ std::vector<LogicalRect> drag_rects;
 std::optional<LogicalRect> min_rect;
 std::optional<LogicalRect> max_rect;
 std::optional<LogicalRect> close_rect;
-
-std::string RunningImagePath(DWORD pid) {
-  if (!pid) return {};
-  HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE,
-                               FALSE, pid);
-  if (!process) return {};
-  std::array<wchar_t, 32768> path{};
-  DWORD count = static_cast<DWORD>(path.size());
-  const bool ok = QueryFullProcessImageNameW(process, 0, path.data(), &count) &&
-                  WaitForSingleObject(process, 0) == WAIT_TIMEOUT;
-  CloseHandle(process);
-  if (!ok || !count) return {};
-  const int bytes = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS,
-      path.data(), static_cast<int>(count), nullptr, 0, nullptr, nullptr);
-  if (bytes <= 0) return {};
-  std::string image(bytes, '\0');
-  if (!WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, path.data(),
-      static_cast<int>(count), image.data(), bytes, nullptr, nullptr)) return {};
-  return image;
-}
-
-DWORD ParentProcessId() {
-  HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-  if (snap == INVALID_HANDLE_VALUE) return 0;
-  PROCESSENTRY32W current{};
-  current.dwSize = sizeof(current);
-  DWORD parent = 0;
-  for (BOOL ok = Process32FirstW(snap, &current); ok;
-       ok = Process32NextW(snap, &current)) {
-    if (current.th32ProcessID == GetCurrentProcessId()) {
-      parent = current.th32ParentProcessID;
-      break;
-    }
-  }
-  CloseHandle(snap);
-  return parent;
-}
 
 using RtlGetVersionFn = LONG(WINAPI*)(OSVERSIONINFOEXW*);
 
@@ -516,35 +476,6 @@ void Toggle(HWND handle) {
 }
 }  // namespace
 
-void ReceiveManagerBootstrap() {
-  // Only read the inherited anonymous pipe when started in managed mode.
-  HANDLE in = GetStdHandle(STD_INPUT_HANDLE);
-  if (!in || in == INVALID_HANDLE_VALUE || GetFileType(in) != FILE_TYPE_PIPE)
-    return;
-  const auto deadline = GetTickCount64() + 2500;
-  std::array<char, 8192> buffer{};
-  while (GetTickCount64() < deadline) {
-    DWORD ready = 0;
-    if (!PeekNamedPipe(in, nullptr, 0, nullptr, &ready, nullptr)) break;
-    if (ready == 0) {
-      Sleep(10);
-      continue;
-    }
-    if (ready > buffer.size() - bootstrap.size()) break;
-    DWORD read = 0;
-    if (!ReadFile(in, buffer.data(), ready, &read, nullptr) || read == 0)
-      break;
-    bootstrap.append(buffer.data(), read);
-    SecureZeroMemory(buffer.data(), read);
-    if (!bootstrap.empty() && bootstrap.back() == '\n') {
-      manager_parent = ParentProcessId();
-      return;
-    }
-  }
-  if (!bootstrap.empty()) SecureZeroMemory(bootstrap.data(), bootstrap.size());
-  bootstrap.clear();
-}
-
 void ResetFrame() {
   motion_channel.reset();
   last_motion_disabled.reset();
@@ -569,22 +500,7 @@ void InstallFrame(HWND frame, HWND child, flutter::BinaryMessenger* messenger) {
       result->Success(Value(reinterpret_cast<INT_PTR>(opened) > 32));
       return;
     }
-    if (name == "takeManagerBootstrap") {
-      if (bootstrap.empty() || manager_parent == 0) { result->Success(); return; }
-      const auto parent = static_cast<int64_t>(manager_parent);
-      // The image path comes from Windows, not the bootstrap JSON.
-      auto image = RunningImagePath(manager_parent);
-      manager_parent = 0;
-      if (image.empty()) {
-        result->Success();
-      } else {
-        result->Success(Value(flutter::EncodableList{
-            Value(bootstrap), Value(parent), Value(image)}));
-      }
-      SecureZeroMemory(bootstrap.data(), bootstrap.size());
-      bootstrap.clear();
-      return;
-    } else if (name == "setAppearance") {
+    if (name == "setAppearance") {
       const auto* args =
           call.arguments()
               ? std::get_if<flutter::EncodableMap>(call.arguments())

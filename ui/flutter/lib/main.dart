@@ -141,15 +141,20 @@ Future<void> main(List<String> args) async {
   final entry = ManagerLaunch.detect(
     windows: Platform.isWindows,
     linux: Platform.isLinux,
+    macOS: Platform.isMacOS,
     executable: Platform.resolvedExecutable,
     arguments: args,
   );
   final manager = Manager.forLaunch(entry);
   final tiles = await ViewPreference.read();
-  if (manager.managed) {
+  final lastRoot = await ViewPreference.readLastRoot();
+  final initialRoot = entry.initialRoot ?? lastRoot;
+  if (entry.autoConnect && entry.initialRoot != null) {
     unawaited(
-      manager.connectManaged(_takeManagedSession).catchError((Object _) {
-        // The window presents Manager.issue; no credentials or automatic fallback.
+      manager.connect(entry.initialRoot!, launch: true).then((_) {
+        ViewPreference.saveLastRoot(entry.initialRoot!);
+      }).catchError((Object _) {
+        // The window presents Manager.issue on the connection page.
       }),
     );
   }
@@ -157,26 +162,9 @@ Future<void> main(List<String> args) async {
     Launcher(
       manager: manager,
       initialTiles: tiles,
+      initialRoot: initialRoot,
       onViewChanged: ViewPreference.save,
     ),
-  );
-}
-
-Future<Session> _takeManagedSession() async {
-  const frame = MethodChannel('modavd/frame');
-  final packet = await frame.invokeListMethod<Object?>('takeManagerBootstrap');
-  if (packet == null ||
-      packet.length != 3 ||
-      packet[0] is! String ||
-      packet[1] is! int ||
-      packet[2] is! String) {
-    throw const Problem.local(ManagerFault.bootstrapMissing);
-  }
-  return Session.managed(
-    executable: Platform.resolvedExecutable,
-    parentPid: packet[1]! as int,
-    parentImagePath: packet[2]! as String,
-    packet: packet[0]! as String,
   );
 }
 
@@ -262,12 +250,14 @@ class Launcher extends StatefulWidget {
   final Manager manager;
   final GlobalKey<ShellState>? shell;
   final bool initialTiles;
+  final String? initialRoot;
   final ValueChanged<bool>? onViewChanged;
   const Launcher({
     super.key,
     required this.manager,
     this.shell,
     this.initialTiles = false,
+    this.initialRoot,
     this.onViewChanged,
   });
 
@@ -413,6 +403,7 @@ class _LauncherState extends State<Launcher> {
       key: widget.shell,
       manager: widget.manager,
       initialTiles: widget.initialTiles,
+      initialRoot: widget.initialRoot,
       onViewChanged: widget.onViewChanged,
     ),
     builder: (_, appearance, child) => FluentApp(
@@ -552,11 +543,13 @@ class _LauncherState extends State<Launcher> {
 class Shell extends StatefulWidget {
   final Manager manager;
   final bool initialTiles;
+  final String? initialRoot;
   final ValueChanged<bool>? onViewChanged;
   const Shell({
     super.key,
     required this.manager,
     required this.initialTiles,
+    this.initialRoot,
     this.onViewChanged,
   });
   @override
@@ -909,6 +902,9 @@ class ShellState extends State<Shell>
   @override
   void initState() {
     super.initState();
+    if (widget.initialRoot != null && widget.initialRoot!.isNotEmpty) {
+      folder.text = widget.initialRoot!;
+    }
     WidgetsBinding.instance.addObserver(this);
     _searchFlyout.addListener(_scheduleTitleBarMetrics);
     ManagerLicenses.ensureRegistered();
@@ -920,6 +916,9 @@ class ShellState extends State<Shell>
     if (initial == AppLifecycleState.hidden ||
         initial == AppLifecycleState.paused) {
       _visibilityChanged(initial!);
+    }
+    if (!m.connected) {
+      unawaited(_refreshDiscoveredRoots());
     }
   }
 
@@ -1135,6 +1134,7 @@ class ShellState extends State<Shell>
       group = InstanceFilter.all;
       message = error = '';
     });
+    unawaited(_refreshDiscoveredRoots());
   }
 
   void refreshAll() async {
@@ -1145,20 +1145,29 @@ class ShellState extends State<Shell>
     await run(() => m.refresh(), key: 'refresh');
   }
 
-  Future<void> connect(bool launch) async {
-    if (m.connecting || m.entry != ManagerLaunch.diagnostics) return;
-    final selected = folder.text;
-    if (launch &&
-        !await confirm(
-          strings.launchServiceTitle,
-          strings.launchServiceWarningText(selected),
-          ok: strings.launchAndConnect,
-        )) {
-      return;
+  List<String> _discoveredRoots = const [];
+
+  Future<void> _refreshDiscoveredRoots() async {
+    try {
+      final sessions = await Session.discoverRunning();
+      if (!mounted) return;
+      final roots = [for (final s in sessions) s.root];
+      setState(() => _discoveredRoots = roots);
+    } catch (_) {
+      // Discovery is best-effort.
     }
-    if (!mounted) return;
+  }
+
+  Future<void> connect(bool launch, {String? rootOverride}) async {
+    if (m.connecting) return;
+    final selected = (rootOverride ?? folder.text).trim();
+    if (selected.isEmpty) return;
+    if (rootOverride != null) {
+      folder.text = selected;
+    }
     try {
       await m.connect(selected, launch: launch);
+      ViewPreference.saveLastRoot(selected);
       if (!mounted) return;
       go(0);
     } catch (_) {
@@ -1166,18 +1175,15 @@ class ShellState extends State<Shell>
     }
   }
 
-  bool advancedConnection = false;
-
   Widget connectPage() => ConnectionPage(
-    entry: m.entry,
     connecting: m.connecting,
     issue: m.issue,
-    advanced: advancedConnection,
     folder: folder,
     progress: _readProgress(context),
-    onClose: () => window('close'),
-    onAdvanced: (value) => setState(() => advancedConnection = value),
-    onConnect: connect,
+    discoveredRoots: _discoveredRoots,
+    onConnect: (launch) => connect(launch),
+    onConnectRoot: (root) => connect(false, rootOverride: root),
+    onRefreshDiscovery: () => unawaited(_refreshDiscoveredRoots()),
   );
 
   Widget caption(String cmd, String name, IconData glyph) {
@@ -1456,12 +1462,12 @@ class ShellState extends State<Shell>
         ? ('editor', _editor)
         : m.connected
         ? ('page', page, chosen)
-        : ('connect', advancedConnection, m.connecting, m.issue != null);
+        : ('connect', m.connecting, m.issue != null);
     final WorkspaceLocation location = (
       section: m.connected ? page : -1,
       depth: editing
           ? 2
-          : chosen != null || !m.connected && advancedConnection
+          : chosen != null
           ? 1
           : 0,
       identity: route,
@@ -1883,7 +1889,19 @@ class ShellState extends State<Shell>
         InfoBar(
           title: Text(strings.errorText(m.issue!)),
           severity: InfoBarSeverity.warning,
-          action: button(strings.disconnect, disconnect),
+          action: Wrap(
+            spacing: 8,
+            children: [
+              if (m.expired && m.connectedRoot != null)
+                button(
+                  strings.launchAndConnect,
+                  () => unawaited(
+                    m.reconnectCurrent(launch: true).catchError((Object _) {}),
+                  ),
+                ),
+              button(strings.disconnect, disconnect),
+            ],
+          ),
         ),
 
       if (page == 0 && chosen == null)

@@ -1,60 +1,123 @@
+import 'dart:io';
+
 import 'package:path/path.dart' as paths;
 
-/// The packaged Go adapter hands the child an inherited, single-use pipe.
-/// It deliberately does not publish the legacy diagnostic session file.
-enum ManagerLaunch {
-  managed,
-  packageEntryOnly,
-  diagnostics;
+/// Standalone FlutterUI launch configuration.
+///
+/// The frontend connects to an upstream ModAVDManager backend exclusively over
+/// the standardized local HTTP API v1 (`--root <dir> --no-window` +
+/// `ui-*.json` discovery).
+final class ManagerLaunch {
+  const ManagerLaunch({
+    this.initialRoot,
+    this.autoConnect = false,
+  });
 
-  /// Only a standalone diagnostics window can choose a different manager.
-  /// The installed manager owns its authenticated connection lifecycle.
-  bool get permitsManualConnection => this == diagnostics;
+  /// Optional ModAVD installation root from `--root` or adjacent detection.
+  final String? initialRoot;
 
-  static const managedFlag = '--managed-session';
-  static const _runner = 'modavd_fluent.exe';
-  static const _linuxRunner = 'modavd_fluent';
+  /// When true, the app starts connecting (and launching the backend if
+  /// needed) automatically on startup.
+  final bool autoConnect;
+
   static final _win = paths.Context(style: paths.Style.windows);
   static final _posix = paths.Context(style: paths.Style.posix);
 
-  static String runnerFor(String root, {bool windows = true}) => windows
-      ? _win.join(root, 'ui', 'flutter', _runner)
-      : _posix.join(root, 'ui', 'flutter', _linuxRunner);
-
-  static String? packageRoot(String executable, {bool windows = true}) {
-    if (!windows) {
-      final uiFolder = _posix.dirname(_posix.dirname(executable));
-      final root = _posix.dirname(uiFolder);
-      if (!_posix.isAbsolute(root) ||
-          !_posix.equals(runnerFor(root, windows: false), executable)) {
-        return null;
-      }
-      return root;
-    }
-    final uiFolder = _win.dirname(_win.dirname(executable));
-    final root = _win.dirname(uiFolder);
-    if (!RegExp(r'^[A-Za-z]:\\').hasMatch(root) ||
-        !_win.equals(runnerFor(root), executable)) {
-      return null;
-    }
-    return root;
+  static String managerExecutableName({required bool windows, bool macOS = false}) {
+    if (windows) return 'ModAVD.exe';
+    if (macOS) return 'ModAVD';
+    return 'modavd-gui';
   }
 
+  /// Parses `--root <path>` or `--root=<path>` from CLI arguments.
+  static String? parseRootArgument(List<String> arguments) {
+    for (var i = 0; i < arguments.length; i++) {
+      final arg = arguments[i];
+      if (arg == '--root' && i + 1 < arguments.length) {
+        final next = arguments[i + 1].trim();
+        if (next.isNotEmpty) return next;
+      } else if (arg.startsWith('--root=')) {
+        final value = arg.substring('--root='.length).trim();
+        if (value.isNotEmpty) return value;
+      }
+    }
+    return null;
+  }
+
+  /// Candidate ModAVD installation directories relative to the Flutter runner
+  /// binary (either placed directly in `<root>/` or in `<root>/ui/flutter/`).
+  static List<String> candidateRootsForExecutable(
+    String executable, {
+    required bool windows,
+  }) {
+    final ctx = windows ? _win : _posix;
+    final trimmed = executable.trim();
+    if (trimmed.isEmpty) return const [];
+    final normalized = ctx.normalize(trimmed);
+    final exeDir = ctx.dirname(normalized);
+    final candidates = <String>[];
+    if (_isValidRootShape(exeDir, windows: windows)) {
+      candidates.add(exeDir);
+    }
+    final parent = ctx.dirname(exeDir);
+    final grandParent = ctx.dirname(parent);
+    final isUiFlutter = windows
+        ? ctx.basename(exeDir).toLowerCase() == 'flutter' &&
+              ctx.basename(parent).toLowerCase() == 'ui'
+        : ctx.basename(exeDir) == 'flutter' && ctx.basename(parent) == 'ui';
+    if (isUiFlutter && _isValidRootShape(grandParent, windows: windows)) {
+      candidates.add(grandParent);
+    }
+    return candidates;
+  }
+
+  static bool _isValidRootShape(String dir, {required bool windows}) {
+    if (windows) {
+      return RegExp(r'^[A-Za-z]:\\').hasMatch(dir) && dir.length > 3;
+    }
+    return _posix.isAbsolute(dir) && dir.length > 1;
+  }
+
+  static bool _hasManagerInstallation(
+    String dir, {
+    required bool windows,
+    bool macOS = false,
+  }) {
+    final ctx = windows ? _win : _posix;
+    final exe = File(
+      ctx.join(dir, managerExecutableName(windows: windows, macOS: macOS)),
+    );
+    final sdk = Directory(ctx.join(dir, 'sdk'));
+    return exe.existsSync() && sdk.existsSync();
+  }
+
+  /// Detects startup launch parameters from CLI args or adjacent installation.
   static ManagerLaunch detect({
     required bool windows,
     bool linux = false,
+    bool macOS = false,
     required String executable,
     required List<String> arguments,
+    bool Function(String dir)? isValidInstall,
   }) {
-    if (!windows && !linux) return diagnostics;
-    if (arguments.length == 1 && arguments.single == managedFlag) {
-      return managed;
+    final explicitRoot = parseRootArgument(arguments);
+    if (explicitRoot != null) {
+      return ManagerLaunch(initialRoot: explicitRoot, autoConnect: true);
     }
-    // Missing/malformed bootstrap never enables a different transport.
-    if (arguments.contains(managedFlag) ||
-        packageRoot(executable, windows: windows) != null) {
-      return packageEntryOnly;
+    if (!windows && !linux && !macOS) {
+      return const ManagerLaunch();
     }
-    return diagnostics;
+    final check =
+        isValidInstall ??
+        (dir) => _hasManagerInstallation(dir, windows: windows, macOS: macOS);
+    for (final candidate in candidateRootsForExecutable(
+      executable,
+      windows: windows,
+    )) {
+      if (check(candidate)) {
+        return ManagerLaunch(initialRoot: candidate, autoConnect: true);
+      }
+    }
+    return const ManagerLaunch();
   }
 }

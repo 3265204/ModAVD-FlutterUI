@@ -47,6 +47,7 @@ class _Feed extends Backend {
   @override
   Future<Json> get(String route, [Json? query]) async => switch (route) {
     '/info' => {
+      'api_version': 1,
       'protocol': 2,
       'root': {'root': session.root},
     },
@@ -74,7 +75,7 @@ void main() {
     t.view.physicalSize = const Size(1280, 1000);
     addTearDown(t.view.resetDevicePixelRatio);
     addTearDown(t.view.resetPhysicalSize);
-    await manager.connectManaged(() async => feed.session);
+    await manager.connectSession(() async => feed.session);
 
     void addLog(int line) => feed.stream.add((
       name: 'log',

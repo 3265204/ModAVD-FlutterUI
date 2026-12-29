@@ -1,18 +1,14 @@
-name: Release FlutterUI preview or Linux package
+name: Release FlutterUI
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Preview only. Tag such as v0.61.1-flutterui.1. Ignored when package_version is set.
-        required: false
+        description: Release tag such as v0.62.0-flutterui.1
+        required: true
         type: string
       title:
-        description: Preview only. Release title. Ignored when package_version is set.
-        required: false
-        type: string
-      package_version:
-        description: Set X.Y.Z on main to publish only the Linux x64 package and sources. Leave empty for a Windows + Linux preview.
-        required: false
+        description: Release title
+        required: true
         type: string
 
 permissions:
@@ -23,28 +19,12 @@ env:
 
 jobs:
   windows:
-    if: inputs.package_version == '' && inputs.tag != '' && inputs.title != ''
     runs-on: windows-2025
     timeout-minutes: 30
-    env:
-      GOTOOLCHAIN: local
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - id: go
-        name: Read the upstream Go toolchain
-        shell: pwsh
-        run: |
-          $version = (Select-String -LiteralPath go.mod -Pattern '^toolchain\s+go(\S+)$').Matches.Groups[1].Value
-          if (-not $version) { throw 'go.mod has no Go toolchain version.' }
-          "version=$version" >> $env:GITHUB_OUTPUT
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: ${{ steps.go.outputs.version }}
-          cache-dependency-path: |
-            go.mod
-            go.sum
       - name: Set dependency cache paths
         shell: pwsh
         run: |
@@ -74,7 +54,7 @@ jobs:
             throw 'Flutter SDK revision mismatch.'
           }
           (Join-Path $sdk 'bin') >> $env:GITHUB_PATH
-      - name: Check Dart and launcher configuration
+      - name: Analyze and test Flutter frontend
         working-directory: ui/flutter
         shell: pwsh
         run: |
@@ -82,9 +62,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Flutter dependency restore failed.' }
           flutter analyze --no-pub
           if ($LASTEXITCODE -ne 0) { throw 'Flutter analysis failed.' }
-          flutter test --no-pub test/manager_launch_test.dart test/creation_flow_test.dart
-          if ($LASTEXITCODE -ne 0) { throw 'Flutter launcher test failed.' }
-      - name: Build Windows Go manager, CLI and Flutter
+          flutter test --no-pub --concurrency=4
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter tests failed.' }
+      - name: Build standalone Windows FlutterUI
         shell: pwsh
         run: ./build-flutterui.ps1
       - name: Package Windows zip
@@ -111,40 +91,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - name: Select the release mode
-        id: mode
-        env:
-          VERSION: ${{ inputs.package_version }}
-          TAG: ${{ inputs.tag }}
-          TITLE: ${{ inputs.title }}
-        run: |
-          set -euo pipefail
-          if [[ -n "$VERSION" ]]; then
-            if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$ ]]; then
-              echo '::error::package_version must be X.Y.Z.'
-              exit 1
-            fi
-            # This archive is an intermediate build, never a published preview.
-            echo "archive_id=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
-          else
-            if [[ ! "$TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ || "$TAG" == package-linux-x64-* || ! "$TITLE" =~ [^[:space:]] ]]; then
-              echo '::error::A preview requires a valid tag and title. Use package_version for a Linux package.'
-              exit 1
-            fi
-            echo "archive_id=${TAG#v}" >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
       - name: Install Linux desktop build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             clang cmake ninja-build pkg-config \
-            libgtk-3-dev liblzma-dev libstdc++-12-dev
+            libgtk-3-dev liblzma-dev libstdc++-12-dev desktop-file-utils
       - name: Set dependency cache paths
         run: |
           echo "FLUTTER_SDK_PATH=$RUNNER_TEMP/flutter-sdk" >> "$GITHUB_ENV"
@@ -173,26 +128,28 @@ jobs:
             exit 1
           fi
           echo "$sdk/bin" >> "$GITHUB_PATH"
-      - name: Check Flutter frontend
+      - name: Analyze and test Flutter frontend
         working-directory: ui/flutter
         run: |
           flutter config --no-analytics --enable-linux-desktop
           flutter pub get --enforce-lockfile
           flutter analyze --no-pub
-          flutter test --no-pub test/manager_launch_test.dart test/managed_owner_test.dart \
-            test/creation_flow_test.dart test/backend_test.dart test/windows_frame_bench_test.dart
-      - name: Test and build Linux manager
+          flutter test --no-pub --concurrency=4
+      - name: Test desktop installer and build standalone Linux FlutterUI
         run: |
           python3 -I scripts/test_install_desktop.py
-          python3 -B -I -m unittest discover -s tests/linux
-          go test -tags modavd_flutter ./cmd/modavd-gui
-          ./build.sh flutter
+          ./build.sh
       - name: Package Linux tar.gz
         env:
-          ARCHIVE_ID: ${{ steps.mode.outputs.archive_id }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
+          if [[ ! "$RELEASE_TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]]; then
+            echo '::error::Release tag must be a portable filename component.'
+            exit 1
+          fi
+          ver="${RELEASE_TAG#v}"
           mkdir -p dist
-          tar -czf "dist/ModAVD-FlutterUI-${ARCHIVE_ID}-linux-x64.tar.gz" \
+          tar -czf "dist/ModAVD-FlutterUI-${ver}-linux-x64.tar.gz" \
             -C out/flutter-linux-x64 .
           ls -lh dist/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -202,55 +159,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  linux-package:
-    if: inputs.package_version != ''
-    needs: linux
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    outputs:
-      registration: ${{ steps.package.outputs.registration }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Read the registered window and release tools
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ModAVD/ModAVD
-          ref: main
-          path: .modavd
-          persist-credentials: false
-          sparse-checkout: |
-            tools/pubrel
-            scripts
-            ports/linux
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: release-linux-x64
-          path: preview
-      - name: Assemble and check Linux package and corresponding sources
-        id: package
-        env:
-          VERSION: ${{ inputs.package_version }}
-        run: |
-          python3 -B -I ports/linux/package.py --modavd .modavd --version "$VERSION" \
-            --preview preview/ModAVD-FlutterUI-*-linux-x64.tar.gz --output package-assets > registration.json
-          cat registration.json
-          registration=$(jq -ce . registration.json)
-          echo "registration=$registration" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ModAVD-${{ inputs.package_version }}-linux-x64
-          path: package-assets/
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 7
-
   publish:
-    if: inputs.package_version == ''
     needs: [windows, linux]
     permissions:
       contents: write
@@ -279,9 +188,9 @@ jobs:
           cat > /tmp/release-notes.md <<EOF
           由 GitHub Actions 自动构建并发布（commit \`${SHORT_SHA}\`）。
 
-          包含：
-          - Windows x64 完整 FlutterUI 预览包（\`win-x64.zip\`）
-          - Linux x64 Flutter 管理器与命令行（不含 Android SDK 和 Next 独立窗口）（\`linux-x64.tar.gz\`）
+          包含（独立 FlutterUI 客户端，通过标准化 HTTP API v1 连接上游 ModAVDManager）：
+          - Windows x64（\`win-x64.zip\`）
+          - Linux x64（\`linux-x64.tar.gz\`）
           - \`SHA256SUMS.txt\` 校验表
           EOF
           ref="refs/tags/$TAG"
@@ -293,7 +202,6 @@ jobs:
               echo 'Could not verify the remote release tag. No release was published.' >&2
               return 1
             fi
-            # An annotated tag advertises an additional, peeled object ID.
             awk -v ref="$ref" '
               $2 == ref { direct = $1 }
               $2 == ref "^{}" { peeled = $1 }
@@ -302,7 +210,6 @@ jobs:
           }
           tagged_commit=$(resolve_release_tag) || exit 1
           if [[ -z "$tagged_commit" ]]; then
-            # Create, never update: if another run claimed this tag, fail.
             gh api --method POST "repos/$REPOSITORY/git/refs" \
               -f "ref=$ref" -f "sha=$SHA" >/dev/null || exit 1
             tagged_commit=$(resolve_release_tag) || exit 1
@@ -319,51 +226,3 @@ jobs:
             --title "$TITLE" \
             --notes-file /tmp/release-notes.md \
             release-assets/*
-
-  publish-linux:
-    if: inputs.package_version != '' && github.repository == 'ModAVD/ModAVD-FlutterUI' && github.ref == 'refs/heads/main'
-    needs: linux-package
-    concurrency: package-linux-x64-v${{ inputs.package_version }}
-    permissions:
-      contents: write
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ModAVD-${{ inputs.package_version }}-linux-x64
-          path: package-assets
-      - name: Publish the verified pair for ModAVD registration
-        working-directory: package-assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          VERSION: ${{ inputs.package_version }}
-          REGISTRATION: ${{ needs.linux-package.outputs.registration }}
-        run: |
-          set -euo pipefail
-          tag="package-linux-x64-v$VERSION"
-          base="ModAVD-$VERSION-linux-x64"
-          files=$(jq -ce '."linux-x64".package.files' <<< "$REGISTRATION")
-          jq -r 'to_entries[] | "\(.value)  \(.key)"' <<< "$files" | sha256sum --check --strict
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "::error::Release or draft $tag already exists. Check it before retrying."
-            exit 1
-          fi
-          gh release create "$tag" --draft --prerelease --latest=false --target "$GITHUB_SHA" \
-            --title "$base" --notes "Linux x64 整包及对应源码，供 ModAVD $VERSION 发版使用。FlutterUI $GITHUB_SHA" \
-            "$base.tar.gz" "$base-sources.tar.gz"
-          id=$(gh release view "$tag" --json databaseId,isDraft,targetCommitish,assets | \
-            jq -er --argjson files "$files" --arg sha "$GITHUB_SHA" '
-              select(.isDraft and .targetCommitish == $sha and (.assets | length) == 2 and
-                     all(.assets[]; .state == "uploaded" and .size > 0) and
-                     (.assets | map({key: .name, value: .digest}) | from_entries) ==
-                     ($files | map_values("sha256:" + .))) | .databaseId')
-          gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false -f make_latest=false --silent
-          {
-            echo "### ModAVD $VERSION Linux x64"
-            echo '合并到主仓 `tools/pubrel/config/package-inputs.json` 对应条目，并检查 Linux 公告和更新说明。'
-            echo '```json'
-            jq . <<< "$REGISTRATION"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
