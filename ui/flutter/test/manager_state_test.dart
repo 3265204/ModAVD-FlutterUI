@@ -67,6 +67,8 @@ class _Loopback extends Backend {
     'running': false,
   };
   Json? deviceOptions;
+  Json? gameRate;
+  int rateReads = 0;
   int deviceReads = 0;
   final writes = <(String, Object?, Json?)>[];
   Completer<Json> response = Completer<Json>();
@@ -94,6 +96,10 @@ class _Loopback extends Backend {
       return deviceOptions == null
           ? Future.error(const Problem('not found', 404))
           : Future.value(deviceOptions);
+    }
+    if (method == 'GET' && route == '/instances/2/game-rate') {
+      rateReads++;
+      return Future.value(gameRate ?? <String, dynamic>{});
     }
     if (method == 'GET' && route == '/instances/2') {
       return Future.value(current);
@@ -151,6 +157,57 @@ class _Events extends _Loopback {
 }
 
 void main() {
+  testWidgets('Game rate uses guest readback and rejects stale data', (
+    t,
+  ) async {
+    if (!Platform.isLinux) return;
+    final manager = _Session();
+    manager.api.gameRate = {
+      'index': 2,
+      'state': 'disabled',
+      'active_hz': 165.0,
+    };
+    manager.instances = [
+      {
+        ...manager.api.current,
+        'engine': 'next',
+        'engine_caps': {'known': true, 'game_rate': true},
+        'running': true,
+        'booted': true,
+        'status': 'online',
+        'pid': 20,
+      },
+    ];
+    addTearDown(manager.api.close);
+    await t.pumpWidget(Launcher(manager: manager));
+    await t.pumpAndSettle();
+    final shell = t.state<ShellState>(find.byType(Shell));
+    final strings = shell.strings;
+    shell.openInstance(2);
+    await t.pumpAndSettle();
+    expect(manager.api.rateReads, 1);
+    expect(find.textContaining(strings.gameRateDisabled), findsOneWidget);
+    expect(find.textContaining(strings.gameRateActive('165')), findsOneWidget);
+    manager.api.gameRate = {'index': 3, 'state': 'disabled', 'active_hz': 240};
+    manager.replaceRow({...manager.instances.single, 'pid': 21});
+    await t.pumpAndSettle();
+    expect(manager.api.rateReads, 2);
+    expect(find.textContaining(strings.gameRateUnknown), findsOneWidget);
+    expect(find.textContaining(strings.gameRateDisabled), findsNothing);
+    manager.replaceRow({
+      ...manager.instances.single,
+      'running': false,
+      'booted': false,
+      'status': 'offline',
+      'pid': 0,
+    });
+    await t.pumpAndSettle();
+    expect(find.textContaining(strings.gameRatePolicy), findsOneWidget);
+    expect(manager.api.rateReads, 2);
+    expect(manager.api.writes, isEmpty);
+    await t.pumpWidget(const SizedBox.shrink());
+  });
+
   test('running HTTP 202 cannot replace progress or terminal SSE state', () {
     final manager = Manager();
     for (final end in ['done', 'failed', 'canceled']) {

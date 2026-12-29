@@ -1757,6 +1757,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customizeResources => 'Customize settings';
 
   @override
+  String get gameRateTitle => 'Android game frame rate';
+
+  @override
+  String get gameRatePolicy =>
+      'At startup, Android’s default game cap is removed. The selected refresh rate and any in-game limits still apply.';
+
+  @override
+  String get gameRateDisabled =>
+      'Android’s default cap is off. Games may still limit their own frame rate.';
+
+  @override
+  String get gameRateDefault =>
+      'Android’s default game cap is on. Manager will try again on the next cold boot.';
+
+  @override
+  String get gameRateUnknown => 'Android game cap unconfirmed';
+
+  @override
+  String get gameRateUnsupported =>
+      'Game cap status is unavailable on this Android version.';
+
+  @override
+  String gameRateActive(String value) {
+    return 'Active render rate $value Hz';
+  }
+
+  @override
   String get refreshTarget => 'Target refresh rate';
 
   @override

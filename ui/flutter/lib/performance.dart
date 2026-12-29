@@ -388,6 +388,9 @@ class PerformancePicker extends StatelessWidget {
                     row(
                       limits.next ? strings.refreshTarget : strings.frameRate,
                       refreshControl(),
+                      hint: Platform.isLinux && limits.next
+                          ? strings.gameRatePolicy
+                          : null,
                     ),
                   ],
                 )
