@@ -3148,6 +3148,293 @@ abstract class AppLocalizations {
   /// **'On next boot, compare both display policies whenever a supported Unity app gains focus. Restore the original policy if the improvement is small.'**
   String get unityCompareHint;
 
+  /// No description provided for @frameCauseWait.
+  ///
+  /// In en, this message translates to:
+  /// **'The vCPUs spent time waiting to run. Reduce competing host work and compare in the same scene.'**
+  String get frameCauseWait;
+
+  /// No description provided for @frameCauseConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Presentation and system readings disagree. Repeat in the same scene.'**
+  String get frameCauseConflict;
+
+  /// No description provided for @frameCauseAlreadyFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow display is already selected. Check whether this boot applied the choice and recheck Android rendering.'**
+  String get frameCauseAlreadyFollowing;
+
+  /// No description provided for @frameHostSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy host clock P10 / median ≈ {low} / {median} GHz ({count} samples)'**
+  String frameHostSpeed(String low, String median, String count);
+
+  /// No description provided for @frameVcpuWait.
+  ///
+  /// In en, this message translates to:
+  /// **'vCPU runnable wait {percent}%'**
+  String frameVcpuWait(String percent);
+
+  /// No description provided for @frameFaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Emulator process major faults {count}'**
+  String frameFaults(String count);
+
+  /// No description provided for @frameVirtual.
+  ///
+  /// In en, this message translates to:
+  /// **'virtual CPU {state}'**
+  String frameVirtual(String state);
+
+  /// No description provided for @framePolicyIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Some system policies are unavailable. Leave settings unchanged for now.'**
+  String get framePolicyIncomplete;
+
+  /// No description provided for @frameNoClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Too few busy host clock samples'**
+  String get frameNoClock;
+
+  /// No description provided for @frameCauseNoDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Android rendering is below target. Check thermal and CPU readings first.'**
+  String get frameCauseNoDraft;
+
+  /// No description provided for @frameGapCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'P95 {p95} ms · 25–100 ms gaps {short} · Over 100 ms {long}'**
+  String frameGapCounts(String p95, String short, String long);
+
+  /// No description provided for @frameDiagnose.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnose frame drops · 30 s'**
+  String get frameDiagnose;
+
+  /// No description provided for @frameWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep one app full screen and stay in the same scene.'**
+  String get frameWait;
+
+  /// No description provided for @frameFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'No continuous sample. Keep a single game surface in full screen and try again.'**
+  String get frameFailed;
+
+  /// No description provided for @frameTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Game target (FPS, estimate only)'**
+  String get frameTarget;
+
+  /// No description provided for @frameTargetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Defaults to display rate. Enter the game target and press Enter to recalculate without changing the game.'**
+  String get frameTargetHint;
+
+  /// No description provided for @frameHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Display {panel} Hz · Android render rate {render} Hz · Presented {fps} FPS'**
+  String frameHeader(String panel, String render, String fps);
+
+  /// No description provided for @frameGaps.
+  ///
+  /// In en, this message translates to:
+  /// **'P95 frame interval {p95} ms · {long} gaps over 100 ms'**
+  String frameGaps(String p95, String long);
+
+  /// No description provided for @frameEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'After excluding {count} gaps over 50 ms, {fps} FPS was {result} the {boundary} FPS reference.'**
+  String frameEstimate(
+    String count,
+    String fps,
+    String result,
+    String boundary,
+  );
+
+  /// No description provided for @frameBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'below'**
+  String get frameBelow;
+
+  /// No description provided for @frameAbove.
+  ///
+  /// In en, this message translates to:
+  /// **'at or above'**
+  String get frameAbove;
+
+  /// No description provided for @frameNoEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Too few valid intervals for an estimate.'**
+  String get frameNoEstimate;
+
+  /// No description provided for @frameReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on the Naruto battle heuristic. The actual in-game decision is unavailable.'**
+  String get frameReference;
+
+  /// No description provided for @frameLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'CPU limits · Visible host policies {host} · Android {guest}'**
+  String frameLimits(String host, String guest);
+
+  /// No description provided for @framePolicyOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'no reduction seen'**
+  String get framePolicyOpen;
+
+  /// No description provided for @framePolicyLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'repeatedly limited, low {percent}%'**
+  String framePolicyLimited(String percent);
+
+  /// No description provided for @framePolicyBrief.
+  ///
+  /// In en, this message translates to:
+  /// **'brief limit, low {percent}%'**
+  String framePolicyBrief(String percent);
+
+  /// No description provided for @frameHeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Android thermal status {status} · Host thermal counter {counter}'**
+  String frameHeat(String status, String counter);
+
+  /// No description provided for @frameHeatCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'increased'**
+  String get frameHeatCounted;
+
+  /// No description provided for @frameHeatQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'unchanged'**
+  String get frameHeatQuiet;
+
+  /// No description provided for @frameHeatUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'unavailable'**
+  String get frameHeatUnknown;
+
+  /// No description provided for @frameCauseHeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Thermal signal detected. Reduce load and keep thermal protection enabled.'**
+  String get frameCauseHeat;
+
+  /// No description provided for @frameCausePower.
+  ///
+  /// In en, this message translates to:
+  /// **'Android power saving is on. Check power settings and retry.'**
+  String get frameCausePower;
+
+  /// No description provided for @frameCausePolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'A CPU policy limit is lower than its maximum. Check power settings on the affected side.'**
+  String get frameCausePolicy;
+
+  /// No description provided for @frameCauseVarying.
+  ///
+  /// In en, this message translates to:
+  /// **'A CPU limit changed. Repeat in the same scene to check persistence.'**
+  String get frameCauseVarying;
+
+  /// No description provided for @frameCausePreference.
+  ///
+  /// In en, this message translates to:
+  /// **'The Android refresh preference is below the panel rate. Check manual display settings.'**
+  String get frameCausePreference;
+
+  /// No description provided for @frameCauseAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Android renders below target. Try following the display and compare actual frame delivery.'**
+  String get frameCauseAndroid;
+
+  /// No description provided for @frameCauseChanging.
+  ///
+  /// In en, this message translates to:
+  /// **'The Android render rate varied. Repeat in the same scene.'**
+  String get frameCauseChanging;
+
+  /// No description provided for @frameCauseUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient evidence. Keep the current settings.'**
+  String get frameCauseUnknown;
+
+  /// No description provided for @frameCauseStalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Pauses account for most of the gap. Compare initial and repeat loads.'**
+  String get frameCauseStalled;
+
+  /// No description provided for @frameCausePlateau.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery is steady near {fps} FPS, below target. Check the scene’s FPS and frame priority options.'**
+  String frameCausePlateau(String fps);
+
+  /// No description provided for @frameCauseWorkload.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery varies. Keep the target and compare with lower effects or resolution.'**
+  String get frameCauseWorkload;
+
+  /// No description provided for @frameCauseNear.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame delivery is near or above the target.'**
+  String get frameCauseNear;
+
+  /// No description provided for @frameStageFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Select follow display'**
+  String get frameStageFollow;
+
+  /// No description provided for @frameStageHz.
+  ///
+  /// In en, this message translates to:
+  /// **'Try {hz} Hz for even spacing'**
+  String frameStageHz(String hz);
+
+  /// No description provided for @frameDivisorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'May improve pacing. Lowers the display ceiling without adding game frames.'**
+  String get frameDivisorHint;
+
+  /// No description provided for @frameDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Staged here. Save and cold boot to apply.'**
+  String get frameDraft;
+
   /// No description provided for @unityRead.
   ///
   /// In en, this message translates to:

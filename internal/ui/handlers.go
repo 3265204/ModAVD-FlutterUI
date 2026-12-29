@@ -226,6 +226,20 @@ func (s *server) handleDeviceOptions(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, res)
 }
 
+func (s *server) handleFrameDiagnosis(w http.ResponseWriter, r *http.Request) {
+	i, ok := pathIndex(w, r)
+	if !ok {
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	res, err := s.mgr.DiagnoseFrames(r.Context(), i)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
 func (s *server) handleReadUnityRefresh(w http.ResponseWriter, r *http.Request) {
 	i, ok := pathIndex(w, r)
 	if !ok {

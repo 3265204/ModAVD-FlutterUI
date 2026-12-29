@@ -1647,6 +1647,181 @@ class AppLocalizationsZh extends AppLocalizations {
   String get unityCompareHint => '下次开机生效。进入前台时比较两种策略，提升不明显就恢复。';
 
   @override
+  String get frameCauseWait => '虚拟核等待主机调度较久。先减少其他重负载任务，再测同一场景。';
+
+  @override
+  String get frameCauseConflict => '图层呈现与系统读数不一致。保持同一场景再测。';
+
+  @override
+  String get frameCauseAlreadyFollowing =>
+      '已选跟随目标刷新率。确认本次开机是否已应用，再复测 Android 渲染率。';
+
+  @override
+  String frameHostSpeed(String low, String median, String count) {
+    return '忙时主机频率 P10 / 中位数约 $low / $median GHz（$count 个样本）';
+  }
+
+  @override
+  String frameVcpuWait(String percent) {
+    return '虚拟核就绪等待占比 $percent%';
+  }
+
+  @override
+  String frameFaults(String count) {
+    return '实例进程重大缺页 $count 次';
+  }
+
+  @override
+  String frameVirtual(String state) {
+    return '虚拟 CPU $state';
+  }
+
+  @override
+  String get framePolicyIncomplete => '部分系统策略不可读，暂不建议改动。';
+
+  @override
+  String get frameNoClock => '暂无足够的主机忙时频率样本';
+
+  @override
+  String get frameCauseNoDraft => 'Android 渲染率低于目标。请先核对温控和 CPU 读数。';
+
+  @override
+  String frameGapCounts(String p95, String short, String long) {
+    return 'P95 $p95 ms · 25–100 ms $short 次 · 超过 100 ms $long 次';
+  }
+
+  @override
+  String get frameDiagnose => '诊断掉帧 · 30 秒';
+
+  @override
+  String get frameWait => '请保持一个应用全屏，尽量停在同一场景。';
+
+  @override
+  String get frameFailed => '没有可用的连续记录。确认只有一个全屏游戏画面后再试。';
+
+  @override
+  String get frameTarget => '游戏目标（FPS，仅供估算）';
+
+  @override
+  String get frameTargetHint => '默认按屏幕刷新率估算。输入游戏目标后按回车重算，不改游戏。';
+
+  @override
+  String frameHeader(String panel, String render, String fps) {
+    return '屏幕 $panel Hz · Android 渲染 $render Hz · 图层呈现 $fps FPS';
+  }
+
+  @override
+  String frameGaps(String p95, String long) {
+    return '帧间隔 P95 为 $p95 ms · 超过 100 ms 共 $long 次';
+  }
+
+  @override
+  String frameEstimate(
+    String count,
+    String fps,
+    String result,
+    String boundary,
+  ) {
+    return '估算 $fps FPS，$result参考线 $boundary FPS。已排除 $count 次超过 50 ms 的间隔。';
+  }
+
+  @override
+  String get frameBelow => '低于';
+
+  @override
+  String get frameAbove => '达到或高于';
+
+  @override
+  String get frameNoEstimate => '没有足够的有效间隔，无法估算。';
+
+  @override
+  String get frameReference => '参考《火影》的对局判断，无法读取游戏内实际判定。';
+
+  @override
+  String frameLimits(String host, String guest) {
+    return 'CPU 上限 · 主机策略 $host · Android $guest';
+  }
+
+  @override
+  String get framePolicyOpen => '未见下调';
+
+  @override
+  String framePolicyLimited(String percent) {
+    return '各次采样都受限，最低 $percent%';
+  }
+
+  @override
+  String framePolicyBrief(String percent) {
+    return '部分采样受限，最低 $percent%';
+  }
+
+  @override
+  String frameHeat(String status, String counter) {
+    return 'Android 热状态 $status · 主机热降频计数$counter';
+  }
+
+  @override
+  String get frameHeatCounted => '有增加';
+
+  @override
+  String get frameHeatQuiet => '无增加';
+
+  @override
+  String get frameHeatUnknown => '不可用';
+
+  @override
+  String get frameCauseHeat => '检测到热限制信号。先降低负载，保留温控保护。';
+
+  @override
+  String get frameCausePower => 'Android 正在省电。检查省电选项后再测。';
+
+  @override
+  String get frameCausePolicy => '检测到 CPU 策略上限下调。先核对受限一侧的电源策略。';
+
+  @override
+  String get frameCauseVarying => '部分采样发现 CPU 上限受限。请在相同场景复测，确认是否持续。';
+
+  @override
+  String get frameCausePreference => 'Android 的刷新上限低于屏幕档位。请检查手动刷新偏好。';
+
+  @override
+  String get frameCauseAndroid => 'Android 渲染率低于目标。可试用跟随刷新，再测实际呈现。';
+
+  @override
+  String get frameCauseChanging => 'Android 渲染率在变化。保持同一场景再测。';
+
+  @override
+  String get frameCauseUnknown => '证据不足，先保持现有设置。';
+
+  @override
+  String get frameCauseStalled => '主要差距集中在停顿。先比较首次加载和重复进入。';
+
+  @override
+  String frameCausePlateau(String fps) {
+    return '图层稳定在约 $fps FPS。请核对当前场景的帧率档。';
+  }
+
+  @override
+  String get frameCauseWorkload => '呈现不稳定。保持目标帧率，先降低特效或分辨率复测。';
+
+  @override
+  String get frameCauseNear => '图层呈现接近或超过目标。';
+
+  @override
+  String get frameStageFollow => '选用跟随目标刷新率';
+
+  @override
+  String frameStageHz(String hz) {
+    return '试用 $hz Hz 整数倍刷新';
+  }
+
+  @override
+  String get frameDivisorHint => '可试着让刷新率与帧率成整数倍。会降低屏幕上限，不增加游戏帧数。';
+
+  @override
+  String get frameDraft => '已填入本页。保存并冷启动后生效。';
+
+  @override
   String get unityRead => '读取帧率';
 
   @override

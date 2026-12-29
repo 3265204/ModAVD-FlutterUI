@@ -1799,6 +1799,200 @@ class AppLocalizationsEn extends AppLocalizations {
       'On next boot, compare both display policies whenever a supported Unity app gains focus. Restore the original policy if the improvement is small.';
 
   @override
+  String get frameCauseWait =>
+      'The vCPUs spent time waiting to run. Reduce competing host work and compare in the same scene.';
+
+  @override
+  String get frameCauseConflict =>
+      'Presentation and system readings disagree. Repeat in the same scene.';
+
+  @override
+  String get frameCauseAlreadyFollowing =>
+      'Follow display is already selected. Check whether this boot applied the choice and recheck Android rendering.';
+
+  @override
+  String frameHostSpeed(String low, String median, String count) {
+    return 'Busy host clock P10 / median ≈ $low / $median GHz ($count samples)';
+  }
+
+  @override
+  String frameVcpuWait(String percent) {
+    return 'vCPU runnable wait $percent%';
+  }
+
+  @override
+  String frameFaults(String count) {
+    return 'Emulator process major faults $count';
+  }
+
+  @override
+  String frameVirtual(String state) {
+    return 'virtual CPU $state';
+  }
+
+  @override
+  String get framePolicyIncomplete =>
+      'Some system policies are unavailable. Leave settings unchanged for now.';
+
+  @override
+  String get frameNoClock => 'Too few busy host clock samples';
+
+  @override
+  String get frameCauseNoDraft =>
+      'Android rendering is below target. Check thermal and CPU readings first.';
+
+  @override
+  String frameGapCounts(String p95, String short, String long) {
+    return 'P95 $p95 ms · 25–100 ms gaps $short · Over 100 ms $long';
+  }
+
+  @override
+  String get frameDiagnose => 'Diagnose frame drops · 30 s';
+
+  @override
+  String get frameWait =>
+      'Keep one app full screen and stay in the same scene.';
+
+  @override
+  String get frameFailed =>
+      'No continuous sample. Keep a single game surface in full screen and try again.';
+
+  @override
+  String get frameTarget => 'Game target (FPS, estimate only)';
+
+  @override
+  String get frameTargetHint =>
+      'Defaults to display rate. Enter the game target and press Enter to recalculate without changing the game.';
+
+  @override
+  String frameHeader(String panel, String render, String fps) {
+    return 'Display $panel Hz · Android render rate $render Hz · Presented $fps FPS';
+  }
+
+  @override
+  String frameGaps(String p95, String long) {
+    return 'P95 frame interval $p95 ms · $long gaps over 100 ms';
+  }
+
+  @override
+  String frameEstimate(
+    String count,
+    String fps,
+    String result,
+    String boundary,
+  ) {
+    return 'After excluding $count gaps over 50 ms, $fps FPS was $result the $boundary FPS reference.';
+  }
+
+  @override
+  String get frameBelow => 'below';
+
+  @override
+  String get frameAbove => 'at or above';
+
+  @override
+  String get frameNoEstimate => 'Too few valid intervals for an estimate.';
+
+  @override
+  String get frameReference =>
+      'Based on the Naruto battle heuristic. The actual in-game decision is unavailable.';
+
+  @override
+  String frameLimits(String host, String guest) {
+    return 'CPU limits · Visible host policies $host · Android $guest';
+  }
+
+  @override
+  String get framePolicyOpen => 'no reduction seen';
+
+  @override
+  String framePolicyLimited(String percent) {
+    return 'repeatedly limited, low $percent%';
+  }
+
+  @override
+  String framePolicyBrief(String percent) {
+    return 'brief limit, low $percent%';
+  }
+
+  @override
+  String frameHeat(String status, String counter) {
+    return 'Android thermal status $status · Host thermal counter $counter';
+  }
+
+  @override
+  String get frameHeatCounted => 'increased';
+
+  @override
+  String get frameHeatQuiet => 'unchanged';
+
+  @override
+  String get frameHeatUnknown => 'unavailable';
+
+  @override
+  String get frameCauseHeat =>
+      'Thermal signal detected. Reduce load and keep thermal protection enabled.';
+
+  @override
+  String get frameCausePower =>
+      'Android power saving is on. Check power settings and retry.';
+
+  @override
+  String get frameCausePolicy =>
+      'A CPU policy limit is lower than its maximum. Check power settings on the affected side.';
+
+  @override
+  String get frameCauseVarying =>
+      'A CPU limit changed. Repeat in the same scene to check persistence.';
+
+  @override
+  String get frameCausePreference =>
+      'The Android refresh preference is below the panel rate. Check manual display settings.';
+
+  @override
+  String get frameCauseAndroid =>
+      'Android renders below target. Try following the display and compare actual frame delivery.';
+
+  @override
+  String get frameCauseChanging =>
+      'The Android render rate varied. Repeat in the same scene.';
+
+  @override
+  String get frameCauseUnknown =>
+      'Insufficient evidence. Keep the current settings.';
+
+  @override
+  String get frameCauseStalled =>
+      'Pauses account for most of the gap. Compare initial and repeat loads.';
+
+  @override
+  String frameCausePlateau(String fps) {
+    return 'Delivery is steady near $fps FPS, below target. Check the scene’s FPS and frame priority options.';
+  }
+
+  @override
+  String get frameCauseWorkload =>
+      'Delivery varies. Keep the target and compare with lower effects or resolution.';
+
+  @override
+  String get frameCauseNear => 'Frame delivery is near or above the target.';
+
+  @override
+  String get frameStageFollow => 'Select follow display';
+
+  @override
+  String frameStageHz(String hz) {
+    return 'Try $hz Hz for even spacing';
+  }
+
+  @override
+  String get frameDivisorHint =>
+      'May improve pacing. Lowers the display ceiling without adding game frames.';
+
+  @override
+  String get frameDraft => 'Staged here. Save and cold boot to apply.';
+
+  @override
   String get unityRead => 'Read frame rate';
 
   @override

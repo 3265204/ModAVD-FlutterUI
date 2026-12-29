@@ -933,6 +933,187 @@
   "unityCompare": "Compare automatically",
   "unityRefreshHint": "Targets foreground Unity IL2CPP apps on next boot. Games may still cap FPS.",
   "unityCompareHint": "On next boot, compare both display policies whenever a supported Unity app gains focus. Restore the original policy if the improvement is small.",
+  "frameCauseWait": "The vCPUs spent time waiting to run. Reduce competing host work and compare in the same scene.",
+  "frameCauseConflict": "Presentation and system readings disagree. Repeat in the same scene.",
+  "frameCauseAlreadyFollowing": "Follow display is already selected. Check whether this boot applied the choice and recheck Android rendering.",
+  "frameHostSpeed": "Busy host clock P10 / median ≈ {low} / {median} GHz ({count} samples)",
+  "@frameHostSpeed": {
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "median": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "frameVcpuWait": "vCPU runnable wait {percent}%",
+  "@frameVcpuWait": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "frameFaults": "Emulator process major faults {count}",
+  "@frameFaults": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "frameVirtual": "virtual CPU {state}",
+  "@frameVirtual": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "framePolicyIncomplete": "Some system policies are unavailable. Leave settings unchanged for now.",
+  "frameNoClock": "Too few busy host clock samples",
+  "frameCauseNoDraft": "Android rendering is below target. Check thermal and CPU readings first.",
+  "frameGapCounts": "P95 {p95} ms · 25–100 ms gaps {short} · Over 100 ms {long}",
+  "@frameGapCounts": {
+    "placeholders": {
+      "p95": {
+        "type": "String"
+      },
+      "short": {
+        "type": "String"
+      },
+      "long": {
+        "type": "String"
+      }
+    }
+  },
+  "frameDiagnose": "Diagnose frame drops · 30 s",
+  "frameWait": "Keep one app full screen and stay in the same scene.",
+  "frameFailed": "No continuous sample. Keep a single game surface in full screen and try again.",
+  "frameTarget": "Game target (FPS, estimate only)",
+  "frameTargetHint": "Defaults to display rate. Enter the game target and press Enter to recalculate without changing the game.",
+  "frameHeader": "Display {panel} Hz · Android render rate {render} Hz · Presented {fps} FPS",
+  "@frameHeader": {
+    "placeholders": {
+      "panel": {
+        "type": "String"
+      },
+      "render": {
+        "type": "String"
+      },
+      "fps": {
+        "type": "String"
+      }
+    }
+  },
+  "frameGaps": "P95 frame interval {p95} ms · {long} gaps over 100 ms",
+  "@frameGaps": {
+    "placeholders": {
+      "p95": {
+        "type": "String"
+      },
+      "long": {
+        "type": "String"
+      }
+    }
+  },
+  "frameEstimate": "After excluding {count} gaps over 50 ms, {fps} FPS was {result} the {boundary} FPS reference.",
+  "@frameEstimate": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "fps": {
+        "type": "String"
+      },
+      "result": {
+        "type": "String"
+      },
+      "boundary": {
+        "type": "String"
+      }
+    }
+  },
+  "frameBelow": "below",
+  "frameAbove": "at or above",
+  "frameNoEstimate": "Too few valid intervals for an estimate.",
+  "frameReference": "Based on the Naruto battle heuristic. The actual in-game decision is unavailable.",
+  "frameLimits": "CPU limits · Visible host policies {host} · Android {guest}",
+  "@frameLimits": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      },
+      "guest": {
+        "type": "String"
+      }
+    }
+  },
+  "framePolicyOpen": "no reduction seen",
+  "framePolicyLimited": "repeatedly limited, low {percent}%",
+  "@framePolicyLimited": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "framePolicyBrief": "brief limit, low {percent}%",
+  "@framePolicyBrief": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "frameHeat": "Android thermal status {status} · Host thermal counter {counter}",
+  "@frameHeat": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "counter": {
+        "type": "String"
+      }
+    }
+  },
+  "frameHeatCounted": "increased",
+  "frameHeatQuiet": "unchanged",
+  "frameHeatUnknown": "unavailable",
+  "frameCauseHeat": "Thermal signal detected. Reduce load and keep thermal protection enabled.",
+  "frameCausePower": "Android power saving is on. Check power settings and retry.",
+  "frameCausePolicy": "A CPU policy limit is lower than its maximum. Check power settings on the affected side.",
+  "frameCauseVarying": "A CPU limit changed. Repeat in the same scene to check persistence.",
+  "frameCausePreference": "The Android refresh preference is below the panel rate. Check manual display settings.",
+  "frameCauseAndroid": "Android renders below target. Try following the display and compare actual frame delivery.",
+  "frameCauseChanging": "The Android render rate varied. Repeat in the same scene.",
+  "frameCauseUnknown": "Insufficient evidence. Keep the current settings.",
+  "frameCauseStalled": "Pauses account for most of the gap. Compare initial and repeat loads.",
+  "frameCausePlateau": "Delivery is steady near {fps} FPS, below target. Check the scene’s FPS and frame priority options.",
+  "@frameCausePlateau": {
+    "placeholders": {
+      "fps": {
+        "type": "String"
+      }
+    }
+  },
+  "frameCauseWorkload": "Delivery varies. Keep the target and compare with lower effects or resolution.",
+  "frameCauseNear": "Frame delivery is near or above the target.",
+  "frameStageFollow": "Select follow display",
+  "frameStageHz": "Try {hz} Hz for even spacing",
+  "@frameStageHz": {
+    "placeholders": {
+      "hz": {
+        "type": "String"
+      }
+    }
+  },
+  "frameDivisorHint": "May improve pacing. Lowers the display ceiling without adding game frames.",
+  "frameDraft": "Staged here. Save and cold boot to apply.",
   "unityRead": "Read frame rate",
   "unityMetrics": "Last reading · Display {hz} Hz · Recent task rate {fps} FPS",
   "unityComparedKept": "Kept high refresh · Before and after {before} → {after} FPS",

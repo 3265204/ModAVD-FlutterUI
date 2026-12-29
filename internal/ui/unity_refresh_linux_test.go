@@ -26,6 +26,29 @@ func (b *unityBackend) Update(_ context.Context, i int, req emu.UpdateRequest) (
 	b.updates++
 	return &emu.UpdateResult{Instance: emu.InstanceInfo{Index: i, Config: emu.InstanceConfig{UnityRefresh: req.UnityRefresh, FixedCPUPerformance: req.FixedCPUPerformance}}}, nil
 }
+func (b *unityBackend) DiagnoseFrames(_ context.Context, i int) (*emu.FrameDiagnosis, error) {
+	b.reads++
+	return &emu.FrameDiagnosis{Panel: 144000, Present: 60000, WindowMs: 30000, Thermal: 0, Guest: emu.LimitReading{State: "open", Ratio: 1000, Virtual: true}}, nil
+}
+
+func TestFrameDiagnosisHTTP(t *testing.T) {
+	b := &unityBackend{}
+	s := &server{mgr: b, hub: newHub()}
+	s.routes()
+	w := httptest.NewRecorder()
+	s.mux.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/instances/3/frame-diagnosis", nil))
+	if !root.CurrentPlatform().UnityRefreshLab() {
+		if w.Code != http.StatusNotFound || b.reads != 0 {
+			t.Fatalf("route leaked: %d", w.Code)
+		}
+		return
+	}
+	var d emu.FrameDiagnosis
+	if w.Code != 200 || b.reads != 1 || w.Header().Get("Cache-Control") != "no-store" || json.Unmarshal(w.Body.Bytes(), &d) != nil || d.Guest.State != "open" || !d.Guest.Virtual || d.Present != 60000 || d.Panel != 144000 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+}
+
 func (b *unityBackend) ReadUnityRefresh(_ context.Context, i int) (*emu.UnityRefreshSample, error) {
 	b.reads++
 	return &emu.UnityRefreshSample{Phase: "FIXED", Mode: 1, Panel: 144000}, nil

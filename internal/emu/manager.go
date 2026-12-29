@@ -15,6 +15,7 @@ import (
 	"context"
 	"modavd/internal/emu/shutdown"
 	"os"
+	"sync"
 	"time"
 
 	"modavd/internal/adb"
@@ -52,6 +53,7 @@ const (
 
 // Manager works on one root. Log gets the progress messages.
 type Manager struct {
+	frameProbes      *sync.Map // one in-flight read per instance
 	Root             *root.Root
 	Log              *logx.Logger
 	ADB              *adb.Client
@@ -64,7 +66,7 @@ func New(r *root.Root, log *logx.Logger) *Manager {
 	if log == nil {
 		log = logx.Nop()
 	}
-	m := &Manager{Root: r, Log: log, ADB: adb.New(r, log), diagnosticReader: &operationalDiagnostics{},
+	m := &Manager{frameProbes: &sync.Map{}, Root: r, Log: log, ADB: adb.New(r, log), diagnosticReader: &operationalDiagnostics{},
 		hostLanguage: regional.HostLanguage, hostTimeZone: regional.HostTimeZone}
 	m.ADB.Booting = func(serial string) bool {
 		port, ok := consolePortOfSerial(serial)
