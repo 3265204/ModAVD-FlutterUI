@@ -101,6 +101,9 @@ func (m *Manager) Info(ctx context.Context, i int) (*InstanceInfo, error) {
 		p = &q
 	}
 	info := m.instanceInfo(ctx, in, p, nil)
+	if p != nil {
+		info.CCD = m.readCCD(i, &info)
+	}
 	return &info, nil
 }
 

@@ -274,6 +274,12 @@ The manager's create dialog no longer offers an engine choice: on Windows new in
 - `POST /api/components/fetch` with `engine: "next"`: completes the new engine's components, see the table above; progress and cancel are those of a components job.
 - When creating or starting a new-engine instance returns `not_ready`, `error.details.missing_components` says which part is missing (see "Errors"): with `system-image` it can be fetched, and the page offers the download; with `emulator` only a reinstall or update of the package helps. The page never sends the user to the classic components page.
 
+### Single CCD affinity (Linux x64 Next)
+
+On AMD hosts with multiple L3 groups, `config.ccd_groups` lists each group’s `id`, physical core count `cores`, logical CPU count `logical` and CPU list `cpus`. Send the string `ccd_affinity` to `PATCH /api/instances/{i}`. Choose `"off"` (default), `"auto"` or a local group ID such as `"0"`. Omit the field to keep the saved choice. Only the instance’s KVM vCPU threads are affected. Auto compares external load. Off restores the original range of threads still managed by this feature.
+
+Allow about two seconds after saving, then check `GET /api/instances/{i}`. An offline instance reports only the saved `config.ccd_affinity`. A running instance reports `ccd.active` and `ccd.workers` only after verifying the binding. If the running vCPU count exceeds the group’s logical capacity, `ccd.exceeds_capacity` is true. The preference is retained and system scheduling continues.
+
 ### Data disk `InstanceConfig.data_disk_mode`, `InstanceInfo.data_space`
 
 - `config.data_disk_mode`: `auto` (自动扩盘: the data disk is 256 GB from the start and takes host disk only for what is written; also older instances whose `mas-avd.json` has no mode, grown to 256 GB before their next boot) or `manual` (a fixed size: `data_partition_gb` is what the user set). Creating an instance and its settings offer one of the two; only the fixed size shows a size box.

@@ -36,6 +36,8 @@ type Screencap struct {
 }
 
 type InstanceConfig struct {
+	CCDAffinity string      `json:"ccd_affinity,omitempty"`
+	CCDGroups   *[]CCDGroup `json:"ccd_groups,omitempty"`
 	avd.DeviceNames
 	ShowWindowFPS   bool   `json:"show_window_fps"`
 	GraphicsBackend string `json:"graphics_backend,omitempty"`
@@ -68,6 +70,7 @@ type InstanceConfig struct {
 }
 
 type InstanceInfo struct {
+	CCD      *CCDReadback    `json:"ccd,omitempty"` // Verified on individual info requests, never inferred from a saved option.
 	Regional *RegionalConfig `json:"regional,omitempty"`
 	Index    int             `json:"index"`
 	Name     string          `json:"name"`  // mas_<i>
@@ -247,6 +250,7 @@ type CreateRequest struct {
 }
 
 type UpdateRequest struct {
+	CCDAffinity *string
 	avd.DeviceNames
 	ShowWindowFPS   *bool
 	GraphicsBackend *string

@@ -1364,6 +1364,61 @@
   "invalidSavedFps": "The saved target frame rate is invalid. Select a valid rate and save to repair it.",
   "targetFpsPresetRequired": "Select a target refresh rate preset.",
   "settingsConflict": "These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.",
+  "ccdUsingSMT": "Each group has up to {cores} physical cores. This selection uses hardware threads on the same cores.",
+  "@ccdUsingSMT": {
+    "placeholders": {
+      "cores": {
+        "type": "int"
+      }
+    }
+  },
+  "ccdOverLimit": "One group allows up to {count} logical CPUs. This core count uses system scheduling and retains the single-CCD preference.",
+  "@ccdOverLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ccdNotEnough": "The running vCPU count exceeds one group. System scheduling is active.",
+  "ccdAffinity": "Single CCD",
+  "ccdOffHint": "Use system scheduling. Turning this off restores the original CPU range for managed threads.",
+  "ccdOff": "Off · System scheduling",
+  "ccdAuto": "Auto · By load",
+  "ccdChoice": "CCD {id} · {cores} physical cores",
+  "@ccdChoice": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      },
+      "cores": {
+        "type": "int"
+      }
+    }
+  },
+  "ccdHint": "Applies to vCPU threads. Save to switch live.",
+  "ccdAutoHint": "Switches between L3 groups only after a sustained load imbalance, at least 30 seconds apart.",
+  "ccdCpus": "Logical processors {cpus}.",
+  "@ccdCpus": {
+    "placeholders": {
+      "cpus": {
+        "type": "String"
+      }
+    }
+  },
+  "ccdUnavailable": "Multiple L3 groups are unavailable. Choose Off to clear the saved setting.",
+  "ccdUnconfirmed": "Binding unconfirmed. Wait a moment after saving, then refresh.",
+  "ccdActive": "Bound to CCD {id} · {count} vCPU threads",
+  "@ccdActive": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "graphicsBackend": "Graphics backend",
   "graphicsBackendHint": "Vulkan is the default. OpenGL loads KernelSU on the next cold boot, giving the Android ADB shell root access. Saved GPU names apply only with Vulkan.",
   "openGLUnavailable": "OpenGL requires verified KernelSU components. Check the components and whether KernelSU is disabled.",

@@ -843,6 +843,9 @@ func (m *Manager) start(ctx context.Context, inst *avd.Instance, opt StartOption
 			if bootID != "" {
 				m.writeBootRecord(i, bootRecord{QemuPID: qemu.PID, QemuCreated: qemu.Created, BootID: bootID, NextRootOff: moduleSetup && inst.NextPlay() && settings.NextKernelSU == "off"})
 			}
+			if ccdSupported && inst.Engine == engine.Next && !m.ensureCCD(i, qemu) {
+				m.Log.Warnf("单 CCD 设置已保存，未能启动调度，请检查实例状态和可用核心")
+			}
 			if opt.watchQemu == nil && (!moduleSetup || (smartMemorySupported(inst) && smartMemoryEnabled(m.Root.InstanceMeta(i)))) {
 				m.startBootWatch(i, qemu, inst.Engine)
 			}

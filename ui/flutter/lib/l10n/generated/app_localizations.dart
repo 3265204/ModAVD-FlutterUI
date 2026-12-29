@@ -4516,6 +4516,90 @@ abstract class AppLocalizations {
   /// **'These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.'**
   String get settingsConflict;
 
+  /// No description provided for @ccdUsingSMT.
+  ///
+  /// In en, this message translates to:
+  /// **'Each group has up to {cores} physical cores. This selection uses hardware threads on the same cores.'**
+  String ccdUsingSMT(int cores);
+
+  /// No description provided for @ccdOverLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'One group allows up to {count} logical CPUs. This core count uses system scheduling and retains the single-CCD preference.'**
+  String ccdOverLimit(int count);
+
+  /// No description provided for @ccdNotEnough.
+  ///
+  /// In en, this message translates to:
+  /// **'The running vCPU count exceeds one group. System scheduling is active.'**
+  String get ccdNotEnough;
+
+  /// No description provided for @ccdAffinity.
+  ///
+  /// In en, this message translates to:
+  /// **'Single CCD'**
+  String get ccdAffinity;
+
+  /// No description provided for @ccdOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use system scheduling. Turning this off restores the original CPU range for managed threads.'**
+  String get ccdOffHint;
+
+  /// No description provided for @ccdOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off · System scheduling'**
+  String get ccdOff;
+
+  /// No description provided for @ccdAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto · By load'**
+  String get ccdAuto;
+
+  /// No description provided for @ccdChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'CCD {id} · {cores} physical cores'**
+  String ccdChoice(int id, int cores);
+
+  /// No description provided for @ccdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to vCPU threads. Save to switch live.'**
+  String get ccdHint;
+
+  /// No description provided for @ccdAutoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switches between L3 groups only after a sustained load imbalance, at least 30 seconds apart.'**
+  String get ccdAutoHint;
+
+  /// No description provided for @ccdCpus.
+  ///
+  /// In en, this message translates to:
+  /// **'Logical processors {cpus}.'**
+  String ccdCpus(String cpus);
+
+  /// No description provided for @ccdUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple L3 groups are unavailable. Choose Off to clear the saved setting.'**
+  String get ccdUnavailable;
+
+  /// No description provided for @ccdUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Binding unconfirmed. Wait a moment after saving, then refresh.'**
+  String get ccdUnconfirmed;
+
+  /// No description provided for @ccdActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Bound to CCD {id} · {count} vCPU threads'**
+  String ccdActive(int id, int count);
+
   /// No description provided for @graphicsBackend.
   ///
   /// In en, this message translates to:

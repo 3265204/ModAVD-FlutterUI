@@ -524,6 +524,9 @@ func (b cliBackend) Update(ctx context.Context, i int, req emu.UpdateRequest) (*
 			args = append(args, "--"+field.flag+"="+*field.value)
 		}
 	}
+	if req.CCDAffinity != nil {
+		args = append(args, "--ccd-affinity="+*req.CCDAffinity)
+	}
 	if req.GraphicsBackend != nil {
 		args = append(args, "--graphics-backend="+*req.GraphicsBackend)
 	}
