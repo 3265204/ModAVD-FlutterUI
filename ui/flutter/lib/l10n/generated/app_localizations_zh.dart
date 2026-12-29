@@ -1623,6 +1623,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get customizeResources => '自定义配置';
 
   @override
+  String get fixedCpuPerformance => '固定 CPU 最高档';
+
+  @override
+  String get fixedCpuPerformanceHint => '下次冷启动生效。配套镜像会显示固定的虚拟标称频率，宿主机仍自动调频。';
+
+  @override
   String get unityRefresh => 'Unity 高刷';
 
   @override

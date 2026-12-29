@@ -65,6 +65,23 @@ func TestLabCPUArgs(t *testing.T) {
 	if enabled && (n <= q || n != len(args)-2 || args[n+1] != labCPUModel) {
 		t.Fatal("wrong CPU option order")
 	}
+	for _, v := range []string{"1 -append unsafe", "on", "-1", "0", "1"} {
+		cfg.Set("modavd.experimental.fixedCpuPerformance", v)
+		now, err := launchArgsFor(engine.Next, in, 38480, 6144, hostlaunch.ArgsOptions{GPUMode: "host", Headless: true}, extra()...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := slices.Clone(args)
+		if v == "1" && root.CurrentPlatform().UnityRefreshLab() {
+			want = append(want, "-append", "cpufreq.default_governor=performance")
+			if slices.Index(now, "-append") != len(now)-2 || slices.Index(now, "-qemu") >= len(now)-2 {
+				t.Fatal("bad kernel parameter placement")
+			}
+		}
+		if !slices.Equal(now, want) {
+			t.Fatalf("unexpected arguments for %q: %v", v, now)
+		}
+	}
 	cfg.Set("PlayStore.enabled", "yes")
 	if extra() != nil {
 		t.Fatal("Play guest must be excluded")

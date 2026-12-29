@@ -1,4 +1,6 @@
 {
+  "固定虚拟 CPU 最高档，下次冷启动生效": "Set virtual CPUs to the highest step on the next cold boot.",
+  "--fixed-cpu-performance 只能是 on 或 off": "--fixed-cpu-performance must be on or off.",
   "选择已安装的机型预设，default 恢复默认，下次冷启动生效": "Choose an installed device profile, or default to reset. Takes effect on the next cold boot.",
   "Unity 刷新模式，0 关闭，1 跟随目标刷新率，2 自动比较后选择，下次开机生效": "Unity refresh mode on next boot. 0 off, 1 follow target refresh rate, 2 compare and choose automatically.",
   "主屏使用系统自带的 Launcher3。": "The home screen uses Launcher3 from the system image.",

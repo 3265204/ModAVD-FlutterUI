@@ -1,4 +1,5 @@
 {
+  "固定 CPU 最高档仅适用于独立 AOSP 实验镜像": "The maximum virtual CPU setting requires the dedicated AOSP lab image.",
   "Unity 刷新模式必须为 0、1 或 2": "Unity refresh mode must be 0, 1 or 2.",
   "Unity 刷新设置仅适用于独立 AOSP 实验镜像": "Unity refresh settings require the dedicated AOSP lab image.",
   "Linux 仅支持 Android 17（API 37）Google Play x86_64 实例": "Linux supports only Android 17 (API 37) Google Play x86_64 instances.",

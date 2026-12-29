@@ -3100,6 +3100,18 @@ abstract class AppLocalizations {
   /// **'Customize settings'**
   String get customizeResources;
 
+  /// No description provided for @fixedCpuPerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep virtual CPUs at maximum'**
+  String get fixedCpuPerformance;
+
+  /// No description provided for @fixedCpuPerformanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On the next cold boot, compatible images show a fixed nominal virtual frequency. The host still controls its own clock.'**
+  String get fixedCpuPerformanceHint;
+
   /// No description provided for @unityRefresh.
   ///
   /// In en, this message translates to:

@@ -1,4 +1,7 @@
 {
+  "虚拟 CPU 启动文件缺失或与内核不匹配，请关闭“固定 CPU 最高档”或恢复配套文件": "Virtual CPU boot files are missing or incompatible. Turn off the maximum CPU setting or restore the matching files.",
+  "固定 CPU 最高档仅适用于独立 AOSP 实验镜像": "The maximum virtual CPU setting requires the dedicated AOSP lab image.",
+  "实例 %d：未能确认所有虚拟 CPU 都处于最高档，请检查镜像的调频策略": "Instance %d could not confirm the top setting for every virtual CPU. Check the image's frequency policy.",
   "暂时无法读取前台任务帧率": "The foreground task frame rate is temporarily unavailable.",
   "请先启动配套的 AOSP 实验实例": "Start the matching AOSP lab instance first.",
   "Unity 刷新设置仅适用于独立 AOSP 实验镜像": "Unity refresh settings require the dedicated AOSP lab image.",

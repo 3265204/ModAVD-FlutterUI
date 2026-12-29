@@ -500,6 +500,8 @@
   "performanceSummary": "{cores} 核   ·   {memory} GB   ·   {fps} FPS",
   "performance": "性能",
   "customizeResources": "自定义配置",
+  "fixedCpuPerformance": "固定 CPU 最高档",
+  "fixedCpuPerformanceHint": "下次冷启动生效。配套镜像会显示固定的虚拟标称频率，宿主机仍自动调频。",
   "unityRefresh": "Unity 高刷",
   "unityOff": "关闭",
   "unityFollow": "跟随目标刷新率",

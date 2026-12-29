@@ -84,6 +84,8 @@ class PerformancePicker extends StatelessWidget {
     required this.onTune,
     this.fpsInvalid = false,
     this.onFpsSelected,
+    this.fixedCpuPerformance,
+    this.onFixedCpuPerformance,
     this.unityRefresh,
     this.onUnityRefresh,
     this.unityReadout,
@@ -100,6 +102,8 @@ class PerformancePicker extends StatelessWidget {
   final ValueChanged<PerformancePlan> onTune;
   final bool fpsInvalid;
   final VoidCallback? onFpsSelected;
+  final bool? fixedCpuPerformance;
+  final ValueChanged<bool>? onFixedCpuPerformance;
   final int? unityRefresh;
   final ValueChanged<int>? onUnityRefresh;
   final Widget? unityReadout;
@@ -449,6 +453,24 @@ class PerformancePicker extends StatelessWidget {
                           child: panel(customFields),
                         ),
                 ),
+              if (fixedCpuPerformance case final checked?) ...[
+                const SizedBox(height: 12),
+                panel(
+                  row(
+                    strings.fixedCpuPerformance,
+                    Semantics(
+                      label: strings.fixedCpuPerformance,
+                      child: ToggleSwitch(
+                        key: const ValueKey('fixed-cpu-performance'),
+                        checked: checked,
+                        onChanged: onFixedCpuPerformance,
+                      ),
+                    ),
+                    hint: strings.fixedCpuPerformanceHint,
+                    toggle: true,
+                  ),
+                ),
+              ],
               if (unityRefresh case final setting?) ...[
                 const SizedBox(height: 12),
                 panel(
