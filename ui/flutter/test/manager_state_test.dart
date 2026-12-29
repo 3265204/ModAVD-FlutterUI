@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io' show Directory, Platform;
+import 'dart:typed_data';
 import 'dart:ui' show AppExitResponse;
 
 import 'package:fluent_ui/fluent_ui.dart';
@@ -49,6 +50,17 @@ class _Session extends Manager {
   final _Loopback api = _Loopback();
   @override
   Future<void> refresh() async {}
+}
+
+class _CapturingSession extends _Session {
+  final canceled = Completer<void>();
+
+  @override
+  Future<Uint8List> captureManually(int index) async {
+    await (Zone.current[Backend.pageReadCancellation] as Future<void>);
+    canceled.complete();
+    throw const Problem('old capture failed');
+  }
 }
 
 class _Loopback extends Backend {
@@ -158,6 +170,42 @@ class _Events extends _Loopback {
 }
 
 void main() {
+  test(
+    'waitForJob reconciles early completion and never follows a reused ID',
+    () async {
+      final manager = Manager()..live = true;
+      addTearDown(manager.dispose);
+      final page = Completer<void>();
+      final accepted = JobSnapshot(task(9, 'running'));
+      manager.saveJob(task(9, 'done'), source: JobSource.event);
+      final finished = await manager.waitForJob(accepted, cancel: page.future);
+      expect(finished.state, JobState.completed);
+      for (final other in [
+        task(9, 'running', index: 3),
+        task(9, 'done', kind: 'install'),
+      ]) {
+        manager.jobs = [other];
+        await expectLater(
+          manager.waitForJob(accepted, cancel: page.future),
+          throwsA(isA<Problem>()),
+        );
+      }
+      manager.jobs = [accepted.raw];
+      await expectLater(
+        manager.waitForJob(
+          accepted,
+          cancel: page.future,
+          timeout: Duration.zero,
+        ),
+        throwsA(isA<TimeoutException>()),
+      );
+      final pending = manager.waitForJob(accepted, cancel: page.future);
+      manager.disconnect();
+      await expectLater(pending, throwsA(isA<Problem>()));
+      page.complete();
+    },
+  );
+
   test('running HTTP 202 cannot replace progress or terminal SSE state', () {
     final manager = Manager();
     for (final end in ['done', 'failed', 'canceled']) {
@@ -1047,6 +1095,98 @@ void main() {
       await t.pumpWidget(const SizedBox.shrink());
       expect(t.takeException(), isNull);
     },
+  );
+
+  testWidgets(
+    'leaving a screenshot request cancels it without an error on the next pane',
+    (t) async {
+      final manager = _CapturingSession();
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      final pending = shell.captureInstanceScreenshot(manager.instances.single);
+      await t.pump();
+      expect(manager.canceled.isCompleted, isFalse);
+      shell.openInstance(2);
+      await t.pumpAndSettle();
+      await pending;
+      expect(manager.canceled.isCompleted, isTrue);
+      expect(find.textContaining('old capture failed'), findsNothing);
+      expect(find.text(shell.strings.manualScreenshot), findsNothing);
+      await t.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'Next window actions follow display readiness independently of boot',
+    (t) async {
+      final manager = _Session();
+      addTearDown(manager.api.close);
+      final offline = {
+        ...manager.instances.single,
+        'engine': 'next',
+        'created_at': 'original',
+        'engine_caps': {'known': true, 'boot': true, 'window_hide': true},
+      };
+      manager.instances = [offline];
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      shell.openInstance(2);
+      await t.pumpAndSettle();
+      expect(find.text(shell.strings.nextMacHeadless), findsOneWidget);
+      expect(find.text(shell.strings.nextMacNewWindow), findsNothing);
+      final directory = Directory.systemTemp.createTempSync('next-headless-');
+      addTearDown(() => directory.deleteSync(recursive: true));
+      manager.welcomeFiles = ClientFiles(directory);
+      const bridge = MethodChannel('modavd/next');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(bridge, (call) async {
+        if (call.method == 'identity') return '1:1';
+        if (call.method == 'playCover') return <String>[];
+        throw StateError(call.method);
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(bridge, null));
+      shell.redraw(() => shell.detailTab = DeviceTab.apps);
+      await t.pumpAndSettle();
+      final add = find.text(shell.strings.nextMacAddGame);
+      await t.ensureVisible(add);
+      await t.pumpAndSettle();
+      await t.tap(add);
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('game-target')), findsOneWidget);
+      expect(find.text(shell.strings.nextMacOpenWindow), findsNothing);
+      await t.tap(find.text(shell.strings.cancel));
+      await t.pumpAndSettle();
+      shell.redraw(() => shell.detailTab = DeviceTab.overview);
+      manager.info['game_sessions'] = true;
+      manager.replaceRow(offline);
+      await t.pumpAndSettle();
+      expect(find.text(shell.strings.nextMacNewWindow), findsOneWidget);
+      for (final display in [true, false]) {
+        manager.info['game_sessions'] = display;
+        manager.replaceRow({
+          ...offline,
+          'running': true,
+          'status': 'online',
+          'booted': true,
+          'window': true,
+        });
+        await t.pumpAndSettle();
+        for (final action in [
+          shell.strings.nextMacShow,
+          shell.strings.nextMacHide,
+          shell.strings.nextMacDetach,
+        ]) {
+          expect(find.text(action), display ? findsOneWidget : findsNothing);
+        }
+        expect(find.text(shell.strings.nextMacAndroid), findsOneWidget);
+      }
+      await t.pumpWidget(const SizedBox.shrink());
+    },
+    skip: !Platform.isMacOS,
   );
 
   testWidgets('settings removes a last orphan without touching another root', (

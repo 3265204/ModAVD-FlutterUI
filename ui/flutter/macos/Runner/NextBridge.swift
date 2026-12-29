@@ -45,6 +45,11 @@ final class NextBridge {
 
     private func perform(_ call: FlutterMethodCall) throws -> Any {
         switch call.method {
+        case "match":
+            guard let args = call.arguments as? [Any], args.count == 4,
+                  let pid = args[0] as? Int32, let port = args[1] as? Int32,
+                  let root = args[2] as? String, let paths = args[3] as? [String] else { throw BridgeFailure.invalid }
+            return BundledTools.matchingOwner(pid: pid, port: port, root: root, candidates: paths) ?? ""
         case "check":
             guard let args = call.arguments as? [Any], args.count == 3,
                   let pid = args[0] as? Int32, let port = args[1] as? Int32,

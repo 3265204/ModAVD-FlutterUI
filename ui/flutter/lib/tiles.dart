@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:fluent_ui/fluent_ui.dart';
 
+import 'backend.dart' show Backend;
 import 'brand.dart';
 import 'domain/instance_state.dart';
 import 'domain/instance_target.dart';
@@ -136,7 +137,7 @@ class _InstanceTileState extends State<_InstanceTile>
   String? _frame;
   Timer? _timer;
   int _failures = 0;
-  Completer<void>? _cancel;
+  Completer<void>? _cancel, _manualCancel;
   _PreviewState _state = _PreviewState.waiting;
   final _menu = FlyoutController();
   bool _routeCurrent = true;
@@ -293,6 +294,8 @@ class _InstanceTileState extends State<_InstanceTile>
 
   void _reset() {
     _pauseFrames();
+    _manualCancel?.complete();
+    _manualCancel = null;
     _discardDecoded();
     _encoded = null;
     _taken = null;
@@ -445,10 +448,12 @@ class _InstanceTileState extends State<_InstanceTile>
           _manual);
   Future<void> _captureOnce() async {
     if (!_canCapture || _captureBusy) return;
+    final cancel = _manualCancel = Completer<void>();
     final target = InstanceTarget.capture(widget.session, widget.item);
     final revision = widget.revision;
     bool current() =>
         mounted &&
+        !cancel.isCompleted &&
         widget.revision == revision &&
         target.matches(
           widget.manager.sessionKey,
@@ -460,8 +465,9 @@ class _InstanceTileState extends State<_InstanceTile>
       _captureError = null;
     });
     try {
-      final pixels = await widget.manager.captureManually(
-        widget.item['index'] as int,
+      final pixels = await runZoned(
+        () => widget.manager.captureManually(widget.item['index'] as int),
+        zoneValues: {Backend.pageReadCancellation: cancel.future},
       );
       if (current() && _canCapture) {
         if (widget.manager.viewSuspended.value) {
@@ -479,6 +485,7 @@ class _InstanceTileState extends State<_InstanceTile>
         }
       }
     } finally {
+      if (identical(_manualCancel, cancel)) _manualCancel = null;
       if (mounted && current()) {
         if (widget.manager.viewSuspended.value) {
           _captureBusy = false;

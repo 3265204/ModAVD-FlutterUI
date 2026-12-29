@@ -667,11 +667,19 @@ extension InstancePage on ShellState {
 
   Future<void> captureInstanceScreenshot(Json x) async {
     final index = x['index'] as int;
+    final page = _paneAbort;
     Uint8List? pixels;
     final ok = await run(() async {
-      pixels = await m.captureManually(index);
+      try {
+        pixels = await runZoned(
+          () => m.captureManually(index),
+          zoneValues: {Backend.pageReadCancellation: page.future},
+        );
+      } on Object {
+        if (!page.isCompleted) rethrow;
+      }
     }, key: 'capture-$index');
-    if (!ok || pixels == null || !mounted) return;
+    if (!ok || page.isCompleted || pixels == null || !mounted) return;
     await showManagerDialog<void>(
       context: context,
       builder: (dialog) => ManagerDialog(

@@ -203,7 +203,7 @@ class _FixtureBackend extends Backend {
   @override
   Future<PreviewFrame> galleryFrame(
     int index,
-    Future<void> canceled, {
+    Future<void>? canceled, {
     String? after,
   }) async => (png: null, frame: null);
 

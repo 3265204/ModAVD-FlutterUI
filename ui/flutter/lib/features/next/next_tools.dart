@@ -64,7 +64,7 @@ extension NextTools on ShellState {
 
     return [
       commands([
-        if (offline)
+        if (offline && m.gameSessions)
           button(
             strings.nextMacNewWindow,
             () => invoke((a) async {
@@ -72,7 +72,7 @@ extension NextTools on ShellState {
               await a.window();
             }),
           ),
-        if (!offline) ...[
+        if (!offline && m.gameSessions) ...[
           button(
             strings.nextMacShow,
             ready ? () => invoke((a) => a.window()) : null,
@@ -90,11 +90,12 @@ extension NextTools on ShellState {
                 ? () => invoke((a) => a.window(detach: true))
                 : null,
           ),
+        ],
+        if (!offline)
           button(
             strings.nextMacAndroid,
             ready ? () => invoke((a) => a.openSettings()) : null,
           ),
-        ],
         button(strings.nextMacGames, () => _showInstanceTab(x, DeviceTab.apps)),
       ]),
       line(
@@ -273,7 +274,7 @@ extension NextTools on ShellState {
                     context: context,
                     builder: (_) => GamePicker(
                       item: x,
-                      windows: allowed(x, 'boot'),
+                      windows: m.gameSessions,
                       newPackage:
                           m.info['install_new_package'] == true &&
                           created.isNotEmpty,
@@ -282,7 +283,7 @@ extension NextTools on ShellState {
                 : GameRequest.existing(
                     shortcut.target,
                     shortcut.label,
-                    window: shortcut.window && allowed(x, 'boot'),
+                    window: shortcut.window && m.gameSessions,
                   );
             if (request == null || !action.current) return;
             if (await _rootId() != device.root) {

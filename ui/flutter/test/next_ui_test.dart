@@ -170,13 +170,40 @@ void main() {
       expect(files.games(), isEmpty);
       final stored = File(p.join(root.path, 'games.json'));
       expect(jsonDecode(stored.readAsStringSync()), {'games': []});
-      for (final bad in ['{', '[]', '{}', '{"games":[{}]}']) {
+      for (final bad in ['{', '[]', '{}', '{"games":{}}']) {
         stored.writeAsStringSync(bad);
         expect(() => files.changeGame(game), throwsFormatException);
         expect(stored.readAsStringSync(), bad);
       }
     },
   );
+
+  test('one invalid shortcut cannot block reading or editing other games', () {
+    const id = (root: '1:42', index: 3, created: 'first');
+    const good = GameShortcut(id, 'com.example.game', 'First');
+    const other = GameShortcut(id, 'com.example.other', 'Other');
+    final stored = File(p.join(root.path, 'games.json'));
+    final raw = jsonEncode({
+      'games': [
+        null,
+        {},
+        good.toJson(),
+        3,
+        {'target': '../bad'},
+      ],
+    });
+    stored.writeAsStringSync(raw);
+    expect(files.games().single.target, good.target);
+    expect(stored.readAsStringSync(), raw);
+    files.changeGame(other);
+    expect(files.games().map((g) => g.target), [other.target, good.target]);
+    files.changeGame(good, remove: true);
+    expect(files.games().single.target, other.target);
+    stored.writeAsStringSync('{"games":[{}]}');
+    expect(files.games(), isEmpty);
+    files.changeGame(good);
+    expect(files.games().single.target, good.target);
+  });
 
   test(
     'unrecognized apps and ambiguous package targets never grant an installation',

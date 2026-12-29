@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:modavd_fluent/backend.dart';
 import 'package:modavd_fluent/model.dart';
 
@@ -402,6 +403,35 @@ void main() {
       await s2Feed?.close();
     },
   );
+
+  test('leaving a page aborts its pending manual macOS screenshot', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final client = Backend.forLoopback(
+      Session.parse(root, state(server.port), windows: true),
+      () async => true,
+    );
+    addTearDown(() async {
+      client.close();
+      await server.close(force: true);
+    });
+    final page = Completer<void>();
+    final pending = Completer<void>();
+    server.listen((req) {
+      expect(req.uri.path, '/api/instances/2/screenshot');
+      pending.complete();
+    });
+    final result = runZoned(
+      () => client.captureManually(2),
+      zoneValues: {Backend.pageReadCancellation: page.future},
+    );
+    final check = expectLater(
+      result,
+      throwsA(isA<http.RequestAbortedException>()),
+    );
+    await pending.future.timeout(const Duration(seconds: 2));
+    page.complete();
+    await check.timeout(const Duration(seconds: 2));
+  }, skip: !Platform.isMacOS);
 
   test(
     'tile PNG request is authenticated, capped and opt-in for a specific instance',

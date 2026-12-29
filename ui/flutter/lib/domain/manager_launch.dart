@@ -29,8 +29,20 @@ final class ManagerLaunch {
     return 'modavd-gui';
   }
 
-  /// Official macOS components keep the HTTP manager in the app bundle
-  /// and `tools`. A local developer root can instead have a bare ModAVD.
+  /// Launch order is only a preference. Either official binary may already
+  /// own the HTTP listener. A final symlink is never a manager binary.
+  static Iterable<String> macCandidates(String root) =>
+      [
+        _posix.join(root, 'ModAVD'),
+        _posix.join(root, 'ModAVD.app', 'Contents', 'MacOS', 'ModAVD'),
+        _posix.join(root, 'tools', 'modavd-manager'),
+        _posix.join(root, '.modavd-manager.noindex', 'ModAVD'),
+      ].where(
+        (p) =>
+            FileSystemEntity.typeSync(p, followLinks: false) ==
+            FileSystemEntityType.file,
+      );
+
   static String executablePath(
     String root, {
     required bool windows,
@@ -41,20 +53,7 @@ final class ManagerLaunch {
       root,
       managerExecutableName(windows: windows, macOS: macOS),
     );
-    if (!windows && macOS) {
-      for (final path in [
-        primary,
-        ctx.join(root, 'ModAVD.app', 'Contents', 'MacOS', 'ModAVD'),
-        ctx.join(root, 'tools', 'modavd-manager'),
-        // An explicit workspace link to the current user's private pair.
-        ctx.join(root, '.modavd-manager.noindex', 'ModAVD'),
-      ]) {
-        if (FileSystemEntity.typeSync(path, followLinks: false) ==
-            FileSystemEntityType.file) {
-          return path;
-        }
-      }
-    }
+    if (!windows && macOS) return macCandidates(root).firstOrNull ?? primary;
     return primary;
   }
 

@@ -34,7 +34,9 @@ class Session {
   final String root;
   final int pid, port;
   final String _token;
-  final String _ownerImagePath;
+  // macOS binds to one verified executable on first discovery. Subsequent
+  // requests must still belong to that exact image, even in a mixed layout.
+  String? _ownerImagePath;
   Session._(this.root, this.pid, this.port, this._token, this._ownerImagePath);
 
   static final win = paths.Context(style: paths.Style.windows);
@@ -103,14 +105,11 @@ class Session {
     return null;
   }
 
-  static String _ownerExeFor(String root, {bool? windows, bool? macOS}) {
+  static String? _ownerExeFor(String root, {bool? windows, bool? macOS}) {
     final isWin = windows ?? Platform.isWindows;
     final isMac = macOS ?? Platform.isMacOS;
-    final exe = ManagerLaunch.executablePath(
-      root,
-      windows: isWin,
-      macOS: isMac,
-    );
+    if (!isWin && isMac) return null;
+    final exe = ManagerLaunch.executablePath(root, windows: isWin);
     if (!isWin) {
       try {
         return File(exe).resolveSymbolicLinksSync();
@@ -161,7 +160,7 @@ class Session {
   static Session _parse(
     String root,
     Json state,
-    String ownerImagePath, {
+    String? ownerImagePath, {
     bool? windows,
   }) {
     final pid = state['pid'], port = state['port'], token = state['token'];
@@ -181,11 +180,23 @@ class Session {
   }
 
   Future<bool> validOwner() async {
+    const owner = MethodChannel('modavd/owner');
     try {
-      return (await const MethodChannel(
-            'modavd/owner',
-          ).invokeMethod<bool>('check', [pid, port, _ownerImagePath])) ==
-          true;
+      final image = _ownerImagePath;
+      if (image != null) {
+        return await owner.invokeMethod<bool>('check', [pid, port, image]) ==
+            true;
+      }
+      final candidates = ManagerLaunch.macCandidates(root).toList();
+      if (candidates.isEmpty) return false;
+      final match = await owner.invokeMethod<String>('match', [
+        pid,
+        port,
+        root,
+        candidates,
+      ]);
+      if (match == null || !posix.isAbsolute(match)) return false;
+      return (_ownerImagePath ??= match) == match;
     } on MissingPluginException {
       return false;
     } on PlatformException {
@@ -528,13 +539,13 @@ class Backend {
   }
 
   /// A bounded, cancellable PNG for the visible tile. No arbitrary URLs or ADB.
-  Future<Uint8List> thumbnail(int index, Future<void> canceled) async =>
+  Future<Uint8List> thumbnail(int index, Future<void>? canceled) async =>
       (await galleryFrame(index, canceled)).png ??
       (throw const Problem.local(ManagerFault.frameUnchanged));
 
   Future<PreviewFrame> galleryFrame(
     int index,
-    Future<void> canceled, {
+    Future<void>? canceled, {
     String? after,
   }) async {
     if (index < 0) throw const Problem.local(ManagerFault.invalidInstanceId);
@@ -548,7 +559,9 @@ class Backend {
           '/instances/$index/screenshot',
           after == null ? null : {'after': after},
         ),
-        abortTrigger: Future.any([canceled, timeout.future]),
+        abortTrigger: canceled == null
+            ? timeout.future
+            : Future.any([canceled, timeout.future]),
       );
       req.headers['Accept'] = 'image/png';
       final res = await _send(req);

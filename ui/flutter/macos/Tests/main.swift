@@ -21,6 +21,18 @@ func checkListener() throws {
     }
     let port = Int32(UInt16(bigEndian: address.sin_port))
     let executable = try canonicalNode(URL(fileURLWithPath: CommandLine.arguments[0])).path
+    let root = URL(fileURLWithPath: executable).deletingLastPathComponent().deletingLastPathComponent()
+    let app = root.appendingPathComponent("ModAVD.app/Contents/MacOS/ModAVD").path
+    let candidates = [app, executable]
+    try check(FileManager.default.fileExists(atPath: app), "primary app fixture")
+    try check(BundledTools.matchingOwner(pid: getpid(), port: port, root: root.path,
+                                         candidates: candidates) == executable, "secondary manager owns listener")
+    try check(BundledTools.matchingOwner(pid: getpid(), port: port, root: root.path,
+                                         candidates: [app]) == nil, "unrelated primary")
+    try check(BundledTools.matchingOwner(pid: getpid(), port: port, root: root.path + "/tools",
+                                         candidates: candidates) == nil, "wrong root")
+    try check(try BundledTools.prepare(root: root.path, executable: executable) == ["executable": executable],
+              "official tools manager is headless")
     try check(managerOwner(getpid(), port, executable), "loopback owner")
     try check(!managerOwner(getpid(), port + 1, executable), "wrong port")
     try check(!managerOwner(getpid(), port, "/bin/sh"), "wrong executable")

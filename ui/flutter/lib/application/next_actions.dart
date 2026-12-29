@@ -51,44 +51,21 @@ final class NextActions {
     if (task.kind != kind || task.instance != target.index) {
       throw Problem(strings.taskNotAcknowledged);
     }
-    final done = Completer<JobSnapshot>();
-    var listening = true;
-    void update() {
-      if (!listening || done.isCompleted) return;
-      if (!current) {
-        done.completeError(
-          const Problem.local(ManagerFault.instanceTargetChanged),
-        );
-        return;
-      }
-      final row = manager.jobs.where((j) => j['id'] == task.id).firstOrNull;
-      final latest = row == null ? task : JobSnapshot(row);
-      if (!latest.active) done.complete(latest);
-    }
-
-    manager.addListener(update);
-    unawaited(page.future.then((_) => update()));
+    final JobSnapshot job;
     try {
-      update();
-      final job = await done.future.timeout(
-        const Duration(minutes: 15),
-        onTimeout: () => throw Problem(strings.nextMacTimeout),
-      );
-      _check();
-      if (job.state != JobState.completed || job.launchFailed) {
-        final error = obj(job.raw['error']);
-        throw Problem(switch (obj(error['details'])['reason']) {
-          'package_mismatch' => strings.nextMacWrongPackage,
-          'package_already_installed' => strings.nextMacExistsPackage,
-          _ =>
-            error['message'] is String
-                ? fault(error)
-                : strings.nextMacGameError,
-        });
-      }
-    } finally {
-      listening = false;
-      manager.removeListener(update);
+      job = await manager.waitForJob(task, cancel: page.future);
+    } on TimeoutException {
+      throw Problem(strings.nextMacTimeout);
+    }
+    _check();
+    if (job.state != JobState.completed || job.launchFailed) {
+      final error = obj(job.raw['error']);
+      throw Problem(switch (obj(error['details'])['reason']) {
+        'package_mismatch' => strings.nextMacWrongPackage,
+        'package_already_installed' => strings.nextMacExistsPackage,
+        _ =>
+          error['message'] is String ? fault(error) : strings.nextMacGameError,
+      });
     }
   }
 
@@ -108,7 +85,8 @@ final class NextActions {
 
   Future<void> window({bool hide = false, bool detach = false}) async {
     final fresh = await verify();
-    if (hide && obj(fresh['engine_caps'])['window_hide'] != true) {
+    if (!manager.gameSessions ||
+        (hide && obj(fresh['engine_caps'])['window_hide'] != true)) {
       throw Problem(strings.nextMacUnsupported);
     }
     await actions.submit(
@@ -152,9 +130,11 @@ final class NextActions {
     if (row['running'] == false && row['status'] == 'offline') {
       await start();
     }
-    if (!await _installed(request.package)) {
-      final path = request.apk, game = request.source;
-      if (path == null || game == null) {
+    // /packages is a filtered inventory, not a launchability check.
+    final game = request.source;
+    if (game != null && !await _installed(game.package)) {
+      final path = request.apk;
+      if (path == null) {
         throw Problem(strings.nextMacNeedsInstall);
       }
       if (manager.info['install_new_package'] != true ||
@@ -180,7 +160,7 @@ final class NextActions {
         throw Problem(strings.nextMacQuery);
       }
     }
-    if (request.window) await window();
+    if (request.window && manager.gameSessions) await window();
     await _launch(request.target, strings.nextMacGameError);
     return true;
   }

@@ -48,10 +48,16 @@ def maa(target):
 def native_tests():
     with tempfile.TemporaryDirectory() as work:
         folder = Path(work)
-        helper, tests = folder / "maa-adb", folder / "native-tests"
+        helper, tests = folder / "maa-adb", folder / "tools/modavd-manager"
+        tests.parent.mkdir()
         maa(helper)
+        primary = folder / "ModAVD.app/Contents/MacOS/ModAVD"
+        primary.parent.mkdir(parents=True)
+        shutil.copy2(helper, primary)
         compile_swift([*shared(), SWIFT / "Runner/MaaExport.swift", SWIFT / "Runner/PlayCover.swift",
-                       SWIFT / "Tests/main.swift"], tests, "-import-objc-header", SWIFT / "Runner/Owner.h")
+                       SWIFT / "Runner/BundledTools.swift", SWIFT / "Tests/main.swift"], tests,
+                      "-import-objc-header", SWIFT / "Runner/Owner.h")
+        sign(tests, "org.modavd.manager-cli")
         subprocess.run([tests, helper], check=True)
 
 

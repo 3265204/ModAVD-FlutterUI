@@ -15,6 +15,20 @@ enum BundledTools {
         return helper
     }
 
+    /// A manually started manager need not be the first launch candidate.
+    /// Verify the matching role once, then pin its canonical path for later requests.
+    static func matchingOwner(pid: Int32, port: Int32, root: String, candidates: [String]) -> String? {
+        guard root.hasPrefix("/"), !root.utf8.contains(0) else { return nil }
+        for path in candidates where path.hasPrefix("/") && !path.utf8.contains(0) {
+            guard let binary = try? canonicalNode(URL(fileURLWithPath: path)),
+                  managerOwner(pid, port, binary.path),
+                  let binding = try? prepare(root: root, executable: path),
+                  binding["executable"] == binary.path else { continue }
+            return binary.path
+        }
+        return nil
+    }
+
     static func prepare(root: String, executable: String) throws -> [String: String] {
         let folder = try canonicalNode(URL(fileURLWithPath: root, isDirectory: true), directory: true)
         let binary = try canonicalNode(URL(fileURLWithPath: executable))

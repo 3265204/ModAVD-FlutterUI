@@ -44,6 +44,8 @@ class _Device {
   Json row = instance();
   bool installed = false, cached = false, hold = false;
   String? refused;
+  String launchTarget = source.package;
+  bool missing = false;
   Json? job;
   int checks = 0;
   NextActions get action => NextActions(manager, row, strings, page);
@@ -90,6 +92,7 @@ class _Device {
           'api_version': 1,
           'root': {'root': root},
           'install_new_package': true,
+          'game_sessions': true,
         });
       case '/api/theme':
       case '/api/locale':
@@ -159,10 +162,10 @@ class _Device {
         await feed.flush();
         return;
       case '$route/launch':
-        expect(jsonDecode(body), {'app': source.package});
+        expect(jsonDecode(body), {'app': launchTarget});
         send({
           'instance': row,
-          'app': {'ok': true},
+          'app': {'ok': !missing, if (missing) 'code': 'app_not_installed'},
         });
       case '$route/window':
       case '$route/window/hide':
@@ -222,6 +225,71 @@ void main() {
         'POST $route/install-new/${source.package}',
         'POST $route/launch',
       ]);
+    },
+  );
+
+  for (final target in [
+    'com.android.settings/.Settings',
+    'com.android.vending',
+    source.package,
+  ]) {
+    test(
+      'launch $target directly without consulting the filtered package list',
+      () async {
+        device.launchTarget = target;
+        device.cached = true;
+        final choice = GameRequest.existing(target, 'Saved', window: false);
+        expect(
+          await device.action.play(
+            choice,
+            confirmInstall: (_) async => fail('unexpected install'),
+          ),
+          isTrue,
+        );
+        expect(device.checks, 0);
+        expect(device.writes, ['POST $route/launch']);
+      },
+    );
+  }
+
+  test(
+    'a missing existing app never triggers an install or a saved shortcut',
+    () async {
+      device.missing = true;
+      await expectLater(
+        device.action.play(
+          GameRequest.existing(source.package, 'Missing', window: false),
+          confirmInstall: yes,
+        ),
+        throwsA(
+          isA<Problem>().having(
+            (e) => e.message,
+            'launch error',
+            device.strings.nextMacGameError,
+          ),
+        ),
+      );
+      expect(device.checks, 0);
+      expect(device.writes, ['POST $route/launch']);
+    },
+  );
+
+  test(
+    'a headless manager can launch a saved windowed game without a display',
+    () async {
+      device.manager.info.remove('game_sessions');
+      final action = device.action;
+      await expectLater(action.window(), throwsA(isA<Problem>()));
+      await expectLater(action.window(detach: true), throwsA(isA<Problem>()));
+      await expectLater(action.window(hide: true), throwsA(isA<Problem>()));
+      expect(
+        await action.play(
+          GameRequest.existing(source.package, 'Saved', window: true),
+          confirmInstall: yes,
+        ),
+        isTrue,
+      );
+      expect(device.writes, ['POST $route/launch']);
     },
   );
 

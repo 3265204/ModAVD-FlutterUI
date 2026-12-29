@@ -209,11 +209,7 @@ final class ClientFiles {
     if (data == null) return [];
     final entries = data['games'];
     if (entries is! List) throw const FormatException('Expected a list');
-    return [
-      for (final entry in entries)
-        GameShortcut.parse(obj(entry)) ??
-            (throw const FormatException('Invalid shortcut')),
-    ];
+    return [for (final entry in entries) ?GameShortcut.parse(obj(entry))];
   }
 
   void changeGame(GameShortcut shortcut, {bool remove = false}) {

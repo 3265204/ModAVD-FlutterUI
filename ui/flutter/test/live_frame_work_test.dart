@@ -61,7 +61,7 @@ class _ScreenFrames extends Backend {
   @override
   Future<PreviewFrame> galleryFrame(
     int index,
-    Future<void> canceled, {
+    Future<void>? canceled, {
     String? after,
   }) async {
     requests.add(after);
