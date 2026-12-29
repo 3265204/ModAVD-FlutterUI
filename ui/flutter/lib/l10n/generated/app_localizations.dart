@@ -3076,6 +3076,48 @@ abstract class AppLocalizations {
   /// **'Customize settings'**
   String get customizeResources;
 
+  /// No description provided for @gameRateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Android game frame rate'**
+  String get gameRateTitle;
+
+  /// No description provided for @gameRatePolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'At startup, Android’s default game cap is removed. The selected refresh rate and any in-game limits still apply.'**
+  String get gameRatePolicy;
+
+  /// No description provided for @gameRateDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Android’s default cap is off. Games may still limit their own frame rate.'**
+  String get gameRateDisabled;
+
+  /// No description provided for @gameRateDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Android’s default game cap is on. Manager will try again on the next cold boot.'**
+  String get gameRateDefault;
+
+  /// No description provided for @gameRateUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Android game cap unconfirmed'**
+  String get gameRateUnknown;
+
+  /// No description provided for @gameRateUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Game cap status is unavailable on this Android version.'**
+  String get gameRateUnsupported;
+
+  /// No description provided for @gameRateActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active render rate {value} Hz'**
+  String gameRateActive(String value);
+
   /// No description provided for @refreshTarget.
   ///
   /// In en, this message translates to:

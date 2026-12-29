@@ -1610,6 +1610,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get customizeResources => '自定义配置';
 
   @override
+  String get gameRateTitle => 'Android 游戏帧率';
+
+  @override
+  String get gameRatePolicy => '启动时自动解除 Android 默认游戏限帧，沿用所选刷新率。游戏可自行限帧。';
+
+  @override
+  String get gameRateDisabled => '系统默认限帧已解除。游戏仍可自行限帧。';
+
+  @override
+  String get gameRateDefault => '系统默认限帧仍开启。下次冷启动时会重试。';
+
+  @override
+  String get gameRateUnknown => '未确认系统限帧状态';
+
+  @override
+  String get gameRateUnsupported => '此 Android 版本不支持查询游戏限帧。';
+
+  @override
+  String gameRateActive(String value) {
+    return '当前渲染刷新率 $value Hz';
+  }
+
+  @override
   String get refreshTarget => '目标刷新率';
 
   @override

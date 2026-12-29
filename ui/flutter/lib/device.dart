@@ -130,6 +130,10 @@ extension Device on ShellState {
                         if (mounted) notice(strings.addressCopied);
                       }, key: 'copy-adb'),
               ),
+              if (Platform.isLinux &&
+                  x['engine'] == 'next' &&
+                  allowed(x, 'game_rate'))
+                _gameRate(x, route, booted && running),
               if (val(x['creation_error']).isNotEmpty)
                 strip(safe(x['creation_error']), bad),
               title(strings.instanceActions),
@@ -498,6 +502,50 @@ extension Device on ShellState {
       action: button(strings.view, online ? () => packages(route) : null),
     ),
   ];
+  Widget _gameRate(Json x, String route, bool online) {
+    if (!online || !m.live || m.expired) {
+      return line(
+        WindowsIcons.speed_high,
+        strings.gameRateTitle,
+        online ? strings.gameRateUnknown : strings.gameRatePolicy,
+      );
+    }
+    final path = '$route/game-rate';
+    final cacheKey = "$path/${x['pid']}";
+    return remote(
+      cacheKey,
+      () async {
+        try {
+          return await m.api.get(path);
+        } on Problem {
+          return <String, dynamic>{};
+        }
+      },
+      (value) {
+        final valid = value['index'] == x['index'];
+        final rate = valid ? value['active_hz'] : null;
+        final status = switch (valid ? value['state'] : null) {
+          'disabled' => strings.gameRateDisabled,
+          'default' => strings.gameRateDefault,
+          'unsupported' => strings.gameRateUnsupported,
+          _ => strings.gameRateUnknown,
+        };
+        return line(
+          WindowsIcons.speed_high,
+          strings.gameRateTitle,
+          [
+            if (rate is num && rate.isFinite && rate > 0 && rate <= 1001)
+              strings.gameRateActive(
+                rate.toStringAsFixed(rate % 1 == 0 ? 0 : 3),
+              ),
+            status,
+          ].join(' · '),
+          action: button(strings.refresh, () => refreshRemote(cacheKey)),
+        );
+      },
+    );
+  }
+
   Future<void> packages(String route) async {
     await run(() async {
       final packages = rows((await m.api.get('$route/packages'))['packages']);

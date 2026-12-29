@@ -921,6 +921,20 @@
   },
   "performance": "Performance",
   "customizeResources": "Customize settings",
+  "gameRateTitle": "Android game frame rate",
+  "gameRatePolicy": "At startup, Android’s default game cap is removed. The selected refresh rate and any in-game limits still apply.",
+  "gameRateDisabled": "Android’s default cap is off. Games may still limit their own frame rate.",
+  "gameRateDefault": "Android’s default game cap is on. Manager will try again on the next cold boot.",
+  "gameRateUnknown": "Android game cap unconfirmed",
+  "gameRateUnsupported": "Game cap status is unavailable on this Android version.",
+  "gameRateActive": "Active render rate {value} Hz",
+  "@gameRateActive": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "refreshTarget": "Target refresh rate",
   "resourceRange": "Enter a whole number between {low} and {high} for {label}.",
   "@resourceRange": {
