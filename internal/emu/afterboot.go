@@ -494,8 +494,16 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 	if stock {
 		refresh := func() {
 			attempted, ok := mode.stockRefresh(ctx, inst, r.FirstBoot, m.guestTune())
-			if attempted && !ok && ctx.Err() == nil {
+			if !attempted || ctx.Err() != nil {
+				return
+			}
+			if !ok {
 				m.Log.Warnf("实例 %d 未能同步 Android 刷新率，下次开机重试", i)
+			}
+			// A restart inside Android is not a new emulator boot. It must
+			// not apply a game preference saved for the next cold boot.
+			if mode != setupNextRebooted && supportsGamePerformance(inst) {
+				m.syncGamePerformance(ctx, inst, ok)
 			}
 		}
 		steps, tail = nil, []func(){firstBoot, orient, refresh}
@@ -655,4 +663,14 @@ func lastNonEmptyLine(out string) string {
 
 func orText(s, def string) string {
 	return contract.OrText(s, def)
+}
+
+func (m *Manager) syncGamePerformance(ctx context.Context, inst *avd.Instance, refreshed bool) {
+	changed, restored, ok := m.guestTune().SyncGamePerformance(ctx, inst, refreshed)
+	if !ok && ctx.Err() == nil {
+		m.Log.Warnf("实例 %d 部分游戏模式未能同步，下次开机重试", inst.Index)
+	}
+	if changed+restored > 0 {
+		m.Log.Infof("实例 %d 已为 %d 个游戏开启性能模式，为 %d 个游戏恢复标准模式", inst.Index, changed, restored)
+	}
 }

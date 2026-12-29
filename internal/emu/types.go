@@ -37,6 +37,7 @@ type Screencap struct {
 
 type InstanceConfig struct {
 	avd.DeviceNames
+	GamePerformance *bool  `json:"game_performance,omitempty"`
 	ShowWindowFPS   bool   `json:"show_window_fps"`
 	GraphicsBackend string `json:"graphics_backend,omitempty"`
 	DeviceProfile   string `json:"device_profile,omitempty"`
@@ -248,6 +249,7 @@ type CreateRequest struct {
 
 type UpdateRequest struct {
 	avd.DeviceNames
+	GamePerformance *bool
 	ShowWindowFPS   *bool
 	GraphicsBackend *string
 	DeviceProfile   *string

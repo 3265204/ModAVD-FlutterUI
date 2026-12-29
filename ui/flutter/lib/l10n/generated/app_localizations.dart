@@ -95,6 +95,18 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @gamePerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Game performance mode'**
+  String get gamePerformance;
+
+  /// No description provided for @gamePerformanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Above 60 Hz, switch supported games from standard to performance mode at boot. Turn this off or select 60 Hz or less and restart to restore standard mode. Games can still cap their own frame rate.'**
+  String get gamePerformanceHint;
+
   /// No description provided for @captureUnavailable.
   ///
   /// In en, this message translates to:

@@ -485,9 +485,11 @@ func TestCLIBackendDelegatesAllSubcommands(t *testing.T) {
 	gpu, clear := "Adreno (TM) 840", ""
 	sound := avd.SoundWindow
 	bossKey := "--fps"
+	gameMode := false
 	if up, err := b.Update(ctx, 2, emu.UpdateRequest{
 		DPI:                     &dpi,
 		DataDiskAuto:            true,
+		GamePerformance:         &gameMode,
 		ShowWindowFPS:           &showFPS,
 		DeviceProfile:           &prof,
 		DeviceNames:             avd.DeviceNames{GLRenderer: &gpu, SoCModel: &clear},
@@ -497,7 +499,7 @@ func TestCLIBackendDelegatesAllSubcommands(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("Update = %v", err)
 	} else {
-		for _, want := range []string{"--dpi=auto", "--data-gb=auto", "--show-window-fps=on", "--device-profile=pixel", "--gl-renderer=Adreno (TM) 840", "--soc-model=", "--smart-memory-optimization=off", "--sound=window", "--boss-key=--fps"} {
+		for _, want := range []string{"--dpi=auto", "--data-gb=auto", "--game-performance=off", "--show-window-fps=on", "--device-profile=pixel", "--gl-renderer=Adreno (TM) 840", "--soc-model=", "--smart-memory-optimization=off", "--sound=window", "--boss-key=--fps"} {
 			if !strings.Contains(up.Instance.Title, want) {
 				t.Fatalf("Update args %q missing %q", up.Instance.Title, want)
 			}

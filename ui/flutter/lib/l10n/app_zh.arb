@@ -1,5 +1,7 @@
 {
   "@@locale": "zh",
+  "gamePerformance": "游戏性能模式",
+  "gamePerformanceHint": "高于 60 Hz 时，开机会为支持的游戏从标准模式切到性能模式。关闭或调回 60 Hz 及以下后再开机可恢复。游戏自身的帧率限制仍有效。",
   "captureUnavailable": "没有可用于此实例的本机手动截图连接。",
   "captureNotVerified": "无法确认此实例的专用 ADB 连接，未抓取画面。",
   "adbOwnerMissing": "没有找到该安装目录自己的回环 ADB 服务。",
