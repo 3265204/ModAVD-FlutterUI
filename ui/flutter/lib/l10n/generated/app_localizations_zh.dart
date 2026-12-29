@@ -1620,6 +1620,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get performance => '性能';
 
   @override
+  String allowExtendedCpu(int count) {
+    return '允许超过 $count 核';
+  }
+
+  @override
+  String cpuReturnToStandard(int count) {
+    return '关闭后将选用 $count 核，保存并冷启动后生效。';
+  }
+
+  @override
+  String get cpuColdBoot =>
+      '开启后可在自定义性能中拖动 CPU 滑杆选择更多核数。保存并冷启动后生效。增加核数可能加重调度开销。';
+
+  @override
   String get customizeResources => '自定义配置';
 
   @override

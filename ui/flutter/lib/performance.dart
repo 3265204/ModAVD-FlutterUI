@@ -81,6 +81,8 @@ class PerformancePicker extends StatelessWidget {
     required this.limits,
     required this.onMode,
     required this.onTune,
+    this.extendedCpu = false,
+    this.onExtendedCpu,
     this.fpsInvalid = false,
     this.onFpsSelected,
     this.layerReadout,
@@ -95,6 +97,8 @@ class PerformancePicker extends StatelessWidget {
   final EngineResources limits;
   final ValueChanged<PerformanceMode> onMode;
   final ValueChanged<PerformancePlan> onTune;
+  final bool extendedCpu;
+  final ValueChanged<bool>? onExtendedCpu;
   final bool fpsInvalid;
   final VoidCallback? onFpsSelected;
   final Widget? layerReadout;
@@ -104,7 +108,9 @@ class PerformancePicker extends StatelessWidget {
   final ValueChanged<bool>? onSmartMemory;
   final AdvancedSettingsBuilder? advanced;
 
-  bool get hasAdvancedSettings => advanced != null;
+  bool get hasAdvancedSettings => limits.hasExtendedCpu || advanced != null;
+
+  /// Advanced and standard controls share the same performance draft.
   Widget get advancedSettings =>
       Builder(builder: (context) => _build(context, showAdvanced: true));
 
@@ -182,6 +188,11 @@ class PerformancePicker extends StatelessWidget {
               )
             : null,
       );
+    }
+
+    void setCpu(int cpu) {
+      if (mode != PerformanceMode.custom) onMode(PerformanceMode.custom);
+      onTune((cpu: cpu, ram: selected.ram, fps: selected.fps));
     }
 
     void setRam(int ram) =>
@@ -311,7 +322,69 @@ class PerformancePicker extends StatelessWidget {
             );
           }
 
-          if (showAdvanced) return advanced!(row);
+          final standard = limits.standardCpu;
+          final extended =
+              limits.hasExtendedCpu &&
+              (extendedCpu ||
+                  selected.cpu > EngineResources.standardMax ||
+                  standard == null);
+          if (showAdvanced) {
+            if (!limits.hasExtendedCpu) return advanced!(row);
+            final label = strings.allowExtendedCpu(EngineResources.standardMax);
+            final shortcuts = limits.cpu.choices.where(
+              (value) => value > EngineResources.standardMax,
+            );
+            final cpuPanel = panel(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  row(
+                    label,
+                    Semantics(
+                      label: label,
+                      child: ToggleSwitch(
+                        key: const ValueKey('extended-cpu'),
+                        checked: extended,
+                        onChanged: standard == null || onExtendedCpu == null
+                            ? null
+                            : (value) {
+                                if (value && mode != PerformanceMode.custom) {
+                                  onMode(PerformanceMode.custom);
+                                }
+                                if (!value && !standard.accepts(selected.cpu)) {
+                                  setCpu(standard.max);
+                                }
+                                onExtendedCpu!(value);
+                              },
+                      ),
+                    ),
+                    hint: standard != null && !standard.accepts(selected.cpu)
+                        ? strings.cpuReturnToStandard(standard.max)
+                        : strings.cpuColdBoot,
+                    toggle: true,
+                  ),
+                  if (extended && shortcuts.isNotEmpty) ...[
+                    divider(),
+                    row(
+                      'CPU',
+                      suggestions(
+                        shortcuts,
+                        selected.cpu,
+                        strings.coreCount,
+                        setCpu,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            );
+            final other = advanced;
+            if (other == null) return cpuPanel;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [cpuPanel, const SizedBox(height: 12), other(row)],
+            );
+          }
 
           final customFields = mode == PerformanceMode.custom
               ? Column(
@@ -323,12 +396,8 @@ class PerformancePicker extends StatelessWidget {
                         'cpu',
                         'CPU',
                         selected.cpu,
-                        limits.cpu,
-                        (v) => onTune((
-                          cpu: v,
-                          ram: selected.ram,
-                          fps: selected.fps,
-                        )),
+                        extended ? limits.cpu : standard ?? limits.cpu,
+                        setCpu,
                         strings.coreCount,
                       ),
                     ),

@@ -8,6 +8,7 @@ package engine
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"modavd/internal/errs"
@@ -390,15 +391,29 @@ func sdkSpec(p root.Platform) Spec {
 	}
 }
 
-// Next resource limits are inclusive. The x86 emulator clamps SMP at six
-// cores; the refresh rate is a request, not a guarantee of delivered frames.
+// Next resource limits are inclusive. A refresh rate is a request, not a
+// guarantee of delivered frames.
 const (
 	NextMinMemoryMB  = 1024
 	NextMaxMemoryMB  = 6144
 	NextMinCPU       = 1
-	NextMaxCPU       = 6
 	NextLegacyMaxFPS = 1000 // Existing exact targets remain valid until explicitly changed.
 )
+
+// NextMaxCPU keeps the existing six-core range even on small hosts.
+// Linux Next Preview reads hw.cpu.ncore directly. The Android 17 x86_64
+// Play kernel supports up to 32 vCPUs. Limit extra cores to the logical
+// processors available to the manager at process startup.
+func NextMaxCPU() int {
+	return nextMaxCPU(hostPlatform, runtime.NumCPU())
+}
+
+func nextMaxCPU(p root.Platform, logical int) int {
+	if !p.Linux() {
+		return 6
+	}
+	return min(32, max(6, logical))
+}
 
 // NextFPSChoices is the ordered set of target refresh rates for new writes.
 var NextFPSChoices = []int{15, 30, 60, 75, 90, 100, 120, 144, 165, 180, 200, 240, 280, 300, 360, 480, 500}

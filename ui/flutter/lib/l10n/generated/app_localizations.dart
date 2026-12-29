@@ -3094,6 +3094,24 @@ abstract class AppLocalizations {
   /// **'Performance'**
   String get performance;
 
+  /// No description provided for @allowExtendedCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow more than {count} CPU cores'**
+  String allowExtendedCpu(int count);
+
+  /// No description provided for @cpuReturnToStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning this off selects {count} cores. Save and cold boot to apply.'**
+  String cpuReturnToStandard(int count);
+
+  /// No description provided for @cpuColdBoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the CPU slider under Custom to choose more cores. Save and cold boot to apply. More cores can increase scheduling overhead.'**
+  String get cpuColdBoot;
+
   /// No description provided for @customizeResources.
   ///
   /// In en, this message translates to:

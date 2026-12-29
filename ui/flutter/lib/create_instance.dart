@@ -395,7 +395,7 @@ extension CreateInstance on ShellState {
     final countBoxKey = GlobalKey<NumberBoxState<int>>();
     var mode = initialMode, count = initialCount;
     var tuned = performancePreset(EngineResources.read(m.info, engine), false);
-    var advanced = false;
+    var advanced = false, extendedCpu = false;
     int? resolution, dpi, disk;
     String? orientation;
     Future<({CreationRequirements? requirements, String? error})> check(
@@ -420,6 +420,20 @@ extension CreateInstance on ShellState {
             _ => performancePreset(limits, false),
           };
           final invalid = performanceError(strings, limits, selected);
+          final picker = PerformancePicker(
+            mode: mode,
+            extendedCpu: extendedCpu,
+            onExtendedCpu: (value) => redrawBatch(() => extendedCpu = value),
+            selected: selected,
+            limits: limits,
+            onMode: (value) => redrawBatch(() {
+              if (value == PerformanceMode.custom) {
+                tuned = selected;
+              }
+              mode = value;
+            }),
+            onTune: (value) => redrawBatch(() => tuned = value),
+          );
           return FutureBuilder(
             future: requirements,
             builder: (context, loading) {
@@ -588,23 +602,17 @@ extension CreateInstance on ShellState {
                           ),
                         ],
                         gap12,
-                        PerformancePicker(
-                          mode: mode,
-                          selected: selected,
-                          limits: limits,
-                          onMode: (value) => redrawBatch(() {
-                            if (value == PerformanceMode.custom) {
-                              tuned = selected;
-                            }
-                            mode = value;
-                          }),
-                          onTune: (value) => redrawBatch(() => tuned = value),
-                        ),
+                        picker,
                         gap12,
                         Semantics(
                           expanded: advanced,
                           child: ManagerExpander(
-                            header: Text(strings.displayAndStorage),
+                            expanded: advanced,
+                            header: Text(
+                              picker.hasAdvancedSettings
+                                  ? strings.advanced
+                                  : strings.displayAndStorage,
+                            ),
                             animationDuration: motion(MotionSpec.disclosure),
                             animationCurve: MotionSpec.unfold,
                             onStateChanged: (value) =>
@@ -612,6 +620,12 @@ extension CreateInstance on ShellState {
                             content: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
+                                if (advanced && picker.hasAdvancedSettings) ...[
+                                  picker.advancedSettings,
+                                  gap12,
+                                  Text(strings.displayAndStorage),
+                                  gap8,
+                                ],
                                 Wrap(
                                   spacing: 12,
                                   runSpacing: 8,
