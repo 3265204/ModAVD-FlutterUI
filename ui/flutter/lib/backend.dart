@@ -3,7 +3,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
@@ -29,34 +28,157 @@ String fault(Json error) => safe(
   ].where((s) => val(s).isNotEmpty).join('\n'),
 );
 
-/// Root-local identity, never a URL supplied by the user or the network.
+/// Root-local identity discovered from ModAVDManager's standardized `ui-*.json`
+/// state files (API v1), never a URL supplied by the user or the network.
 class Session {
   final String root;
   final int pid, port;
   final String _token;
   final String _ownerImagePath;
   Session._(this.root, this.pid, this.port, this._token, this._ownerImagePath);
+
   static final win = paths.Context(style: paths.Style.windows);
   static final posix = paths.Context(style: paths.Style.posix);
-  static String normalize(String path) => Platform.isWindows
-      ? win.normalize(path).toLowerCase()
-      : posix.normalize(path);
-  // Only Windows keys sessions by path. Linux uses the directory's device
-  // and inode via the native rootKey method.
-  static String key(String path) {
-    final identity = win.normalize(path).toLowerCase();
-    return sha256.convert(utf8.encode(identity)).toString().substring(0, 16);
+  static final _stateFilePattern = RegExp(r'^ui-[0-9a-f]{16}\.json$');
+
+  static String normalize(String path, {bool? windows}) {
+    final isWin = windows ?? Platform.isWindows;
+    return isWin ? win.normalize(path).toLowerCase() : posix.normalize(path);
   }
 
-  factory Session.parse(String root, Json state) => Session._parse(
+  /// Compares two ModAVD root paths according to the API v1 contract:
+  /// case-insensitive normalized paths on Windows, and symlink-resolved
+  /// directory identity on POSIX (Linux/macOS).
+  static bool sameRoot(String a, String b, {bool? windows}) {
+    final isWin = windows ?? Platform.isWindows;
+    if (isWin) {
+      return normalize(a, windows: true) == normalize(b, windows: true);
+    }
+    final normA = posix.normalize(a);
+    final normB = posix.normalize(b);
+    if (normA == normB) return true;
+    try {
+      final realA = Directory(normA).resolveSymbolicLinksSync();
+      final realB = Directory(normB).resolveSymbolicLinksSync();
+      return posix.normalize(realA) == posix.normalize(realB);
+    } on FileSystemException {
+      return false;
+    }
+  }
+
+  /// Returns the OS directory where ModAVDManager writes `ui-<16-hex>.json`.
+  static Directory? stateDirectory({
+    bool? windows,
+    bool? linux,
+    bool? macOS,
+    Map<String, String>? environment,
+  }) {
+    final env = environment ?? Platform.environment;
+    final isWin = windows ?? Platform.isWindows;
+    final isLinux = linux ?? Platform.isLinux;
+    final isMac = macOS ?? Platform.isMacOS;
+    if (isWin) {
+      final localAppData = env['LOCALAPPDATA'];
+      if (localAppData == null || localAppData.isEmpty) return null;
+      return Directory(win.join(localAppData, 'ModAVD'));
+    }
+    if (isMac) {
+      final home = env['HOME'];
+      if (home == null || !posix.isAbsolute(home)) return null;
+      return Directory(
+        posix.join(home, 'Library', 'Application Support', 'ModAVD'),
+      );
+    }
+    if (isLinux) {
+      final cacheHome = env['XDG_CACHE_HOME'];
+      final home = env['HOME'];
+      final base = (cacheHome != null && posix.isAbsolute(cacheHome))
+          ? cacheHome
+          : (home != null && posix.isAbsolute(home))
+          ? posix.join(home, '.cache')
+          : null;
+      if (base == null) return null;
+      return Directory(posix.join(base, 'ModAVD'));
+    }
+    return null;
+  }
+
+  static String _ownerExeFor(
+    String root, {
+    bool? windows,
+    bool? macOS,
+  }) {
+    final isWin = windows ?? Platform.isWindows;
+    final isMac = macOS ?? Platform.isMacOS;
+    final ctx = isWin ? win : posix;
+    final exe = ctx.join(
+      root,
+      ManagerLaunch.managerExecutableName(windows: isWin, macOS: isMac),
+    );
+    if (!isWin) {
+      try {
+        return File(exe).resolveSymbolicLinksSync();
+      } on FileSystemException {
+        return exe;
+      }
+    }
+    return exe;
+  }
+
+  factory Session.parse(
+    String root,
+    Json state, {
+    bool? windows,
+    bool? macOS,
+    String? ownerImagePath,
+  }) => Session._parse(
     root,
     state,
-    Platform.isWindows
-        ? win.join(root, 'ModAVD.exe')
-        : posix.join(root, 'modavd-gui'),
+    ownerImagePath ?? _ownerExeFor(root, windows: windows, macOS: macOS),
+    windows: windows,
   );
 
-  static Session _parse(String root, Json state, String ownerImagePath) {
+  /// Parses a state file entry discovered by scanning `ui-*.json`.
+  factory Session.fromState(
+    Json state, {
+    bool? windows,
+    bool? macOS,
+  }) {
+    final rawRoot = state['root'];
+    if (rawRoot is! String || rawRoot.trim().isEmpty) {
+      throw const Problem.local(ManagerFault.sessionRootMismatch);
+    }
+    final isWin = windows ?? Platform.isWindows;
+    final ctx = isWin ? win : posix;
+    final normalizedRoot = ctx.normalize(rawRoot.trim());
+    if (!_isValidRootPath(normalizedRoot, windows: isWin)) {
+      throw const Problem.local(ManagerFault.sessionRootMismatch);
+    }
+    return Session.parse(
+      normalizedRoot,
+      state,
+      windows: isWin,
+      macOS: macOS,
+    );
+  }
+
+  static bool _isValidRootPath(String root, {required bool windows}) {
+    return windows
+        ? (RegExp(r'^[a-zA-Z]:\\').hasMatch(root) &&
+              !root.contains('"') &&
+              !root.contains('\n') &&
+              root.length > 3)
+        : (posix.isAbsolute(root) &&
+              !root.contains('\n') &&
+              root.length > 1);
+  }
+
+  static Session _parse(
+    String root,
+    Json state,
+    String ownerImagePath, {
+    bool? windows,
+  }) {
     final pid = state['pid'], port = state['port'], token = state['token'];
     if (pid is! int ||
         pid <= 0 ||
@@ -65,7 +187,7 @@ class Session {
         port > 65535 ||
         state['url'] != 'http://127.0.0.1:$port/' ||
         state['root'] is! String ||
-        normalize(state['root']) != normalize(root) ||
+        !sameRoot(state['root'] as String, root, windows: windows) ||
         token is! String ||
         !RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(token)) {
       throw const Problem.local(ManagerFault.sessionRootMismatch);
@@ -73,122 +195,144 @@ class Session {
     return Session._(root, pid, port, token, ownerImagePath);
   }
 
-  /// Accepts the packaged parent only: bounded boot v1 from our inherited
-  /// pipe, with the OS parent PID and the executable's own directory.
-  factory Session.managed({
-    required String executable,
-    required int parentPid,
-    required String parentImagePath,
-    required String packet,
-  }) {
-    const failure = Problem.local(ManagerFault.sessionInvalid);
-    final isWindows = !executable.startsWith('/');
-    final ownRoot = ManagerLaunch.packageRoot(executable, windows: isWindows);
-    final parentOk = isWindows
-        ? win.isAbsolute(parentImagePath) &&
-              win.extension(parentImagePath).toLowerCase() == '.exe' &&
-              normalize(win.dirname(parentImagePath)) ==
-                  normalize(ownRoot ?? '')
-        : posix.isAbsolute(parentImagePath) &&
-              posix.dirname(parentImagePath) == ownRoot;
-    if (packet.length > 8192 ||
-        parentPid <= 0 ||
-        ownRoot == null ||
-        !parentOk) {
-      throw failure;
-    }
+  Future<bool> validOwner() async {
     try {
-      final state = obj(jsonDecode(packet));
-      if (state['bootstrap'] != 1 || state['pid'] != parentPid) throw failure;
-      return _parse(ownRoot, state, parentImagePath);
-    } on FormatException {
-      throw failure;
+      return (await const MethodChannel(
+            'modavd/owner',
+          ).invokeMethod<bool>('check', [pid, port, _ownerImagePath])) ==
+          true;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
     }
   }
 
-  Future<bool> validOwner() async =>
-      (await const MethodChannel(
-        'modavd/owner',
-      ).invokeMethod<bool>('check', [pid, port, _ownerImagePath])) ==
-      true;
+  /// Scans `ui-*.json` in the manager state directory and returns all active
+  /// sessions whose owning process is verified.
+  static Future<List<Session>> discoverRunning({
+    Directory? stateDir,
+    Future<bool> Function(Session)? ownerCheck,
+    bool? windows,
+    bool? macOS,
+  }) async {
+    final dir = stateDir ?? stateDirectory(windows: windows, macOS: macOS);
+    if (dir == null || !await dir.exists()) return const [];
+    final verify = ownerCheck ?? (s) => s.validOwner();
+    final found = <Session>[];
+    final seenRoots = <String>[];
+    try {
+      await for (final entity in dir.list(followLinks: false)) {
+        if (entity is! File) continue;
+        final name = paths.basename(entity.path);
+        if (!_stateFilePattern.hasMatch(name)) continue;
+        try {
+          if (await entity.length() > 16384) continue;
+          final raw = obj(jsonDecode(await entity.readAsString()));
+          final session = Session.fromState(
+            raw,
+            windows: windows,
+            macOS: macOS,
+          );
+          if (!await verify(session)) continue;
+          if (seenRoots.any(
+            (r) => sameRoot(r, session.root, windows: windows),
+          )) {
+            continue;
+          }
+          seenRoots.add(session.root);
+          found.add(session);
+        } on Object {
+          // Ignore stale, partial or unreadable state files.
+        }
+      }
+    } on FileSystemException {
+      return const [];
+    }
+    return found;
+  }
 
-  static Future<Session> open(String selected, {required bool launch}) async {
-    if (!Platform.isWindows && !Platform.isLinux) {
+  /// Scans `ui-*.json` for an active manager session matching [root].
+  static Future<Session?> findForRoot(
+    String root, {
+    Directory? stateDir,
+    Future<bool> Function(Session)? ownerCheck,
+    bool? windows,
+    bool? macOS,
+  }) async {
+    final isWin = windows ?? Platform.isWindows;
+    final ctx = isWin ? win : posix;
+    final normalizedRoot = ctx.normalize(root.trim());
+    final dir = stateDir ?? stateDirectory(windows: isWin, macOS: macOS);
+    if (dir == null || !await dir.exists()) return null;
+    final verify = ownerCheck ?? (s) => s.validOwner();
+    try {
+      await for (final entity in dir.list(followLinks: false)) {
+        if (entity is! File) continue;
+        final name = paths.basename(entity.path);
+        if (!_stateFilePattern.hasMatch(name)) continue;
+        try {
+          if (await entity.length() > 16384) continue;
+          final raw = obj(jsonDecode(await entity.readAsString()));
+          final candidateRoot = raw['root'];
+          if (candidateRoot is! String ||
+              !sameRoot(candidateRoot, normalizedRoot, windows: isWin)) {
+            continue;
+          }
+          final session = Session.parse(
+            normalizedRoot,
+            raw,
+            windows: isWin,
+            macOS: macOS,
+          );
+          if (await verify(session)) return session;
+        } on Object {
+          // Ignore stale or invalid state files and keep scanning.
+        }
+      }
+    } on FileSystemException {
+      return null;
+    }
+    return null;
+  }
+
+  static Future<Session> open(
+    String selected, {
+    required bool launch,
+    Directory? stateDir,
+    Future<bool> Function(Session)? ownerCheck,
+  }) async {
+    if (!Platform.isWindows && !Platform.isLinux && !Platform.isMacOS) {
       throw const Problem.local(ManagerFault.windowsRequired);
     }
     final isWindows = Platform.isWindows;
+    final isMacOS = Platform.isMacOS;
     final ctx = isWindows ? win : posix;
     final root = ctx.normalize(selected.trim());
-    if (isWindows
-        ? (!RegExp(r'^[a-zA-Z]:\\').hasMatch(root) ||
-              root.contains('"') ||
-              root.contains('\n') ||
-              root.length <= 3)
-        : (!posix.isAbsolute(root) ||
-              root.contains('\n') ||
-              root.length <= 1)) {
+    if (!_isValidRootPath(root, windows: isWindows)) {
       throw const Problem.local(ManagerFault.selectLocalDrive);
     }
-    final exe = ctx.join(root, isWindows ? 'ModAVD.exe' : 'modavd-gui');
+    final exe = ctx.join(
+      root,
+      ManagerLaunch.managerExecutableName(windows: isWindows, macOS: isMacOS),
+    );
     if (!await File(exe).exists() ||
         !await Directory(ctx.join(root, 'sdk')).exists()) {
       throw const Problem.local(ManagerFault.incompleteInstall);
     }
-    // Do not read stale credentials or start a headless manager that will
-    // never publish a diagnostic file. The same-package entry owns startup.
-    if (await FileSystemEntity.type(
-          ManagerLaunch.runnerFor(root, windows: isWindows),
-          followLinks: false,
-        ) !=
-        FileSystemEntityType.notFound) {
-      throw const Problem.local(ManagerFault.packageEntryOnly);
-    }
-    final String? dir;
-    final String? rootKey;
-    if (isWindows) {
-      dir = Platform.environment['LOCALAPPDATA'];
-      rootKey = key(root);
-    } else {
-      rootKey = await const MethodChannel(
-        'modavd/owner',
-      ).invokeMethod<String>('rootKey', root);
-      final cacheHome = Platform.environment['XDG_CACHE_HOME'];
-      final home = Platform.environment['HOME'];
-      dir = (cacheHome != null && posix.isAbsolute(cacheHome))
-          ? cacheHome
-          : (home != null && posix.isAbsolute(home))
-          ? posix.join(home, '.cache')
-          : null;
-    }
+    final dir = stateDir ?? stateDirectory();
     if (dir == null) throw const Problem.local(ManagerFault.appDataNotFound);
-    if (rootKey == null || !RegExp(r'^[0-9a-f]{16}$').hasMatch(rootKey)) {
-      throw const Problem.local(ManagerFault.sessionRootMismatch);
-    }
-    final file = File(ctx.join(dir, 'ModAVD', 'ui-$rootKey.json'));
-    Future<Session?> available() async {
-      if (!await file.exists()) return null;
-      try {
-        if (await file.length() > 16384) {
-          throw const Problem.local(ManagerFault.sessionFileInvalid);
-        }
-        final s = Session.parse(
-          root,
-          obj(jsonDecode(await file.readAsString())),
-        );
-        return await s.validOwner() ? s : null;
-      } on FileSystemException {
-        return null;
-      } on FormatException {
-        return null;
-      }
-    }
+
+    Future<Session?> available() =>
+        findForRoot(root, stateDir: dir, ownerCheck: ownerCheck);
 
     final prior = await available();
     if (prior != null) return prior;
     if (!launch) {
       throw const Problem.local(ManagerFault.serviceMissing);
     }
-    // Never invoke cmd.exe; startup is tied to the user's explicit choice.
+    // Start the upstream ModAVDManager backend in headless API mode per API v1:
+    // `<exe> --root <root> --no-window`. Never invoke a shell.
     await Process.start(
       exe,
       ['--root', root, '--no-window'],
@@ -206,6 +350,8 @@ class Session {
 }
 
 class Backend {
+  static const int supportedApiVersion = 1;
+
   final Session session;
   final Future<bool> Function() _owner;
   final IOClient _client = IOClient(
@@ -421,11 +567,13 @@ class Backend {
     String route, [
     Object? body = const <String, dynamic>{},
   ]) async => obj(await request('POST', route, body: body));
+
+  /// Verifies the standardized HTTP API version (`api_version == 1`) and
+  /// confirms the manager owns the expected installation root.
   Future<Json> handshake() async {
     final info = await get('/info');
-    if (info['protocol'] != 2 ||
-        Session.normalize(val(obj(info['root'])['root'])) !=
-            Session.normalize(session.root)) {
+    if (info['api_version'] != supportedApiVersion ||
+        !Session.sameRoot(val(obj(info['root'])['root']), session.root)) {
       throw const Problem.local(ManagerFault.protocolMismatch);
     }
     return info;

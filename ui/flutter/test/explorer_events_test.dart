@@ -35,6 +35,7 @@ class _Feed extends Backend {
   @override
   Future<Json> get(String route, [Json? q]) async => switch (route) {
     '/info' => {
+      'api_version': 1,
       'protocol': 2,
       'root': {'root': session.root},
     },
@@ -69,7 +70,7 @@ void main() {
       final model = Manager.withTransport((_) => feed);
       addTearDown(feed.stream.close);
       addTearDown(model.dispose);
-      await model.connectManaged(() async => feed.session);
+      await model.connectSession(() async => feed.session);
       final stale = model.refresh();
       model.saveJob(_download(11), source: JobSource.event);
       await stale;
@@ -103,7 +104,7 @@ void main() {
     t.view.physicalSize = const Size(1280, 800);
     addTearDown(t.view.resetDevicePixelRatio);
     addTearDown(t.view.resetPhysicalSize);
-    await model.connectManaged(() async => feed.session);
+    await model.connectSession(() async => feed.session);
     Future<void> send(String name, Json data) async {
       feed.stream.add((name: name, data: data));
       await t.idle();

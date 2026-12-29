@@ -117,6 +117,7 @@ void main() {
           case '/api/info':
             out.write(
               jsonEncode({
+                'api_version': 1,
                 'protocol': 2,
                 'root': {'root': root},
               }),
@@ -182,7 +183,7 @@ void main() {
         }
         await out.close();
       });
-      await manager.connectManaged(() async => session);
+      await manager.connectSession(() async => session);
       await until(manager, () => manager.live);
       final actions = manager.actions;
       final result = await actions.submit('/instances/2/start');

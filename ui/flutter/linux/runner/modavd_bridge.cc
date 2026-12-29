@@ -1,10 +1,7 @@
 #include "modavd_bridge.h"
 
 #include <dirent.h>
-#include <errno.h>
-#include <glib-unix.h>
-#include <fcntl.h>
-#include <poll.h>
+#include <limits.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -21,8 +18,6 @@
 
 namespace {
 
-std::string g_bootstrap;
-pid_t g_parent_pid = 0;
 FlMethodChannel* g_frame_channel = nullptr;
 FlMethodChannel* g_owner_channel = nullptr;
 GtkWindow* g_window = nullptr;
@@ -486,9 +481,16 @@ bool ProcessOwnsInode(pid_t pid, const std::string& inode) {
   return found;
 }
 
+std::string CanonicalExePath(const std::string& path) {
+  if (path.empty()) return {};
+  char resolved[PATH_MAX];
+  return realpath(path.c_str(), resolved) ? std::string(resolved) : path;
+}
+
 bool OwnsListener(pid_t pid, int port, const std::string& expected_exe) {
   if (pid <= 0 || expected_exe.empty()) return false;
-  if (ReadExePath(pid) != expected_exe) return false;
+  const std::string want = CanonicalExePath(expected_exe);
+  if (ReadExePath(pid) != want) return false;
   const std::string inode = FindLoopbackListenerInode(port);
   if (inode.empty()) return false;
   return ProcessOwnsInode(pid, inode);
@@ -496,6 +498,7 @@ bool OwnsListener(pid_t pid, int port, const std::string& expected_exe) {
 
 pid_t FindListenerPid(int port, const std::string& expected_exe) {
   if (expected_exe.empty()) return 0;
+  const std::string want = CanonicalExePath(expected_exe);
   const std::string inode = FindLoopbackListenerInode(port);
   if (inode.empty()) return 0;
   DIR* proc = opendir("/proc");
@@ -506,30 +509,13 @@ pid_t FindListenerPid(int port, const std::string& expected_exe) {
     const long val = std::strtol(entry->d_name, &end, 10);
     if (end == entry->d_name || *end != '\0' || val <= 0) continue;
     const pid_t pid = static_cast<pid_t>(val);
-    if (ReadExePath(pid) == expected_exe && ProcessOwnsInode(pid, inode)) {
+    if (ReadExePath(pid) == want && ProcessOwnsInode(pid, inode)) {
       found = pid;
       break;
     }
   }
   closedir(proc);
   return found;
-}
-
-// The packaged manager owns the write end. EOF also covers a parent crash.
-gboolean OnManagerControl(gint fd, GIOCondition condition, gpointer data) {
-  auto* window = GTK_WINDOW(data);
-  char requests[64];
-  if (condition & G_IO_IN) {
-    const ssize_t n = read(fd, requests, sizeof(requests));
-    if (n > 0) {
-      if (std::memchr(requests, 'F', n)) gtk_window_present(window);
-      return G_SOURCE_CONTINUE;
-    }
-    if (n < 0 && errno == EINTR) return G_SOURCE_CONTINUE;
-  }
-  close(fd);
-  gtk_window_close(window);
-  return G_SOURCE_REMOVE;
 }
 
 void HandleOwnerCall(FlMethodChannel* /*channel*/,
@@ -594,29 +580,6 @@ void HandleFrameCall(FlMethodChannel* /*channel*/,
                      FlMethodCall* call,
                      gpointer /*user_data*/) {
   const gchar* method = fl_method_call_get_name(call);
-  if (std::strcmp(method, "takeManagerBootstrap") == 0) {
-    if (g_bootstrap.empty() || g_parent_pid <= 0) {
-      fl_method_call_respond_success(call, nullptr, nullptr);
-      return;
-    }
-    const std::string image = ReadExePath(g_parent_pid);
-    const pid_t parent = g_parent_pid;
-    g_parent_pid = 0;
-    if (image.empty()) {
-      std::fill(g_bootstrap.begin(), g_bootstrap.end(), '\0');
-      g_bootstrap.clear();
-      fl_method_call_respond_success(call, nullptr, nullptr);
-      return;
-    }
-    g_autoptr(FlValue) list = fl_value_new_list();
-    fl_value_append_take(list, fl_value_new_string(g_bootstrap.c_str()));
-    fl_value_append_take(list, fl_value_new_int(static_cast<int64_t>(parent)));
-    fl_value_append_take(list, fl_value_new_string(image.c_str()));
-    std::fill(g_bootstrap.begin(), g_bootstrap.end(), '\0');
-    g_bootstrap.clear();
-    fl_method_call_respond_success(call, list, nullptr);
-    return;
-  }
   if (std::strcmp(method, "openOfficialInstall") == 0) {
     g_autoptr(GError) err = nullptr;
     const gboolean ok = gtk_show_uri_on_window(
@@ -706,43 +669,8 @@ void HandleFrameCall(FlMethodChannel* /*channel*/,
 
 }  // namespace
 
-void modavd_receive_bootstrap() {
-  struct stat st{};
-  if (fstat(STDIN_FILENO, &st) != 0 || !S_ISFIFO(st.st_mode)) {
-    return;
-  }
-  constexpr size_t kMaxBytes = 8192;
-  std::array<char, 8192> buf{};
-  struct pollfd pfd{};
-  pfd.fd = STDIN_FILENO;
-  pfd.events = POLLIN;
-  for (int attempt = 0; attempt < 250; ++attempt) {
-    const int ready = poll(&pfd, 1, 10);
-    if (ready < 0) break;
-    if (ready == 0) continue;
-    const size_t avail = kMaxBytes - g_bootstrap.size();
-    if (avail == 0) break;
-    const ssize_t n = read(STDIN_FILENO, buf.data(), avail);
-    if (n <= 0) break;
-    g_bootstrap.append(buf.data(), static_cast<size_t>(n));
-    std::fill(buf.begin(), buf.begin() + n, '\0');
-    if (!g_bootstrap.empty() && g_bootstrap.back() == '\n') {
-      g_parent_pid = getppid();
-      return;
-    }
-  }
-  std::fill(g_bootstrap.begin(), g_bootstrap.end(), '\0');
-  g_bootstrap.clear();
-}
-
 void modavd_install_channels(GtkWindow* window, FlBinaryMessenger* messenger) {
   g_window = window;
-  struct stat control{};
-  if (g_parent_pid > 0 && fstat(3, &control) == 0 && S_ISFIFO(control.st_mode)) {
-    fcntl(3, F_SETFD, FD_CLOEXEC);
-    g_unix_fd_add(3, static_cast<GIOCondition>(G_IO_IN | G_IO_HUP | G_IO_ERR),
-                  OnManagerControl, window);
-  }
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
   g_owner_channel = fl_method_channel_new(messenger, "modavd/owner",
                                           FL_METHOD_CODEC(codec));

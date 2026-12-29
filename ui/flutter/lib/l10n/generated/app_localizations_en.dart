@@ -1277,7 +1277,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get localSessionHint =>
-      'Connects only to a local protocol 2 service. Session credentials are not saved after disconnecting.';
+      'Connects only to a local ModAVDManager HTTP API v1 service. Session credentials are not saved after disconnecting.';
 
   @override
   String get collapseSidebar => 'Collapse sidebar';
@@ -2355,7 +2355,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String managerProtocol(String root, String protocol) {
-    return '$root    ·    Protocol $protocol';
+    return '$root    ·    API v$protocol';
   }
 
   @override

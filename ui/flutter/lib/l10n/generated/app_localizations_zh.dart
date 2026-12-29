@@ -1174,7 +1174,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connectExisting => '连接已运行的服务';
 
   @override
-  String get localSessionHint => '仅连接本机协议 2 服务。断开后不保存会话凭据。';
+  String get localSessionHint =>
+      '仅连接本机 ModAVDManager 标准化 HTTP API v1 服务。断开后不保存会话凭据。';
 
   @override
   String get collapseSidebar => '收起侧边栏';
@@ -2173,7 +2174,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String managerProtocol(String root, String protocol) {
-    return '$root    ·    协议 $protocol';
+    return '$root    ·    API v$protocol';
   }
 
   @override

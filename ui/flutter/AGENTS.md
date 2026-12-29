@@ -1,12 +1,12 @@
-# ModAVD 管理器 · 开发约定
+# ModAVD FlutterUI · 开发约定
 
-这里是准备合入 ModAVD 上游的 Windows Flutter 界面，不是独立启动器。不要另建品牌、发布流程或项目许可证。保留随包字体和依赖的许可声明。向上游提 PR 或发 Release 须先得到用户同意。
+这里是 ModAVD 的独立 Flutter 桌面端界面（Windows 与 Linux），通过上游 `ModAVDManager` 的标准化本机 HTTP API v1（`api_version: 1`）与管理器后端通信。保留随包字体和依赖的许可声明。
 
 ## 集成边界
 
-- 正常入口是安装目录的 `ModAVD.exe`。Go 管理器启动同包的 `ui/flutter/modavd_fluent.exe` 并交接会话。保留父进程、目录和会话校验。手动连接与断开只属于独立诊断模式。
-- 改启动流程先对照 `../../cmd/modavd-gui/frontend_windows.go` 和 `lib/domain/manager_launch.dart`。沿用 Go 协议；`lib/backend.dart` 统一加 `/api` 前缀，调用方传 `/instances` 等相对路由。
-- 更新实装前须确认授权、前端已退出且旧版可回退。只替换 `ui/flutter/`，不动 Go 程序、SDK、实例、已装应用、配置或桌面快捷方式。
+- 不自带 Go 后端，不依赖父进程管道或私有引导协议。
+- 严格遵循上游 `ModAVDManager` 的第三方界面接入规范：通过 `--root <dir> --no-window` 启动目标根目录中的 `ModAVD.exe` / `modavd-gui`，扫描 `ui-*.json` 发现并校验本机监听进程与根目录归属，通过 `GET /api/info` 校验 `api_version == 1`，断线或 401 时重新扫描 `ui-*.json` 自动重连。
+- `lib/backend.dart` 统一加 `/api` 前缀，调用方传 `/instances` 等相对路由。
 
 ## 代码与界面
 
@@ -17,26 +17,11 @@
 
 ## 验证
 
-在当前 ui/flutter 目录执行。整包内 Go 和 Flutter 的构建入口是仓库根目录的 build-flutterui.ps1。首次使用或依赖变化后先运行 `flutter pub get`。
+在当前 `ui/flutter` 目录执行。独立客户端构建入口是仓库根目录的 `build-flutterui.ps1`（Windows）和 `build.sh`（Linux）。首次使用或依赖变化后先运行 `flutter pub get`。
 
-- 改 Dart 代码：`flutter analyze --no-pub`，再按改动运行相关测试，如 `flutter test --no-pub test/manager_launch_test.dart`。全量测试用 `flutter test --no-pub`。
-- 预览动效：`flutter run -d windows -t tool/motion_preview.dart` 使用模拟数据，无需启动模拟器。未经授权不操作真实实例。
-- 只改文档时核对路径、命令和差异即可。分别说明本地检查、预览、实机验证和 CI 的结果；没执行的不要报通过。
+- 改 Dart 代码：`flutter analyze --no-pub`，再运行相关测试或全量测试 `flutter test --no-pub --concurrency=4`。
+- 预览动效：`flutter run -d windows -t tool/motion_preview.dart` 使用模拟数据，无需启动模拟器。
 
 ## Git 提交
 
-遵循 [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)。标题写成 `<type>(<scope>): <description>`；范围可省略，英文冒号后留一个空格。类型用小写，短句写清具体变化，不用 `update`、`WIP` 等空泛标题。
-
-- `feat` 新功能，`fix` 修复缺陷，`refactor` 不改变行为的重构，`perf` 性能优化。
-- `docs` 文档，`test` 测试，`build` 构建与依赖，`ci` 持续集成，`chore` 其他维护。
-- 正文和页脚可选，各与前段空一行。仅当确实破坏兼容性时，在冒号前加 `!` 并在标题说明不兼容点，或写 `BREAKING CHANGE: <影响与迁移方式>` 页脚。
-
-```text
-fix(explorer): synchronize row selection and inspector motion
-feat(settings): show bundled font licenses
-docs: document agent and commit conventions
-```
-
-在本地工作分支提交。先看 `git status -sb` 和暂存区，逐项核对差异，只暂存和提交自己负责的改动。不要覆盖他人工作，不提交本地进度、日志、凭据或构建产物。
-
-每完成一个可验证的小改动，先在本地提交，再以快进方式推送到用户指定的分支 并核对远端包含该提交。禁止空提交、强推或改写历史。若远端领先，先核对差异，不覆盖远端。
+遵循 [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)。标题写成 `<type>(<scope>): <description>`；范围可省略，英文冒号后留一个空格。类型用小写，短句写清具体变化。

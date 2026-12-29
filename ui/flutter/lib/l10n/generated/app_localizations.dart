@@ -2252,7 +2252,7 @@ abstract class AppLocalizations {
   /// No description provided for @localSessionHint.
   ///
   /// In en, this message translates to:
-  /// **'Connects only to a local protocol 2 service. Session credentials are not saved after disconnecting.'**
+  /// **'Connects only to a local ModAVDManager HTTP API v1 service. Session credentials are not saved after disconnecting.'**
   String get localSessionHint;
 
   /// No description provided for @collapseSidebar.
@@ -4123,7 +4123,7 @@ abstract class AppLocalizations {
   /// No description provided for @managerProtocol.
   ///
   /// In en, this message translates to:
-  /// **'{root}    ·    Protocol {protocol}'**
+  /// **'{root}    ·    API v{protocol}'**
   String managerProtocol(String root, String protocol);
 
   /// No description provided for @appearanceLanguage.

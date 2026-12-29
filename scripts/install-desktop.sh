@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Install a per-user launcher for this extracted Linux Flutter bundle.
+# Install a per-user launcher for this extracted Linux FlutterUI bundle.
 set -euo pipefail
 unset CDPATH
 cd -P -- "$(dirname -- "$0")"
 id=com.modavd.modavd_fluent
 apps=${XDG_DATA_HOME:-"$HOME/.local/share"}/applications
 entry=$apps/$id.desktop
-icon=$PWD/ui/flutter/data/flutter_assets/assets/modavd-icon-256.png
+icon=$PWD/data/flutter_assets/assets/modavd-icon-256.png
 marker=X-ModAVD-FlutterUI=true
 
 if [[ $# -gt 1 || ( $# -eq 1 && $1 != --uninstall ) ]]; then
@@ -33,20 +33,20 @@ if [[ ${1:-} == --uninstall ]]; then
     fi
     exit 0
 fi
-if [[ ! -x ./modavd-gui || ! -r $icon ]]; then
+if [[ ! -x ./modavd_fluent || ! -r $icon ]]; then
     echo 'Run the installer from a complete ModAVD FlutterUI bundle.' >&2
     exit 1
 fi
 # GIO checks the executable before expanding %% in arguments.
 # Use env so even paths containing a literal percent sign can launch.
-exe=$(printf '%s' "$PWD/modavd-gui" | sed 's/["$`\\]/\\&/g; s/\\/\\\\/g; s/%/%%/g')
+exe=$(printf '%s' "$PWD/modavd_fluent" | sed 's/["$`\\]/\\&/g; s/\\/\\\\/g; s/%/%%/g')
 mkdir -p -- "$apps"
 tmp=$(mktemp "$apps/.$id.XXXXXXXX")
 trap 'if [[ -f $tmp ]]; then rm -- "$tmp"; fi' EXIT
 cat >"$tmp" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=ModAVD
+Name=ModAVD FlutterUI
 Exec=env "$exe"
 Icon=$icon_value
 Terminal=false

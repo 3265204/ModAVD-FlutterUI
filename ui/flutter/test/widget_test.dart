@@ -337,9 +337,7 @@ void main() {
       await t.pumpWidget(Launcher(manager: model));
       await t.pumpAndSettle();
       expect(find.text('启动 ModAVD'), findsOneWidget);
-      expect(find.byType(TextBox), findsNothing);
-      await t.tap(find.text('高级连接'));
-      await t.pumpAndSettle();
+      expect(find.text('启动并连接'), findsOneWidget);
       expect(find.text('连接已运行的服务'), findsOneWidget);
       expect(find.byType(TextBox), findsOneWidget);
       expect(model.connected, false);

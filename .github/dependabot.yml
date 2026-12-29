@@ -1,4 +1,4 @@
-# 每月一次，每个生态合成一个 PR（Refs ModAVD/ModAVD#127）。
+# 每月一次，每个生态合成一个 PR。
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -11,15 +11,3 @@ updates:
       github-actions:
         patterns:
           - "*"
-  - package-ecosystem: gomod
-    directory: /
-    schedule:
-      interval: monthly
-    cooldown:
-      default-days: 7
-    groups:
-      gomod:
-        patterns:
-          - "*"
-        exclude-patterns:
-          - "github.com/wailsapp/wails/v3"

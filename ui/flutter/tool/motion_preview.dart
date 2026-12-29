@@ -27,9 +27,10 @@ void main() {
 
 class MotionPreviewManager extends Manager {
   MotionPreviewManager({this.probeFrames = true})
-    : super.forLaunch(ManagerLaunch.managed) {
+    : super.forLaunch(const ManagerLaunch()) {
     live = true;
     info = {
+      'api_version': 1,
       'root': {
         'engines': [
           {'kind': 'classic'},
@@ -128,8 +129,8 @@ class MotionPreviewManager extends Manager {
       throw UnsupportedError('DEV: no manager connection');
 
   @override
-  Future<void> connectManaged(Future<Session> Function() open) async =>
-      throw UnsupportedError('DEV: no session bootstrap');
+  Future<void> connectSession(Future<Session> Function() open) async =>
+      throw UnsupportedError('DEV: no session connection');
 
   @override
   Future<void> refresh() async => notifyListeners();

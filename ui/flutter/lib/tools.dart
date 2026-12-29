@@ -786,14 +786,18 @@ extension Tools on ShellState {
     heading(
       strings.appSettings,
       sub: 'ModAVD    ·    ${ModAvdBrand.version}',
-      right: m.entry.permitsManualConnection
-          ? button(strings.disconnectService, busy.isEmpty ? disconnect : null)
-          : null,
+      right: button(
+        strings.disconnectService,
+        busy.isEmpty ? disconnect : null,
+      ),
     ),
     line(
       FluentIcons.devices3,
       strings.managerVersion(val(m.info['version'])),
-      strings.managerProtocol(val(m.root['root']), val(m.info['protocol'])),
+      strings.managerProtocol(
+        val(m.root['root']),
+        val(m.info['api_version'], val(m.info['protocol'])),
+      ),
       action: button(
         strings.openDirectory,
         () => mutate('/open', body: {'what': 'root'}),
