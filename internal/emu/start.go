@@ -718,9 +718,7 @@ func (m *Manager) start(ctx context.Context, inst *avd.Instance, opt StartOption
 	if mode == setupOwed && previous.Names(qemu) && marker.Orientation == "" {
 		orientation = ""
 	}
-	if inst.Engine == engine.Next && mode == setupOwed && rebooted {
-		mode = setupNextRebooted
-	}
+	mode = mode.afterGuestRestart(inst.Engine, rebooted)
 	// A reclaim boot does its own trim after the setup, so the automatic one is left out (autotrim.go).
 	if opt.noAutoTrim {
 		ctx = withoutAutoTrim(ctx)

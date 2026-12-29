@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -15,7 +16,17 @@ import (
 func TestSyncRefresh(t *testing.T) {
 	const getBackup = "settings --user 0 get secure modavd_refresh_rate_backup"
 	const deleteBackup = "settings --user 0 delete secure modavd_refresh_rate_backup"
-	const store = "settings --user 0 put secure modavd_refresh_rate_backup 90.0:null && " + getBackup
+	const original = "90.0:null"
+	const at120 = original + ",120.0:120.0"
+	const at144 = original + ",144.0:144.0"
+	const begin = original + "," + original + ",144.0:144.0"
+	const change = at120 + ",144.0:144.0"
+	const restorePending = at144 + "," + original
+	const old = "90.0\nnull"
+	const high = "144.0\n144.0"
+	store := func(record string) string {
+		return "settings --user 0 put secure modavd_refresh_rate_backup " + record + " && " + getBackup
+	}
 	const raise = "settings --user 0 put system peak_refresh_rate 144.0 && settings --user 0 put system min_refresh_rate 144.0"
 	const restore = "settings --user 0 put system peak_refresh_rate 90.0 && settings --user 0 delete system min_refresh_rate"
 	type step struct{ command, result string }
@@ -27,21 +38,61 @@ func TestSyncRefresh(t *testing.T) {
 	}{
 		{"normal boot leaves settings alone", 60, true, []step{{getBackup, "null"}}},
 		{"first high target", 144, true, []step{
-			{getBackup, "null"}, {readRefresh, "90.0\r\nnull\r\n"}, {store, "90.0:null"},
-			{raise, ""}, {readRefresh, "144.0\n144.0"},
+			{getBackup, "null"}, {readRefresh, "90.0\r\nnull\r\n"}, {store(begin), begin}, {readRefresh, old},
+			{raise, ""}, {readRefresh, high}, {store(at144), at144},
 		}},
 		{"changing target preserves backup", 144, true, []step{
-			{getBackup, "90.0:null"}, {readRefresh, "120.0\n120.0"}, {raise, ""}, {readRefresh, "144.0\n144.0"},
+			{getBackup, at120}, {readRefresh, "120.0\n120.0"}, {store(change), change}, {readRefresh, "120.0\n120.0"},
+			{raise, ""}, {readRefresh, high}, {store(at144), at144},
 		}},
-		{"repeat boot", 144, true, []step{{getBackup, "90.0:null"}, {readRefresh, "144.0\n144.0"}}},
+		{"repeat boot", 144, true, []step{{getBackup, at144}, {readRefresh, high}}},
 		{"restore custom and unset", 30, true, []step{
-			{getBackup, "90.0:null"}, {readRefresh, "144.0\n144.0"}, {restore, ""}, {readRefresh, "90.0\nnull"}, {deleteBackup, ""},
+			{getBackup, at144}, {readRefresh, high}, {store(restorePending), restorePending}, {readRefresh, high},
+			{restore, ""}, {readRefresh, old}, {deleteBackup, ""}, {getBackup, "null"},
 		}},
 		{"failed backup leaves settings alone", 144, false, []step{
-			{getBackup, "null"}, {readRefresh, "90.0\nnull"}, {store, "null"},
+			{getBackup, "null"}, {readRefresh, old}, {store(begin), "null"},
 		}},
 		{"failed restore retains backup", 60, false, []step{
-			{getBackup, "90.0:null"}, {readRefresh, "144.0\n144.0"}, {restore, ""}, {readRefresh, "90.0\n144.0"},
+			{getBackup, at144}, {readRefresh, high}, {store(restorePending), restorePending}, {readRefresh, high},
+			{restore, ""}, {readRefresh, "90.0\n144.0"},
+		}},
+		{"retry after only peak was restored", 60, true, []step{
+			{getBackup, restorePending}, {readRefresh, "90.0\n144.0"},
+			{store(original + ",90.0:144.0," + original), original + ",90.0:144.0," + original}, {readRefresh, "90.0\n144.0"},
+			{restore, ""}, {readRefresh, old}, {deleteBackup, ""}, {getBackup, "null"},
+		}},
+		{"retry after both were restored", 60, true, []step{
+			{getBackup, restorePending}, {readRefresh, old}, {deleteBackup, ""}, {getBackup, "null"},
+		}},
+		{"retry after both were raised", 144, true, []step{
+			{getBackup, begin}, {readRefresh, high}, {store(at144), at144},
+		}},
+		{"writer changed peak before restore", 60, false, []step{
+			{getBackup, at144}, {readRefresh, "120.0\n144.0"},
+		}},
+		{"writer changed both before another high boot", 144, false, []step{
+			{getBackup, at144}, {readRefresh, "120.0\n120.0"},
+		}},
+		{"writer changed both during backup", 144, false, []step{
+			{getBackup, "null"}, {readRefresh, old}, {store(begin), begin}, {readRefresh, "120.0\n120.0"},
+			{abortRefreshCommand("null", begin), ""},
+		}},
+		{"rejected write keeps earlier backup", 60, false, []step{
+			{getBackup, at144}, {readRefresh, high}, {store(restorePending), restorePending},
+			{readRefresh, "90.0\n144.0"}, {abortRefreshCommand(at144, restorePending), ""},
+		}},
+		{"malformed previous state", 60, false, []step{
+			{getBackup, original + ",12.0:50.0,144.0:144.0"}, {readRefresh, "12.0\n50.0"},
+		}},
+		{"legacy saved pair with unknown owner", 60, false, []step{
+			{getBackup, original}, {readRefresh, high},
+		}},
+		{"legacy saved pair already restored", 60, true, []step{
+			{getBackup, original}, {readRefresh, old}, {deleteBackup, ""}, {getBackup, "null"},
+		}},
+		{"invalid managed pair", 60, false, []step{
+			{getBackup, original + ",80.0:50.0"}, {readRefresh, "80.0\n50.0"},
 		}},
 		{"invalid backup", 60, false, []step{{getBackup, "invalid:null"}}},
 	} {
@@ -70,9 +121,11 @@ func TestResumeRefreshUsesRunningMode(t *testing.T) {
 		calls++
 		switch cmd {
 		case "settings --user 0 get " + refreshBackup:
-			return adb.Result{Out: "null:null"}
+			return adb.Result{Out: "null:null,144.0:144.0"}
 		case readRefresh:
 			return adb.Result{Out: "144.0\n144.0"}
+		case getMatchContentRate:
+			return adb.Result{Out: matchContentRateNever}
 		default:
 			t.Fatalf("applied a pending target: %s", cmd)
 			return adb.Result{}
@@ -84,7 +137,49 @@ func TestResumeRefreshUsesRunningMode(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(in.Dir, "hardware-qemu.ini"), []byte("hw.lcd.vsync = 144\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if !svc.SyncRefresh(t.Context(), in, false) || calls != 2 {
+	if !svc.SyncRefresh(t.Context(), in, false) || calls != 4 {
 		t.Fatalf("first setup ignored the running mode, calls=%d", calls)
+	}
+}
+
+// After a guest-only reboot only the runtime policy is lost: the settings are
+// not touched, and the running mode decides, not the next boot's.
+func TestRestoreRenderMode(t *testing.T) {
+	for _, tc := range []struct {
+		name, running string
+		want          bool
+		commands      []string
+	}{
+		{"high refresh", "144", true, []string{readRefreshBackup, readRefresh, getMatchContentRate, disableMatchContentRate, getMatchContentRate}},
+		{"normal refresh", "60", true, nil},
+		{"unknown running mode", "", false, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			in := &avd.Instance{Dir: t.TempDir(), Engine: engine.Next, Config: avd.NewIni()}
+			in.Config.Set("image.sysdir.1", "system-images/android-37.0/google_apis_playstore/x86_64")
+			in.Config.Set("hw.lcd.vsync", "60")
+			if tc.running != "" {
+				if err := os.WriteFile(filepath.Join(in.Dir, "hardware-qemu.ini"), []byte("hw.lcd.vsync = "+tc.running+"\n"), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var got []string
+			svc := Service{Shell: func(ctx context.Context, i int, cmd string, timeout time.Duration) adb.Result {
+				got = append(got, cmd)
+				switch cmd {
+				case readRefreshBackup:
+					return adb.Result{Out: "90.0:null,144.0:144.0"}
+				case readRefresh:
+					return adb.Result{Out: "144.0\n144.0"}
+				}
+				if len(got) == 3 {
+					return adb.Result{Out: "Match content frame rate type: 1"}
+				}
+				return adb.Result{Out: matchContentRateNever}
+			}}
+			if ok := svc.RestoreRenderMode(t.Context(), in); ok != tc.want || !slices.Equal(got, tc.commands) {
+				t.Fatalf("RestoreRenderMode = %v, commands %q; want %v, %q", ok, got, tc.want, tc.commands)
+			}
+		})
 	}
 }
