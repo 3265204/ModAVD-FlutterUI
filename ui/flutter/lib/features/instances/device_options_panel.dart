@@ -30,6 +30,83 @@ class DeviceOptionsPanel extends StatefulWidget {
 
 class _DeviceOptionsPanelState extends State<DeviceOptionsPanel> {
   late final _options = widget.read().then(DeviceOptions.read);
+  late final _inputs = {
+    for (final key in DeviceDraft.fields)
+      key: TextEditingController(text: widget.draft.names[key]),
+  };
+
+  @override
+  void dispose() {
+    for (final input in _inputs.values) {
+      input.dispose();
+    }
+    super.dispose();
+  }
+
+  void _fill(Map<String, String> values) => widget.update(() {
+    for (final key in DeviceDraft.fields) {
+      final value = values[key] ?? '';
+      widget.draft.names[key] = value;
+      _inputs[key]!.text = value;
+    }
+  });
+
+  Widget _names(DeviceOptions options) {
+    final strings = context.strings;
+    final draft = widget.draft;
+    final preset = options.hardware?[draft.profile];
+    final labels = {
+      'soc_manufacturer': strings.socMaker,
+      'soc_model': strings.cpuSocName,
+      'gl_vendor': strings.glMaker,
+      'gl_renderer': strings.glName,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        widget.row(
+          strings.hardwareNames,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Button(
+                key: const ValueKey('useModelNames'),
+                onPressed: options.profileAvailable && preset != null
+                    ? () => _fill(preset)
+                    : null,
+                child: Text(strings.fillModelNames),
+              ),
+              Button(
+                key: const ValueKey('resetModelNames'),
+                onPressed: draft.names.values.any((v) => v.isNotEmpty)
+                    ? () => _fill({})
+                    : null,
+                child: Text(strings.resetModelNames),
+              ),
+            ],
+          ),
+          hint: strings.hardwareNamesHint,
+        ),
+        for (final key in DeviceDraft.fields)
+          widget.row(
+            labels[key]!,
+            Semantics(
+              label: labels[key],
+              child: TextBox(
+                key: ValueKey(key),
+                controller: _inputs[key],
+                maxLength: 63,
+                readOnly: !options.profileAvailable,
+                placeholder: strings.defaultHardwareName,
+                onChanged: (value) =>
+                    widget.update(() => draft.names[key] = value),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) => FutureBuilder<DeviceOptions?>(
@@ -81,12 +158,18 @@ class _DeviceOptionsPanelState extends State<DeviceOptionsPanel> {
             ),
           ),
         ),
+        extra:
+            options.hardware != null &&
+                (options.profileAvailable ||
+                    draft.names.values.any((v) => v.isNotEmpty))
+            ? _names(options)
+            : null,
       );
     },
   );
 
-  Widget _render(Widget row) => Column(
+  Widget _render(Widget row, {Widget? extra}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [?widget.divider, row],
+    children: [?widget.divider, row, ?extra],
   );
 }

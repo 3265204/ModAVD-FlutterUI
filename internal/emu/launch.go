@@ -211,6 +211,13 @@ func (m *Manager) launchPlanFor(ctx context.Context, inst *avd.Instance, setting
 		return nil, err
 	}
 	args = insertLauncherArgs(args, regionalArgs...)
+	if k == engine.Next {
+		imageArgs, err := m.imageProfileArgs(inst)
+		if err != nil {
+			return nil, err
+		}
+		args = insertLauncherArgs(args, imageArgs...)
+	}
 	if k != engine.Next {
 		if len(kernelSURamdisk) > 0 && kernelSURamdisk[0] != "" {
 			args = insertLauncherArgs(args, "-ramdisk", kernelSURamdisk[0])

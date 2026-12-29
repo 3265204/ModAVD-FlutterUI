@@ -54,8 +54,14 @@ func (m *Manager) Update(ctx context.Context, i int, req UpdateRequest) (*Update
 		if req.DeviceProfile != nil && (spec.Kind != engine.Next || spec.Kind != in.Engine) {
 			return nil, errs.New(errs.Unsupported, "机型预设仅适用于新引擎")
 		}
-		if req.DeviceProfile != nil && *req.DeviceProfile != avd.DefaultDeviceProfile && !nextServicesAvailable(in) {
-			return nil, errs.New(errs.Unsupported, "机型预设需要 Google Play 镜像和 KernelSU")
+		if req.DeviceProfile != nil && *req.DeviceProfile != avd.DefaultDeviceProfile {
+			if isImageLab(in) {
+				if _, ok := m.labImage(*req.DeviceProfile, false); !ok {
+					return nil, errs.New(errs.Unsupported, "机型镜像缺失或校验失败，请重新选择可用机型后冷启动")
+				}
+			} else if !nextServicesAvailable(in) {
+				return nil, errs.New(errs.Unsupported, "机型预设需要 Google Play 镜像和 KernelSU")
+			}
 		}
 		if req.SmartMemoryOptimization != nil && *req.SmartMemoryOptimization && (spec.Kind != engine.Next || !smartMemorySupported(in)) {
 			return nil, errs.New(errs.Unsupported, "智能优化内存需要 Windows 新引擎、Google Play 镜像和 KernelSU")
@@ -262,7 +268,7 @@ func (m *Manager) instanceConfig(in *avd.Instance) (InstanceConfig, *jsonord.Obj
 	fps, fpsInvalid := in.FPSSetting()
 	cfg := InstanceConfig{MemoryMB: avd.MemoryFor(m.Root, i), FPS: fps, FPSInvalid: fpsInvalid, Resolution: in.Resolution()}
 	if in.Engine == engine.Next {
-		cfg.DeviceProfile = in.DeviceProfile()
+		cfg.DeviceProfile = m.selectedDevice(in)
 	}
 	if n, ok := in.CPU(); ok {
 		cfg.CPU = n
