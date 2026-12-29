@@ -46,6 +46,8 @@ bool settingsConflict(Json original, Json current, Iterable<String> changed) {
         config['host_frame_generation_backends'] is List
             ? (config['host_frame_generation_backends'] as List).contains('fsr')
             : false,
+        config['host_frame_generation_backends'] is List &&
+            (config['host_frame_generation_backends'] as List).contains('nvof'),
         config['host_frame_generation_backends'] is List
             ? (config['host_frame_generation_backends'] as List).contains(
                 'xess',

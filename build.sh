@@ -10,6 +10,14 @@ fi
 mkdir -p "$out"
 
 build_cli() {
+    # A split Linux build can pair this frontend with the matching Manager
+    # checkout. Keep the embedded CLI as the standalone build default.
+    if [[ -n ${MODAVD_MANAGER_SOURCE:-} ]]; then
+        local target
+        target="$(realpath "$out")/modavd"
+        (cd -- "$MODAVD_MANAGER_SOURCE" && CGO_ENABLED=0 go build -trimpath -buildvcs=false -o "$target" .)
+        return
+    fi
     CGO_ENABLED=0 go build -trimpath -buildvcs=false -o "$out/modavd" .
 }
 

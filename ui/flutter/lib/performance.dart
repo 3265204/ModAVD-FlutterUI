@@ -131,6 +131,10 @@ class PerformancePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
+    final adaptiveGeneration =
+        hostFrameGenerationBackend == 'nvof' ||
+        (hostFrameGenerationBackend == 'fsr' &&
+            hostFrameGenerationMultipliers.length > 1);
     final frames = limits.fps.choices;
     final theme = FluentTheme.of(context);
     final tokens = context.tokens;
@@ -557,7 +561,25 @@ class PerformancePicker extends StatelessWidget {
                               enabled: hostFrameGenerationBackends.contains(
                                 'fsr',
                               ),
-                              child: Text(strings.hostFrameGenerationFsr),
+                              child: Text(
+                                selectedBackend == 'fsr' &&
+                                        hostFrameGenerationBackends.contains(
+                                          'fsr',
+                                        ) &&
+                                        hostFrameGenerationMultipliers.length ==
+                                            1
+                                    ? '${strings.hostFrameGenerationFsr} ${strings.hostFrameGenerationMultiplierValue(hostFrameGenerationMultipliers.single)}'
+                                    : strings.hostFrameGenerationFsr,
+                              ),
+                            ),
+                          if (hostFrameGenerationBackends.contains('nvof') ||
+                              selectedBackend == 'nvof')
+                            ManagerComboBoxItem(
+                              value: 'nvof',
+                              enabled: hostFrameGenerationBackends.contains(
+                                'nvof',
+                              ),
+                              child: Text(strings.hostFrameGenerationNvof),
                             ),
                           if (hostFrameGenerationBackends.contains('xess') ||
                               selectedBackend == 'xess')
@@ -618,9 +640,13 @@ class PerformancePicker extends StatelessWidget {
                 const SizedBox(height: 12),
                 panel(
                   row(
-                    strings.hostFrameGenerationMultiplier,
+                    adaptiveGeneration
+                        ? strings.hostFlowLimit
+                        : strings.hostFrameGenerationMultiplier,
                     Semantics(
-                      label: strings.hostFrameGenerationMultiplier,
+                      label: adaptiveGeneration
+                          ? strings.hostFlowLimit
+                          : strings.hostFrameGenerationMultiplier,
                       child: ManagerComboBox<int>(
                         key: const ValueKey('host-frame-generation-multiplier'),
                         value: multiplier,

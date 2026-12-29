@@ -1133,12 +1133,16 @@ void main() {
 
   for (final (initial, destination, name, expected) in [
     ('off', 'xess', 'Intel XeSS', 4),
+    ('fsr', 'nvof', 'NVIDIA Optical Flow', 4),
     ('dlss', 'fsr', 'AMD FSR', 2),
+    ('off', 'fsr', 'AMD FSR', 6),
     ('dlss', 'xess', 'Intel XeSS', 3),
   ]) {
     testWidgets(
       'verified multiplier immediately follows $initial to $destination',
       (t) async {
+        final multiFsr = destination == 'fsr' && expected == 6;
+        final adaptive = multiFsr || destination == 'nvof';
         final manager = _Session();
         manager.api.current = {
           ...manager.api.current,
@@ -1151,13 +1155,14 @@ void main() {
             'host_frame_generation': initial != 'off',
             'host_frame_generation_backend': initial,
             'host_frame_generation_available': true,
-            'host_frame_generation_backends': ['fsr', 'xess', 'dlss'],
+            'host_frame_generation_backends': ['fsr', 'nvof', 'xess', 'dlss'],
             'host_frame_generation_multiplier': initial == 'dlss' ? 6 : 2,
             'host_frame_generation_multipliers': initial == 'dlss'
                 ? [2, 3, 4, 5, 6]
                 : [],
             'host_frame_generation_multipliers_by_backend': {
-              'fsr': [2],
+              'fsr': multiFsr ? [2, 3, 4, 5, 6] : [2],
+              'nvof': [2, 3, 4, 5, 6],
               'xess': [2, 3, 4],
               'dlss': [2, 3, 4, 5, 6],
             },
@@ -1190,13 +1195,19 @@ void main() {
         await t.tap(find.text(name).last);
         await t.pumpAndSettle();
         expect(manager.api.writes, isEmpty);
-        if (destination == 'fsr') {
+        if (destination == 'fsr' && !multiFsr) {
           expect(picker, findsNothing);
         } else {
           await t.ensureVisible(picker);
           final control = t.widget<ManagerComboBox<int>>(picker);
-          expect(control.value, 2);
-          expect(control.items!.map((i) => i.value), [2, 3, 4]);
+          expect(control.value, destination == 'nvof' ? 6 : 2);
+          if (adaptive) {
+            expect(find.text(shell.strings.hostFlowLimit), findsOneWidget);
+          }
+          expect(
+            control.items!.map((i) => i.value),
+            adaptive ? [2, 3, 4, 5, 6] : [2, 3, 4],
+          );
           await t.tap(picker);
           await t.pumpAndSettle();
           await t.tap(
@@ -1335,6 +1346,74 @@ void main() {
         ['off', 'fsr'],
       );
       expect(manager.api.writes, isEmpty);
+      shell.go(0);
+      await t.pumpAndSettle();
+      await operation;
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Linux Vulkan shows FSR 2x and saves only a separate spatial target',
+    (t) async {
+      final manager = _Session();
+      manager.api.current = {
+        ...manager.api.current,
+        'engine': 'next',
+        'engine_caps': {...limits, 'known': true},
+        'config': {
+          'cpu': 3,
+          'memory_mb': 1536,
+          'fps': 240,
+          'host_super_resolution': 'off',
+          'host_super_resolution_available': true,
+          'host_super_resolution_targets': ['1080p', '1440p', '2160p'],
+          'host_frame_generation': true,
+          'host_frame_generation_backend': 'fsr',
+          'host_frame_generation_available': true,
+          'host_frame_generation_backends': ['fsr'],
+          'host_frame_generation_multiplier': 2,
+          'host_frame_generation_multipliers_by_backend': {
+            'fsr': [2],
+          },
+        },
+      };
+      manager.instances = [manager.api.current];
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      shell.openInstance(2);
+      await t.pumpAndSettle();
+      shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+      final operation = shell.editInstance(manager.instances.single);
+      await t.pumpAndSettle();
+      expect(find.text('AMD FSR ×2'), findsOneWidget);
+      final resolution = find.byKey(const ValueKey('host-super-resolution'));
+      expect(resolution, findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('host-frame-generation-multiplier')),
+        findsNothing,
+      );
+      final picker = find.byKey(
+        const ValueKey('host-frame-generation-backend'),
+      );
+      expect(
+        t.widget<ManagerComboBox<String>>(picker).items!.map((i) => i.value),
+        ['off', 'fsr'],
+      );
+      expect(manager.api.writes, isEmpty);
+      await t.ensureVisible(resolution);
+      await t.tap(resolution);
+      await t.pumpAndSettle();
+      await t.tap(find.text('1440p').last);
+      await t.pumpAndSettle();
+      final save = find.text(shell.strings.save);
+      await t.ensureVisible(save);
+      await t.tap(save);
+      await t.pumpAndSettle();
+      expect(manager.api.writes.single.$2, {'host_super_resolution': '1440p'});
       shell.go(0);
       await t.pumpAndSettle();
       await operation;

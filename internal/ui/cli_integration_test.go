@@ -147,6 +147,10 @@ func seedOfflineInstance(t *testing.T, r *root.Root, index int, engineKind strin
 	} {
 		cfg.Set(kv[0], kv[1])
 	}
+	if runtime.GOOS == "linux" && engineKind == "next" {
+		cfg.Set("image.sysdir.1", "system-images/android-37.0/google_apis_playstore/x86_64/")
+		cfg.Set("PlayStore.enabled", "yes")
+	}
 	if err := avd.WriteIni(avd.ConfigPath(r, index), cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -451,8 +455,14 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 		}
 
 		listRes, err := b.List(ctx)
-		if err != nil || len(listRes.Instances) != 2 {
-			t.Fatalf("List = (%+v, %v), want 2 instances", listRes, err)
+		wantVisible := 2
+		if runtime.GOOS == "linux" {
+			// Linux only lists compatible Next instances. The Classic fixture
+			// remains on disk and was checked for rejection above.
+			wantVisible = 1
+		}
+		if err != nil || len(listRes.Instances) != wantVisible || listRes.Instances[0].Index != 0 {
+			t.Fatalf("List = (%+v, %v), want %d visible instances", listRes, err, wantVisible)
 		}
 
 		// Start on an instance without SDK preserves structured *errs.Error (code, advice, details).
@@ -527,7 +537,7 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 			}
 		}
 
-		// SetAppProxy / AppProxy round-trip on an instance supported on this host.
+		// Only Classic supports per-app proxy. Linux only exposes Next.
 		proxyIdx := 2
 		if runtime.GOOS == "linux" {
 			proxyIdx = 0
@@ -544,6 +554,15 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 			Server:  ptrStr(serverURL),
 			Apps:    &[]string{"com.example.game"},
 		})
+		if runtime.GOOS == "linux" {
+			if errs.CodeOf(err) != errs.Unsupported {
+				t.Fatalf("SetAppProxy(%d) on Next err = %v, want %s", proxyIdx, err, errs.Unsupported)
+			}
+			if _, err := b.SetAppProxy(ctx, proxyIdx, appproxy.Change{}); errs.CodeOf(err) != errs.Usage {
+				t.Fatalf("SetAppProxy(%d, empty) err = %v, want %s", proxyIdx, err, errs.Usage)
+			}
+			return
+		}
 		if err != nil {
 			t.Fatalf("SetAppProxy(%d) failed: %v", proxyIdx, err)
 		}

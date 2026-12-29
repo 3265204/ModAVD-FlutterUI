@@ -482,6 +482,8 @@ The ModAVD release package does not include adb (platform-tools 37.0.1) or Googl
 
 ## Linux x64 (experimental)
 
+Linux x64 Next windows support AMD FSR and NVIDIA Optical Flow. FSR at 2× uses the original midpoint pass. Compatible builds also offer experimental limits from 3× to 6× by reusing FSR optical flow in Vulkan. NVIDIA Optical Flow uses CUDA. Adaptive modes take the display refresh rate into account. Actual output depends on the input cadence and GPU load.
+
 ### Flutter desktop
 
 Extract the Linux x64 FlutterUI preview archive into a new writable directory with an ASCII-only path. Run `./modavd-gui` at the top of that directory to launch the bundled Flutter window. Run it again to bring the window forward. The manager connects automatically and manages its own directory only. If supplied, `--root` must name that directory. Normal desktop launches pass the session through an anonymous pipe without writing a browser login file.
@@ -497,6 +499,8 @@ When the manager reports the Next instance window, check its installation status
 Run `./modavd-gui --browser` to open the same manager in the default browser, even while the Flutter window is open. With `--no-window` or no display session, the command only prints the local login file URI. Keep this file private. The manager deletes it on exit.
 
 To build from source, install Go 1.26.5 or later, Flutter (CI uses 3.50.2), Clang, CMake, Ninja, pkg-config and GTK 3 development files. Run `./build.sh flutter` to build into `out/flutter-linux-x64/`. WebKitGTK is not required.
+
+To build with a matching ModAVDManager checkout for Linux Next frame generation and upscaling, run `MODAVD_MANAGER_SOURCE=../ModAVDManager ./build.sh flutter`. Install the window component separately under `ui/fishtank/`. The editor queries the supported window and GPU options. Reopen the window to apply saved changes.
 
 ### CLI, Wails desktop and SDK setup
 

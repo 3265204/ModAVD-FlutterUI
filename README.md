@@ -485,6 +485,8 @@ ModAVD 的发布包里没有 adb（平台工具 37.0.1）和 Google 系统镜像
 
 ## Linux x64（实验性）
 
+Linux x64 上，兼容的新引擎窗口可选择 AMD FSR 或 NVIDIA 光流。FSR 的 ×2 沿用原有单帧插值。支持实验性多帧插值的窗口还可选择 ×3 到 ×6 上限，由 Vulkan 复用 FSR 光流进行计算。NVIDIA 光流模式使用 CUDA。自适应模式按屏幕刷新率调整中间帧数量，实际帧率取决于输入和显卡负载。
+
 ### Flutter 桌面版
 
 将 Linux x64 FlutterUI 预览包解压到一个可写、路径只含英文字符和数字等 ASCII 字符的新目录。运行目录顶层的 `./modavd-gui`，它会启动同一目录的 Flutter 窗口。再次运行会唤回已有窗口。无需手工连接服务。管理器只管理所在目录，`--root` 只能指定同一目录。正常桌面启动通过匿名管道交接会话，不写浏览器登录文件。
@@ -500,6 +502,8 @@ Linux x64 管理器窗口会按所在显示器的刷新率绘制动画，不改�
 即使 Flutter 窗口已经打开，运行 `./modavd-gui --browser` 也会在系统浏览器打开同一管理器。加 `--no-window` 或没有显示会话时只打印本地登录文件地址。不要分享该文件，管理器退出时会自动删除它。
 
 自行编译需安装 Go 1.26.5 或更新版本、Flutter（CI 用 3.50.2）、Clang、CMake、Ninja、pkg-config 和 GTK 3 开发文件。运行 `./build.sh flutter`，输出到 `out/flutter-linux-x64/`，无需 WebKitGTK。
+
+要搭配独立的 ModAVDManager 源码构建 Linux Next 的补帧和超分辨率设置，请运行 `MODAVD_MANAGER_SOURCE=../ModAVDManager ./build.sh flutter`。窗口组件须另行安装到 `ui/fishtank/`。设置页会查询窗口和显卡支持的选项，保存后重新打开窗口生效。
 
 ### 命令行、Wails 桌面版和 SDK 准备
 

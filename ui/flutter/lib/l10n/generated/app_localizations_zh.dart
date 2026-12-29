@@ -2367,6 +2367,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hostFrameGenerationDlss => 'NVIDIA DLSS';
 
   @override
+  String get hostFrameGenerationNvof => 'NVIDIA 光流';
+
+  @override
+  String get hostFlowLimit => '自适应倍率上限';
+
+  @override
   String get hostSuperResolution => '超分辨率';
 
   @override

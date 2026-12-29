@@ -734,6 +734,8 @@
   "hostFrameGenerationFsr": "AMD FSR",
   "hostFrameGenerationXess": "Intel XeSS",
   "hostFrameGenerationDlss": "NVIDIA DLSS",
+  "hostFrameGenerationNvof": "NVIDIA 光流",
+  "hostFlowLimit": "自适应倍率上限",
   "hostSuperResolution": "超分辨率",
   "hostSuperResolutionOff": "关闭",
   "hostFrameGenerationMultiplier": "帧生成倍率",
