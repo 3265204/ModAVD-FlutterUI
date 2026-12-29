@@ -10,6 +10,8 @@
 
 使用说明和参与开发的说明在 ModAVD 文档站：[管理器](https://modavd.github.io/guide/manager)、[命令行](https://modavd.github.io/reference/cli)、[开发：管理器和命令行](https://modavd.github.io/develop/manager)。
 
+Apple Silicon 用户可以用 [FlutterUI 本机预览版](docs/macos-flutter.md) 管理已有 Next 工作区，添加安卓游戏并导出 Maa 连接。
+
 - [这是什么](#这是什么)
 - [和 ModAVD 的关系](#和-modavd-的关系)
 - [命令行](#命令行)

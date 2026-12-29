@@ -10,6 +10,8 @@ The management program for [ModAVD](https://github.com/ModAVD/ModAVD): the graph
 
 Usage instructions and guidance for contributing are on the ModAVD documentation site: [The manager](https://modavd.github.io/en/guide/manager), [The CLI](https://modavd.github.io/en/reference/cli), [Development: the manager and the CLI](https://modavd.github.io/en/develop/manager).
 
+On Apple Silicon, the [local FlutterUI preview](docs/macos-flutter.en.md) manages prepared Next workspaces, adds Android game shortcuts and exports Maa connections.
+
 - [What this is](#what-this-is)
 - [How it relates to ModAVD](#how-it-relates-to-modavd)
 - [Command line](#command-line)

@@ -1,0 +1,56 @@
+name: FlutterUI macOS
+on:
+  pull_request:
+    branches: [main, flutterui-integration]
+    paths:
+      - ui/flutter/**
+      - scripts/macos/**
+      - .github/workflows/flutterui-macos.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutterui-macos-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  preview:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      FLUTTER_REVISION: 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Test the native bridge, ADB adapter and image verifier
+        run: |
+          python3 -B -I -m unittest discover -s scripts/macos
+          python3 -B -I scripts/macos/build.py --native-tests
+      - name: Install the pinned Flutter SDK
+        run: |
+          sdk="$RUNNER_TEMP/flutter-sdk"
+          git init "$sdk"
+          git -C "$sdk" fetch --depth=1 https://github.com/flutter/flutter.git refs/tags/3.50.2:refs/tags/3.50.2
+          git -C "$sdk" checkout --detach FETCH_HEAD
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "FLUTTER_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Check both locales and run the complete Flutter suite
+        working-directory: ui/flutter
+        run: |
+          flutter --no-version-check precache --macos
+          flutter --no-version-check pub get --enforce-lockfile
+          flutter --no-version-check gen-l10n
+          git diff --exit-code -- lib/l10n
+          flutter --no-version-check analyze --no-pub
+          flutter --no-version-check test --no-pub --concurrency=4
+      - name: Assemble arm64 release frameworks and link the runner
+        run: python3 -B -I scripts/macos/build.py --runner-test
