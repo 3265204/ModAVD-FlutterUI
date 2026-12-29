@@ -1059,7 +1059,7 @@ void main() {
     t.view.physicalSize = const Size(1144, 702);
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
-    await t.pumpWidget(Launcher(manager: manager));
+    await t.pumpWidget(Launcher(manager: manager, customFrame: true));
     await t.pumpAndSettle();
 
     final mouse = await t.createGesture(kind: ui.PointerDeviceKind.mouse);
@@ -1136,7 +1136,7 @@ void main() {
       t.view.physicalSize = const Size(1144, 702);
       addTearDown(t.view.resetPhysicalSize);
       addTearDown(t.view.resetDevicePixelRatio);
-      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpWidget(Launcher(manager: manager, customFrame: true));
       await t.pumpAndSettle();
 
       final tokens = ModAvdTokens.resolve(dark: theme == 'dark');

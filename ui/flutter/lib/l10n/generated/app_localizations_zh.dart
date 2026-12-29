@@ -2457,4 +2457,261 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get showWindowFpsHint => '在模拟器窗口左上角显示安卓画面的实际帧率，下次打开窗口时生效。';
+
+  @override
+  String get nextMacChooseWorkspace => '选择工作区';
+
+  @override
+  String get nextMacChange => '切换工作区';
+
+  @override
+  String get nextMacIntro => '打开已有的 Next 工作区';
+
+  @override
+  String get nextMacHint => '选择包含 mas-avd.json 和 SDK 的可信目录。实例与游戏数据留在原位置。';
+
+  @override
+  String get nextMacUnavailable => '未找到可用的工作区。请重新选择包含 mas-avd.json 的可信目录。';
+
+  @override
+  String get nextMacBundle => '随包工具缺失或已更改。请重新打开完整的 ModAVD 应用。';
+
+  @override
+  String get nextMacInvalid => '未能确认操作结果。请刷新实例列表并核对配置。';
+
+  @override
+  String get nextMacBusy => '实例正在处理其他操作，请稍后刷新。';
+
+  @override
+  String get nextMacPorts => '实例端口不可用，请检查工作区的端口配置。';
+
+  @override
+  String get nextMacNotReady => '启动条件未满足，请检查运行环境。';
+
+  @override
+  String get nextMacWindowError => '窗口配对不可用。可先无头启动，或重新构建本机版以恢复配对。';
+
+  @override
+  String get nextMacNoWindow => '当前管理器未提供窗口模式。仍可无头运行和同步关机。';
+
+  @override
+  String get nextMacTimeout => '等待超时。操作可能仍在进行，请刷新后再试。';
+
+  @override
+  String get nextMacStopError => '未确认同步关机。请核对实例状态，暂勿移除磁盘。';
+
+  @override
+  String get nextMacSettingsError => '未能打开 Android 设置，请检查实例状态。';
+
+  @override
+  String get nextMacGameError => '游戏未启动。请检查 Android 包名、启动页和安装状态。';
+
+  @override
+  String get nextMacWrongPackage => '所选 APK 与游戏包名不符，未安装。';
+
+  @override
+  String get nextMacExistsPackage => '游戏已安装，未覆盖。请重新打开游戏。';
+
+  @override
+  String get nextMacApkError => '请选择不超过 4 GiB 的本地单个 APK 文件，不支持符号链接。';
+
+  @override
+  String get nextMacQuery => '无法确认游戏安装状态，已停止安装。请检查实例后重试。';
+
+  @override
+  String get nextMacNeedsInstall => '未找到游戏。请重新添加并选择官方 Android APK。';
+
+  @override
+  String get nextMacUnsupported => '当前实例或管理器不支持这项操作。';
+
+  @override
+  String get nextMacExportError => '导出失败。请确认实例已开机，选择可写且不含空格或特殊符号的目录。';
+
+  @override
+  String get nextMacExists => '同名连接已存在，请选择其他目录。';
+
+  @override
+  String get nextMacPreferences => '未能读写本机快捷方式，请检查应用支持目录的权限。';
+
+  @override
+  String get nextMacScreenError => '未能读取画面，请等待 Android 完成开机后重试。';
+
+  @override
+  String get nextMacFailed => '操作未完成，请刷新后检查实例状态。';
+
+  @override
+  String get nextMacDone => '操作已完成';
+
+  @override
+  String get nextMacDrawn => 'Android 已绘制应用画面';
+
+  @override
+  String get nextMacDrawTimeout => '应用已启动，等待 Android 绘制画面超时。';
+
+  @override
+  String get nextMacDrawUnknown => '应用已启动，暂时无法确认 Android 的绘制状态。';
+
+  @override
+  String get nextMacApplies => '已保存，下次开机时生效。';
+
+  @override
+  String get nextMacCleaned => '快捷方式已清理，游戏数据未改动。';
+
+  @override
+  String get nextMacReady => '运行环境就绪';
+
+  @override
+  String get nextMacEnvironment => '运行环境';
+
+  @override
+  String get nextMacHeadless => '无头启动';
+
+  @override
+  String get nextMacOpenWindow => '打开窗口';
+
+  @override
+  String get nextMacShow => '显示窗口';
+
+  @override
+  String get nextMacHide => '隐藏窗口';
+
+  @override
+  String get nextMacDetach => '分离窗口';
+
+  @override
+  String get nextMacAndroid => 'Android 设置';
+
+  @override
+  String get nextMacNewWindow => '启动并打开窗口';
+
+  @override
+  String get nextMacOfflineHint => '可以直接打开窗口，也可以无头启动后连接自动化工具。';
+
+  @override
+  String get nextMacNewProfile => 'Next 实例';
+
+  @override
+  String get nextMacDpi => '屏幕密度 (DPI)';
+
+  @override
+  String get nextMacInstallWarning =>
+      '普通安装可能覆盖同名应用。请确认文件来源和目标实例。添加 PlayCover 游戏时请使用“添加游戏”。';
+
+  @override
+  String get nextMacGames => '游戏';
+
+  @override
+  String get nextMacAddGame => '添加游戏';
+
+  @override
+  String get nextMacStartingGame => '正在检查并启动游戏…';
+
+  @override
+  String get nextMacLegacy => '原实例已移除或重建。快捷方式不会转交给复用该编号的新实例。';
+
+  @override
+  String get nextMacClean => '清理无效快捷方式';
+
+  @override
+  String get nextMacRemoveGame => '移除快捷方式';
+
+  @override
+  String get nextMacInstalled => '已安装的安卓游戏';
+
+  @override
+  String get nextMacPackage => '包名或包名/启动页';
+
+  @override
+  String get nextMacGameName => '游戏名称';
+
+  @override
+  String get nextMacNoPlayCover => '未发现可识别的 PlayCover 游戏。仍可添加已安装的安卓游戏。';
+
+  @override
+  String get nextMacArknights => '明日方舟';
+
+  @override
+  String get nextMacEndfield => '明日方舟：终末地';
+
+  @override
+  String get nextMacReverse => '重返未来：1999';
+
+  @override
+  String get nextMacKeepSession => '保留 PlayCover 当前会话';
+
+  @override
+  String get nextMacSessionHint =>
+      '暂未确认有官方免登录迁移方式。当前会话和本地存档将保留在 PlayCover，ModAVD 不会读取或复制它们。';
+
+  @override
+  String get nextMacConsent => '我选择使用独立的安卓客户端，接受重新登录';
+
+  @override
+  String get nextMacCheckGame =>
+      '已安装则直接打开。缺少游戏时，只会按包名首次安装你选择的 APK。请从游戏官网获取文件，包名不能证明发布者身份。';
+
+  @override
+  String get nextMacOfficial => '游戏官网';
+
+  @override
+  String get nextMacApk => '选择本地 APK';
+
+  @override
+  String get nextMacClearApk => '取消选择';
+
+  @override
+  String get nextMacPlay => '添加并启动';
+
+  @override
+  String get nextMacMaa => 'Maa 连接';
+
+  @override
+  String get nextMacExport => '导出连接';
+
+  @override
+  String get nextMacMaaTip =>
+      '为 maa-cli、MaaEnd 和 M9A 生成仅供本机使用的连接。只把 ADB 交给可信工具。';
+
+  @override
+  String get nextMacCopyAdb => '复制 ADB 路径';
+
+  @override
+  String get nextMacCopySerial => '复制序列号';
+
+  @override
+  String get nextMacMaaHelp =>
+      '将同名 JSON 放入 maa-cli 的 profiles 目录。MaaEnd 和 M9A 可新建 ADB 控制器并填写下方两项。MaaFramework.json 仅供对照。';
+
+  @override
+  String get nextMacStatus => '正在执行操作…';
+
+  @override
+  String get nextMacRefreshing => '正在读取工作区…';
+
+  @override
+  String nextMacCount(int online, int total) {
+    return '共 $total 个实例，$online 个运行中';
+  }
+
+  @override
+  String nextMacManager(String version) {
+    return '管理器 $version';
+  }
+
+  @override
+  String get nextMacEnlarge => '放大截图';
+
+  @override
+  String get nextMacSnapshot => '手动截图 · 仅展示本次画面';
+
+  @override
+  String nextMacInstance(String name) {
+    return '目标实例为 $name';
+  }
+
+  @override
+  String get nextMacLicenses => '开源许可';
+
+  @override
+  String get nextMacFree => '磁盘可用空间';
 }

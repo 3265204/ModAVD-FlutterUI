@@ -4665,6 +4665,498 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shows the actual Android frame rate in the top-left corner of the emulator window. Takes effect the next time the window opens.'**
   String get showWindowFpsHint;
+
+  /// No description provided for @nextMacChooseWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose workspace'**
+  String get nextMacChooseWorkspace;
+
+  /// No description provided for @nextMacChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch workspace'**
+  String get nextMacChange;
+
+  /// No description provided for @nextMacIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a Next workspace'**
+  String get nextMacIntro;
+
+  /// No description provided for @nextMacHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a trusted folder containing mas-avd.json and the SDK. Instances and games stay in that folder.'**
+  String get nextMacHint;
+
+  /// No description provided for @nextMacUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a trusted workspace with a readable mas-avd.json file.'**
+  String get nextMacUnavailable;
+
+  /// No description provided for @nextMacBundle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bundled tools are missing or changed. Reopen the complete ModAVD application.'**
+  String get nextMacBundle;
+
+  /// No description provided for @nextMacInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The result could not be verified. Refresh the list and check the configuration.'**
+  String get nextMacInvalid;
+
+  /// No description provided for @nextMacBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The instance is busy. Refresh in a moment.'**
+  String get nextMacBusy;
+
+  /// No description provided for @nextMacPorts.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the port settings for this workspace.'**
+  String get nextMacPorts;
+
+  /// No description provided for @nextMacNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the environment before starting this instance.'**
+  String get nextMacNotReady;
+
+  /// No description provided for @nextMacWindowError.
+  ///
+  /// In en, this message translates to:
+  /// **'Window pairing is unavailable. Start headless or rebuild the local app to restore pairing.'**
+  String get nextMacWindowError;
+
+  /// No description provided for @nextMacNoWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Window mode is unavailable. Headless operation and synchronized shutdown are available.'**
+  String get nextMacNoWindow;
+
+  /// No description provided for @nextMacTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The operation may still be running. Refresh before retrying.'**
+  String get nextMacTimeout;
+
+  /// No description provided for @nextMacStopError.
+  ///
+  /// In en, this message translates to:
+  /// **'Synchronized shutdown was not confirmed. Check the instance before disconnecting storage.'**
+  String get nextMacStopError;
+
+  /// No description provided for @nextMacSettingsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Android Settings. Check the instance.'**
+  String get nextMacSettingsError;
+
+  /// No description provided for @nextMacGameError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not launch the game. Check the Android package, activity and installation.'**
+  String get nextMacGameError;
+
+  /// No description provided for @nextMacWrongPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'The APK package did not match the game. Nothing was installed.'**
+  String get nextMacWrongPackage;
+
+  /// No description provided for @nextMacExistsPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'The game is already installed. Reopen it without replacing it.'**
+  String get nextMacExistsPackage;
+
+  /// No description provided for @nextMacApkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a single local APK up to 4 GiB. Symbolic links are not supported.'**
+  String get nextMacApkError;
+
+  /// No description provided for @nextMacQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check the installed package. Check the instance before retrying.'**
+  String get nextMacQuery;
+
+  /// No description provided for @nextMacNeedsInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'No installation was found. Add the game again and select its official Android APK.'**
+  String get nextMacNeedsInstall;
+
+  /// No description provided for @nextMacUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This instance or Manager does not support the action.'**
+  String get nextMacUnsupported;
+
+  /// No description provided for @nextMacExportError.
+  ///
+  /// In en, this message translates to:
+  /// **'Export failed. Check the running instance and choose a writable folder without spaces or special characters.'**
+  String get nextMacExportError;
+
+  /// No description provided for @nextMacExists.
+  ///
+  /// In en, this message translates to:
+  /// **'A connection with this name exists. Choose a different folder.'**
+  String get nextMacExists;
+
+  /// No description provided for @nextMacPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read or save shortcuts. Check the Application Support folder permissions.'**
+  String get nextMacPreferences;
+
+  /// No description provided for @nextMacScreenError.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for Android to finish starting and try capturing the screen again.'**
+  String get nextMacScreenError;
+
+  /// No description provided for @nextMacFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The operation did not finish. Refresh and check the instance.'**
+  String get nextMacFailed;
+
+  /// No description provided for @nextMacDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get nextMacDone;
+
+  /// No description provided for @nextMacDrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Android rendered the app.'**
+  String get nextMacDrawn;
+
+  /// No description provided for @nextMacDrawTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'App launched. Timed out waiting for Android to draw it.'**
+  String get nextMacDrawTimeout;
+
+  /// No description provided for @nextMacDrawUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'App launched. Android drawing status is unavailable.'**
+  String get nextMacDrawUnknown;
+
+  /// No description provided for @nextMacApplies.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Changes apply on the next start.'**
+  String get nextMacApplies;
+
+  /// No description provided for @nextMacCleaned.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts removed. Game data was left in place.'**
+  String get nextMacCleaned;
+
+  /// No description provided for @nextMacReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment ready'**
+  String get nextMacReady;
+
+  /// No description provided for @nextMacEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment'**
+  String get nextMacEnvironment;
+
+  /// No description provided for @nextMacHeadless.
+  ///
+  /// In en, this message translates to:
+  /// **'Start headless'**
+  String get nextMacHeadless;
+
+  /// No description provided for @nextMacOpenWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open window'**
+  String get nextMacOpenWindow;
+
+  /// No description provided for @nextMacShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show window'**
+  String get nextMacShow;
+
+  /// No description provided for @nextMacHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide window'**
+  String get nextMacHide;
+
+  /// No description provided for @nextMacDetach.
+  ///
+  /// In en, this message translates to:
+  /// **'Detach window'**
+  String get nextMacDetach;
+
+  /// No description provided for @nextMacAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Android Settings'**
+  String get nextMacAndroid;
+
+  /// No description provided for @nextMacNewWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with window'**
+  String get nextMacNewWindow;
+
+  /// No description provided for @nextMacOfflineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a window or start headless to connect an automation tool.'**
+  String get nextMacOfflineHint;
+
+  /// No description provided for @nextMacNewProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Next instance'**
+  String get nextMacNewProfile;
+
+  /// No description provided for @nextMacDpi.
+  ///
+  /// In en, this message translates to:
+  /// **'Display density (DPI)'**
+  String get nextMacDpi;
+
+  /// No description provided for @nextMacInstallWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'A regular install may replace an existing app. Verify the file source and instance. For PlayCover, use Add game.'**
+  String get nextMacInstallWarning;
+
+  /// No description provided for @nextMacGames.
+  ///
+  /// In en, this message translates to:
+  /// **'Games'**
+  String get nextMacGames;
+
+  /// No description provided for @nextMacAddGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Add game'**
+  String get nextMacAddGame;
+
+  /// No description provided for @nextMacStartingGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking and launching the game…'**
+  String get nextMacStartingGame;
+
+  /// No description provided for @nextMacLegacy.
+  ///
+  /// In en, this message translates to:
+  /// **'An instance was removed or recreated. Its shortcuts will not follow a reused slot.'**
+  String get nextMacLegacy;
+
+  /// No description provided for @nextMacClean.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove stale shortcuts'**
+  String get nextMacClean;
+
+  /// No description provided for @nextMacRemoveGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove shortcut'**
+  String get nextMacRemoveGame;
+
+  /// No description provided for @nextMacInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed Android game'**
+  String get nextMacInstalled;
+
+  /// No description provided for @nextMacPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Package or package/activity'**
+  String get nextMacPackage;
+
+  /// No description provided for @nextMacGameName.
+  ///
+  /// In en, this message translates to:
+  /// **'Game name'**
+  String get nextMacGameName;
+
+  /// No description provided for @nextMacNoPlayCover.
+  ///
+  /// In en, this message translates to:
+  /// **'No supported PlayCover games found. You can still add an installed Android game.'**
+  String get nextMacNoPlayCover;
+
+  /// No description provided for @nextMacArknights.
+  ///
+  /// In en, this message translates to:
+  /// **'Arknights'**
+  String get nextMacArknights;
+
+  /// No description provided for @nextMacEndfield.
+  ///
+  /// In en, this message translates to:
+  /// **'Arknights: Endfield'**
+  String get nextMacEndfield;
+
+  /// No description provided for @nextMacReverse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse: 1999'**
+  String get nextMacReverse;
+
+  /// No description provided for @nextMacKeepSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the current PlayCover session'**
+  String get nextMacKeepSession;
+
+  /// No description provided for @nextMacSessionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No official sign-in transfer has been verified. Your session and local saves stay in PlayCover. ModAVD does not read or copy them.'**
+  String get nextMacSessionHint;
+
+  /// No description provided for @nextMacConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a separate Android client and sign in again'**
+  String get nextMacConsent;
+
+  /// No description provided for @nextMacCheckGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed games open directly. For a missing game, only a first install of the selected APK with the expected package is allowed. Get it from the publisher. Package names do not prove authenticity.'**
+  String get nextMacCheckGame;
+
+  /// No description provided for @nextMacOfficial.
+  ///
+  /// In en, this message translates to:
+  /// **'Publisher website'**
+  String get nextMacOfficial;
+
+  /// No description provided for @nextMacApk.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose local APK'**
+  String get nextMacApk;
+
+  /// No description provided for @nextMacClearApk.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get nextMacClearApk;
+
+  /// No description provided for @nextMacPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Add and launch'**
+  String get nextMacPlay;
+
+  /// No description provided for @nextMacMaa.
+  ///
+  /// In en, this message translates to:
+  /// **'Maa connection'**
+  String get nextMacMaa;
+
+  /// No description provided for @nextMacExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export connection'**
+  String get nextMacExport;
+
+  /// No description provided for @nextMacMaaTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Export a local connection for maa-cli, MaaEnd and M9A. Give ADB access only to trusted tools.'**
+  String get nextMacMaaTip;
+
+  /// No description provided for @nextMacCopyAdb.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy ADB path'**
+  String get nextMacCopyAdb;
+
+  /// No description provided for @nextMacCopySerial.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy serial'**
+  String get nextMacCopySerial;
+
+  /// No description provided for @nextMacMaaHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Place the matching JSON file in the maa-cli profiles folder. In MaaEnd and M9A create an ADB controller with both values below. MaaFramework.json is for reference only.'**
+  String get nextMacMaaHelp;
+
+  /// No description provided for @nextMacStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get nextMacStatus;
+
+  /// No description provided for @nextMacRefreshing.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading workspace…'**
+  String get nextMacRefreshing;
+
+  /// No description provided for @nextMacCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{online} running out of {total} instances'**
+  String nextMacCount(int online, int total);
+
+  /// No description provided for @nextMacManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager {version}'**
+  String nextMacManager(String version);
+
+  /// No description provided for @nextMacEnlarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Enlarge screenshot'**
+  String get nextMacEnlarge;
+
+  /// No description provided for @nextMacSnapshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual capture · Single frame'**
+  String get nextMacSnapshot;
+
+  /// No description provided for @nextMacInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Target instance is {name}'**
+  String nextMacInstance(String name);
+
+  /// No description provided for @nextMacLicenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open source licenses'**
+  String get nextMacLicenses;
+
+  /// No description provided for @nextMacFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Available disk space'**
+  String get nextMacFree;
 }
 
 class _AppLocalizationsDelegate

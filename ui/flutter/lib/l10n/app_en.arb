@@ -1395,5 +1395,111 @@
   "stageShutdown": "Setup complete. Shutting down the emulator",
   "showWindowFps": "Show Android FPS",
   "showWindowFpsLinuxHint": "The top-left counter measures the Android display stream. Compatible Linux windows update as soon as you save.",
-  "showWindowFpsHint": "Shows the actual Android frame rate in the top-left corner of the emulator window. Takes effect the next time the window opens."
+  "showWindowFpsHint": "Shows the actual Android frame rate in the top-left corner of the emulator window. Takes effect the next time the window opens.",
+  "nextMacChooseWorkspace": "Choose workspace",
+  "nextMacChange": "Switch workspace",
+  "nextMacIntro": "Open a Next workspace",
+  "nextMacHint": "Choose a trusted folder containing mas-avd.json and the SDK. Instances and games stay in that folder.",
+  "nextMacUnavailable": "Choose a trusted workspace with a readable mas-avd.json file.",
+  "nextMacBundle": "Bundled tools are missing or changed. Reopen the complete ModAVD application.",
+  "nextMacInvalid": "The result could not be verified. Refresh the list and check the configuration.",
+  "nextMacBusy": "The instance is busy. Refresh in a moment.",
+  "nextMacPorts": "Check the port settings for this workspace.",
+  "nextMacNotReady": "Check the environment before starting this instance.",
+  "nextMacWindowError": "Window pairing is unavailable. Start headless or rebuild the local app to restore pairing.",
+  "nextMacNoWindow": "Window mode is unavailable. Headless operation and synchronized shutdown are available.",
+  "nextMacTimeout": "The operation may still be running. Refresh before retrying.",
+  "nextMacStopError": "Synchronized shutdown was not confirmed. Check the instance before disconnecting storage.",
+  "nextMacSettingsError": "Could not open Android Settings. Check the instance.",
+  "nextMacGameError": "Could not launch the game. Check the Android package, activity and installation.",
+  "nextMacWrongPackage": "The APK package did not match the game. Nothing was installed.",
+  "nextMacExistsPackage": "The game is already installed. Reopen it without replacing it.",
+  "nextMacApkError": "Choose a single local APK up to 4 GiB. Symbolic links are not supported.",
+  "nextMacQuery": "Could not check the installed package. Check the instance before retrying.",
+  "nextMacNeedsInstall": "No installation was found. Add the game again and select its official Android APK.",
+  "nextMacUnsupported": "This instance or Manager does not support the action.",
+  "nextMacExportError": "Export failed. Check the running instance and choose a writable folder without spaces or special characters.",
+  "nextMacExists": "A connection with this name exists. Choose a different folder.",
+  "nextMacPreferences": "Could not read or save shortcuts. Check the Application Support folder permissions.",
+  "nextMacScreenError": "Wait for Android to finish starting and try capturing the screen again.",
+  "nextMacFailed": "The operation did not finish. Refresh and check the instance.",
+  "nextMacDone": "Done",
+  "nextMacDrawn": "Android rendered the app.",
+  "nextMacDrawTimeout": "App launched. Timed out waiting for Android to draw it.",
+  "nextMacDrawUnknown": "App launched. Android drawing status is unavailable.",
+  "nextMacApplies": "Saved. Changes apply on the next start.",
+  "nextMacCleaned": "Shortcuts removed. Game data was left in place.",
+  "nextMacReady": "Environment ready",
+  "nextMacEnvironment": "Environment",
+  "nextMacHeadless": "Start headless",
+  "nextMacOpenWindow": "Open window",
+  "nextMacShow": "Show window",
+  "nextMacHide": "Hide window",
+  "nextMacDetach": "Detach window",
+  "nextMacAndroid": "Android Settings",
+  "nextMacNewWindow": "Start with window",
+  "nextMacOfflineHint": "Open a window or start headless to connect an automation tool.",
+  "nextMacNewProfile": "Next instance",
+  "nextMacDpi": "Display density (DPI)",
+  "nextMacInstallWarning": "A regular install may replace an existing app. Verify the file source and instance. For PlayCover, use Add game.",
+  "nextMacGames": "Games",
+  "nextMacAddGame": "Add game",
+  "nextMacStartingGame": "Checking and launching the game…",
+  "nextMacLegacy": "An instance was removed or recreated. Its shortcuts will not follow a reused slot.",
+  "nextMacClean": "Remove stale shortcuts",
+  "nextMacRemoveGame": "Remove shortcut",
+  "nextMacInstalled": "Installed Android game",
+  "nextMacPackage": "Package or package/activity",
+  "nextMacGameName": "Game name",
+  "nextMacNoPlayCover": "No supported PlayCover games found. You can still add an installed Android game.",
+  "nextMacArknights": "Arknights",
+  "nextMacEndfield": "Arknights: Endfield",
+  "nextMacReverse": "Reverse: 1999",
+  "nextMacKeepSession": "Keep the current PlayCover session",
+  "nextMacSessionHint": "No official sign-in transfer has been verified. Your session and local saves stay in PlayCover. ModAVD does not read or copy them.",
+  "nextMacConsent": "Use a separate Android client and sign in again",
+  "nextMacCheckGame": "Installed games open directly. For a missing game, only a first install of the selected APK with the expected package is allowed. Get it from the publisher. Package names do not prove authenticity.",
+  "nextMacOfficial": "Publisher website",
+  "nextMacApk": "Choose local APK",
+  "nextMacClearApk": "Clear selection",
+  "nextMacPlay": "Add and launch",
+  "nextMacMaa": "Maa connection",
+  "nextMacExport": "Export connection",
+  "nextMacMaaTip": "Export a local connection for maa-cli, MaaEnd and M9A. Give ADB access only to trusted tools.",
+  "nextMacCopyAdb": "Copy ADB path",
+  "nextMacCopySerial": "Copy serial",
+  "nextMacMaaHelp": "Place the matching JSON file in the maa-cli profiles folder. In MaaEnd and M9A create an ADB controller with both values below. MaaFramework.json is for reference only.",
+  "nextMacStatus": "Working…",
+  "nextMacRefreshing": "Reading workspace…",
+  "nextMacCount": "{online} running out of {total} instances",
+  "@nextMacCount": {
+    "placeholders": {
+      "online": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "nextMacManager": "Manager {version}",
+  "@nextMacManager": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "nextMacEnlarge": "Enlarge screenshot",
+  "nextMacSnapshot": "Manual capture · Single frame",
+  "nextMacInstance": "Target instance is {name}",
+  "@nextMacInstance": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nextMacLicenses": "Open source licenses",
+  "nextMacFree": "Available disk space"
 }

@@ -3,6 +3,8 @@
 .flutter-plugins-dependencies
 build/
 windows/flutter/ephemeral/
+macos/Flutter/ephemeral/
+macos/Flutter/GeneratedPluginRegistrant.swift
 .idea/
 .vscode/
 *.log

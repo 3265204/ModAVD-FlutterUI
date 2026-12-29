@@ -7,6 +7,7 @@ import 'dart:ui' as viewer_ui;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:fluent_ui/windows_icon_fallback.dart';
 import 'package:flutter/gestures.dart'
     show kPrimaryMouseButton, kDoubleTapTimeout, kDoubleTapTouchSlop;
 import 'package:flutter/services.dart'
@@ -27,6 +28,8 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:path/path.dart' as path;
 
 import 'backend.dart';
+import 'features/next/next_workspace_view.dart';
+import 'transport/next_cli.dart';
 import 'presentation/mica_backdrop.dart';
 import 'model.dart';
 import 'live_viewer.dart';
@@ -138,6 +141,12 @@ Future<void> main(List<String> args) async {
   final imageCache = PaintingBinding.instance.imageCache;
   imageCache.maximumSize = 20;
   imageCache.maximumSizeBytes = 8 << 20;
+  if (Platform.isMacOS) {
+    WindowsIcon.fallbackResolver = fluentIconFallback;
+    ManagerLicenses.ensureRegistered();
+    runApp(Launcher(manager: Manager(), nextHost: BundledNextHost()));
+    return;
+  }
   final entry = ManagerLaunch.detect(
     windows: Platform.isWindows,
     linux: Platform.isLinux,
@@ -260,12 +269,16 @@ class _FrameShellScope extends InheritedWidget {
 
 class Launcher extends StatefulWidget {
   final Manager manager;
+  final NextHost? nextHost;
+  final bool? customFrame;
   final GlobalKey<ShellState>? shell;
   final bool initialTiles;
   final ValueChanged<bool>? onViewChanged;
   const Launcher({
     super.key,
     required this.manager,
+    this.nextHost,
+    this.customFrame,
     this.shell,
     this.initialTiles = false,
     this.onViewChanged,
@@ -409,12 +422,19 @@ class _LauncherState extends State<Launcher> {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<UiPreferences>(
     valueListenable: widget.manager.uiPreferences,
-    child: Shell(
-      key: widget.shell,
-      manager: widget.manager,
-      initialTiles: widget.initialTiles,
-      onViewChanged: widget.onViewChanged,
-    ),
+    child: widget.nextHost != null
+        ? NextWorkspaceView(
+            host: widget.nextHost!,
+            preferences: widget.manager.uiPreferences,
+          )
+        : Shell(
+            key: widget.shell,
+            customFrame:
+                widget.customFrame ?? (Platform.isWindows || Platform.isLinux),
+            manager: widget.manager,
+            initialTiles: widget.initialTiles,
+            onViewChanged: widget.onViewChanged,
+          ),
     builder: (_, appearance, child) => FluentApp(
       title: 'ModAVD',
       debugShowCheckedModeBanner: false,
@@ -551,10 +571,12 @@ class _LauncherState extends State<Launcher> {
 
 class Shell extends StatefulWidget {
   final Manager manager;
+  final bool customFrame;
   final bool initialTiles;
   final ValueChanged<bool>? onViewChanged;
   const Shell({
     super.key,
+    required this.customFrame,
     required this.manager,
     required this.initialTiles,
     this.onViewChanged,
@@ -1363,10 +1385,8 @@ class ShellState extends State<Shell>
                     ),
             )
           : null,
-      onDragStarted: Platform.isWindows || Platform.isLinux
-          ? () => window('drag')
-          : null,
-      captionControls: Platform.isWindows || Platform.isLinux
+      onDragStarted: widget.customFrame ? () => window('drag') : null,
+      captionControls: widget.customFrame
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [

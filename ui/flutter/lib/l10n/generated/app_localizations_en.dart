@@ -2657,4 +2657,290 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get showWindowFpsHint =>
       'Shows the actual Android frame rate in the top-left corner of the emulator window. Takes effect the next time the window opens.';
+
+  @override
+  String get nextMacChooseWorkspace => 'Choose workspace';
+
+  @override
+  String get nextMacChange => 'Switch workspace';
+
+  @override
+  String get nextMacIntro => 'Open a Next workspace';
+
+  @override
+  String get nextMacHint =>
+      'Choose a trusted folder containing mas-avd.json and the SDK. Instances and games stay in that folder.';
+
+  @override
+  String get nextMacUnavailable =>
+      'Choose a trusted workspace with a readable mas-avd.json file.';
+
+  @override
+  String get nextMacBundle =>
+      'Bundled tools are missing or changed. Reopen the complete ModAVD application.';
+
+  @override
+  String get nextMacInvalid =>
+      'The result could not be verified. Refresh the list and check the configuration.';
+
+  @override
+  String get nextMacBusy => 'The instance is busy. Refresh in a moment.';
+
+  @override
+  String get nextMacPorts => 'Check the port settings for this workspace.';
+
+  @override
+  String get nextMacNotReady =>
+      'Check the environment before starting this instance.';
+
+  @override
+  String get nextMacWindowError =>
+      'Window pairing is unavailable. Start headless or rebuild the local app to restore pairing.';
+
+  @override
+  String get nextMacNoWindow =>
+      'Window mode is unavailable. Headless operation and synchronized shutdown are available.';
+
+  @override
+  String get nextMacTimeout =>
+      'The operation may still be running. Refresh before retrying.';
+
+  @override
+  String get nextMacStopError =>
+      'Synchronized shutdown was not confirmed. Check the instance before disconnecting storage.';
+
+  @override
+  String get nextMacSettingsError =>
+      'Could not open Android Settings. Check the instance.';
+
+  @override
+  String get nextMacGameError =>
+      'Could not launch the game. Check the Android package, activity and installation.';
+
+  @override
+  String get nextMacWrongPackage =>
+      'The APK package did not match the game. Nothing was installed.';
+
+  @override
+  String get nextMacExistsPackage =>
+      'The game is already installed. Reopen it without replacing it.';
+
+  @override
+  String get nextMacApkError =>
+      'Choose a single local APK up to 4 GiB. Symbolic links are not supported.';
+
+  @override
+  String get nextMacQuery =>
+      'Could not check the installed package. Check the instance before retrying.';
+
+  @override
+  String get nextMacNeedsInstall =>
+      'No installation was found. Add the game again and select its official Android APK.';
+
+  @override
+  String get nextMacUnsupported =>
+      'This instance or Manager does not support the action.';
+
+  @override
+  String get nextMacExportError =>
+      'Export failed. Check the running instance and choose a writable folder without spaces or special characters.';
+
+  @override
+  String get nextMacExists =>
+      'A connection with this name exists. Choose a different folder.';
+
+  @override
+  String get nextMacPreferences =>
+      'Could not read or save shortcuts. Check the Application Support folder permissions.';
+
+  @override
+  String get nextMacScreenError =>
+      'Wait for Android to finish starting and try capturing the screen again.';
+
+  @override
+  String get nextMacFailed =>
+      'The operation did not finish. Refresh and check the instance.';
+
+  @override
+  String get nextMacDone => 'Done';
+
+  @override
+  String get nextMacDrawn => 'Android rendered the app.';
+
+  @override
+  String get nextMacDrawTimeout =>
+      'App launched. Timed out waiting for Android to draw it.';
+
+  @override
+  String get nextMacDrawUnknown =>
+      'App launched. Android drawing status is unavailable.';
+
+  @override
+  String get nextMacApplies => 'Saved. Changes apply on the next start.';
+
+  @override
+  String get nextMacCleaned =>
+      'Shortcuts removed. Game data was left in place.';
+
+  @override
+  String get nextMacReady => 'Environment ready';
+
+  @override
+  String get nextMacEnvironment => 'Environment';
+
+  @override
+  String get nextMacHeadless => 'Start headless';
+
+  @override
+  String get nextMacOpenWindow => 'Open window';
+
+  @override
+  String get nextMacShow => 'Show window';
+
+  @override
+  String get nextMacHide => 'Hide window';
+
+  @override
+  String get nextMacDetach => 'Detach window';
+
+  @override
+  String get nextMacAndroid => 'Android Settings';
+
+  @override
+  String get nextMacNewWindow => 'Start with window';
+
+  @override
+  String get nextMacOfflineHint =>
+      'Open a window or start headless to connect an automation tool.';
+
+  @override
+  String get nextMacNewProfile => 'Next instance';
+
+  @override
+  String get nextMacDpi => 'Display density (DPI)';
+
+  @override
+  String get nextMacInstallWarning =>
+      'A regular install may replace an existing app. Verify the file source and instance. For PlayCover, use Add game.';
+
+  @override
+  String get nextMacGames => 'Games';
+
+  @override
+  String get nextMacAddGame => 'Add game';
+
+  @override
+  String get nextMacStartingGame => 'Checking and launching the game…';
+
+  @override
+  String get nextMacLegacy =>
+      'An instance was removed or recreated. Its shortcuts will not follow a reused slot.';
+
+  @override
+  String get nextMacClean => 'Remove stale shortcuts';
+
+  @override
+  String get nextMacRemoveGame => 'Remove shortcut';
+
+  @override
+  String get nextMacInstalled => 'Installed Android game';
+
+  @override
+  String get nextMacPackage => 'Package or package/activity';
+
+  @override
+  String get nextMacGameName => 'Game name';
+
+  @override
+  String get nextMacNoPlayCover =>
+      'No supported PlayCover games found. You can still add an installed Android game.';
+
+  @override
+  String get nextMacArknights => 'Arknights';
+
+  @override
+  String get nextMacEndfield => 'Arknights: Endfield';
+
+  @override
+  String get nextMacReverse => 'Reverse: 1999';
+
+  @override
+  String get nextMacKeepSession => 'Keep the current PlayCover session';
+
+  @override
+  String get nextMacSessionHint =>
+      'No official sign-in transfer has been verified. Your session and local saves stay in PlayCover. ModAVD does not read or copy them.';
+
+  @override
+  String get nextMacConsent =>
+      'Use a separate Android client and sign in again';
+
+  @override
+  String get nextMacCheckGame =>
+      'Installed games open directly. For a missing game, only a first install of the selected APK with the expected package is allowed. Get it from the publisher. Package names do not prove authenticity.';
+
+  @override
+  String get nextMacOfficial => 'Publisher website';
+
+  @override
+  String get nextMacApk => 'Choose local APK';
+
+  @override
+  String get nextMacClearApk => 'Clear selection';
+
+  @override
+  String get nextMacPlay => 'Add and launch';
+
+  @override
+  String get nextMacMaa => 'Maa connection';
+
+  @override
+  String get nextMacExport => 'Export connection';
+
+  @override
+  String get nextMacMaaTip =>
+      'Export a local connection for maa-cli, MaaEnd and M9A. Give ADB access only to trusted tools.';
+
+  @override
+  String get nextMacCopyAdb => 'Copy ADB path';
+
+  @override
+  String get nextMacCopySerial => 'Copy serial';
+
+  @override
+  String get nextMacMaaHelp =>
+      'Place the matching JSON file in the maa-cli profiles folder. In MaaEnd and M9A create an ADB controller with both values below. MaaFramework.json is for reference only.';
+
+  @override
+  String get nextMacStatus => 'Working…';
+
+  @override
+  String get nextMacRefreshing => 'Reading workspace…';
+
+  @override
+  String nextMacCount(int online, int total) {
+    return '$online running out of $total instances';
+  }
+
+  @override
+  String nextMacManager(String version) {
+    return 'Manager $version';
+  }
+
+  @override
+  String get nextMacEnlarge => 'Enlarge screenshot';
+
+  @override
+  String get nextMacSnapshot => 'Manual capture · Single frame';
+
+  @override
+  String nextMacInstance(String name) {
+    return 'Target instance is $name';
+  }
+
+  @override
+  String get nextMacLicenses => 'Open source licenses';
+
+  @override
+  String get nextMacFree => 'Available disk space';
 }

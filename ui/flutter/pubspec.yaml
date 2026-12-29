@@ -1,5 +1,5 @@
 name: modavd_fluent
-description: Fluent Windows frontend for the ModAVD manager.
+description: Fluent desktop frontend for the ModAVD manager.
 publish_to: none
 version: 0.54.0+30
 environment:
