@@ -96,6 +96,26 @@ const (
 	setupNextRebooted
 )
 
+// A confirmed Android-only reboot belongs to the running Next engine,
+// even when the stock Linux image has no guest modules.
+func (mode bootSetup) afterGuestRestart(kind engine.Kind, rebooted bool) bootSetup {
+	if mode == setupOwed && kind == engine.Next && rebooted {
+		return setupNextRebooted
+	}
+	return mode
+}
+
+func (mode bootSetup) stockRefresh(ctx context.Context, inst *avd.Instance, firstBoot bool, svc guesttune.Service) (attempted, ok bool) {
+	switch {
+	case mode == setupNextRebooted:
+		return true, svc.RestoreRenderMode(ctx, inst)
+	case mode == setupLaunched || mode == setupOwed || firstBoot:
+		return true, svc.SyncRefresh(ctx, inst, mode == setupLaunched)
+	default:
+		return false, false
+	}
+}
+
 // afterBoot is AUTO-MAS _after_boot: the per-boot tuning (gone after a reboot, also one of the guest alone: the boot
 // watch then runs it again, see bootwatch.go) plus the one-time first-boot setup.
 // Ordinary failures are only warnings; an unsupported host API stops the boot. ctx is checked between the steps
@@ -473,12 +493,8 @@ func (m *Manager) afterBoot(ctx context.Context, inst *avd.Instance, settings in
 	stock := setupMode == engine.SetupStock
 	if stock {
 		refresh := func() {
-			// Finish a cancelled cold boot, but leave ordinary adoption and
-			// guest-only reboots alone. Resumes read QEMU's hardware snapshot.
-			if mode != setupLaunched && mode != setupOwed && !r.FirstBoot {
-				return
-			}
-			if !m.guestTune().SyncRefresh(ctx, inst, mode == setupLaunched) && ctx.Err() == nil {
+			attempted, ok := mode.stockRefresh(ctx, inst, r.FirstBoot, m.guestTune())
+			if attempted && !ok && ctx.Err() == nil {
 				m.Log.Warnf("实例 %d 未能同步 Android 刷新率，下次开机重试", i)
 			}
 		}
