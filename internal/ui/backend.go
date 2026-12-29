@@ -33,6 +33,7 @@ type backend interface {
 	FreeIndexes(n int) ([]int, error)
 	CreateSpaceError() error
 	DeviceOptions(ctx context.Context, i int) (*emu.DeviceOptions, error)
+	ReadUnityRefresh(ctx context.Context, i int) (*emu.UnityRefreshSample, error)
 	Update(ctx context.Context, i int, req emu.UpdateRequest) (*emu.UpdateResult, error)
 	PreviewDiagnostics(ctx context.Context, i int) (*emu.DiagnosticsPreview, error)
 	Delete(ctx context.Context, i int) (*emu.DeleteResult, error)

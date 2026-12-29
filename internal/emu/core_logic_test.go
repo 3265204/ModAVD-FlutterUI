@@ -342,6 +342,13 @@ func TestEngineCaps(t *testing.T) {
 		cfg := avd.NewIni()
 		cfg.Set("target", "android-37.0")
 		cfg.Set("image.sysdir.1", "system-images/android-37.0/google_apis_playstore/x86_64/")
+		if root.CurrentPlatform().UnityRefreshLab() {
+			cfg.Set("image.sysdir.1", "system-images/android-37.0/default/x86_64/")
+			cfg.Set("PlayStore.enabled", "no")
+			cfg.Set("abi.type", "x86_64")
+			cfg.Set("tag.id", "default")
+			cfg.Set("modavd.experimental.unityRefresh", "1")
+		}
 		bootable := requireBootableEngine(&avd.Instance{Index: 3, Engine: k, Config: cfg}) == nil
 		if got := engineCaps(k).Boot; got != bootable {
 			t.Errorf("engineCaps(%q).Boot = %v, but requireBootableEngine accepts = %v", k, got, bootable)

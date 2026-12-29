@@ -28,8 +28,10 @@ Future<void> pumpPicker(
   WidgetTester tester,
   int saved,
   ValueChanged<PerformancePlan> changed,
-  VoidCallback fpsSelected,
-) async {
+  VoidCallback fpsSelected, {
+  int? unity,
+  ValueChanged<int>? onUnity,
+}) async {
   PerformancePlan tune = (cpu: 2, ram: 3072, fps: saved);
   await tester.pumpWidget(
     FluentApp(
@@ -48,6 +50,11 @@ Future<void> pumpPicker(
             limits: testLimits,
             onMode: (_) {},
             onFpsSelected: fpsSelected,
+            unityRefresh: unity,
+            onUnityRefresh: (value) => update(() {
+              unity = value;
+              onUnity?.call(value);
+            }),
             onTune: (value) => update(() {
               tune = value;
               changed(tune);
@@ -64,6 +71,40 @@ Finder refreshTrack() =>
     find.descendant(of: find.byKey(refresh), matching: find.byType(Slider));
 
 void main() {
+  testWidgets('Unity mode is only available when the image supports it', (
+    tester,
+  ) async {
+    const key = ValueKey('unity-refresh-mode');
+    final modes = <int>[];
+    final rates = <int>[];
+    await pumpPicker(tester, 144, (plan) => rates.add(plan.fps), () {});
+    expect(find.byKey(key), findsNothing);
+    await pumpPicker(
+      tester,
+      144,
+      (plan) => rates.add(plan.fps),
+      () {},
+      unity: 1,
+      onUnity: modes.add,
+    );
+    expect(find.byKey(key), findsOneWidget);
+    await tester.ensureVisible(find.byKey(key));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(key));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Compare automatically').last);
+    await tester.pumpAndSettle();
+    expect(modes, [2]);
+    expect(find.textContaining('Restore the original policy'), findsOneWidget);
+    await tester.tap(find.byKey(key));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Off').last);
+    await tester.pumpAndSettle();
+    expect(modes, [2, 0]);
+    expect(rates, isEmpty);
+    expect(find.text('144 Hz'), findsOneWidget);
+  });
+
   testWidgets(
     'refresh wheel keeps saved non-preset until a detent is changed',
     (tester) async {

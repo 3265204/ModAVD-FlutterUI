@@ -68,6 +68,7 @@ class _Loopback extends Backend {
   };
   Json? deviceOptions;
   int deviceReads = 0;
+  int unityReads = 0;
   final writes = <(String, Object?, Json?)>[];
   Completer<Json> response = Completer<Json>();
   @override
@@ -88,6 +89,28 @@ class _Loopback extends Backend {
     if (method == 'POST' && route == '/instances') {
       writes.add((method, body, query));
       return Future.value(task(8, 'done', kind: 'create', index: 0));
+    }
+    if (method == 'GET' && route == '/instances/2/unity-refresh') {
+      unityReads++;
+      if (unityReads >= 3) {
+        final kept = unityReads == 3;
+        return Future.value({
+          'phase': kept ? 'KEEP' : 'FALLBACK',
+          'mode': 2,
+          'held': kept,
+          'panel_mhz': 144000,
+          'baseline_mfps': kept ? 48000 : 59970,
+          'trial_mfps': kept ? 72000 : 60020,
+          if (kept) 'task_mfps': 70120,
+        });
+      }
+      return Future.value({
+        'phase': 'FIXED',
+        'mode': 1,
+        'held': true,
+        'panel_mhz': 144000,
+        if (unityReads == 1) 'task_mfps': 59945,
+      });
     }
     if (method == 'GET' && route == '/instances/2/device-options') {
       deviceReads++;
@@ -855,6 +878,86 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+
+  testWidgets('AOSP mode changes only the Unity refresh preference', (t) async {
+    final manager = _Session();
+    manager.api.current = {
+      ...manager.api.current,
+      'engine': 'next',
+      'status': 'online',
+      'running': true,
+      'booted': true,
+      'engine_caps': {...limits, 'known': true},
+      'config': {
+        'cpu': 3,
+        'memory_mb': 1536,
+        'fps': 240,
+        'show_window_fps': false,
+        'unity_refresh': 1,
+      },
+    };
+    manager.instances = [manager.api.current];
+    addTearDown(manager.api.close);
+    await t.pumpWidget(Launcher(manager: manager));
+    await t.pumpAndSettle();
+    final shell = t.state<ShellState>(find.byType(Shell));
+    shell.openInstance(2);
+    await t.pumpAndSettle();
+    shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+    final operation = shell.editInstance(manager.instances.single);
+    await t.pumpAndSettle();
+
+    final read = find.byKey(const ValueKey('read-unity-fps'));
+    expect(manager.api.unityReads, 0);
+    await t.ensureVisible(read);
+    await t.pumpAndSettle();
+    await t.tap(read);
+    await t.pumpAndSettle();
+    expect(manager.api.unityReads, 1);
+    expect(find.textContaining('59.9 FPS'), findsOneWidget);
+    await t.tap(read);
+    await t.pumpAndSettle();
+    expect(manager.api.unityReads, 2);
+    expect(find.text(shell.strings.unityCollecting), findsOneWidget);
+    expect(find.textContaining('59.9 FPS'), findsNothing);
+    await t.tap(read);
+    await t.pumpAndSettle();
+    expect(
+      find.textContaining(shell.strings.unityComparedKept('48.0', '72.0')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('70.1 FPS'), findsOneWidget);
+    await t.ensureVisible(read);
+    await t.pumpAndSettle();
+    await t.tap(read);
+    await t.pumpAndSettle();
+    expect(
+      find.textContaining(shell.strings.unityComparedBack('60.0', '60.0')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('70.1 FPS'), findsNothing);
+    expect(manager.api.writes, isEmpty);
+    final mode = find.byKey(const ValueKey('unity-refresh-mode'));
+    await t.ensureVisible(mode);
+    await t.pumpAndSettle();
+    expect(find.text(shell.strings.unityFollow), findsOneWidget);
+    await t.tap(mode);
+    await t.pumpAndSettle();
+    await t.tap(find.text(shell.strings.unityCompare).last);
+    await t.pumpAndSettle();
+    final save = find.text(shell.strings.save);
+    await t.ensureVisible(save);
+    await t.tap(save);
+    await t.pumpAndSettle();
+    expect(manager.api.writes.single.$1, 'PATCH');
+    expect(manager.api.writes.single.$2, {'unity_refresh': 2});
+
+    shell.go(0);
+    await t.pumpAndSettle();
+    await operation;
+    await t.pumpWidget(const SizedBox.shrink());
+    expect(t.takeException(), isNull);
+  });
 
   testWidgets('Next live FPS switch changes only the overlay preference', (
     t,

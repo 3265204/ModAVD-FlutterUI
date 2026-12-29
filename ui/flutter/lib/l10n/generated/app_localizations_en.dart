@@ -1772,6 +1772,76 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customizeResources => 'Customize settings';
 
   @override
+  String get unityRefresh => 'Unity refresh';
+
+  @override
+  String get unityOff => 'Off';
+
+  @override
+  String get unityFollow => 'Follow target';
+
+  @override
+  String get unityCompare => 'Compare automatically';
+
+  @override
+  String get unityRefreshHint =>
+      'Targets foreground Unity IL2CPP apps on next boot. Games may still cap FPS.';
+
+  @override
+  String get unityCompareHint =>
+      'On next boot, compare both display policies whenever a supported Unity app gains focus. Restore the original policy if the improvement is small.';
+
+  @override
+  String get unityRead => 'Read frame rate';
+
+  @override
+  String unityMetrics(String hz, String fps) {
+    return 'Last reading · Display $hz Hz · Recent task rate $fps FPS';
+  }
+
+  @override
+  String unityComparedKept(String before, String after) {
+    return 'Kept high refresh · Before and after $before → $after FPS';
+  }
+
+  @override
+  String unityComparedBack(String before, String after) {
+    return 'Restored original policy · Before and after $before → $after FPS';
+  }
+
+  @override
+  String get unityNearPanel =>
+      'Already near the display rate. Kept the original policy.';
+
+  @override
+  String get unityBasePhase => 'Measuring the original frame rate.';
+
+  @override
+  String get unityTrialPhase =>
+      'Trying high refresh. Read again shortly for the result.';
+
+  @override
+  String get unityNoBaseline => 'Waiting for a stable scene to measure.';
+
+  @override
+  String get unityNoTrial => 'No valid comparison was available.';
+
+  @override
+  String get unityInactive => 'Unity refresh is currently off.';
+
+  @override
+  String get unityStandby =>
+      'No eligible foreground task, or the system has restricted refresh.';
+
+  @override
+  String get unityCollecting =>
+      'No recent samples. Try again in a few seconds.';
+
+  @override
+  String get unityReadFailed =>
+      'Could not read. Check that the instance is running.';
+
+  @override
   String get refreshTarget => 'Target refresh rate';
 
   @override

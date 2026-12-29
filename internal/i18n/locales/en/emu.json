@@ -1,4 +1,8 @@
 {
+  "暂时无法读取前台任务帧率": "The foreground task frame rate is temporarily unavailable.",
+  "请先启动配套的 AOSP 实验实例": "Start the matching AOSP lab instance first.",
+  "Unity 刷新设置仅适用于独立 AOSP 实验镜像": "Unity refresh settings require the dedicated AOSP lab image.",
+  "实例 %d 的 AOSP 实验镜像未能确认 Unity 刷新组件": "Instance %d could not verify the Unity refresh service on the AOSP lab image.",
   "Android 帧率显示仅适用于新引擎": "The Android FPS overlay is only available with the Next engine.",
   "机型预设仅适用于新引擎": "Device profiles are only supported on Next.",
   "机型预设需要 Google Play 镜像和 KernelSU": "Device profiles require a Google Play image and KernelSU.",

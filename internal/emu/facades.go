@@ -3350,14 +3350,19 @@ func (m *Manager) setupOrientation(ctx context.Context, inst *avd.Instance, orie
 
 // firstBootInit binds the SDK initialization to the already selected guest.
 func (m *Manager) firstBootInit(ctx context.Context, i int, gpuMode string) {
-	emuboot.InitializeSDK(ctx, m.Root, i, gpuMode, m.Log, emuboot.ClassicInitialization{
+	init := emuboot.ClassicInitialization{
 		Basic: func() adb.Result {
 			return m.shell(ctx, i, "svc bluetooth disable ; settings put secure immersive_mode_confirmations confirmed", 0)
 		},
 		DisablePreinstalled: func() string { return m.guestTune().DisableClassicPreinstalled(ctx, i) },
 		Launcher:            func() string { return m.guestHome().Install(ctx, i, engine.Classic, true) },
 		Renderer:            func(mode string) (string, bool, bool) { return m.guestTune().RendererState(ctx, i, mode) },
-	})
+	}
+	if root.CurrentPlatform().UnityRefreshLab() {
+		init.DisablePreinstalled = func() string { return "" }
+		init.Launcher = func() string { return "aosp" }
+	}
+	emuboot.InitializeSDK(ctx, m.Root, i, gpuMode, m.Log, init)
 }
 
 // The Manager pins guest operations to the same instance as the current boot.

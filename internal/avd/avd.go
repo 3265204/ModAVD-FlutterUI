@@ -977,7 +977,10 @@ func (in *Instance) VisibleOnHost() bool {
 	return in != nil && in.Engine == engine.Next && in.Config != nil &&
 		in.Config.Value("target") == p.TargetAPI &&
 		filepath.Clean(in.Config.Value("image.sysdir.1")) == p.SystemImageDir &&
-		in.Config.Value("trampoline.force_version") == ""
+		in.Config.Value("trampoline.force_version") == "" &&
+		(!p.UnityRefreshLab() || (in.Config.Value("modavd.experimental.unityRefresh") == "1" &&
+			in.Config.Value("abi.type") == "x86_64" && in.Config.Value("PlayStore.enabled") == "no" &&
+			in.Config.Value("tag.id") == "default"))
 }
 
 // CreateSpec resolves low-level SDK creation. CLI, GUI and MCP apply
@@ -1403,6 +1406,7 @@ func FreeIndex(plan root.PortPlan, existing map[int]bool, busy func(ports []int)
 }
 
 type UpdateOptions struct {
+	UnityRefresh  *int
 	DeviceProfile *string
 	Title         *string
 	MemoryMB      *int
@@ -1464,6 +1468,14 @@ func Update(r *root.Root, i int, opt UpdateOptions) (map[string]any, error) {
 	if in.Engine != engine.Classic && in.Engine != engine.Next {
 		return nil, errs.Newf(errs.Unsupported, "实例 %d 的引擎 %q 这一版不认识，不能修改设置", i, in.Engine)
 	}
+	if opt.UnityRefresh != nil {
+		if in.UnityRefreshMode() == nil {
+			return nil, errs.New(errs.Unsupported, "Unity 刷新设置仅适用于独立 AOSP 实验镜像")
+		}
+		if *opt.UnityRefresh < 0 || *opt.UnityRefresh > 2 {
+			return nil, errs.New(errs.InvalidArgument, "Unity 刷新模式必须为 0、1 或 2")
+		}
+	}
 	if in.Engine == engine.Next && (opt.DataPartitionGB != nil || opt.DataDiskAuto) {
 		spec, err := EngineSpec(in.Engine)
 		if err != nil {
@@ -1485,7 +1497,7 @@ func Update(r *root.Root, i int, opt UpdateOptions) (map[string]any, error) {
 		return nil, soundModeInvalid()
 	}
 	// Sound alone also works with an old out-of-range data disk.
-	if opt.Sound != nil && opt.DeviceProfile == nil && opt.Title == nil && opt.MemoryMB == nil && opt.CPU == nil && opt.FPS == nil &&
+	if opt.Sound != nil && opt.UnityRefresh == nil && opt.DeviceProfile == nil && opt.Title == nil && opt.MemoryMB == nil && opt.CPU == nil && opt.FPS == nil &&
 		opt.Resolution == nil && opt.DPI == nil && opt.Orientation == nil && opt.DataPartitionGB == nil && !opt.DataDiskAuto {
 		if _, err := r.ReadMetadata(); err != nil {
 			return nil, err
@@ -1600,6 +1612,9 @@ func Update(r *root.Root, i int, opt UpdateOptions) (map[string]any, error) {
 	if opt.FPS != nil {
 		changes = append(changes, [2]string{"hw.lcd.vsync", strconv.Itoa(fps)})
 	}
+	if opt.UnityRefresh != nil {
+		changes = append(changes, [2]string{unityModeKey, strconv.Itoa(*opt.UnityRefresh)})
+	}
 	if opt.Resolution != nil || opt.DPI != nil || opt.Orientation != nil {
 		res := resolution
 		if opt.Resolution == nil {
@@ -1669,6 +1684,9 @@ func Update(r *root.Root, i int, opt UpdateOptions) (map[string]any, error) {
 	}
 	if opt.FPS != nil {
 		applied["fps"] = fps
+	}
+	if opt.UnityRefresh != nil {
+		applied["unity_refresh"] = *opt.UnityRefresh
 	}
 	if opt.Resolution != nil {
 		applied["resolution"] = resolution

@@ -20,6 +20,10 @@ func TestCurrentPlatformMatchesHost(t *testing.T) {
 		}
 	case runtime.GOOS == "linux" && runtime.GOARCH == "amd64":
 		want := Platform{Emulator: "emulator", ADB: "adb", QEMU: "qemu-system-x86_64", QEMUHeadless: "qemu-system-x86_64-headless", QemuDir: "linux-x86_64", PackageSuffix: "linux-x64", MirrorOS: "linux", MirrorArch: "x64", GuestABI: "x86_64", GuestArch: "x86_64", TargetAPI: "android-37.0", SystemImageDir: "system-images/android-37.0/google_apis_playstore/x86_64", SystemImageName: NextSystemImageName}
+		if unityRefreshEnabled() {
+			want.SystemImageDir = "system-images/android-37.0/default/x86_64"
+			want.SystemImageName = "Android 17 AOSP Digitalis / Unity Refresh"
+		}
 		if p != want {
 			t.Fatalf("linux platform: %+v", p)
 		}

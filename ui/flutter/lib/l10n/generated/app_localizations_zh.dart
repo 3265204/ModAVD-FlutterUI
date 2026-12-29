@@ -1623,6 +1623,69 @@ class AppLocalizationsZh extends AppLocalizations {
   String get customizeResources => '自定义配置';
 
   @override
+  String get unityRefresh => 'Unity 高刷';
+
+  @override
+  String get unityOff => '关闭';
+
+  @override
+  String get unityFollow => '跟随目标刷新率';
+
+  @override
+  String get unityCompare => '自动比较';
+
+  @override
+  String get unityRefreshHint => '下次开机生效。仅调整 Unity IL2CPP 的显示调度，游戏仍可限帧。';
+
+  @override
+  String get unityCompareHint => '下次开机生效。进入前台时比较两种策略，提升不明显就恢复。';
+
+  @override
+  String get unityRead => '读取帧率';
+
+  @override
+  String unityMetrics(String hz, String fps) {
+    return '上次读取 · 虚拟屏 $hz Hz · 任务呈现 $fps FPS';
+  }
+
+  @override
+  String unityComparedKept(String before, String after) {
+    return '已保留高刷 · 试开前后 $before → $after FPS';
+  }
+
+  @override
+  String unityComparedBack(String before, String after) {
+    return '已恢复原策略 · 试开前后 $before → $after FPS';
+  }
+
+  @override
+  String get unityNearPanel => '当前帧率已接近刷新率，保留原策略。';
+
+  @override
+  String get unityBasePhase => '正在采集原策略下的帧率。';
+
+  @override
+  String get unityTrialPhase => '正在试开高刷，稍后再读可查看结果。';
+
+  @override
+  String get unityNoBaseline => '暂未得到稳定帧率，等待场景稳定。';
+
+  @override
+  String get unityNoTrial => '本次比较未取得有效结果。';
+
+  @override
+  String get unityInactive => '当前未启用 Unity 高刷';
+
+  @override
+  String get unityStandby => '当前没有符合条件的前台任务，或系统策略受限。';
+
+  @override
+  String get unityCollecting => '尚无有效数据，请稍后再读。';
+
+  @override
+  String get unityReadFailed => '读取失败，请确认实例已开机。';
+
+  @override
   String get refreshTarget => '目标刷新率';
 
   @override

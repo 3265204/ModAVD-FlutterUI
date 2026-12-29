@@ -409,7 +409,11 @@ func TestLinuxStopRequiresProcessView(t *testing.T) {
 
 func TestLinuxNextSettings(t *testing.T) {
 	m := bootTestManager(t)
-	if got := m.RootInfo().ManualSDKAdvice; got != root.LinuxSDKAdvice {
+	if got := m.RootInfo().ManualSDKAdvice; root.CurrentPlatform().UnityRefreshLab() {
+		if !strings.Contains(got, "AOSP Digitalis") || strings.Contains(got, "Google Play") {
+			t.Fatalf("unexpected lab SDK advice: %q", got)
+		}
+	} else if got != root.LinuxSDKAdvice {
 		t.Fatalf("SDK advice: %q", got)
 	}
 	i := 1
@@ -440,6 +444,23 @@ func TestLinuxNextSettings(t *testing.T) {
 	in, err = m.instance(i)
 	if err != nil || in.DeviceProfile() != reset {
 		t.Fatalf("reset did not persist: %v", err)
+	}
+}
+
+func TestLinuxUnityRefreshSetting(t *testing.T) {
+	m := bootTestManager(t)
+	i := 8
+	if _, err := m.Create(t.Context(), CreateRequest{Index: &i, filesOnly: true}); err != nil {
+		t.Fatal(err)
+	}
+	mode := 2
+	result, err := m.Update(t.Context(), i, UpdateRequest{UnityRefresh: &mode})
+	if root.CurrentPlatform().UnityRefreshLab() {
+		if err != nil || result.Instance.Config.UnityRefresh == nil || *result.Instance.Config.UnityRefresh != 2 || result.Applied["unity_refresh"] != 2 {
+			t.Fatalf("could not update lab mode: %+v %v", result, err)
+		}
+	} else if errs.CodeOf(err) != errs.Unsupported {
+		t.Fatalf("ordinary Linux SDK accepted lab mode: %v", err)
 	}
 }
 

@@ -84,6 +84,9 @@ class PerformancePicker extends StatelessWidget {
     required this.onTune,
     this.fpsInvalid = false,
     this.onFpsSelected,
+    this.unityRefresh,
+    this.onUnityRefresh,
+    this.unityReadout,
     this.windowFps,
     this.onWindowFps,
     this.smartMemory,
@@ -97,6 +100,9 @@ class PerformancePicker extends StatelessWidget {
   final ValueChanged<PerformancePlan> onTune;
   final bool fpsInvalid;
   final VoidCallback? onFpsSelected;
+  final int? unityRefresh;
+  final ValueChanged<int>? onUnityRefresh;
+  final Widget? unityReadout;
   final bool? windowFps;
   final ValueChanged<bool>? onWindowFps;
   final bool? smartMemory;
@@ -443,6 +449,38 @@ class PerformancePicker extends StatelessWidget {
                           child: panel(customFields),
                         ),
                 ),
+              if (unityRefresh case final setting?) ...[
+                const SizedBox(height: 12),
+                panel(
+                  row(
+                    strings.unityRefresh,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Semantics(
+                          key: const ValueKey('unity-refresh-mode'),
+                          label: strings.unityRefresh,
+                          child: choice(
+                            {
+                              '0': strings.unityOff,
+                              '1': strings.unityFollow,
+                              '2': strings.unityCompare,
+                            },
+                            setting.toString(),
+                            (value) => onUnityRefresh?.call(int.parse(value)),
+                            enabled: onUnityRefresh != null,
+                            width: double.infinity,
+                          ),
+                        ),
+                        ?unityReadout,
+                      ],
+                    ),
+                    hint: setting == 2
+                        ? strings.unityCompareHint
+                        : strings.unityRefreshHint,
+                  ),
+                ),
+              ],
               if (windowFps case final checked?) ...[
                 const SizedBox(height: 12),
                 panel(
