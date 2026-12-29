@@ -975,6 +975,93 @@ void main() {
     );
   }
 
+  for (final (initial, desired) in [
+    ('off', 'auto'),
+    ('auto', '1'),
+    ('1', 'off'),
+  ]) {
+    testWidgets(
+      'single CCD saves only the chosen policy from $initial to $desired',
+      (t) async {
+        final manager = _Session();
+        manager.api.current = {
+          ...manager.api.current,
+          'engine': 'next',
+          'engine_caps': {...limits, 'known': true, 'kernelsu': false},
+          'config': {
+            'cpu': 4,
+            'memory_mb': 6144,
+            'fps': 144,
+            'unity_refresh': 1,
+            'device_profile': 'oneplus-15',
+            'runtime_performance': true,
+            'ccd_affinity': initial,
+            'ccd_groups': [
+              {'id': 0, 'cpus': '0-7,16-23', 'cores': 8},
+              {'id': 1, 'cpus': '8-15,24-31', 'cores': 8},
+            ],
+            'fixed_cpu_performance': true,
+          },
+        };
+        manager.instances = [manager.api.current];
+        addTearDown(manager.api.close);
+        await t.pumpWidget(Launcher(manager: manager));
+        await t.pumpAndSettle();
+        final shell = t.state<ShellState>(find.byType(Shell));
+        shell.openInstance(2);
+        await t.pumpAndSettle();
+        shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+        final operation = shell.editInstance(manager.instances.single);
+        await t.pumpAndSettle();
+        final ccd = find.byKey(const ValueKey('ccd-affinity'));
+        await t.ensureVisible(ccd);
+        await t.pumpAndSettle();
+        expect(manager.api.writes, isEmpty);
+        await t.tap(ccd);
+        await t.pumpAndSettle();
+        final label = switch (desired) {
+          'auto' => shell.strings.ccdAuto,
+          '1' => shell.strings.ccdChoice(1, 8),
+          _ => shell.strings.ccdOff,
+        };
+        await t.tap(find.text(label).last);
+        await t.pumpAndSettle();
+        if (desired == '1') {
+          expect(find.textContaining('8-15,24-31'), findsOneWidget);
+        }
+        expect(
+          t
+              .widget<ToggleSwitch>(
+                find.byKey(const ValueKey('fixed-cpu-performance')),
+              )
+              .checked,
+          isTrue,
+        );
+        expect(
+          t
+              .widget<ToggleSwitch>(
+                find.byKey(const ValueKey('runtime-performance')),
+              )
+              .checked,
+          isTrue,
+        );
+        expect(manager.api.writes, isEmpty);
+        final save = find.text(shell.strings.save);
+        await t.ensureVisible(save);
+        await t.pumpAndSettle();
+        await t.tap(save);
+        await t.pumpAndSettle();
+        expect(manager.api.writes.single.$1, 'PATCH');
+        expect(manager.api.writes.single.$2, {'ccd_affinity': desired});
+        shell.go(0);
+        await t.pumpAndSettle();
+        await operation;
+        await t.pumpWidget(const SizedBox.shrink());
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets('image profile reports the current model and saves only its ID', (
     t,
   ) async {
@@ -1014,6 +1101,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const ValueKey('fixed-cpu-performance')), findsNothing);
     expect(find.byKey(const ValueKey('runtime-performance')), findsNothing);
+    expect(find.byKey(const ValueKey('ccd-affinity')), findsNothing);
     expect(find.text('iQOO 13 (V2408A)'), findsOneWidget);
     expect(find.byKey(const ValueKey('useModelNames')), findsNothing);
     expect(manager.api.writes, isEmpty);

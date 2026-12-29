@@ -1697,6 +1697,9 @@ func resWatchReport(i int, started, status string) (bool, string) {
 }
 
 func RunBootWatch(args []string, w io.Writer) int {
+	if len(args) == 5 && args[4] == "--ccd-only" {
+		return runCCDHelper(args[:4])
+	}
 	return emuwatch.RunBootWatch(args, w, func(r *root.Root, log *logx.Logger) *emuwatch.Service {
 		return New(r, log).watchService()
 	})

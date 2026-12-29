@@ -18,12 +18,14 @@ import (
 // Exercise the method/path table and the JSON boundary without a network or guest.
 type unityBackend struct {
 	backend
-	updates int
-	reads   int
+	updates   int
+	chosenCCD *string
+	reads     int
 }
 
 func (b *unityBackend) Update(_ context.Context, i int, req emu.UpdateRequest) (*emu.UpdateResult, error) {
 	b.updates++
+	b.chosenCCD = req.CCDAffinity
 	return &emu.UpdateResult{Instance: emu.InstanceInfo{Index: i, Config: emu.InstanceConfig{UnityRefresh: req.UnityRefresh, FixedCPUPerformance: req.FixedCPUPerformance, RuntimePerformance: req.RuntimePerformance}}}, nil
 }
 func (b *unityBackend) DiagnoseFrames(_ context.Context, i int) (*emu.FrameDiagnosis, error) {
@@ -117,7 +119,19 @@ func TestUnityRefreshHTTP(t *testing.T) {
 			t.Fatalf("bad runtime input %s: %d", bad, w.Code)
 		}
 	}
-	if b.updates != 7 {
+	for _, v := range []string{"off", "auto", "0", "1"} {
+		w = request("PATCH", instance, fmt.Sprintf("{\"ccd_affinity\":%q}", v))
+		if w.Code != http.StatusOK || b.chosenCCD == nil || *b.chosenCCD != v {
+			t.Fatal(v, w.Code)
+		}
+	}
+	for _, bad := range []string{"null", "0", "false", "[]", "{}"} {
+		w = request("PATCH", instance, "{\"ccd_affinity\":"+bad+"}")
+		if w.Code != http.StatusBadRequest {
+			t.Fatal(bad, w.Code)
+		}
+	}
+	if b.updates != 11 {
 		t.Fatal("invalid PATCH reached backend")
 	}
 }

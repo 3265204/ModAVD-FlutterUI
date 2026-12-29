@@ -56,3 +56,22 @@ func TestRuntimePerformanceFlag(t *testing.T) {
 		}
 	}
 }
+
+func TestCCDAffinityFlag(t *testing.T) {
+	for _, s := range []string{"off", "auto", "0", "1"} {
+		inv, err := parseArgs([]string{"set", "8", "--ccd-affinity", s})
+		if !root.CurrentPlatform().UnityRefreshLab() {
+			if err == nil {
+				t.Fatal("non-lab accepted CCD")
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		req, err := buildUpdateRequest(inv)
+		if err != nil || req.CCDAffinity == nil || *req.CCDAffinity != s || req.RuntimePerformance != nil || req.CPU != nil {
+			t.Fatal(s, err)
+		}
+	}
+}

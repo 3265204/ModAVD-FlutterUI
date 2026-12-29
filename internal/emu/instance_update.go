@@ -39,12 +39,20 @@ func (m *Manager) Update(ctx context.Context, i int, req UpdateRequest) (*Update
 	diskChange := req.DataPartitionGB != nil || req.DataDiskAuto
 	serviceChange := req.AppKeepalive != nil || req.Diagnostics != nil
 	var growSpec engine.Spec
-	if serviceChange || diskChange || req.RuntimePerformance != nil || req.FixedCPUPerformance != nil || req.UnityRefresh != nil || req.SmartMemoryOptimization != nil || req.DeviceProfile != nil || req.ShowWindowFPS != nil {
+	if serviceChange || diskChange || req.CCDAffinity != nil || req.RuntimePerformance != nil || req.FixedCPUPerformance != nil || req.UnityRefresh != nil || req.SmartMemoryOptimization != nil || req.DeviceProfile != nil || req.ShowWindowFPS != nil {
 		spec, err := strictEngineAt(m, i, "没有修改")
 		if err != nil {
 			return nil, err
 		}
 		entryEngine = spec.Kind
+		if req.CCDAffinity != nil {
+			if spec.Kind != engine.Next || in.UnityRefreshMode() == nil {
+				return nil, errs.New(errs.Unsupported, "单 CCD 只适用于 Linux 实验版的多组三级缓存主机")
+			}
+			if !ccdModeValid(*req.CCDAffinity, ccdOptions()) {
+				return nil, errs.New(errs.InvalidArgument, "请选择关闭、自动或本机可用的 CCD 编号")
+			}
+		}
 		if req.RuntimePerformance != nil && (spec.Kind != engine.Next || in.RuntimePerformance() == nil) {
 			return nil, errs.New(errs.Unsupported, "CPU 与内存优化仅适用于独立 AOSP 实验镜像")
 		}
@@ -169,6 +177,12 @@ func (m *Manager) Update(ctx context.Context, i int, req UpdateRequest) (*Update
 		applied["app_keepalive"] = *req.AppKeepalive
 	}
 	nextBoot := len(applied) > 0
+	if req.CCDAffinity != nil {
+		if err := m.saveCCD(i, *req.CCDAffinity); err != nil {
+			return nil, err
+		}
+		applied["ccd_affinity"] = *req.CCDAffinity
+	}
 	// Read when the window program starts, not at boot: not a next-boot change.
 	if req.ShowWindowFPS != nil {
 		if err := m.Root.EditInstanceMeta(i, func(meta *jsonord.Obj) error {
@@ -240,6 +254,9 @@ func (m *Manager) Update(ctx context.Context, i int, req UpdateRequest) (*Update
 	}
 	if ok {
 		p = &q
+		if req.CCDAffinity != nil && *req.CCDAffinity != "off" && !m.ensureCCD(i, q) {
+			warnings = append(warnings, "单 CCD 设置已保存，未能启动调度，请检查实例状态和可用核心")
+		}
 		if req.SmartMemoryOptimization != nil && *req.SmartMemoryOptimization {
 			m.startBootWatch(i, q, engine.Next)
 		}
@@ -296,6 +313,7 @@ func (m *Manager) instanceConfig(in *avd.Instance) (InstanceConfig, *jsonord.Obj
 	cfg.UnityRefresh = in.UnityRefreshMode()
 	cfg.FixedCPUPerformance = in.FixedCPUPerformance()
 	cfg.RuntimePerformance = in.RuntimePerformance()
+	ccdConfig(&cfg, in, meta)
 	cfg.ShowWindowFPS = in.Engine == engine.Next && windowfps.Enabled(meta)
 	cfg.SmartMemoryOptimization = smartMemoryEnabled(meta)
 	cfg.AppKeepalive = keepBackgroundApps(meta)

@@ -4,6 +4,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:modavd_fluent/brand.dart';
 import 'package:modavd_fluent/domain/frame_diagnosis.dart';
+import 'package:modavd_fluent/domain/ccd_affinity.dart';
 import 'package:modavd_fluent/domain/values.dart';
 import 'package:modavd_fluent/features/instances/unity_readout.dart';
 import 'package:modavd_fluent/l10n/generated/app_localizations.dart';
@@ -216,6 +217,56 @@ void main() {
     }
     expect(() => FrameDiagnosis.read(sample(60)).below(145), throwsRangeError);
   });
+
+  test('CCD status and topology reject missing or inconsistent data', () {
+    const g = {'id': 1, 'cores': 8, 'cpus': '8-15,24-31'};
+    expect(CCDSetting.read({}), isNull);
+    expect(
+      CCDSetting.read({
+        'ccd_affinity': 'off',
+        'ccd_groups': [g, g],
+      }),
+      isNull,
+    );
+    expect(CCDSetting.read({'ccd_affinity': '1'})!.groups, isEmpty);
+    expect(verifiedCCD({'mode': 'auto', 'active': 0, 'workers': 4}), (
+      group: 0,
+      workers: 4,
+    ));
+    expect(verifiedCCD({'mode': '0', 'active': 1, 'workers': 4}), isNull);
+    expect(verifiedCCD({'mode': 'auto', 'workers': 4}), isNull);
+    expect(verifiedCCD({'mode': 'auto', 'active': 1, 'workers': 0}), isNull);
+  });
+
+  for (final active in [true, false]) {
+    testWidgets('CCD readback uses the active thread mask $active', (t) async {
+      await pumpProbe(
+        t,
+        UnityReadout(
+          read: () async => {
+            'phase': 'FIXED',
+            'panel_mhz': 144000,
+            'task_mfps': 61000,
+            'held': true,
+            'ccd': {
+              'mode': 'auto',
+              if (active) 'active': 0,
+              if (active) 'workers': 4,
+            },
+          },
+        ),
+        lang: 'zh',
+        width: 255,
+      );
+      await t.tap(find.byKey(const ValueKey('read-unity-fps')));
+      await t.pumpAndSettle();
+      expect(
+        find.textContaining(active ? '已绑定 CCD 0 · 4 个虚拟核线程' : '单 CCD 绑定未确认'),
+        findsOneWidget,
+      );
+      expect(t.takeException(), isNull);
+    });
+  }
 
   testWidgets(
     'runtime readback distinguishes instructions from the private cap',

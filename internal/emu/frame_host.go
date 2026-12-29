@@ -24,6 +24,7 @@ type HostActivity struct {
 type frameTask struct {
 	name         string
 	start, major int64
+	guest        int64
 	cpu          int
 }
 
@@ -42,7 +43,15 @@ func readFrameTask(dir string) (frameTask, bool) {
 	major, e1 := strconv.ParseInt(f[9], 10, 64)
 	start, e2 := strconv.ParseInt(f[19], 10, 64)
 	cpu, e3 := strconv.ParseUint(f[36], 10, 16)
-	return frameTask{s[left+1 : right], start, major, int(cpu)}, e1 == nil && e2 == nil && e3 == nil && major >= 0 && start > 0
+	// Field 43 (guest_time) advances only while executing a virtual CPU.
+	// Some emulator builds leave every QEMU thread with the same comm.
+	var guest int64
+	if len(f) > 40 {
+		if v, err := strconv.ParseInt(f[40], 10, 64); err == nil {
+			guest = v
+		}
+	}
+	return frameTask{name: s[left+1 : right], start: start, major: major, cpu: int(cpu), guest: guest}, e1 == nil && e2 == nil && e3 == nil && major >= 0 && start > 0
 }
 
 var frameVCPU = regexp.MustCompile(`^CPU ([0-9]+)/(KVM|TCG)$`)
@@ -88,6 +97,9 @@ func frameWorkers(dir string) []frameWorker {
 		}
 		workers = append(workers, w)
 		ids[m[1]] = true
+	}
+	if len(workers) == 0 {
+		return unnamedKVMWorkers(dir)
 	}
 	for i := range workers {
 		if !ids[strconv.Itoa(i)] {
@@ -167,7 +179,7 @@ func (w *frameWatcher) finish() *HostActivity {
 }
 
 // Take policy snapshots once per second and monitor only this instance's
-// named vCPUs. No scheduler trace, root or background monitor is required.
+// verified vCPUs. No scheduler trace, root or background monitor is required.
 func startFrameWatcher(sys, dir string) func(*FrameDiagnosis) {
 	w := frameWatcher{sys: sys, dir: dir}
 	w.process, _ = readFrameTask(dir)

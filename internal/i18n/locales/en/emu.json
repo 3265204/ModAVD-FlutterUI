@@ -1,4 +1,7 @@
 {
+  "单 CCD 只适用于 Linux 实验版的多组三级缓存主机": "Single CCD requires the Linux lab build with multiple L3 cache groups.",
+  "请选择关闭、自动或本机可用的 CCD 编号": "Choose off, auto or a CCD ID available on this host.",
+  "单 CCD 设置已保存，未能启动调度，请检查实例状态和可用核心": "Single CCD was saved but scheduling could not start. Check the instance and available cores.",
   "CPU 与内存优化仅适用于独立 AOSP 实验镜像": "CPU and memory optimization requires the dedicated AOSP lab image.",
   "实例 %d 未启用独立交换上限，已沿用现有内存策略": "Instance %d did not activate the private swap cap. The existing memory policy applies.",
   "实例 %d 未确认所有虚拟核支持 FMA、AVX2、BMI1 和 BMI2，请核对主机与 KVM 能力": "Instance %d could not confirm FMA, AVX2, BMI1 and BMI2 on every vCPU. Check the host and KVM capabilities.",

@@ -925,6 +925,44 @@
   },
   "performance": "Performance",
   "customizeResources": "Customize settings",
+  "ccdAffinity": "Single CCD",
+  "ccdOffHint": "Restore previous CPU masks. Renderer and window threads are unchanged.",
+  "ccdOff": "Off · System scheduling",
+  "ccdAuto": "Auto · By load",
+  "ccdChoice": "CCD {id} · {cores} physical cores",
+  "@ccdChoice": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      },
+      "cores": {
+        "type": "int"
+      }
+    }
+  },
+  "ccdHint": "Applies to vCPU threads only. Save to apply live.",
+  "ccdAutoHint": "Groups share an L3 cache. Switches require sustained imbalance and a 30-second cooldown. Read FPS to verify.",
+  "ccdCpus": "Logical processors {cpus}.",
+  "@ccdCpus": {
+    "placeholders": {
+      "cpus": {
+        "type": "String"
+      }
+    }
+  },
+  "ccdUnavailable": "Multiple L3 groups are unavailable. Choose Off to clear the saved setting.",
+  "ccdUnconfirmed": "Single CCD unconfirmed. Wait briefly after saving or check the available physical cores.",
+  "ccdActive": "Bound to CCD {id} · {count} vCPU threads",
+  "@ccdActive": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "runtimePerformance": "CPU and memory optimization",
   "runtimePerformanceHint": "On the next cold boot, enable FMA, AVX2, BMI1 and BMI2 if the host and KVM support them. If memory allows, cap swap for the emulator at 1 GiB. This may use more RAM. Select Read FPS to verify.",
   "runtimeConfirmed": "verified",

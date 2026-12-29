@@ -36,17 +36,19 @@ type Screencap struct {
 }
 
 type InstanceConfig struct {
-	ShowWindowFPS       bool   `json:"show_window_fps"`
-	UnityRefresh        *int   `json:"unity_refresh,omitempty"`
-	RuntimePerformance  *bool  `json:"runtime_performance,omitempty"`
-	FixedCPUPerformance *bool  `json:"fixed_cpu_performance,omitempty"`
-	DeviceProfile       string `json:"device_profile,omitempty"`
-	MemoryMB            int    `json:"memory_mb"` // what the next boot passes as -memory
-	CPU                 int    `json:"cpu"`
-	FPS                 int    `json:"fps"`
-	FPSInvalid          bool   `json:"fps_invalid,omitempty"` // a saved Next value must be repaired before boot
-	Resolution          int    `json:"resolution"`
-	DataPartitionGB     int    `json:"data_partition_gb"`
+	ShowWindowFPS       bool        `json:"show_window_fps"`
+	UnityRefresh        *int        `json:"unity_refresh,omitempty"`
+	CCDAffinity         string      `json:"ccd_affinity,omitempty"`
+	CCDGroups           *[]CCDGroup `json:"ccd_groups,omitempty"`
+	RuntimePerformance  *bool       `json:"runtime_performance,omitempty"`
+	FixedCPUPerformance *bool       `json:"fixed_cpu_performance,omitempty"`
+	DeviceProfile       string      `json:"device_profile,omitempty"`
+	MemoryMB            int         `json:"memory_mb"` // what the next boot passes as -memory
+	CPU                 int         `json:"cpu"`
+	FPS                 int         `json:"fps"`
+	FPSInvalid          bool        `json:"fps_invalid,omitempty"` // a saved Next value must be repaired before boot
+	Resolution          int         `json:"resolution"`
+	DataPartitionGB     int         `json:"data_partition_gb"`
 	// DataDiskMode: "auto" (自动扩盘: the data partition is avd.AutoDataPartitionGB and the host pays only for what is
 	// written; also an instance whose mas-avd.json says nothing) or "manual" (DataPartitionGB as the user set it).
 	DataDiskMode string `json:"data_disk_mode"`
@@ -243,6 +245,7 @@ type CreateRequest struct {
 
 type UpdateRequest struct {
 	UnityRefresh        *int
+	CCDAffinity         *string
 	RuntimePerformance  *bool
 	FixedCPUPerformance *bool
 	ShowWindowFPS       *bool
