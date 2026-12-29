@@ -560,6 +560,20 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 			if info.Config.FPS != 60 {
 				t.Fatal("a rejected update changed FPS")
 			}
+			if info.Config.GamePerformance == nil || *info.Config.GamePerformance {
+				t.Fatal("Linux Next Play must default game performance to off")
+			}
+			for _, enabled := range []bool{true, false} {
+				res, err := b.Update(ctx, 0, emu.UpdateRequest{GamePerformance: &enabled})
+				if err != nil || res.Applied["game_performance"] != enabled || res.AppliesNextBoot != res.Instance.Running {
+					t.Fatalf("game performance %v: %+v, %v", enabled, res, err)
+				}
+				cfg := res.Instance.Config
+				if cfg.GamePerformance == nil || *cfg.GamePerformance != enabled || cfg.FPS != 60 ||
+					cfg.GraphicsBackend != avd.GraphicsVulkan || cfg.GLRenderer == nil || *cfg.GLRenderer != "Custom GPU 750" {
+					t.Fatalf("game-only update changed unrelated settings: %+v", cfg)
+				}
+			}
 			selection, err := b.Update(ctx, 0, emu.UpdateRequest{GraphicsBackend: ptrStr("vulkan")})
 			if err != nil || selection.Applied["graphics_backend"] != "vulkan" || selection.Instance.Config.GraphicsBackend != "vulkan" || selection.Instance.Config.GLRenderer == nil {
 				t.Fatalf("backend-only update changed other settings: %+v, %v", selection, err)

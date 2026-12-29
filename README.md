@@ -64,7 +64,7 @@ modavd [--root <目录>] [--json] [--quiet] [--verbose] <命令> [参数]
 | `usage [--json]` | 按实际占用列出根目录里的实例、程序和组件、下载和缓存、日志及其他文件，并显示所在磁盘的剩余空间。也可以在管理器「设置 → 通用 → 存储」点「查看用量」 |
 | `info <i>` / `status <i>` | 一台实例的详细信息 / 状态 |
 | `create [--index N] [--title T] [--memory 6G] [--cpu N] [--data-gb auto\|N] [--fps F] [--resolution 1080\|720] [--dpi auto\|N] [--orientation landscape\|portrait] [--no-bridge] [--engine next] [--timeout 1200]`、`create --resume N` | 新建（数据盘默认自动扩盘，见下），并在后台无头开机一次把初始化做完再关机（见下）。Windows 上新建只支持 Android 17（新引擎，自带 Google Play），`--engine classic` 是用法错误，已有的 Android 14 实例照常能用；其他宿主新建仍是经典实例。经典实例默认带 arm64 执行桥（`--no-bridge` 表示不装），不带 Google Play 商店，要用再运行 `playstore <i> install`。`--resume N` 重做新建失败的那台的初始化 |
-| `set <i> [--title T] [--memory M] [--cpu N] [--fps F] [--resolution 1080\|720] [--dpi auto\|N] [--orientation landscape\|portrait] [--data-gb auto\|N] [--diagnostics on\|off] [--sound always\|window\|off] [--app-keepalive on\|off] [--boss-key 组合\|none]` | 修改；诊断模式和老板键立即生效，其余设置下次开机生效。`--data-gb auto` 改成自动扩盘，`--data-gb N` 改成指定大小（见下）；大小只能改大，游戏数据不动：模拟器（0.36 起）开机时扩磁盘镜像，开机后在线扩文件系统。0.36 之前按 16 GB 及以下建的盘只能扩到下一个备份组之前（16 GB 约到 30 GB）。`--sound` 设这台的声音，下次开机起生效：`always`（一直开启，老的 `on` 也是它）带窗口和无头都有声音；`window`（只在带窗口时开启）无头开机（AUTO-MAS、脚本）不带声卡；默认 `off`（不开启）不带声卡；有声卡时会多占一些 CPU。记在 `mas-avd.json` 的 `instances.<i>.sound`（`always` / `window` / `off`；老版本写的 `true` 当 `always`，`false` 当 `off`）。`--boss-key` 是这台的老板键（见「管理器 ModAVD.exe」一节），比如 `Ctrl+Alt+Shift+1`，`none` 是不要，只有 Windows。 |
+| `set <i> [--title T] [--memory M] [--cpu N] [--fps F] [--resolution 1080\|720] [--dpi auto\|N] [--orientation landscape\|portrait] [--data-gb auto\|N] [--diagnostics on\|off] [--sound always\|window\|off] [--app-keepalive on\|off] [--game-performance on\|off] [--boss-key 组合\|none]` | 修改；诊断模式和老板键立即生效，其余设置下次开机生效。`--data-gb auto` 改成自动扩盘，`--data-gb N` 改成指定大小（见下）；大小只能改大，游戏数据不动：模拟器（0.36 起）开机时扩磁盘镜像，开机后在线扩文件系统。0.36 之前按 16 GB 及以下建的盘只能扩到下一个备份组之前（16 GB 约到 30 GB）。`--sound` 设这台的声音，下次开机起生效：`always`（一直开启，老的 `on` 也是它）带窗口和无头都有声音；`window`（只在带窗口时开启）无头开机（AUTO-MAS、脚本）不带声卡；默认 `off`（不开启）不带声卡；有声卡时会多占一些 CPU。记在 `mas-avd.json` 的 `instances.<i>.sound`（`always` / `window` / `off`；老版本写的 `true` 当 `always`，`false` 当 `off`）。`--boss-key` 是这台的老板键（见「管理器 ModAVD.exe」一节），比如 `Ctrl+Alt+Shift+1`，`none` 是不要，只有 Windows。 |
 | `proxy <i> [on\|off\|test] [--server URL\|auto \| --clear] [--add 包名] [--remove 包名] [--apps 包名]` | 按应用走代理：名单里的应用走代理，其余直连（见下） |
 | `delete <i> --yes` | 删除已关机的实例，连同游戏数据 |
 | `clone <i> [--title T]` | 把已关机的实例整份复制成一台新实例（游戏、登录状态、设置都带上）：新实例用最大编号之后的第一个空编号（后面没有了才用前面的空位）和它的端口，其余设置照源实例；数据盘整份复制，两台互不影响，可用空间不够时报错（`precheck_failed`）、什么都不复制；失败或取消时复制到一半的会删掉。两台的安卓设备标识（Android ID、GSF ID）相同 |
@@ -86,6 +86,10 @@ modavd [--root <目录>] [--json] [--quiet] [--verbose] <命令> [参数]
 | `window <i> show\|hide`、`install <i> <apk>`、`shell <i> <命令>`、`adb <i> -- <参数>` | 窗口、装 APK、客体命令、adb 透传 |
 | `update [status\|check\|prepare\|install\|recover] [--source github\|mirrorchyan] [--cdk-dpapi BASE64] [--automas-version V]` | 更新根目录里的整个 ModAVD 包，按「设置」里的更新源，或调用方这次传的更新源和 CDK（见「更新 ModAVD」） |
 | `servers`、`version`、`mcp`、`help [命令]` | |
+
+**游戏性能模式**（Linux Next Google Play，默认关闭）。在 Flutter 管理器的实例设置里打开「游戏性能模式」，将「目标刷新率」设为 144 Hz 并冷启动。命令行可用 `modavd set 0 --fps 144 --game-performance on`，将 0 换成实例编号。管理器在开机时为已安装且支持 Android 性能模式的游戏从标准模式切换到性能模式。游戏可自行决定采用的画质和帧率。没有游戏名单，无需 KernelSU、修改 APK 或更换机型。新安装的游戏在下次开机检查。
+
+调到 60 Hz 及以下，或用 `modavd set 0 --game-performance off` 关闭后再冷启动，管理器只还原由它切换且仍处于性能模式的同一安装。先前已选性能、省电或自定义模式的游戏保持原样。性能模式可能增加用电。若准备换回不支持此开关的旧管理器，请先关闭并开机一次。
 
 **实测前台图层帧率**。在已开机的 Next 实例中让一个游戏全屏显示，打开「实例设置 → 性能 → 前台图层帧率 → 测量帧率」。也可在对应管理器目录执行 `modavd layer-fps 0 --json`，把 0 换成实例编号。一次采样约 3 秒，按采样窗口计算 Android 前台 SurfaceView 的呈现帧率，并显示虚拟屏幕刷新率、系统渲染率和帧间隔 P95。开头与结尾的停顿会计入平均帧率。显示的指标无法判断每一帧画面是否不同，也无法推断引擎逻辑更新率。测量期间请保持同一游戏全屏，避免切换、遮挡或切换刷新率。
 

@@ -276,6 +276,10 @@ func (b fakeBackend) Update(ctx context.Context, i int, req emu.UpdateRequest) (
 		return nil, errs.Newf(errs.NotFound, "ModAVD 实例 %d 不存在", i)
 	}
 	applied := map[string]any{}
+	if req.GamePerformance != nil {
+		in.Config.GamePerformance = req.GamePerformance
+		applied["game_performance"] = *req.GamePerformance
+	}
 	if req.ShowWindowFPS != nil {
 		in.Config.ShowWindowFPS = *req.ShowWindowFPS
 		applied["show_window_fps"] = *req.ShowWindowFPS

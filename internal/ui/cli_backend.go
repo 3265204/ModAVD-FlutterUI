@@ -511,6 +511,9 @@ func (b cliBackend) Update(ctx context.Context, i int, req emu.UpdateRequest) (*
 	if req.BossKey != nil {
 		args = append(args, "--boss-key="+*req.BossKey)
 	}
+	if req.GamePerformance != nil {
+		args = append(args, "--game-performance="+onOff(*req.GamePerformance))
+	}
 	if req.ShowWindowFPS != nil {
 		args = append(args, "--show-window-fps="+onOff(*req.ShowWindowFPS))
 	}

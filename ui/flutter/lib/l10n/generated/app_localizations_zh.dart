@@ -9,6 +9,13 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get gamePerformance => '游戏性能模式';
+
+  @override
+  String get gamePerformanceHint =>
+      '高于 60 Hz 时，开机会为支持的游戏从标准模式切到性能模式。关闭或调回 60 Hz 及以下后再开机可恢复。游戏自身的帧率限制仍有效。';
+
+  @override
   String get captureUnavailable => '没有可用于此实例的本机手动截图连接。';
 
   @override
