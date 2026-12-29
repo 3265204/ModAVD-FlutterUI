@@ -218,6 +218,31 @@ void main() {
     expect(() => FrameDiagnosis.read(sample(60)).below(145), throwsRangeError);
   });
 
+  testWidgets('expanded CPU displays the running count and CCD overflow', (
+    t,
+  ) async {
+    await pumpProbe(
+      t,
+      UnityReadout(
+        read: () async => {
+          'phase': 'FIXED',
+          'held': false,
+          'panel_mhz': 165000,
+          'online_cpus': 32,
+          'ccd': {'mode': 'auto', 'exceeds_capacity': true},
+        },
+      ),
+      lang: 'zh',
+      width: 255,
+    );
+    await t.tap(find.byKey(const ValueKey('read-unity-fps')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Android 当前在线 32 核'), findsOneWidget);
+    expect(find.textContaining('运行核数超过单组容量'), findsOneWidget);
+    expect(find.textContaining('已绑定 CCD'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
   test('CCD status and topology reject missing or inconsistent data', () {
     const g = {'id': 1, 'cores': 8, 'cpus': '8-15,24-31'};
     expect(CCDSetting.read({}), isNull);

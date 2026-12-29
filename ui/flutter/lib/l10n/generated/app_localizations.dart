@@ -422,7 +422,7 @@ abstract class AppLocalizations {
   /// No description provided for @advanced.
   ///
   /// In en, this message translates to:
-  /// **'Advanced'**
+  /// **'Advanced settings'**
   String get advanced;
 
   /// No description provided for @requirementsUnavailable.
@@ -3100,6 +3100,48 @@ abstract class AppLocalizations {
   /// **'Customize settings'**
   String get customizeResources;
 
+  /// No description provided for @allowExtendedCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow more than {count} CPU cores'**
+  String allowExtendedCpu(int count);
+
+  /// No description provided for @cpuReturnToStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning this off selects {count} cores. Save and cold boot to apply.'**
+  String cpuReturnToStandard(int count);
+
+  /// No description provided for @cpuColdBoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock the full CPU slider under Custom. The new count applies on the next cold boot. More vCPUs can increase scheduling overhead.'**
+  String get cpuColdBoot;
+
+  /// No description provided for @ccdUsingSMT.
+  ///
+  /// In en, this message translates to:
+  /// **'Each group has up to {cores} physical cores. This selection uses hardware threads on the same cores.'**
+  String ccdUsingSMT(int cores);
+
+  /// No description provided for @ccdOverLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'One group allows up to {count} logical CPUs. This core count uses system scheduling and retains the single-CCD preference.'**
+  String ccdOverLimit(int count);
+
+  /// No description provided for @ccdNotEnough.
+  ///
+  /// In en, this message translates to:
+  /// **'The running vCPU count exceeds one group. System scheduling is active.'**
+  String get ccdNotEnough;
+
+  /// No description provided for @guestCoresOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Android currently has {count} CPUs online'**
+  String guestCoresOnline(int count);
+
   /// No description provided for @ccdAffinity.
   ///
   /// In en, this message translates to:
@@ -3109,7 +3151,7 @@ abstract class AppLocalizations {
   /// No description provided for @ccdOffHint.
   ///
   /// In en, this message translates to:
-  /// **'Restore previous CPU masks. Renderer and window threads are unchanged.'**
+  /// **'Restore the original CPU masks of the vCPU threads managed here.'**
   String get ccdOffHint;
 
   /// No description provided for @ccdOff.
@@ -3133,7 +3175,7 @@ abstract class AppLocalizations {
   /// No description provided for @ccdHint.
   ///
   /// In en, this message translates to:
-  /// **'Applies to vCPU threads only. Save to apply live.'**
+  /// **'Applies to vCPU threads. Save to switch live.'**
   String get ccdHint;
 
   /// No description provided for @ccdAutoHint.
@@ -3157,7 +3199,7 @@ abstract class AppLocalizations {
   /// No description provided for @ccdUnconfirmed.
   ///
   /// In en, this message translates to:
-  /// **'Single CCD unconfirmed. Wait briefly after saving or check the available physical cores.'**
+  /// **'Single CCD unconfirmed. Wait briefly or check available logical CPUs.'**
   String get ccdUnconfirmed;
 
   /// No description provided for @ccdActive.

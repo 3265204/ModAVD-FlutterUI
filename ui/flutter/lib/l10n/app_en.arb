@@ -117,7 +117,7 @@
       }
     }
   },
-  "advanced": "Advanced",
+  "advanced": "Advanced settings",
   "requirementsUnavailable": "Could not read the required components.",
   "nextNotReady": "The Next emulator program is not ready",
   "missingClassicProgram": "The Classic emulator program is missing",
@@ -925,8 +925,38 @@
   },
   "performance": "Performance",
   "customizeResources": "Customize settings",
+  "allowExtendedCpu": "Allow more than {count} CPU cores",
+  "@allowExtendedCpu": {"placeholders": {"count": {"type": "int"}}},
+  "cpuReturnToStandard": "Turning this off selects {count} cores. Save and cold boot to apply.",
+  "@cpuReturnToStandard": {"placeholders": {"count": {"type": "int"}}},
+  "cpuColdBoot": "Unlock the full CPU slider under Custom. The new count applies on the next cold boot. More vCPUs can increase scheduling overhead.",
+  "ccdUsingSMT": "Each group has up to {cores} physical cores. This selection uses hardware threads on the same cores.",
+  "@ccdUsingSMT": {
+    "placeholders": {
+      "cores": {
+        "type": "int"
+      }
+    }
+  },
+  "ccdOverLimit": "One group allows up to {count} logical CPUs. This core count uses system scheduling and retains the single-CCD preference.",
+  "@ccdOverLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ccdNotEnough": "The running vCPU count exceeds one group. System scheduling is active.",
+  "guestCoresOnline": "Android currently has {count} CPUs online",
+  "@guestCoresOnline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "ccdAffinity": "Single CCD",
-  "ccdOffHint": "Restore previous CPU masks. Renderer and window threads are unchanged.",
+  "ccdOffHint": "Restore the original CPU masks of the vCPU threads managed here.",
   "ccdOff": "Off · System scheduling",
   "ccdAuto": "Auto · By load",
   "ccdChoice": "CCD {id} · {cores} physical cores",
@@ -940,7 +970,7 @@
       }
     }
   },
-  "ccdHint": "Applies to vCPU threads only. Save to apply live.",
+  "ccdHint": "Applies to vCPU threads. Save to switch live.",
   "ccdAutoHint": "Groups share an L3 cache. Switches require sustained imbalance and a 30-second cooldown. Read FPS to verify.",
   "ccdCpus": "Logical processors {cpus}.",
   "@ccdCpus": {
@@ -951,7 +981,7 @@
     }
   },
   "ccdUnavailable": "Multiple L3 groups are unavailable. Choose Off to clear the saved setting.",
-  "ccdUnconfirmed": "Single CCD unconfirmed. Wait briefly after saving or check the available physical cores.",
+  "ccdUnconfirmed": "Single CCD unconfirmed. Wait briefly or check available logical CPUs.",
   "ccdActive": "Bound to CCD {id} · {count} vCPU threads",
   "@ccdActive": {
     "placeholders": {

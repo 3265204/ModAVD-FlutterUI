@@ -2,7 +2,7 @@ import 'values.dart';
 
 /// Linux exposes cache IDs and display labels. Only an ID, never a CPU
 /// range copied from the UI, is sent to the backend.
-typedef CCDGroup = ({int id, int cores, String cpus});
+typedef CCDGroup = ({int id, int cores, int logical, String cpus});
 
 final class CCDSetting {
   const CCDSetting._(this.mode, this.groups);
@@ -16,12 +16,16 @@ final class CCDSetting {
     final groups = <CCDGroup>[];
     for (final entry in rows(config['ccd_groups'])) {
       final id = entry['id'], cpus = entry['cpus'], cores = entry['cores'];
+      final logical = entry['logical'] ?? cores;
       if (id is! int ||
           id < 0 ||
           id > 65535 ||
           cores is! int ||
           cores < 1 ||
           cores > 1024 ||
+          logical is! int ||
+          logical < cores ||
+          logical > 1024 ||
           cpus is! String ||
           cpus.isEmpty ||
           !RegExp(r'^[0-9]+(?:[-,][0-9]+)*$').hasMatch(cpus) ||
@@ -29,7 +33,7 @@ final class CCDSetting {
         groups.clear();
         break;
       }
-      groups.add((id: id, cores: cores, cpus: cpus));
+      groups.add((id: id, cores: cores, logical: logical, cpus: cpus));
     }
     if (groups.length < 2 && mode == 'off') return null;
     return CCDSetting._(mode, List.unmodifiable(groups));
@@ -43,7 +47,8 @@ CCDStatus? verifiedCCD(Object? value) {
   final id = record['active'],
       workers = record['workers'],
       mode = record['mode'];
-  if (id is! int ||
+  if (record['exceeds_capacity'] == true ||
+      id is! int ||
       id < 0 ||
       id > 65535 ||
       workers is! int ||

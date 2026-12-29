@@ -769,6 +769,7 @@ extension InstancePage on ShellState {
         ? PerformanceMode.light
         : PerformanceMode.custom;
     var tuned = original;
+    var extendedCpu = original.cpu > EngineResources.standardMax;
     var repairFps = false;
     final initialSmartMemory = smartMemorySetting(item);
     var smartMemory = initialSmartMemory;
@@ -922,6 +923,8 @@ extension InstancePage on ShellState {
       ],
       performance: (update) => PerformancePicker(
         mode: selectedMode,
+        extendedCpu: extendedCpu,
+        onExtendedCpu: (value) => update(() => extendedCpu = value),
         selected: tuned,
         limits: limits,
         fpsInvalid: fpsInvalid && !repairFps,

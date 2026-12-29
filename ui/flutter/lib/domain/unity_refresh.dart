@@ -12,6 +12,8 @@ final class UnityRefreshReading {
     this.held,
     this.cpuVerified,
     this.swapVerified,
+    this.onlineCPUs,
+    this.ccdOverCapacity,
     this.ccdRequested,
     this.ccd,
   );
@@ -22,6 +24,8 @@ final class UnityRefreshReading {
   final double? trial;
   final bool held;
   final bool? cpuVerified, swapVerified;
+  final int? onlineCPUs;
+  final bool ccdOverCapacity;
   final bool ccdRequested;
   final CCDStatus? ccd;
 
@@ -54,6 +58,11 @@ final class UnityRefreshReading {
       json['swap_guard_verified'] is bool
           ? json['swap_guard_verified'] as bool
           : null,
+      switch (json['online_cpus']) {
+        final int n when n > 0 && n <= 32 => n,
+        _ => null,
+      },
+      obj(json['ccd'])['exceeds_capacity'] == true,
       json['ccd'] is Json,
       verifiedCCD(json['ccd']),
     );

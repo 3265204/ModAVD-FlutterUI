@@ -190,7 +190,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get advanced => '高级';
+  String get advanced => '高级设置';
 
   @override
   String get requirementsUnavailable => '无法读取必需组件。';
@@ -1623,10 +1623,41 @@ class AppLocalizationsZh extends AppLocalizations {
   String get customizeResources => '自定义配置';
 
   @override
+  String allowExtendedCpu(int count) {
+    return '允许超过 $count 核';
+  }
+
+  @override
+  String cpuReturnToStandard(int count) {
+    return '关闭后将选用 $count 核，保存并冷启动后生效。';
+  }
+
+  @override
+  String get cpuColdBoot => '开启后可在自定义性能中拖动 CPU 滑杆选择更多核数。下次冷启动生效，核数越多，调度开销可能越大。';
+
+  @override
+  String ccdUsingSMT(int cores) {
+    return '每组最多 $cores 个物理核，当前选择会用到同核的多个硬件线程。';
+  }
+
+  @override
+  String ccdOverLimit(int count) {
+    return '单组最多 $count 个逻辑处理器。按此核数启动时使用系统调度，保留单 CCD 选择。';
+  }
+
+  @override
+  String get ccdNotEnough => '运行核数超过单组容量，当前由系统调度。';
+
+  @override
+  String guestCoresOnline(int count) {
+    return 'Android 当前在线 $count 核';
+  }
+
+  @override
   String get ccdAffinity => '单 CCD 绑核';
 
   @override
-  String get ccdOffHint => '恢复原来的 CPU 范围，渲染和窗口线程保持不变。';
+  String get ccdOffHint => '恢复管理器直接绑定的虚拟核线程的原始范围。';
 
   @override
   String get ccdOff => '关闭 · 系统调度';
@@ -1640,7 +1671,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get ccdHint => '只绑定虚拟核线程。运行中保存即可生效。';
+  String get ccdHint => '仅设置虚拟核线程，保存后可实时切换。';
 
   @override
   String get ccdAutoHint => '按共享三级缓存分组。负载持续不均才换组，至少间隔 30 秒。点「读取帧率」核验。';
@@ -1654,7 +1685,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ccdUnavailable => '此主机没有可用的多组三级缓存，选择关闭可移除旧设置。';
 
   @override
-  String get ccdUnconfirmed => '单 CCD 绑定未确认。保存后稍等再读，或检查可用物理核数。';
+  String get ccdUnconfirmed => '单 CCD 绑定未确认。保存后稍等再读，或检查可用的逻辑处理器。';
 
   @override
   String ccdActive(int id, int count) {

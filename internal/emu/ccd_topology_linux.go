@@ -93,7 +93,7 @@ func ccdLayout(base string) []ccdNode {
 				if cpuIntersect(covered, mask) != (unix.CPUSet{}) {
 					return nil
 				}
-				group = &ccdNode{CCDGroup: CCDGroup{ID: id, CPUs: raw}, set: mask}
+				group = &ccdNode{CCDGroup: CCDGroup{ID: id, CPUs: raw, Logical: mask.Count()}, set: mask}
 				nodes[id] = group
 				for j := range mask {
 					covered[j] |= mask[j]
@@ -159,7 +159,9 @@ func eligibleCCDs(groups []ccdNode, allowed unix.CPUSet, workers int) []ccdNode 
 				cores++
 			}
 		}
-		if workers > 0 && cores >= workers {
+		// Prefer one physical core per vCPU. Only allow SMT capacity
+		// when the request is larger than a complete physical group.
+		if workers > 0 && cores >= min(workers, g.Cores) && workers <= g.set.Count() {
 			out = append(out, g)
 		}
 	}

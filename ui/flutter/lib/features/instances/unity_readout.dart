@@ -130,9 +130,15 @@ class _UnityReadoutState extends State<UnityReadout> {
         );
         note = '$note\n$active';
       }
+      if (reading.onlineCPUs case final n?) {
+        final message = strings.guestCoresOnline(n);
+        note = '$note\n$message';
+      }
       if (reading.ccdRequested) {
         final ccd = reading.ccd;
-        final text = ccd == null
+        final text = reading.ccdOverCapacity
+            ? strings.ccdNotEnough
+            : ccd == null
             ? strings.ccdUnconfirmed
             : strings.ccdActive(ccd.group, ccd.workers);
         note = '$note\n$text';
