@@ -37,6 +37,7 @@ func (m *Manager) DeviceOptions(_ context.Context, i int) (*DeviceOptions, error
 
 // A successful module install does not imply its early boot hook ran.
 func (m *Manager) checkBootModel(ctx context.Context, in *avd.Instance) {
+	m.checkLabGraphics(ctx, in)
 	p, ok := avd.LookupDeviceProfile(m.selectedDevice(in))
 	if !ok {
 		return

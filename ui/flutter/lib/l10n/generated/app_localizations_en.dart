@@ -1848,6 +1848,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get graphicsBackend => 'Graphics backend';
+
+  @override
+  String get graphicsBackendHint =>
+      'Applies on the next cold boot. Vulkan uses ANGLE for OpenGL ES and applies the preset SoC and GPU names when available. Switch back to OpenGL if graphics break or apps crash.';
+
+  @override
   String get runtimePerformance => 'CPU and memory optimization';
 
   @override

@@ -90,6 +90,65 @@ func TestLabDeviceImages(t *testing.T) {
 	if err != nil || !slices.Equal(args, []string{"-sysdir", dir, "-system", filepath.Join(dir, "system.img")}) {
 		t.Fatalf("boot args %v %v", args, err)
 	}
+	if in.UsesANGLE() || in.GraphicsBackend() == nil || *in.GraphicsBackend() != avd.GraphicsOpenGL {
+		t.Fatal("upgrading must preserve the original driver")
+	}
+	setGraphics := func(mode string) error {
+		t.Helper()
+		result, err := m.Update(t.Context(), i, UpdateRequest{GraphicsBackend: &mode})
+		if err == nil && (len(result.Applied) != 1 || result.Applied["graphics_backend"] != mode ||
+			result.Instance.Config.GraphicsBackend == nil || *result.Instance.Config.GraphicsBackend != mode) {
+			t.Fatalf("backend not round-tripped: %+v", result)
+		}
+		return err
+	}
+	for _, bad := range []string{"", "host", "../vulkan", "vulkan -gpu auto"} {
+		if err := setGraphics(bad); errs.CodeOf(err) != errs.InvalidArgument {
+			t.Fatalf("accepted invalid mode %q: %v", bad, err)
+		}
+	}
+	if err := setGraphics("vulkan"); errs.CodeOf(err) != errs.NotReady || load().UsesANGLE() {
+		t.Fatalf("missing pack accepted: %v", err)
+	}
+	vk := filepath.Join(m.Root.Dir, "vulkan-profiles", id)
+	alternate := v
+	alternate.Hardware, _ = labHardwareFor(id)
+	alternate.System = hash("vulkan")
+	write(vk, "system.img", []byte("vulkan"))
+	write(vk, "VerifiedBootParams.textproto", []byte("verified parameters"))
+	record(vk, "profile.json", alternate)
+	if err := setGraphics("vulkan"); err != nil {
+		t.Fatal(err)
+	}
+	if current := load(); !current.UsesANGLE() || current.DeviceProfile() != id {
+		t.Fatal("selection not persisted")
+	}
+	if got, err := m.imageProfileArgs(load()); err != nil || !slices.Equal(got, []string{"-sysdir", vk, "-system", filepath.Join(vk, "system.img")}) {
+		t.Fatalf("wrong backend %v %v", got, err)
+	}
+	if got, _ := load().FPSSetting(); got != fps {
+		t.Fatal("driver changed refresh rate")
+	}
+	if err := save("pixel-8"); err == nil || load().DeviceProfile() != id {
+		t.Fatal("model switch lost the backend")
+	}
+	alternate.Hardware["ro.soc.model"] = "wrong"
+	record(vk, "profile.json", alternate)
+	if _, err := m.imageProfileArgs(load()); errs.CodeOf(err) != errs.NotReady {
+		t.Fatal("substituted preset accepted")
+	}
+	alternate.Hardware, _ = labHardwareFor(id)
+	record(vk, "profile.json", alternate)
+	write(vk, "system.img", []byte("wrong image"))
+	if _, err := m.imageProfileArgs(load()); errs.CodeOf(err) != errs.NotReady {
+		t.Fatal("corrupted Vulkan image accepted")
+	}
+	if err := setGraphics("opengl"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := m.imageProfileArgs(load()); err != nil || !slices.Equal(got, args) {
+		t.Fatalf("failed to restore OpenGL %v %v", got, err)
+	}
 	for _, bad := range []string{"pixel-8", "../oneplus-15", "", "unknown"} {
 		if err := save(bad); errs.CodeOf(err) != errs.Unsupported || load().DeviceProfile() != id {
 			t.Fatalf("accepted %q: %v", bad, err)
@@ -135,5 +194,34 @@ func TestLabDeviceImages(t *testing.T) {
 	}
 	if args, err := m.imageProfileArgs(load()); err != nil || !slices.Contains(args, def) {
 		t.Fatalf("reset boot %v %v", args, err)
+	}
+}
+
+func TestLabGraphicsReadback(t *testing.T) {
+	names, ok := labHardwareFor("oneplus-15")
+	if !ok || names["ro.soc.model"] != "SM8850" || names["debug.angle.gl_renderer"] != "Adreno (TM) 840" {
+		t.Fatal(names)
+	}
+	good := "angle\r\nQTI\r\nSM8850\r\nGLES: Qualcomm, Adreno (TM) 840, OpenGL ES 3.2 (ANGLE 2.1)"
+	if !labGraphicsMatch(names, good) {
+		t.Fatal(good)
+	}
+	for _, s := range []string{"", "angle\nQTI\nSM8850\nGLES: Qualcomm, Adreno (TM) 840, OpenGL ES 3.2", "angle\nAOSP\nranchu\nGLES: Qualcomm, Adreno (TM) 840, OpenGL ES 3.2 (ANGLE 2.1)"} {
+		if labGraphicsMatch(names, s) {
+			t.Fatal("false positive", s)
+		}
+	}
+	defaults, ok := labHardwareFor("default")
+	if !ok || len(defaults) != 1 || !labGraphicsMatch(defaults, "angle\nAOSP\nranchu\nGLES: Google, NVIDIA, OpenGL ES 3.2 (ANGLE 2.1)") {
+		t.Fatal("default must keep driver names")
+	}
+	for _, p := range avd.DeviceProfiles() {
+		v, ok := labHardwareFor(p.ID)
+		if !ok || len(v) != 5 || v["persist.graphics.egl"] != "angle" {
+			t.Fatalf("missing profile %q", p.ID)
+		}
+		if validLabGraphics(p.ID, false, v) || validLabGraphics(p.ID, true, nil) {
+			t.Fatal("backend metadata collision")
+		}
 	}
 }

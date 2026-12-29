@@ -75,3 +75,31 @@ func TestCCDAffinityFlag(t *testing.T) {
 		}
 	}
 }
+
+func TestGraphicsBackendFlag(t *testing.T) {
+	for _, s := range []string{"opengl", "vulkan", "Vulkan", "vk", "vulkan --gpu host"} {
+		inv, err := parseArgs([]string{"set", "8", "--graphics-backend", s})
+		if !root.CurrentPlatform().UnityRefreshLab() {
+			if err == nil {
+				t.Fatal("non-lab accepted lab option")
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		req, err := buildUpdateRequest(inv)
+		if s == "vk" || s == "vulkan --gpu host" {
+			if errs.CodeOf(err) != errs.InvalidArgument {
+				t.Fatal(s, err)
+			}
+			continue
+		}
+		if s == "Vulkan" {
+			s = "vulkan"
+		}
+		if err != nil || req.GraphicsBackend == nil || *req.GraphicsBackend != s || req.DeviceProfile != nil || req.FPS != nil {
+			t.Fatal(req, err)
+		}
+	}
+}

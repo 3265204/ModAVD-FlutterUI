@@ -1693,6 +1693,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get graphicsBackend => '图形后端';
+
+  @override
+  String get graphicsBackendHint =>
+      '下次冷启动生效。Vulkan 使用 ANGLE 转译 OpenGL ES，有机型预设时同步匹配 SoC 和 GPU 名称。遇到花屏或闪退可切回 OpenGL。';
+
+  @override
   String get runtimePerformance => 'CPU 与内存优化';
 
   @override

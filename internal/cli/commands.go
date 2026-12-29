@@ -272,11 +272,12 @@ func init() {
 	setArgs := "<i> [--title T] [--memory M] [--cpu N] [--fps F] [--resolution 1080|720] [--dpi auto|N] [--orientation landscape|portrait] [--data-gb auto|N] [--language host|preserve|语言] [--timezone host|preserve|IANA] [--diagnostics on|off] [--sound always|window|off] [--app-keepalive on|off] [--boss-key 组合|none]"
 	if root.CurrentPlatform().UnityRefreshLab() {
 		setFlags = append(setFlags, flagSpec{"unity-refresh", kindInt, "0|1|2", "Unity 刷新模式，0 关闭，1 跟随目标刷新率，2 自动比较后选择，下次开机生效"})
+		setFlags = append(setFlags, flagSpec{"graphics-backend", kindString, "opengl|vulkan", "选择图形后端，下次冷启动生效"})
 		setFlags = append(setFlags, flagSpec{"device-profile", kindString, "ID", "选择已安装的机型预设，default 恢复默认，下次冷启动生效"})
 		setFlags = append(setFlags, flagSpec{"fixed-cpu-performance", kindString, "on|off", "固定虚拟 CPU 最高档，下次冷启动生效"})
 		setFlags = append(setFlags, flagSpec{"runtime-performance", kindString, "on|off", "仅在主机和 KVM 支持时启用额外指令，内存充足时限制实例交换，下次冷启动生效"})
 		setFlags = append(setFlags, flagSpec{"ccd-affinity", kindString, "off|auto|ID", "仅将虚拟核线程调度到单个 CCD，保存后可在运行中切换"})
-		setArgs += " [--ccd-affinity off|auto|ID] [--unity-refresh 0|1|2] [--device-profile ID] [--fixed-cpu-performance on|off] [--runtime-performance on|off]"
+		setArgs += " [--ccd-affinity off|auto|ID] [--unity-refresh 0|1|2] [--device-profile ID] [--graphics-backend opengl|vulkan] [--fixed-cpu-performance on|off] [--runtime-performance on|off]"
 	}
 	componentFlags := append(slices.Clone(fetchFlags), optLegacyYes, flagSpec{name: "lkm-sha256", kind: kindString, arg: "SHA256", help: "显式信任自编 KernelSU 模块的 SHA-256"})
 	if advice := root.CurrentPlatform().ManualSDKAdvice(); advice != "" {
@@ -882,6 +883,13 @@ func buildUpdateRequest(inv *invocation) (emu.UpdateRequest, error) {
 		req.FixedCPUPerformance = &on
 	}
 	req.DeviceProfile = strPtrOpt(inv, "device-profile")
+	if inv.isSet("graphics-backend") {
+		mode := strings.ToLower(inv.strOpt("graphics-backend"))
+		if !avd.ValidGraphicsBackend(mode) {
+			return req, errs.New(errs.InvalidArgument, "--graphics-backend 只能是 opengl 或 vulkan")
+		}
+		req.GraphicsBackend = &mode
+	}
 	var err error
 	req.Language, req.TimeZone, err = regionalOptions(inv)
 	if err != nil {
@@ -937,7 +945,7 @@ func buildUpdateRequest(inv *invocation) (emu.UpdateRequest, error) {
 		k := inv.strOpt("boss-key")
 		req.BossKey = &k
 	}
-	if req.DeviceProfile == nil && req.CCDAffinity == nil && req.RuntimePerformance == nil && req.FixedCPUPerformance == nil && req.UnityRefresh == nil && req.Title == nil && req.MemoryMB == nil && req.CPU == nil && req.FPS == nil && req.Resolution == nil && req.DPI == nil && req.Orientation == nil && req.DataPartitionGB == nil &&
+	if req.GraphicsBackend == nil && req.DeviceProfile == nil && req.CCDAffinity == nil && req.RuntimePerformance == nil && req.FixedCPUPerformance == nil && req.UnityRefresh == nil && req.Title == nil && req.MemoryMB == nil && req.CPU == nil && req.FPS == nil && req.Resolution == nil && req.DPI == nil && req.Orientation == nil && req.DataPartitionGB == nil &&
 		!req.DataDiskAuto && req.Diagnostics == nil && req.Sound == nil && req.AppKeepalive == nil && req.BossKey == nil && req.Language == nil && req.TimeZone == nil {
 		return req, errs.New(errs.Usage, "没有要改的内容：至少给 --title、--memory、--cpu、--fps、--resolution、--dpi、--orientation、--data-gb、--language、--timezone、--diagnostics、--sound、--app-keepalive、--boss-key 中的一个").
 			WithAdvice(findCommand("set").usageAdvice())

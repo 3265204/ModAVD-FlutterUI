@@ -28,9 +28,10 @@ type labBuild struct {
 }
 type labVariant struct {
 	labBuild
-	ID     string `json:"id"`
-	Source string `json:"sdk_sha256"`
-	Boot   string `json:"boot_sha256"`
+	Hardware map[string]string `json:"hardware,omitempty"`
+	ID       string            `json:"id"`
+	Source   string            `json:"sdk_sha256"`
+	Boot     string            `json:"boot_sha256"`
 }
 
 func labMetadata(path string, dst any) bool {
@@ -92,6 +93,9 @@ func (m *Manager) selectedDevice(in *avd.Instance) string {
 // Avoid reading gigabytes when building the settings list. Before cold boot
 // check the selected disk and its matching boot parameters as a pair.
 func (m *Manager) labImage(id string, verify bool) (string, bool) {
+	return m.labImageFor(id, false, verify)
+}
+func (m *Manager) labImageFor(id string, vulkan, verify bool) (string, bool) {
 	p, known := avd.LookupDeviceProfile(id)
 	if !known && id != avd.DefaultDeviceProfile {
 		return "", false
@@ -101,7 +105,11 @@ func (m *Manager) labImage(id string, verify bool) (string, bool) {
 		return "", false
 	}
 	want := identityFor(p)
-	parent := filepath.Join(m.Root.Dir, "image-profiles")
+	subdir := "image-profiles"
+	if vulkan {
+		subdir = "vulkan-profiles"
+	}
+	parent := filepath.Join(m.Root.Dir, subdir)
 	dir := filepath.Join(parent, id)
 	for _, d := range []string{parent, dir} {
 		st, err := os.Lstat(d)
@@ -111,7 +119,7 @@ func (m *Manager) labImage(id string, verify bool) (string, bool) {
 	}
 	var v labVariant
 	if !labMetadata(filepath.Join(dir, "profile.json"), &v) || v.ID != id || v.Identity != want ||
-		!v.Verified || v.Bridge != base.Bridge || v.Source != base.System ||
+		!validLabGraphics(id, vulkan, v.Hardware) || !v.Verified || v.Bridge != base.Bridge || v.Source != base.System ||
 		!labFile(filepath.Join(dir, "VerifiedBootParams.textproto"), v.Boot, verify) ||
 		!labFile(filepath.Join(dir, "system.img"), v.System, verify) {
 		return "", false
@@ -119,16 +127,19 @@ func (m *Manager) labImage(id string, verify bool) (string, bool) {
 	return dir, true
 }
 func (m *Manager) imageProfileArgs(in *avd.Instance) ([]string, error) {
-	if !isImageLab(in) || !in.HasDeviceProfile() {
+	if !isImageLab(in) || (!in.HasDeviceProfile() && !in.UsesANGLE()) {
 		return nil, nil
 	}
-	id := in.DeviceProfile()
-	if id == avd.DefaultDeviceProfile {
+	id := m.selectedDevice(in)
+	if !in.UsesANGLE() && id == avd.DefaultDeviceProfile {
 		if _, err := os.Lstat(filepath.Join(m.Root.Dir, "image-profiles")); os.IsNotExist(err) {
 			return nil, nil
 		}
 	}
-	dir, ok := m.labImage(id, true)
+	dir, ok := m.labImageFor(id, in.UsesANGLE(), true)
+	if !ok && in.UsesANGLE() {
+		return nil, errs.New(errs.NotReady, "此机型的 Vulkan 镜像缺失或校验失败，请切回 OpenGL")
+	}
 	if !ok {
 		return nil, errs.New(errs.NotReady, "机型镜像缺失或校验失败，请重新选择可用机型后冷启动")
 	}

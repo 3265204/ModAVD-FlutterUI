@@ -1,4 +1,7 @@
 {
+  "实例 %d 的 Vulkan 图形后端或机型名称未通过核验，出现异常可切回 OpenGL": "Could not verify the Vulkan backend or device names for instance %d. Switch back to OpenGL if needed.",
+  "此机型的 Vulkan 镜像缺失或校验失败，请切回 OpenGL": "The Vulkan image for this profile is missing or invalid. Switch back to OpenGL.",
+  "图形后端仅支持实验版的 OpenGL 或 Vulkan": "The lab image supports only OpenGL or Vulkan as the graphics backend.",
   "CPU 核数只能是 %d–%d 之间的整数": "CPU cores must be an integer from %d to %d",
   "虚拟核启动参数冲突，请检查模拟器配置": "Conflicting virtual CPU launch options. Check the emulator configuration.",
   "单 CCD 只适用于 Linux 实验版的多组三级缓存主机": "Single CCD requires the Linux lab build with multiple L3 cache groups.",

@@ -3208,6 +3208,18 @@ abstract class AppLocalizations {
   /// **'Bound to CCD {id} · {count} vCPU threads'**
   String ccdActive(int id, int count);
 
+  /// No description provided for @graphicsBackend.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphics backend'**
+  String get graphicsBackend;
+
+  /// No description provided for @graphicsBackendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies on the next cold boot. Vulkan uses ANGLE for OpenGL ES and applies the preset SoC and GPU names when available. Switch back to OpenGL if graphics break or apps crash.'**
+  String get graphicsBackendHint;
+
   /// No description provided for @runtimePerformance.
   ///
   /// In en, this message translates to:
