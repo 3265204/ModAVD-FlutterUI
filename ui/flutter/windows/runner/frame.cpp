@@ -20,6 +20,8 @@
 #include <flutter/method_channel.h>
 #include <flutter/standard_method_codec.h>
 
+#include "resource.h"
+
 #ifndef DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1
 #define DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 19
 #endif
@@ -46,6 +48,78 @@ constexpr DWORD kDwmWcRound = 2;
 constexpr DWORD kDwmSbtNone = 1;
 constexpr DWORD kDwmSbtMainWindow = 2;
 constexpr DWORD kDwmSbtTransientWindow = 3;
+constexpr UINT kTrayCallbackMsg = WM_APP + 101;
+constexpr UINT kTrayIconId = 1;
+constexpr UINT kTrayMenuShow = 1001;
+constexpr UINT kTrayMenuExit = 1002;
+
+bool tray_installed = false;
+UINT taskbar_created_msg = 0;
+HWND tray_hwnd = nullptr;
+
+void AddTrayIcon(HWND hwnd) {
+  if (!hwnd) return;
+  NOTIFYICONDATAW nid{};
+  nid.cbSize = sizeof(nid);
+  nid.hWnd = hwnd;
+  nid.uID = kTrayIconId;
+  nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+  nid.uCallbackMessage = kTrayCallbackMsg;
+  nid.hIcon = static_cast<HICON>(LoadImageW(
+      GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_APP_ICON), IMAGE_ICON,
+      GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON),
+      LR_DEFAULTCOLOR));
+  if (!nid.hIcon) {
+    nid.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_APP_ICON));
+  }
+  wcsncpy_s(nid.szTip, L"ModAVD FlutterUI", _TRUNCATE);
+  tray_installed = Shell_NotifyIconW(NIM_ADD, &nid) != FALSE;
+  if (nid.hIcon) DestroyIcon(nid.hIcon);
+  tray_hwnd = hwnd;
+}
+
+void RemoveTrayIcon() {
+  if (!tray_installed || !tray_hwnd) return;
+  NOTIFYICONDATAW nid{};
+  nid.cbSize = sizeof(nid);
+  nid.hWnd = tray_hwnd;
+  nid.uID = kTrayIconId;
+  Shell_NotifyIconW(NIM_DELETE, &nid);
+  tray_installed = false;
+  tray_hwnd = nullptr;
+}
+
+void RestoreFromTray(HWND hwnd) {
+  if (!hwnd) return;
+  if (!IsWindowVisible(hwnd)) {
+    ShowWindow(hwnd, SW_SHOW);
+  }
+  if (IsIconic(hwnd)) {
+    ShowWindow(hwnd, SW_RESTORE);
+  }
+  SetForegroundWindow(hwnd);
+}
+
+void ShowTrayMenu(HWND hwnd) {
+  HMENU menu = CreatePopupMenu();
+  if (!menu) return;
+  AppendMenuW(menu, MF_STRING, kTrayMenuShow, L"\u6253\u5F00 ModAVD FlutterUI");
+  AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+  AppendMenuW(menu, MF_STRING, kTrayMenuExit, L"\u9000\u51FA");
+  POINT pt{};
+  GetCursorPos(&pt);
+  SetForegroundWindow(hwnd);
+  const UINT cmd = TrackPopupMenu(
+      menu, TPM_RIGHTBUTTON | TPM_RETURNCMD | TPM_NONOTIFY,
+      pt.x, pt.y, 0, hwnd, nullptr);
+  PostMessageW(hwnd, WM_NULL, 0, 0);
+  DestroyMenu(menu);
+  if (cmd == kTrayMenuShow) {
+    RestoreFromTray(hwnd);
+  } else if (cmd == kTrayMenuExit) {
+    PostMessageW(hwnd, WM_CLOSE, 0, 0);
+  }
+}
 
 struct LogicalRect {
   double left = 0.0;
@@ -477,6 +551,7 @@ void Toggle(HWND handle) {
 }  // namespace
 
 void ResetFrame() {
+  RemoveTrayIcon();
   motion_channel.reset();
   last_motion_disabled.reset();
   channel.reset();
@@ -488,6 +563,8 @@ void InstallFrame(HWND frame, HWND child, flutter::BinaryMessenger* messenger) {
   active = (GetForegroundWindow() == frame);
   current_dpi = WindowDpi(frame);
   RefreshSystemTelemetry();
+  taskbar_created_msg = RegisterWindowMessageW(L"TaskbarCreated");
+  AddTrayIcon(frame);
 
   channel = std::make_unique<Channel>(messenger, "modavd/frame",
                                       &flutter::StandardMethodCodec::GetInstance());
@@ -787,6 +864,20 @@ std::optional<LRESULT> FrameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_DESTROY:
       ResetFrame();
       break;
+    case kTrayCallbackMsg:
+      if (lp == WM_LBUTTONUP || lp == WM_LBUTTONDBLCLK) {
+        RestoreFromTray(hwnd);
+        return 0;
+      }
+      if (lp == WM_RBUTTONUP || lp == WM_CONTEXTMENU) {
+        ShowTrayMenu(hwnd);
+        return 0;
+      }
+      break;
+  }
+  if (taskbar_created_msg != 0 && msg == taskbar_created_msg) {
+    AddTrayIcon(hwnd);
+    return 0;
   }
   return std::nullopt;
 }

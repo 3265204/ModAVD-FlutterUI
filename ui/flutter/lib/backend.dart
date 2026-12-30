@@ -329,7 +329,8 @@ class Session {
       throw const Problem.local(ManagerFault.serviceMissing);
     }
     // Start the upstream ModAVDManager backend in headless API mode per API v1:
-    // `<exe> --root <root> --no-window`. Never invoke a shell.
+    // `<exe> --root <root> --no-window` (plus `--no-tray` on Windows when
+    // supported, so FlutterUI owns the notification-area icon). Never invoke a shell.
     Map<String, String>? environment;
     if (isMacOS) {
       // Only start a validated external Manager. The optional display
@@ -361,9 +362,13 @@ class Session {
         throw const Problem.local(ManagerFault.incompleteInstall);
       }
     }
+    final launchArgs = <String>['--root', root, '--no-window'];
+    if (isWindows && await _supportsNoTray(exe, root)) {
+      launchArgs.add('--no-tray');
+    }
     await Process.start(
       exe,
-      ['--root', root, '--no-window'],
+      launchArgs,
       workingDirectory: root,
       environment: environment,
       includeParentEnvironment: !isMacOS,
@@ -376,6 +381,21 @@ class Session {
       if (session != null) return session;
     }
     throw const Problem.local(ManagerFault.serviceStartTimeout);
+  }
+
+  static Future<bool> _supportsNoTray(String exe, String workingDir) async {
+    try {
+      final result = await Process.run(
+        exe,
+        const ['--help'],
+        workingDirectory: workingDir,
+        runInShell: false,
+      ).timeout(const Duration(seconds: 3));
+      final text = '${result.stdout}\n${result.stderr}';
+      return text.contains('--no-tray');
+    } catch (_) {
+      return false;
+    }
   }
 }
 
