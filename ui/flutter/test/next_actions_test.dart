@@ -439,6 +439,23 @@ void main() {
     },
   );
 
+  test('a disabled display action does not block a saved game', () async {
+    final next = device.action;
+    obj(
+      device.row['engine_caps'],
+    ).addAll(<String, bool>{'window_show': false, 'window_detach': false});
+    await expectLater(next.window(), throwsA(isA<Problem>()));
+    await expectLater(next.window(detach: true), throwsA(isA<Problem>()));
+    expect(
+      await next.play(
+        GameRequest.existing(source.package, 'Saved', window: true),
+        confirmInstall: yes,
+      ),
+      isTrue,
+    );
+    expect(device.writes, ['POST $route/launch']);
+  });
+
   test('window verbs remain distinct and hide is capability-gated', () async {
     final next = device.action;
     await next.window();

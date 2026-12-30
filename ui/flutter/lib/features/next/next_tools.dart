@@ -64,7 +64,7 @@ extension NextTools on ShellState {
 
     return [
       commands([
-        if (offline && m.gameSessions)
+        if (offline && m.canShowWindow(x))
           button(
             strings.nextMacNewWindow,
             () => invoke((a) async {
@@ -73,10 +73,11 @@ extension NextTools on ShellState {
             }),
           ),
         if (!offline && m.gameSessions) ...[
-          button(
-            strings.nextMacShow,
-            ready ? () => invoke((a) => a.window()) : null,
-          ),
+          if (m.canShowWindow(x))
+            button(
+              strings.nextMacShow,
+              ready ? () => invoke((a) => a.window()) : null,
+            ),
           if (allowed(x, 'window_hide'))
             button(
               strings.nextMacHide,
@@ -84,12 +85,13 @@ extension NextTools on ShellState {
                   ? () => invoke((a) => a.window(hide: true))
                   : null,
             ),
-          button(
-            strings.nextMacDetach,
-            ready && x['window'] == true
-                ? () => invoke((a) => a.window(detach: true))
-                : null,
-          ),
+          if (m.canDetachWindow(x))
+            button(
+              strings.nextMacDetach,
+              ready && x['window'] == true
+                  ? () => invoke((a) => a.window(detach: true))
+                  : null,
+            ),
         ],
         if (!offline)
           button(
@@ -274,7 +276,7 @@ extension NextTools on ShellState {
                     context: context,
                     builder: (_) => GamePicker(
                       item: x,
-                      windows: m.gameSessions,
+                      windows: m.canShowWindow(x),
                       newPackage:
                           m.info['install_new_package'] == true &&
                           created.isNotEmpty,
@@ -283,7 +285,7 @@ extension NextTools on ShellState {
                 : GameRequest.existing(
                     shortcut.target,
                     shortcut.label,
-                    window: shortcut.window && m.gameSessions,
+                    window: shortcut.window && m.canShowWindow(x),
                   );
             if (request == null || !action.current) return;
             if (await _rootId() != device.root) {

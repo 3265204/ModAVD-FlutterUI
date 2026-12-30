@@ -85,8 +85,15 @@ final class NextActions {
 
   Future<void> window({bool hide = false, bool detach = false}) async {
     final fresh = await verify();
-    if (!manager.gameSessions ||
-        (hide && obj(fresh['engine_caps'])['window_hide'] != true)) {
+    final supported = switch ((hide, detach)) {
+      (true, false) =>
+        manager.gameSessions &&
+            obj(fresh['engine_caps'])['window_hide'] == true,
+      (false, true) => manager.canDetachWindow(fresh),
+      (false, false) => manager.canShowWindow(fresh),
+      (true, true) => false,
+    };
+    if (!supported) {
       throw Problem(strings.nextMacUnsupported);
     }
     await actions.submit(
@@ -160,7 +167,7 @@ final class NextActions {
         throw Problem(strings.nextMacQuery);
       }
     }
-    if (request.window && manager.gameSessions) await window();
+    if (request.window && manager.canShowWindow(row)) await window();
     await _launch(request.target, strings.nextMacGameError);
     return true;
   }

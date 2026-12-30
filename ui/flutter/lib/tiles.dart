@@ -203,6 +203,9 @@ class _InstanceTileState extends State<_InstanceTile>
   }
 
   void _pauseFrames() {
+    _manualCancel?.complete();
+    _manualCancel = null;
+    _captureBusy = false;
     _timer?.cancel();
     _timer = null;
     if (_cancel case final pending? when !pending.isCompleted) {
@@ -245,6 +248,8 @@ class _InstanceTileState extends State<_InstanceTile>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _resumeFrames();
+    } else if (_captureBusy && !widget.manager.viewSuspended.value) {
+      setState(_pauseFrames);
     } else {
       _pauseFrames();
     }
@@ -294,15 +299,12 @@ class _InstanceTileState extends State<_InstanceTile>
 
   void _reset() {
     _pauseFrames();
-    _manualCancel?.complete();
-    _manualCancel = null;
     _discardDecoded();
     _encoded = null;
     _taken = null;
     _frame = null;
     _failures = 0;
     _manual = false;
-    _captureBusy = false;
     _captureError = null;
     _missingRuntime = false;
   }
@@ -684,6 +686,8 @@ class _InstanceTileState extends State<_InstanceTile>
                   Flexible(
                     child: Text(
                       message,
+                      maxLines: _canCapture ? 2 : null,
+                      overflow: _canCapture ? TextOverflow.ellipsis : null,
                       textAlign: TextAlign.center,
                       style: TextStyle(color: secondary, fontSize: 12),
                     ),
@@ -722,10 +726,14 @@ class _InstanceTileState extends State<_InstanceTile>
                     children: [
                       const WindowsIcon(WindowsIcons.tablet, size: 13),
                       const SizedBox(width: 8),
-                      Text(
-                        _captureBusy
-                            ? context.strings.capturing
-                            : context.strings.manualScreenshot,
+                      Flexible(
+                        child: Text(
+                          _captureBusy
+                              ? context.strings.capturing
+                              : context.strings.manualScreenshot,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ],
                   ),

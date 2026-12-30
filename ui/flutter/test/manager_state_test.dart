@@ -1165,6 +1165,35 @@ void main() {
       manager.replaceRow(offline);
       await t.pumpAndSettle();
       expect(find.text(shell.strings.nextMacNewWindow), findsOneWidget);
+      manager.replaceRow({
+        ...offline,
+        'engine_caps': {'known': true, 'boot': true, 'window_show': false},
+      });
+      await t.pumpAndSettle();
+      expect(find.text(shell.strings.nextMacNewWindow), findsNothing);
+      for (final show in [true, false]) {
+        manager.replaceRow({
+          ...offline,
+          'running': true,
+          'status': 'online',
+          'booted': true,
+          'window': true,
+          'engine_caps': {
+            'known': true,
+            'window_show': show,
+            'window_detach': !show,
+          },
+        });
+        await t.pumpAndSettle();
+        expect(
+          find.text(shell.strings.nextMacShow),
+          show ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text(shell.strings.nextMacDetach),
+          show ? findsNothing : findsOneWidget,
+        );
+      }
       for (final display in [true, false]) {
         manager.info['game_sessions'] = display;
         manager.replaceRow({

@@ -14,7 +14,7 @@ FlutterUI looks for `ModAVD`, `ModAVD.app/Contents/MacOS/ModAVD`, `tools/modavd-
 
 **The official component layout currently starts headless.** FlutterUI does not pass a NextDisplay pairing when it starts the workspace’s `ModAVD.app` or `tools/modavd-manager`. Window protocol v1 uses the `org.modavd.cli` signing role described below. Window actions and the game window option appear only when `GET /api/info` reports `game_sessions: true`. Saved games can still launch headless without this capability.
 
-All three platforms share `Backend`, `Manager` and `Shell`. The client validates listener ownership, root and `api_version == 1` in `GET /api/info`. It consumes SSE job events and binary screenshots. Reconnecting never replays a write. Hiding requires `engine_caps.window_hide`. Welcome screen theme and language, the last selected root and shortcuts live in `~/Library/Application Support/ModAVDFluent`. A connected client uses shared workspace appearance settings.
+All three platforms share `Backend`, `Manager` and `Shell`. The client validates listener ownership, root and `api_version == 1` in `GET /api/info`. It consumes SSE job events and binary screenshots. Reconnecting never replays a write. Show and detach respect `engine_caps.window_show` and `window_detach` respectively. Each falls back to `game_sessions` if omitted by an older Manager. Hiding requires `engine_caps.window_hide`. Welcome screen theme and language, the last selected root and shortcuts live in `~/Library/Application Support/ModAVDFluent`. A connected client uses shared workspace appearance settings.
 
 ## Add a game
 

@@ -94,6 +94,13 @@ class Manager extends ChangeNotifier implements GallerySource {
   // On macOS the Manager advertises this only for a configured NextDisplay.
   bool get gameSessions => info['game_sessions'] == true;
 
+  // Older Managers only advertise game_sessions. Respect per-instance
+  // restrictions when the Manager also supplies them.
+  bool canShowWindow(Json row) =>
+      gameSessions && obj(row['engine_caps'])['window_show'] != false;
+  bool canDetachWindow(Json row) =>
+      gameSessions && obj(row['engine_caps'])['window_detach'] != false;
+
   ManagerActions get actions {
     final epoch = _epoch;
     final owner = sessionKey;

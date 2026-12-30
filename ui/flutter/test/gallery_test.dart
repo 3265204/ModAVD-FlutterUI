@@ -1,8 +1,9 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:modavd_fluent/backend.dart' show PreviewFrame;
+import 'package:modavd_fluent/backend.dart' show Backend, PreviewFrame;
 import 'package:modavd_fluent/domain/instance_state.dart';
 import 'package:modavd_fluent/domain/values.dart';
 import 'package:modavd_fluent/explorer_motion.dart';
@@ -41,9 +42,14 @@ class _Gallery implements GallerySource {
     if (!live) throw StateError('offline surface cannot read a live frame');
     return (png: null, frame: null);
   }
+
+  int cancelled = 0;
   @override
-  Future<Uint8List> captureManually(int index) =>
-      throw StateError('no manual request');
+  Future<Uint8List> captureManually(int index) async {
+    await (Zone.current[Backend.pageReadCancellation] as Future<void>);
+    cancelled++;
+    throw StateError('late capture error');
+  }
 }
 
 void main() {
@@ -151,6 +157,41 @@ void main() {
     await t.tap(show);
     expect(opened, [2]);
     expect(activated, isEmpty);
+
+    await update({
+      ...online,
+      'engine_caps': {'known': false},
+    });
+    final capture = find.byKey(const ValueKey('instance-manual-2'));
+    for (final pause in ['overlay', 'hidden', 'inactive']) {
+      final before = source.cancelled;
+      await t.tap(capture);
+      await t.pump();
+      expect(t.widget<Button>(capture).onPressed, isNull);
+      if (pause == 'overlay') {
+        final context = t.element(capture);
+        final dialog = showDialog<void>(
+          context: context,
+          builder: (_) => const SizedBox.shrink(),
+        );
+        await t.pumpAndSettle();
+        Navigator.of(context).pop();
+        await t.pumpAndSettle();
+        await dialog;
+      } else if (pause == 'hidden') {
+        source.viewSuspended.value = true;
+        await t.pump();
+        source.viewSuspended.value = false;
+      } else {
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        await t.pump();
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      }
+      await t.pump();
+      expect(source.cancelled, before + 1);
+      expect(t.widget<Button>(capture).onPressed, isNotNull);
+      expect(find.textContaining('late capture error'), findsNothing);
+    }
 
     await update({...online, 'busy': 'bridging'});
     expect(t.widget<Button>(show).onPressed, isNull);

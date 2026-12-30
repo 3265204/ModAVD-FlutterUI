@@ -14,7 +14,7 @@
 
 **官方组件布局暂时只能无头启动。** FlutterUI 启动工作区内的 `ModAVD.app` 或 `tools/modavd-manager` 时不会传入 NextDisplay 配对。窗口协议 v1 使用签名角色 `org.modavd.cli`，本机配对步骤见下文。仅当 `GET /api/info` 返回 `game_sessions: true` 时，才提供窗口操作和游戏开窗选项。缺少此能力时，已保存的游戏仍可无头启动。
 
-三个平台共用 `Backend`、`Manager` 和 `Shell`。客户端校验监听进程、根目录和 `GET /api/info` 的 `api_version == 1`，订阅 SSE 任务事件并通过二进制接口读取截图。重连不会重放写请求。隐藏窗口需要 `engine_caps.window_hide`。欢迎页的主题和语言、上次选择的路径及快捷方式保存到 `~/Library/Application Support/ModAVDFluent`，连接后使用工作区的共享外观设置。
+三个平台共用 `Backend`、`Manager` 和 `Shell`。客户端校验监听进程、根目录和 `GET /api/info` 的 `api_version == 1`，订阅 SSE 任务事件并通过二进制接口读取截图。重连不会重放写请求。显示和分离分别遵循 `engine_caps.window_show` 和 `window_detach`。旧版缺少对应字段时沿用 `game_sessions`。隐藏窗口需要 `engine_caps.window_hide`。欢迎页的主题和语言、上次选择的路径及快捷方式保存到 `~/Library/Application Support/ModAVDFluent`，连接后使用工作区的共享外观设置。
 
 ## 添加游戏
 
