@@ -808,6 +808,8 @@ extension InstancePage on ShellState {
         return;
       }
     }
+    final canvas = DisplaySize.fromConfig(c);
+    final customResolution = m.info['custom_resolution'] == true;
     final values = await form(
       strings.instanceSettingsTitle(strings.instanceLabel(item)),
       [
@@ -823,7 +825,11 @@ extension InstancePage on ShellState {
           strings.resolution,
           number: true,
           initial: val(c['resolution'], '1080'),
-          choices: const {'720': '1280 × 720', '1080': '1920 × 1080'},
+          choices: {
+            '720': '1280 × 720',
+            '1080': '1920 × 1080',
+            if (customResolution) '0': strings.custom,
+          },
         ),
         Field(
           'orientation',
@@ -834,6 +840,24 @@ extension InstancePage on ShellState {
             'portrait': strings.portrait,
           },
         ),
+        if (customResolution) ...[
+          Field(
+            'width',
+            strings.displayWidth,
+            initial: canvas.width,
+            number: true,
+            required: true,
+            visibleWhen: (v) => v['resolution'] == '0',
+          ),
+          Field(
+            'height',
+            strings.displayHeight,
+            initial: canvas.height,
+            number: true,
+            required: true,
+            visibleWhen: (v) => v['resolution'] == '0',
+          ),
+        ],
         Field(
           'dpi',
           strings.density,
@@ -1033,7 +1057,8 @@ extension InstancePage on ShellState {
       wide: true,
       changes: true,
       inline: true,
-      beforeFinish: (values) => run(() async {
+      beforeFinish: (changes) => run(() async {
+        final values = canvas.patch(changes);
         if (!m.live ||
             m.expired ||
             m.sessionKey != session ||
@@ -1076,8 +1101,9 @@ extension InstancePage on ShellState {
           notice(strings.refreshIncomplete, failure: true);
         }
       }, key: 'save-instance'),
-      validate: (v) =>
-          v['data_partition_gb'] != null && v['data_disk_auto'] == true
+      validate: (v) => canvas.edit(v)?.valid == false
+          ? strings.displaySizeHint
+          : v['data_partition_gb'] != null && v['data_disk_auto'] == true
           ? strings.incompatibleDiskOptions
           : performanceError(
               strings,

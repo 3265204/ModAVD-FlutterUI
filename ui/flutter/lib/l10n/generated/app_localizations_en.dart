@@ -346,6 +346,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get displayAndStorage => 'Display and storage';
 
   @override
+  String get displayWidth => 'Width (px)';
+
+  @override
+  String get displayHeight => 'Height (px)';
+
+  @override
+  String get displaySizeHint =>
+      'Use even values from 160 to 4096. Width must be at least height. For portrait, change the orientation.';
+
+  @override
   String get resolution => 'Resolution';
 
   @override

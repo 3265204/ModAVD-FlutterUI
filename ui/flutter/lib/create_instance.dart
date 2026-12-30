@@ -39,6 +39,7 @@ extension CreateInstance on ShellState {
     int count = 1,
     PerformancePlan? plan,
     int? resolution,
+    DisplaySize? displaySize,
     int? dpi,
     String? orientation,
     int? disk,
@@ -97,6 +98,7 @@ extension CreateInstance on ShellState {
             if (plan != null) 'memory_mb': plan.ram,
             if (plan != null) 'fps': plan.fps,
             'resolution': ?resolution,
+            ...?displaySize?.fields,
             'dpi': ?dpi,
             'orientation': ?orientation,
             'data_partition_gb': ?disk,
@@ -397,6 +399,7 @@ extension CreateInstance on ShellState {
     var tuned = performancePreset(EngineResources.read(m.info, engine), false);
     var advanced = false;
     int? resolution, dpi, disk;
+    var displayWidth = '1600', displayHeight = '900';
     String? orientation;
     Future<({CreationRequirements? requirements, String? error})> check(
       String selected,
@@ -419,7 +422,15 @@ extension CreateInstance on ShellState {
             PerformanceMode.custom => tuned,
             _ => performancePreset(limits, false),
           };
-          final invalid = performanceError(strings, limits, selected);
+          final size = resolution == 0
+              ? DisplaySize(
+                  int.tryParse(displayWidth) ?? 0,
+                  int.tryParse(displayHeight) ?? 0,
+                )
+              : null;
+          final invalid = size?.valid == false
+              ? strings.displaySizeHint
+              : performanceError(strings, limits, selected);
           return FutureBuilder(
             future: requirements,
             builder: (context, loading) {
@@ -442,7 +453,10 @@ extension CreateInstance on ShellState {
                 'engine': engine,
                 'count': count,
                 if (mode != PerformanceMode.recommended) 'plan': selected,
-                'resolution': ?resolution,
+                if (size != null)
+                  'displaySize': size
+                else
+                  'resolution': ?resolution,
                 'orientation': ?orientation,
                 'dpi': ?dpi,
                 'disk': ?disk,
@@ -623,6 +637,9 @@ extension CreateInstance on ShellState {
                                           '': strings.defaultOption,
                                           '720': '1280 × 720',
                                           '1080': '1920 × 1080',
+                                          if (m.info['custom_resolution'] ==
+                                              true)
+                                            '0': strings.custom,
                                         },
                                         resolution?.toString() ?? '',
                                         (v) => redrawBatch(
@@ -669,6 +686,44 @@ extension CreateInstance on ShellState {
                                     ),
                                   ],
                                 ),
+                                if (size != null) ...[
+                                  gap12,
+                                  Wrap(
+                                    spacing: 12,
+                                    runSpacing: 8,
+                                    children: [
+                                      for (final isWidth in [true, false])
+                                        SizedBox(
+                                          width: 150,
+                                          child: InfoLabel(
+                                            label: isWidth
+                                                ? strings.displayWidth
+                                                : strings.displayHeight,
+                                            child: TextFormBox(
+                                              key: ValueKey(
+                                                isWidth
+                                                    ? 'create-width'
+                                                    : 'create-height',
+                                              ),
+                                              initialValue: isWidth
+                                                  ? displayWidth
+                                                  : displayHeight,
+                                              keyboardType:
+                                                  TextInputType.number,
+                                              onChanged: (text) =>
+                                                  redrawBatch(() {
+                                                    if (isWidth) {
+                                                      displayWidth = text;
+                                                    } else {
+                                                      displayHeight = text;
+                                                    }
+                                                  }),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ],
                                 gap12,
                                 QuietSlider(
                                   key: const ValueKey('configured-data-disk'),
@@ -786,6 +841,7 @@ extension CreateInstance on ShellState {
       count: values['count'] as int,
       plan: values['plan'] as PerformancePlan?,
       resolution: values['resolution'] as int?,
+      displaySize: values['displaySize'] as DisplaySize?,
       orientation: values['orientation'] as String?,
       dpi: values['dpi'] as int?,
       disk: values['disk'] as int?,
