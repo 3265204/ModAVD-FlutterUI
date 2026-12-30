@@ -3,8 +3,9 @@ import '../../backend.dart';
 import '../../domain/instance_target.dart';
 import '../../domain/manager_update.dart';
 
-/// This client never invokes updater CLI or claims a handoff. The existing Go
-/// can_install check is required before an install can even be reviewed.
+/// This client never invokes updater CLI or claims a handoff. The upstream
+/// ModAVDManager `can_install` check is required before an install can even be
+/// reviewed.
 final class UpdateFlow {
   const UpdateFlow(this._actions, this._visible);
   final ManagerActions _actions;
@@ -32,6 +33,42 @@ final class UpdateFlow {
       readUpdateStatus(response),
       response['source'] == channel.wire,
     );
+  }
+
+  /// Submits the root-scoped release channel separately as required by API v1
+  /// (`POST /api/update/settings {"channel": "stable"|"beta"}`).
+  Future<UpdateSettingsReply?> selectReleaseChannel(
+    ReleaseChannel channel,
+  ) async {
+    if (!current) return null;
+    final receipt = await _actions.submit(
+      '/update/settings',
+      body: {'channel': channel.wire},
+    );
+    if (receipt == null || !current) return null;
+    final response = receipt.response;
+    return UpdateSettingsReply(
+      readUpdateStatus(response),
+      response['channel'] == channel.wire,
+    );
+  }
+
+  /// Updates an optional network setting (`proxy` or `github_mirror`).
+  /// Passing an empty string restores automatic mode.
+  Future<UpdateSettingsReply?> saveNetworkSetting(
+    String field,
+    String value,
+  ) async {
+    if (!current) return null;
+    if (field != 'proxy' && field != 'github_mirror') return null;
+    final receipt = await _actions.submit(
+      '/update/settings',
+      body: {field: value.trim()},
+    );
+    if (receipt == null || !current) return null;
+    final status = readUpdateStatus(receipt.response);
+    final echoed = field == 'proxy' ? status.proxy : status.githubMirror;
+    return UpdateSettingsReply(status, echoed == value.trim());
   }
 
   Future<UpdateSettingsReply?> save(
@@ -75,13 +112,10 @@ final class UpdateFlow {
     }
   }
 
-  Future<UpdateReview?> review({String? packageId}) async {
+  Future<UpdateReview?> review() async {
     if (!current) return null;
     final status = await _updateGate();
     if (status == null) return null;
-    if (status.linuxPackage && status.packageId != packageId) {
-      throw const UpdateReviewExpired();
-    }
     final instances = await _running();
     if (instances == null) return null;
     return UpdateReview._(this, status, instances);
@@ -180,16 +214,14 @@ final class UpdateReview {
           refreshed.latest,
           refreshed.staged,
           refreshed.channel,
-          refreshed.packageId,
-          refreshed.linuxPackage,
+          refreshed.releaseChannel,
         ) !=
         (
           _status.installed,
           _status.latest,
           _status.staged,
           _status.channel,
-          _status.packageId,
-          _status.linuxPackage,
+          _status.releaseChannel,
         )) {
       throw const UpdateReviewExpired();
     }
@@ -208,7 +240,6 @@ final class UpdateReview {
     return _flow._actions.submit(
       '/update/apply',
       body: {
-        if (_status.linuxPackage) 'package_id': _status.packageId,
         'confirmed': [for (final row in instances) row.index],
       },
     );

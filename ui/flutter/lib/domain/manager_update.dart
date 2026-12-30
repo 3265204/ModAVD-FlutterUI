@@ -13,6 +13,18 @@ enum UpdateChannel {
   }
 }
 
+enum ReleaseChannel {
+  stable('stable'),
+  beta('beta');
+
+  const ReleaseChannel(this.wire);
+  final String wire;
+  static ReleaseChannel? read(Object? wire) {
+    if (wire is! String || wire.isEmpty) return null;
+    return values.where((channel) => channel.wire == wire).firstOrNull;
+  }
+}
+
 enum UpdateCredential {
   mirror('cdk', 'cdk_set'),
   github('github_token', 'github_token_set');
@@ -22,8 +34,6 @@ enum UpdateCredential {
 }
 
 typedef UpdateStatus = ({
-  bool linuxPackage,
-  String packageId,
   String installed,
   String latest,
   String message,
@@ -37,6 +47,9 @@ typedef UpdateStatus = ({
   bool? mirrorSaved,
   bool? githubSaved,
   UpdateChannel? channel,
+  ReleaseChannel? releaseChannel,
+  String proxy,
+  String githubMirror,
 });
 
 String _text(Object? x) => x is String ? safe(x) : '';
@@ -54,8 +67,6 @@ UpdateStatus readUpdateStatus(Json raw) {
 
   final checkError = error(raw['error']);
   return (
-    linuxPackage: raw['linux_package'] == true,
-    packageId: _text(raw['package_id']),
     installed: _text(raw['current_version']),
     latest: _text(raw['latest_version']),
     message: _text(raw['message']),
@@ -71,6 +82,9 @@ UpdateStatus readUpdateStatus(Json raw) {
     mirrorSaved: _flag(raw['cdk_set']),
     githubSaved: _flag(raw['github_token_set']),
     channel: UpdateChannel.read(raw['source']),
+    releaseChannel: ReleaseChannel.read(raw['channel']),
+    proxy: _text(raw['proxy']),
+    githubMirror: _text(raw['github_mirror']),
   );
 }
 
@@ -79,10 +93,7 @@ extension UpdateStatusMeaning on UpdateStatus {
     UpdateCredential.mirror => mirrorSaved,
     UpdateCredential.github => githubSaved,
   };
-  bool get canInstall =>
-      installOffered &&
-      updatable != false &&
-      (!linuxPackage || packageId.isNotEmpty);
+  bool get canInstall => installOffered && updatable != false;
   bool get hasCandidate => available || staged;
 }
 

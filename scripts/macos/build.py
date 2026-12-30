@@ -99,7 +99,7 @@ def frameworks(stage, sdk, version, *, offline=False):
     target = stage / "aot"
     tool = [sdk / "bin/flutter", "--no-version-check"]
     source = flutter_source(stage, tool, offline=offline)
-    define = base64.b64encode(f"MODAVD_FRONTEND_VERSION={version}".encode()).decode("ascii")
+    define = base64.b64encode(f"FLUTTERUI_VERSION={version}".encode()).decode("ascii")
     subprocess.run(tool + ["assemble", f"--output={target}", "-dTargetPlatform=darwin", "-dDarwinArchs=arm64",
                           "-dBuildMode=release", f"-dDartDefines={define}", "-dTargetFile=lib/main.dart", "-dTreeShakeIcons=false",
                           "-dTrackWidgetCreation=false", "-dDartObfuscation=false",

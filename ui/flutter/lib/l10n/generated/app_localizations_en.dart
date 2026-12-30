@@ -2012,7 +2012,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importGame => 'Import game';
 
   @override
-  String get managerUpdate => 'Update manager';
+  String get managerUpdate => 'ModAVD package update';
 
   @override
   String get android17Image => 'Android 17 system image';
@@ -2657,6 +2657,106 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get showWindowFpsHint =>
       'Shows the actual Android frame rate in the top-left corner of the emulator window. Takes effect the next time the window opens.';
+
+  @override
+  String get flutterUiClient => 'ModAVD FlutterUI';
+
+  @override
+  String flutterUiVersion(String version) {
+    return 'FlutterUI client v$version';
+  }
+
+  @override
+  String get flutterUiUpdateHint =>
+      'Independent frontend client. Check GitHub Releases for FlutterUI updates.';
+
+  @override
+  String flutterUiUpdateAvailable(String tag) {
+    return 'New FlutterUI release available: $tag';
+  }
+
+  @override
+  String get flutterUiUpToDate => 'FlutterUI is up to date.';
+
+  @override
+  String get openDownloadPage => 'Open download page';
+
+  @override
+  String get updateReleaseChannel => 'Release channel';
+
+  @override
+  String get updateReleaseChannelHint =>
+      'Switch between stable releases and early preview builds.';
+
+  @override
+  String get releaseChannelStable => 'Stable';
+
+  @override
+  String get releaseChannelBeta => 'Preview';
+
+  @override
+  String get updateProxy => 'Update proxy';
+
+  @override
+  String get updateProxyHint =>
+      'Optional proxy URL for ModAVD updates. Leave empty to use automatic detection.';
+
+  @override
+  String get githubMirror => 'GitHub mirror';
+
+  @override
+  String get githubMirrorHint =>
+      'Optional GitHub mirror URL for ModAVD updates. Leave empty for automatic selection.';
+
+  @override
+  String get restoreAutomatic => 'Restore automatic';
+
+  @override
+  String get usageStatistics => 'Usage statistics';
+
+  @override
+  String get usageStatisticsHint =>
+      'Report anonymous boot counts to help improve ModAVD compatibility.';
+
+  @override
+  String get hostGpu => 'Host GPU';
+
+  @override
+  String get nextTranslator => 'ARM translator';
+
+  @override
+  String get frameGeneration => 'Frame generation (experimental)';
+
+  @override
+  String get frameMultiplier => 'Frame multiplier';
+
+  @override
+  String get superResolution => 'Super resolution (experimental)';
+
+  @override
+  String get frameGenerationComponents =>
+      'Frame generation runtimes (experimental)';
+
+  @override
+  String get uninstall => 'Uninstall';
+
+  @override
+  String get removed => 'Removed';
+
+  @override
+  String frameGenLicenseTitle(String name) {
+    return '$name license';
+  }
+
+  @override
+  String removeFrameGenTitle(String name) {
+    return 'Uninstall $name';
+  }
+
+  @override
+  String removeFrameGenWarning(String name) {
+    return 'Remove the downloaded $name runtime files? Close any emulator window using it first.';
+  }
 
   @override
   String get nextMacWelcomeAppearance =>

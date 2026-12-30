@@ -44,6 +44,7 @@ class _StandaloneTransport extends Backend {
     '/theme' => {'preference': 'light'},
     '/locale' => {'language': 'en'},
     '/update' => {'can_install': false},
+    '/boot-count' => {'enabled': true},
     _ => throw StateError(route),
   };
 

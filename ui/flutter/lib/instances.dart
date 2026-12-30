@@ -789,6 +789,36 @@ extension InstancePage on ShellState {
         : null;
     var windowFps = initialWindowFps;
     final device = item['engine'] == 'next' ? DeviceDraft.from(item) : null;
+    Map<String, String>? hostGpuChoices;
+    if (m.info['host_gpu_supported'] == true) {
+      try {
+        final gpuData = await backend.get('/host-gpus');
+        if (gpuData['supported'] == true) {
+          final map = <String, String>{'auto': strings.automatic};
+          for (final dev in rows(gpuData['devices'])) {
+            final key = val(dev['key']);
+            if (key.isNotEmpty) {
+              map[key] = val(dev['name'], key);
+            }
+          }
+          final savedGpu = val(c['host_gpu']);
+          if (savedGpu.isNotEmpty &&
+              savedGpu != 'auto' &&
+              !map.containsKey(savedGpu)) {
+            map[savedGpu] = savedGpu;
+          }
+          if (map.length > 1) hostGpuChoices = map;
+        }
+      } catch (_) {
+        // GPU list is optional; proceed without blocking instance settings.
+      }
+      if (!mounted ||
+          chosen != index ||
+          detailTab != DeviceTab.configuration ||
+          m.sessionKey != session) {
+        return;
+      }
+    }
     final values = await form(
       strings.instanceSettingsTitle(strings.instanceLabel(item)),
       [
@@ -871,6 +901,61 @@ extension InstancePage on ShellState {
           initial: val(item['boss_key']),
           shortcut: true,
         ),
+        if (hostGpuChoices != null)
+          Field(
+            'host_gpu',
+            strings.hostGpu,
+            initial: val(c['host_gpu'], 'auto'),
+            choices: hostGpuChoices,
+          ),
+        if (item['engine'] == 'next' && c['next_translator'] != null)
+          Field(
+            'next_translator',
+            strings.nextTranslator,
+            initial: val(c['next_translator'], 'auto'),
+            choices: {
+              'auto': strings.automatic,
+              'digitalis': 'Digitalis',
+              'google': 'Google',
+            },
+          ),
+        if (item['engine'] == 'next' && c.containsKey('frame_generation')) ...[
+          Field(
+            'frame_generation',
+            strings.frameGeneration,
+            initial: val(c['frame_generation'], 'off'),
+            choices: {
+              'off': strings.close,
+              'fsr': 'FSR',
+              'xess': 'XeSS',
+              'dlss': 'DLSS',
+            },
+          ),
+          Field(
+            'frame_multiplier',
+            strings.frameMultiplier,
+            number: true,
+            initial: val(c['frame_multiplier'], '2'),
+            choices: const {
+              '2': '2×',
+              '3': '3×',
+              '4': '4×',
+              '5': '5×',
+              '6': '6×',
+            },
+          ),
+          Field(
+            'super_resolution',
+            strings.superResolution,
+            initial: val(c['super_resolution'], 'off'),
+            choices: {
+              'off': strings.close,
+              '1080p': '1080p',
+              '1440p': '1440p',
+              '2160p': '2160p',
+            },
+          ),
+        ],
         if (m.root['regional_supported'] == true) ...[
           Field(
             'language',

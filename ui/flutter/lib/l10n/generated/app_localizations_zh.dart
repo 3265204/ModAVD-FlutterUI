@@ -1857,7 +1857,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get importGame => '导入游戏';
 
   @override
-  String get managerUpdate => '管理器更新';
+  String get managerUpdate => 'ModAVD 整包更新';
 
   @override
   String get android17Image => 'Android 17 系统镜像';
@@ -1983,7 +1983,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get acceptAndDownload => '接受并下载';
+  String get acceptAndDownload => '同意并下载';
 
   @override
   String get storage => '存储';
@@ -2458,6 +2458,101 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get showWindowFpsHint => '在模拟器窗口左上角显示安卓画面的实际帧率，下次打开窗口时生效。';
+
+  @override
+  String get flutterUiClient => 'ModAVD FlutterUI';
+
+  @override
+  String flutterUiVersion(String version) {
+    return 'FlutterUI 客户端 v$version';
+  }
+
+  @override
+  String get flutterUiUpdateHint =>
+      '独立桌面前端。可从 GitHub Releases 检查 FlutterUI 自身更新。';
+
+  @override
+  String flutterUiUpdateAvailable(String tag) {
+    return '发现新版 FlutterUI：$tag';
+  }
+
+  @override
+  String get flutterUiUpToDate => 'FlutterUI 已是最新版本。';
+
+  @override
+  String get openDownloadPage => '打开下载页';
+
+  @override
+  String get updateReleaseChannel => '更新通道';
+
+  @override
+  String get updateReleaseChannelHint => '选择正式版，或提前接收预览版更新。';
+
+  @override
+  String get releaseChannelStable => '正式版';
+
+  @override
+  String get releaseChannelBeta => '预览版';
+
+  @override
+  String get updateProxy => '更新代理';
+
+  @override
+  String get updateProxyHint => '仅用于 ModAVD 更新下载的代理地址，留空则恢复自动模式。';
+
+  @override
+  String get githubMirror => 'GitHub 镜像';
+
+  @override
+  String get githubMirrorHint => '自定义 GitHub 下载镜像地址，留空则恢复自动选择。';
+
+  @override
+  String get restoreAutomatic => '恢复自动';
+
+  @override
+  String get usageStatistics => '使用统计';
+
+  @override
+  String get usageStatisticsHint => '开机后上报匿名使用统计，帮助改进 ModAVD 兼容性。';
+
+  @override
+  String get hostGpu => '宿主机显卡';
+
+  @override
+  String get nextTranslator => 'ARM 转译层';
+
+  @override
+  String get frameGeneration => '补帧（实验）';
+
+  @override
+  String get frameMultiplier => '补帧倍率';
+
+  @override
+  String get superResolution => '超分辨率（实验）';
+
+  @override
+  String get frameGenerationComponents => '补帧组件（实验）';
+
+  @override
+  String get uninstall => '卸载';
+
+  @override
+  String get removed => '已卸载';
+
+  @override
+  String frameGenLicenseTitle(String name) {
+    return '$name 许可协议';
+  }
+
+  @override
+  String removeFrameGenTitle(String name) {
+    return '卸载 $name';
+  }
+
+  @override
+  String removeFrameGenWarning(String name) {
+    return '确认删除已下载的 $name 运行库？如有模拟器窗口正在使用，请先关闭窗口。';
+  }
 
   @override
   String get nextMacWelcomeAppearance => '这里的设置只用于欢迎页。连接后使用工作区的外观与语言。';

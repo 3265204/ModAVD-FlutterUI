@@ -500,6 +500,12 @@ void InstallFrame(HWND frame, HWND child, flutter::BinaryMessenger* messenger) {
       result->Success(Value(reinterpret_cast<INT_PTR>(opened) > 32));
       return;
     }
+    if (name == "openFlutterUiReleases") {
+      auto opened = ShellExecuteW(nullptr, L"open",
+          L"https://github.com/ModAVD/ModAVD-FlutterUI/releases", nullptr, nullptr, SW_SHOWNORMAL);
+      result->Success(Value(reinterpret_cast<INT_PTR>(opened) > 32));
+      return;
+    }
     if (name == "setAppearance") {
       const auto* args =
           call.arguments()

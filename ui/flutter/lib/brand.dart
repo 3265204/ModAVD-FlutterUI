@@ -547,8 +547,8 @@ extension ModAvdTokensContext on BuildContext {
 // Bring across only accents; the WinUI-style canvas deliberately stays neutral.
 abstract final class ModAvdBrand {
   static const version = String.fromEnvironment(
-    'MODAVD_FRONTEND_VERSION',
-    defaultValue: '0.1.29',
+    'FLUTTERUI_VERSION',
+    defaultValue: '1.0.0',
   );
   static const coral = Color(0xfff07060);
   static const lightInk = Color(0xffb2402e);

@@ -41,6 +41,10 @@ bool settingsConflict(Json original, Json current, Iterable<String> changed) {
       'smart_memory_optimization' => smartMemorySetting(row),
       'fps' => (config['fps'], config['fps_invalid'] == true),
       'device_profile' => val(config['device_profile'], 'default'),
+      'host_gpu' => val(config['host_gpu'], 'auto'),
+      'next_translator' => val(config['next_translator'], 'auto'),
+      'frame_generation' => val(config['frame_generation'], 'off'),
+      'super_resolution' => val(config['super_resolution'], 'off'),
       'data_partition_gb' || 'data_disk_auto' => (
         config['data_disk_mode'],
         config['data_partition_gb'],

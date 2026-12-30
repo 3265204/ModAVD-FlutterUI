@@ -519,6 +519,7 @@ class Manager extends ChangeNotifier implements GallerySource {
               'update',
               'playstore-import',
               'ksu-import',
+              'framegen-fetch',
             }.contains(job['kind']),
           );
         }

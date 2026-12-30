@@ -32,6 +32,8 @@ class UpdateSettingsPanel extends StatelessWidget {
     required this.onSource,
     required this.onCredential,
     required this.onInstall,
+    this.onReleaseChannel,
+    this.onNetworkSetting,
     this.onHomepage,
   });
   final UpdateStatus status;
@@ -42,18 +44,15 @@ class UpdateSettingsPanel extends StatelessWidget {
   final VoidCallback onCheck, onInstall;
   final VoidCallback? onHomepage;
   final ValueChanged<UpdateChannel> onSource;
+  final ValueChanged<ReleaseChannel>? onReleaseChannel;
+  final void Function(String field, String current)? onNetworkSetting;
   final void Function(UpdateCredential, bool) onCredential;
 
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
-    final canChange =
-        live &&
-        !checking &&
-        !saving &&
-        job == null &&
-        (!status.linuxPackage || status.updatable == true);
-    final installed = !status.linuxPackage && status.installed.isEmpty
+    final canChange = live && !checking && !saving && job == null;
+    final installed = status.installed.isEmpty
         ? fallbackVersion
         : status.installed;
     final progress = job == null ? '' : strings.taskSummary(job!);
@@ -78,17 +77,11 @@ class UpdateSettingsPanel extends StatelessWidget {
       children: [
         line(
           FluentIcons.update_restore,
-          status.linuxPackage && installed.isEmpty
-              ? strings.linuxPackage
-              : strings.currentVersion(
-                  installed,
-                  status.latest.isEmpty
-                      ? ''
-                      : strings.latestVersion(status.latest),
-                ),
-          status.linuxPackage && status.updatable != true
-              ? status.unsupported
-              : summary,
+          strings.currentVersion(
+            installed,
+            status.latest.isEmpty ? '' : strings.latestVersion(status.latest),
+          ),
+          summary,
           action: status.hasCandidate && status.installOffered
               ? button(
                   status.staged
@@ -103,29 +96,41 @@ class UpdateSettingsPanel extends StatelessWidget {
                   busy: checking,
                 ),
         ),
-        if (status.linuxPackage)
+        line(
+          FluentIcons.cloud_download,
+          strings.updateSource,
+          status.channel == null ? strings.unknown : '',
+          action: choice(
+            {
+              UpdateChannel.github.wire: 'GitHub',
+              UpdateChannel.mirror.wire: strings.mirrorChyan,
+            },
+            status.channel?.wire ?? '',
+            (value) {
+              final channel = UpdateChannel.read(value);
+              if (channel != null && channel != status.channel) {
+                onSource(channel);
+              }
+            },
+            width: 136,
+            enabled: canChange,
+          ),
+        ),
+        if (status.releaseChannel != null && onReleaseChannel != null)
           line(
-            FluentIcons.cloud_download,
-            strings.linuxPackage,
-            status.updatable == true
-                ? strings.linuxPackageHint
-                : strings.linuxPreviewHint,
-          )
-        else
-          line(
-            FluentIcons.cloud_download,
-            strings.updateSource,
-            status.channel == null ? strings.unknown : '',
+            FluentIcons.branch_fork2,
+            strings.updateReleaseChannel,
+            strings.updateReleaseChannelHint,
             action: choice(
               {
-                UpdateChannel.github.wire: 'GitHub',
-                UpdateChannel.mirror.wire: strings.mirrorChyan,
+                ReleaseChannel.stable.wire: strings.releaseChannelStable,
+                ReleaseChannel.beta.wire: strings.releaseChannelBeta,
               },
-              status.channel?.wire ?? '',
+              status.releaseChannel!.wire,
               (value) {
-                final channel = UpdateChannel.read(value);
-                if (channel != null && channel != status.channel) {
-                  onSource(channel);
+                final channel = ReleaseChannel.read(value);
+                if (channel != null && channel != status.releaseChannel) {
+                  onReleaseChannel!(channel);
                 }
               },
               width: 136,
@@ -143,36 +148,64 @@ class UpdateSettingsPanel extends StatelessWidget {
                   ),
                 ),
         ),
-        if (!status.linuxPackage)
-          ManagerExpander(
-            animationDuration: disclosureDuration,
-            animationCurve: MotionSpec.unfold,
-            header: Text(strings.downloadCredential),
-            content: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final credential in UpdateCredential.values)
-                  line(
-                    FluentIcons.lock,
-                    credential.label(strings),
-                    switch (status.saved(credential)) {
-                      true => strings.saved,
-                      false => strings.notSet,
-                      null => strings.notRead,
-                    },
-                    action: button(
-                      strings.configureMenu,
-                      canChange && status.saved(credential) != null
-                          ? () => onCredential(
-                              credential,
-                              status.saved(credential)!,
-                            )
-                          : null,
-                    ),
+        ManagerExpander(
+          animationDuration: disclosureDuration,
+          animationCurve: MotionSpec.unfold,
+          header: Text(strings.downloadCredential),
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final credential in UpdateCredential.values)
+                line(
+                  FluentIcons.lock,
+                  credential.label(strings),
+                  switch (status.saved(credential)) {
+                    true => strings.saved,
+                    false => strings.notSet,
+                    null => strings.notRead,
+                  },
+                  action: button(
+                    strings.configureMenu,
+                    canChange && status.saved(credential) != null
+                        ? () => onCredential(
+                            credential,
+                            status.saved(credential)!,
+                          )
+                        : null,
                   ),
+                ),
+              if (onNetworkSetting != null) ...[
+                line(
+                  FluentIcons.globe,
+                  strings.updateProxy,
+                  status.proxy.isEmpty ? strings.automatic : status.proxy,
+                  action: button(
+                    strings.configureMenu,
+                    canChange
+                        ? () => onNetworkSetting!('proxy', status.proxy)
+                        : null,
+                  ),
+                ),
+                line(
+                  FluentIcons.cloud,
+                  strings.githubMirror,
+                  status.githubMirror.isEmpty
+                      ? strings.automatic
+                      : status.githubMirror,
+                  action: button(
+                    strings.configureMenu,
+                    canChange
+                        ? () => onNetworkSetting!(
+                            'github_mirror',
+                            status.githubMirror,
+                          )
+                        : null,
+                  ),
+                ),
               ],
-            ),
+            ],
           ),
+        ),
         if (status.hasCandidate && !status.installOffered)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
@@ -193,6 +226,61 @@ class UpdateSettingsPanel extends StatelessWidget {
       ],
     );
   }
+}
+
+Future<String?> editUpdateTextSetting(
+  BuildContext context, {
+  required String title,
+  required String hint,
+  required String current,
+}) {
+  final strings = context.strings;
+  final input = TextEditingController(text: current);
+  return showManagerDialog<String>(
+    onClosed: input.dispose,
+    context: context,
+    builder: (dialog) => ManagerDialog(
+      title: Text(title),
+      constraints: const BoxConstraints(maxWidth: 460),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(hint),
+          gap12,
+          FocusAccentFrame(
+            child: TextBox(
+              controller: input,
+              placeholder: strings.automatic,
+              autocorrect: false,
+              enableSuggestions: false,
+              highlightColor: Colors.transparent,
+            ),
+          ),
+          if (current.isNotEmpty) ...[
+            gap8,
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: HyperlinkButton(
+                onPressed: () => Navigator.pop(dialog, ''),
+                child: Text(strings.restoreAutomatic),
+              ),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        Button(
+          onPressed: () => Navigator.pop(dialog),
+          child: Text(strings.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialog, input.text.trim()),
+          child: Text(strings.save),
+        ),
+      ],
+    ),
+  );
 }
 
 Future<String?> editUpdateCredential(
@@ -248,7 +336,6 @@ Future<String?> editUpdateCredential(
         ),
         actions: [
           Button(
-            autofocus: true,
             onPressed: () => Navigator.pop(dialog),
             child: Text(strings.cancel),
           ),
