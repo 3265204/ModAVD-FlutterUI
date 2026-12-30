@@ -52,7 +52,7 @@ func (m *Manager) Create(ctx context.Context, req CreateRequest) (_ *InstanceInf
 	if err != nil {
 		return nil, err
 	}
-	resolution, err := avd.ValidateResolution(req.Resolution)
+	resolution, err := avd.ValidateDisplay(req.Resolution, req.Size)
 	if err != nil {
 		return nil, err
 	}
@@ -134,7 +134,7 @@ func (m *Manager) Create(ctx context.Context, req CreateRequest) (_ *InstanceInf
 	in, err := avd.Create(m.Root, i, avd.CreateOptions{
 		Engine:         spec.Kind,
 		StockInstaller: req.StockInstaller,
-		Title:          req.Title, MemoryMB: memory, CPU: cpu, DataPartitionGB: dataGB, DataDiskManual: manualDisk, FPS: fps, Resolution: resolution,
+		Title:          req.Title, MemoryMB: memory, CPU: cpu, DataPartitionGB: dataGB, DataDiskManual: manualDisk, FPS: fps, Resolution: resolution, Size: req.Size,
 		DPI: dpi, Orientation: orientation, DataEncryption: dataEncryption, DataEncryptionAuto: dataEncryptionAuto,
 		Creating: !req.filesOnly,
 		Regional: regionalSettings,

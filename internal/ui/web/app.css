@@ -1003,6 +1003,7 @@ fieldset.keymap-profiles { border: 0; padding: 0; margin: 0 0 16px; min-width: 0
 .select-row { grid-column: 1 / -1; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px 24px; }
 .select-controls { container-type: inline-size; }
 .select-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.select-grid > label[hidden] { display: none; }
 .select-grid > label { display: grid; gap: 4px; min-width: 0; color: var(--text-2); font-size: 12px; }
 .select-grid .select { min-width: 0; padding-right: 26px; }
 .performance-slot { display: contents; }

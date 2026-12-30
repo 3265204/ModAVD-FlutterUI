@@ -389,6 +389,8 @@ func (b cliBackend) Create(ctx context.Context, req emu.CreateRequest) (*emu.Ins
 		}
 		if req.Resolution != nil {
 			args = append(args, "--resolution="+strconv.Itoa(*req.Resolution))
+		} else if req.Size != nil {
+			args = append(args, "--resolution="+req.Size.String())
 		}
 		if req.DPI != nil {
 			if *req.DPI == 0 {
@@ -477,6 +479,8 @@ func (b cliBackend) Update(ctx context.Context, i int, req emu.UpdateRequest) (*
 	}
 	if req.Resolution != nil {
 		args = append(args, "--resolution="+strconv.Itoa(*req.Resolution))
+	} else if req.Size != nil {
+		args = append(args, "--resolution="+req.Size.String())
 	}
 	if req.DPI != nil {
 		if *req.DPI == 0 {

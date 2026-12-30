@@ -138,23 +138,49 @@ function performanceFields(prefix, { memory_mb = 6144, cpu = 6, fps = 60 } = {},
   }
 }
 
-function displayFields(prefix, { resolution = 1080, dpi_setting, orientation } = {}) {
-  const initial = { resolution, dpi: dpi_setting || RESOLUTION_DPI.get(resolution), orientation: orientation || 'landscape' };
-  const resolutionSelect = select('resolution', t('分辨率'), Array.from(RESOLUTION_DPI.keys(), (value) => [value, value + 'p']));
+function displayFields(prefix, { resolution = 1080, dpi_setting, dpi, width, height, orientation } = {}) {
+  const initial = { resolution, dpi: dpi_setting || dpi || RESOLUTION_DPI.get(resolution), orientation: orientation || 'landscape',
+    width: Math.max(width, height) || 1600, height: Math.min(width, height) || 900 };
+  const options = Array.from(RESOLUTION_DPI.keys(), (value) => [value, value + 'p']);
+  options.push([0, t('自定义')]);
+  const resolutionSelect = select('resolution', t('分辨率'), options);
+  const edge = (name, text) => {
+    const el = h('input', { class: 'input', id: prefix + '-' + name, name, inputmode: 'numeric', autocomplete: 'off', value: String(initial[name]) });
+    return { el, field: h('label', { hidden: resolution !== 0 }, h('span', { text }), el) };
+  };
+  const w = edge('width', t('宽度（像素）')), hgt = edge('height', t('高度（像素）'));
+  const custom = () => resolutionSelect.el.value === '0';
   const dpiSelect = select('dpi', 'DPI', DPI.map((dpi) => [dpi, String(dpi)]));
   const orientationSelect = select('orientation', t('方向'), ORIENTATION);
+  let autoDPI = !dpi_setting;
+  const followSize = () => {
+    if (custom() && autoDPI) dpiSelect.el.value = Number(hgt.el.value) <= 720 ? '240' : '280';
+  };
+  dpiSelect.el.addEventListener('change', () => { autoDPI = false; });
+  hgt.el.addEventListener('input', followSize);
   resolutionSelect.el.addEventListener('change', () => {
-    dpiSelect.el.value = String(RESOLUTION_DPI.get(Number(resolutionSelect.el.value)));
+    if (custom()) followSize();
+    w.field.hidden = hgt.field.hidden = !custom();
+    if (!custom()) dpiSelect.el.value = String(RESOLUTION_DPI.get(Number(resolutionSelect.el.value)));
   });
-  const values = () => ({ resolution: Number(resolutionSelect.el.value), dpi: Number(dpiSelect.el.value), orientation: orientationSelect.el.value });
+  const values = () => ({ ...(custom() ? { width: Number(w.el.value), height: Number(hgt.el.value) } :
+    { resolution: Number(resolutionSelect.el.value) }), dpi: custom() && autoDPI ? undefined : Number(dpiSelect.el.value), orientation: orientationSelect.el.value });
   // the title-bar rotate button exists only with a window: not offered on create or while running headless
   const plainHelp = t('下次开机生效。换分辨率时 DPI 会改成对应的默认值。自动化工具里的分辨率也要跟着改。');
   const rotateHelp = t('下次开机生效。要立即转屏，请点模拟器标题栏的旋转按钮。换分辨率时 DPI 会改成对应的默认值，自动化工具的分辨率也要跟着改。');
   const helpEl = hint(prefix === 's' ? rotateHelp : plainHelp, prefix + '-display-h');
   return {
-    row: selectRow(prefix + '-display', t('显示'), helpEl, [resolutionSelect, dpiSelect, orientationSelect]),
+    row: selectRow(prefix + '-display', t('显示'), helpEl, [resolutionSelect, dpiSelect, orientationSelect, w, hgt]),
     values,
-    lockables: [resolutionSelect.el, dpiSelect.el, orientationSelect.el],
+    validate(box) {
+      if (!custom()) return true;
+      const valid = (v) => /^\d+$/.test(v) && Number(v) >= 160 && Number(v) <= 4096 && Number(v) % 2 === 0;
+      if (valid(w.el.value) && valid(hgt.el.value) && Number(w.el.value) >= Number(hgt.el.value)) return true;
+      showError(box, { message: t('宽高须为 160 到 4096 的偶数，宽度不能小于高度') });
+      (valid(w.el.value) ? hgt : w).el.focus();
+      return false;
+    },
+    lockables: [resolutionSelect.el, dpiSelect.el, orientationSelect.el, w.el, hgt.el],
     headless(on) {
       if (prefix !== 's') return;
       const text = on ? plainHelp : rotateHelp;
@@ -169,9 +195,13 @@ function displayFields(prefix, { resolution = 1080, dpi_setting, orientation } =
     changes() {
       const current = values();
       const out = {};
-      const resolutionChanged = current.resolution !== initial.resolution;
+      const resolutionChanged = !custom() && current.resolution !== initial.resolution;
       if (resolutionChanged) out.resolution = current.resolution;
-      if (resolutionChanged || current.dpi !== initial.dpi) out.dpi = current.dpi;
+      if (custom() && (initial.resolution !== 0 || current.width !== initial.width || current.height !== initial.height)) {
+        out.width = current.width;
+        out.height = current.height;
+      }
+      if (resolutionChanged || (current.dpi != null && current.dpi !== initial.dpi)) out.dpi = current.dpi;
       if (current.orientation !== initial.orientation) out.orientation = current.orientation;
       return out;
     },
@@ -424,7 +454,7 @@ export function openCreate(opts = {}) {
       // the press that started the download: same engine, same fields, though the form was never re-read.
       let snap = pending;
       if (!snap) {
-        if (performance.validate && !performance.validate(box)) return;
+        if (!display.validate(box) || (performance.validate && !performance.validate(box))) return;
         const d = disk.value();
         if (d === null) return;
         const n = free.length > 1 ? Number(count.value) : 1;
@@ -448,14 +478,14 @@ export function openCreate(opts = {}) {
       const create = () => {
         pending = null;
         return submit(ctl, ok, t('正在新建…'), box, async () => {
-          const { resolution, dpi, orientation } = snap.display;
+          const { orientation, ...screen } = snap.display;
           // a job: the setup boots the instance headless for a few minutes; its card shows the progress
           const res = await api.post('/api/instances', {
             ...snap.performance,
             ...(snap.engine ? { engine: snap.engine } : {}),
             title: snap.title,
             // no size: 自动扩盘
-            resolution, dpi,
+            ...screen,
             orientation: orientation === 'portrait' ? 'portrait' : undefined, data_partition_gb: snap.disk.auto ? undefined : snap.disk.gb,
             count: snap.count > 1 ? snap.count : undefined,
             data_encryption: snap.encrypt ? 'encrypted' : undefined,
@@ -632,7 +662,7 @@ export function openSettings(i, field) {
 
   async function saveSettings() {
     if (ctl.busy || save.getAttribute('aria-disabled') === 'true') return;
-    if (performance.validate && !performance.validate(box)) return;
+    if (!display.validate(box) || (performance.validate && !performance.validate(box))) return;
     if (diskEditable && disk.value() === null) return;
     const pending = changes();
     if (pending.diagnostics === false) {

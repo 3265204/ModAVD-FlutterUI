@@ -450,6 +450,24 @@ func TestCLIBackendRealCLIIntegration(t *testing.T) {
 		}
 	})
 
+	t.Run("custom canvas survives CLI delegation and a density edit", func(t *testing.T) {
+		r, b, _ := newRealCLIBackend(t, prebuilt)
+		seedOfflineInstance(t, r, 0, "next")
+		for _, req := range []emu.UpdateRequest{
+			{Size: &avd.DisplaySize{Width: 1600, Height: 900}},
+			{DPI: ptrInt(320)},
+		} {
+			result, err := b.Update(ctx, 0, req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg := result.Instance.Config
+			if cfg.Resolution != 0 || cfg.Width != 1600 || cfg.Height != 900 || (req.DPI != nil && cfg.DPI != 320) {
+				t.Fatalf("display after CLI update: %+v", cfg)
+			}
+		}
+	})
+
 	t.Run("seeded instance schema flags update and details preservation", func(t *testing.T) {
 		r, b, _ := newRealCLIBackend(t, prebuilt)
 		seedOfflineInstance(t, r, 0, "next")
