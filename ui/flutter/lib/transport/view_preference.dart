@@ -1,11 +1,17 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as path;
 
+import '../domain/next_games.dart';
+import '../domain/values.dart';
+
 /// Per-user, client-only settings (view mode and last-used ModAVD root path).
 /// Never stores session tokens or writes inside the selected manager root.
 abstract final class ViewPreference {
+  static ClientFiles get local => ClientFiles(_configDir);
+
   static Directory? get _configDir {
     if (Platform.isWindows) {
       final appData = Platform.environment['LOCALAPPDATA'];
@@ -123,5 +129,96 @@ abstract final class ViewPreference {
       return;
     }
     _write(_lastRootFile, clean);
+  }
+}
+
+/// Small, client-only files. Write atomically before closing a welcome
+/// dialog, without requiring a connected manager or a writable workspace.
+final class ClientFiles {
+  const ClientFiles(this.directory);
+  final Directory? directory;
+
+  Json? _read(String name) {
+    final folder = directory;
+    if (folder == null) return null;
+    final file = File(path.join(folder.path, name));
+    final kind = FileSystemEntity.typeSync(file.path, followLinks: false);
+    if (kind == FileSystemEntityType.notFound) return null;
+    if (FileSystemEntity.typeSync(folder.path, followLinks: false) !=
+            FileSystemEntityType.directory ||
+        kind != FileSystemEntityType.file ||
+        file.lengthSync() > 1 << 20) {
+      throw const FileSystemException('Invalid preferences file');
+    }
+    final value = jsonDecode(file.readAsStringSync());
+    if (value is! Json) throw const FormatException('Expected an object');
+    return value;
+  }
+
+  void _replace(String name, Json value) {
+    final folder = directory;
+    if (folder == null) {
+      throw const FileSystemException('Missing client directory');
+    }
+    folder.createSync(recursive: true);
+    final target = path.join(folder.path, name);
+    final kind = FileSystemEntity.typeSync(target, followLinks: false);
+    if (FileSystemEntity.typeSync(folder.path, followLinks: false) !=
+            FileSystemEntityType.directory ||
+        !(kind == FileSystemEntityType.file ||
+            kind == FileSystemEntityType.notFound)) {
+      throw const FileSystemException('Invalid preferences path');
+    }
+    final temp = folder.createTempSync('.local-');
+    try {
+      final data = utf8.encode(jsonEncode(value));
+      if (data.length > 1 << 20) {
+        throw const FileSystemException('Preferences too large');
+      }
+      final file = File(path.join(temp.path, name));
+      file.writeAsBytesSync(data, flush: true);
+      file.renameSync(target);
+    } finally {
+      temp.deleteSync(recursive: true);
+    }
+  }
+
+  ({String theme, String language}) appearance() {
+    Json stored;
+    try {
+      stored = _read('welcome.json') ?? {};
+    } on Object {
+      stored = {};
+    }
+    final theme = val(stored['theme']), language = val(stored['language']);
+    return (
+      theme: const {'system', 'dark', 'light'}.contains(theme)
+          ? theme
+          : 'system',
+      language: const {'auto', 'zh-CN', 'en'}.contains(language)
+          ? language
+          : 'auto',
+    );
+  }
+
+  void saveAppearance(String theme, String language) =>
+      _replace('welcome.json', {'theme': theme, 'language': language});
+
+  List<GameShortcut> games() {
+    final data = _read('games.json');
+    if (data == null) return [];
+    final entries = data['games'];
+    if (entries is! List) throw const FormatException('Expected a list');
+    return [for (final entry in entries) ?GameShortcut.parse(obj(entry))];
+  }
+
+  void changeGame(GameShortcut shortcut, {bool remove = false}) {
+    _replace('games.json', {
+      'games': [
+        if (!remove) shortcut.toJson(),
+        for (final other in games())
+          if (!shortcut.sameAs(other)) other.toJson(),
+      ],
+    });
   }
 }

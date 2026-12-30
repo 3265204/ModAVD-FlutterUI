@@ -1,9 +1,13 @@
 import 'dart:async';
-import 'dart:io' show Platform;
+import 'dart:io' show Directory, Platform;
+import 'dart:typed_data';
 import 'dart:ui' show AppExitResponse;
 
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:modavd_fluent/domain/next_games.dart';
+import 'package:modavd_fluent/transport/view_preference.dart';
 import 'package:modavd_fluent/backend.dart';
 import 'package:modavd_fluent/main.dart';
 import 'package:modavd_fluent/live_viewer.dart';
@@ -48,6 +52,17 @@ class _Session extends Manager {
   Future<void> refresh() async {}
 }
 
+class _CapturingSession extends _Session {
+  final canceled = Completer<void>();
+
+  @override
+  Future<Uint8List> captureManually(int index) async {
+    await (Zone.current[Backend.pageReadCancellation] as Future<void>);
+    canceled.complete();
+    throw const Problem('old capture failed');
+  }
+}
+
 class _Loopback extends Backend {
   _Loopback()
     : super.forLoopback(
@@ -82,6 +97,9 @@ class _Loopback extends Backend {
     bool binary = false,
     bool plain = false,
   }) {
+    if (method == 'GET' && route == '/update') {
+      return Future.value(<String, dynamic>{});
+    }
     if (method == 'GET' && route == '/components') {
       return Future.value(<String, dynamic>{'components': []});
     }
@@ -152,6 +170,42 @@ class _Events extends _Loopback {
 }
 
 void main() {
+  test(
+    'waitForJob reconciles early completion and never follows a reused ID',
+    () async {
+      final manager = Manager()..live = true;
+      addTearDown(manager.dispose);
+      final page = Completer<void>();
+      final accepted = JobSnapshot(task(9, 'running'));
+      manager.saveJob(task(9, 'done'), source: JobSource.event);
+      final finished = await manager.waitForJob(accepted, cancel: page.future);
+      expect(finished.state, JobState.completed);
+      for (final other in [
+        task(9, 'running', index: 3),
+        task(9, 'done', kind: 'install'),
+      ]) {
+        manager.jobs = [other];
+        await expectLater(
+          manager.waitForJob(accepted, cancel: page.future),
+          throwsA(isA<Problem>()),
+        );
+      }
+      manager.jobs = [accepted.raw];
+      await expectLater(
+        manager.waitForJob(
+          accepted,
+          cancel: page.future,
+          timeout: Duration.zero,
+        ),
+        throwsA(isA<TimeoutException>()),
+      );
+      final pending = manager.waitForJob(accepted, cancel: page.future);
+      manager.disconnect();
+      await expectLater(pending, throwsA(isA<Problem>()));
+      page.complete();
+    },
+  );
+
   test('running HTTP 202 cannot replace progress or terminal SSE state', () {
     final manager = Manager();
     for (final end in ['done', 'failed', 'canceled']) {
@@ -1042,6 +1096,268 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'leaving a screenshot request cancels it without an error on the next pane',
+    (t) async {
+      final manager = _CapturingSession();
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      final pending = shell.captureInstanceScreenshot(manager.instances.single);
+      await t.pump();
+      expect(manager.canceled.isCompleted, isFalse);
+      shell.openInstance(2);
+      await t.pumpAndSettle();
+      await pending;
+      expect(manager.canceled.isCompleted, isTrue);
+      expect(find.textContaining('old capture failed'), findsNothing);
+      expect(find.text(shell.strings.manualScreenshot), findsNothing);
+      await t.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'macOS sends theme changes to the native title bar without a custom frame',
+    (t) async {
+      final manager = _Session();
+      addTearDown(manager.api.close);
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final dark = <bool>[];
+      messenger.setMockMethodCallHandler(ShellState.frame, (call) async {
+        if (call.method == 'setAppearance') {
+          dark.add((call.arguments as Map)['dark'] as bool);
+        }
+        return false;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(ShellState.frame, null),
+      );
+      await t.pumpWidget(Launcher(manager: manager, customFrame: false));
+      await t.pumpAndSettle();
+      expect(dark, [false]);
+      for (final theme in ['dark', 'light']) {
+        manager.uiPreferences.value = (
+          theme: theme,
+          language: 'en',
+          languageChoice: 'en',
+          systemLanguage: 'en',
+        );
+        await t.pumpAndSettle();
+        expect(dark.last, theme == 'dark');
+      }
+      await t.pumpWidget(const SizedBox.shrink());
+    },
+    skip: !Platform.isMacOS,
+  );
+
+  testWidgets(
+    'Next window actions follow display readiness independently of boot',
+    (t) async {
+      final manager = _Session();
+      addTearDown(manager.api.close);
+      final offline = {
+        ...manager.instances.single,
+        'engine': 'next',
+        'created_at': 'original',
+        'engine_caps': {'known': true, 'boot': true, 'window_hide': true},
+      };
+      manager.instances = [offline];
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      shell.openInstance(2);
+      await t.pumpAndSettle();
+      expect(find.text(shell.strings.nextMacHeadless), findsOneWidget);
+      expect(find.text(shell.strings.nextMacNewWindow), findsNothing);
+      final directory = Directory.systemTemp.createTempSync('next-headless-');
+      addTearDown(() => directory.deleteSync(recursive: true));
+      manager.welcomeFiles = ClientFiles(directory);
+      const bridge = MethodChannel('modavd/next');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(bridge, (call) async {
+        if (call.method == 'identity') return '1:1';
+        if (call.method == 'playCover') return <String>[];
+        throw StateError(call.method);
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(bridge, null));
+      shell.redraw(() => shell.detailTab = DeviceTab.apps);
+      await t.pumpAndSettle();
+      final add = find.text(shell.strings.nextMacAddGame);
+      await t.ensureVisible(add);
+      await t.pumpAndSettle();
+      await t.tap(add);
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('game-target')), findsOneWidget);
+      expect(find.text(shell.strings.nextMacOpenWindow), findsNothing);
+      await t.tap(find.text(shell.strings.cancel));
+      await t.pumpAndSettle();
+      shell.redraw(() => shell.detailTab = DeviceTab.overview);
+      manager.info['game_sessions'] = true;
+      manager.replaceRow(offline);
+      await t.pumpAndSettle();
+      expect(find.text(shell.strings.nextMacNewWindow), findsOneWidget);
+      manager.replaceRow({
+        ...offline,
+        'engine_caps': {'known': true, 'boot': true, 'window_show': false},
+      });
+      await t.pumpAndSettle();
+      expect(find.text(shell.strings.nextMacNewWindow), findsNothing);
+      for (final show in [true, false]) {
+        manager.replaceRow({
+          ...offline,
+          'running': true,
+          'status': 'online',
+          'booted': true,
+          'window': true,
+          'engine_caps': {
+            'known': true,
+            'window_show': show,
+            'window_detach': !show,
+          },
+        });
+        await t.pumpAndSettle();
+        expect(
+          find.text(shell.strings.nextMacShow),
+          show ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text(shell.strings.nextMacDetach),
+          show ? findsNothing : findsOneWidget,
+        );
+      }
+      for (final display in [true, false]) {
+        manager.info['game_sessions'] = display;
+        manager.replaceRow({
+          ...offline,
+          'running': true,
+          'status': 'online',
+          'booted': true,
+          'window': true,
+        });
+        await t.pumpAndSettle();
+        for (final action in [
+          shell.strings.nextMacShow,
+          shell.strings.nextMacHide,
+          shell.strings.nextMacDetach,
+        ]) {
+          expect(find.text(action), display ? findsOneWidget : findsNothing);
+        }
+        expect(find.text(shell.strings.nextMacAndroid), findsOneWidget);
+      }
+      await t.pumpWidget(const SizedBox.shrink());
+    },
+    skip: !Platform.isMacOS,
+  );
+
+  testWidgets('settings removes a last orphan without touching another root', (
+    t,
+  ) async {
+    final directory = Directory.systemTemp.createTempSync('next-orphan-');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final files = ClientFiles(directory);
+    for (final root in ['1:1', '1:2']) {
+      files.changeGame(
+        GameShortcut(
+          (root: root, index: 0, created: 'original'),
+          'com.example.game',
+          'Game $root',
+        ),
+      );
+    }
+    final manager = _Session()
+      ..welcomeFiles = files
+      ..instances = [];
+    addTearDown(manager.api.close);
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const bridge = MethodChannel('modavd/next');
+    messenger.setMockMethodCallHandler(bridge, (call) async {
+      expect(call.method, 'identity');
+      return '1:1';
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(bridge, null));
+    await t.pumpWidget(Launcher(manager: manager));
+    await t.pumpAndSettle();
+    final shell = t.state<ShellState>(find.byType(Shell));
+    shell.go(5);
+    await t.pumpAndSettle();
+    expect(find.text('Game 1:1'), findsOneWidget);
+    expect(find.text('Game 1:2'), findsNothing);
+    final remove = find.text(shell.strings.nextMacRemoveGame);
+    await t.ensureVisible(remove);
+    await t.pumpAndSettle();
+    await t.tap(remove);
+    await t.pumpAndSettle();
+    expect(find.text('Game 1:1'), findsNothing);
+    expect(files.games().single.device.root, '1:2');
+    expect(manager.api.writes, isEmpty);
+    await t.pumpWidget(const SizedBox.shrink());
+    expect(t.takeException(), isNull);
+  });
+
+  for (final resolution in [900, 1440]) {
+    testWidgets(
+      'Next editor preserves unnamed ${resolution}p instances until an explicit edit',
+      (t) async {
+        final manager = _Session();
+        addTearDown(manager.api.close);
+        manager.api.current = {
+          ...manager.api.current,
+          'name': 'mas_2',
+          'title': '',
+          'engine': 'next',
+          'created_at': 'a',
+          'engine_caps': {...limits, 'known': true},
+          'config': {
+            'cpu': 3,
+            'memory_mb': 1536,
+            'fps': 240,
+            'resolution': resolution,
+          },
+        };
+        manager.instances = [manager.api.current];
+        await t.pumpWidget(Launcher(manager: manager));
+        await t.pumpAndSettle();
+        final shell = t.state<ShellState>(find.byType(Shell));
+        for (final edit in [false, true]) {
+          shell.openInstance(2);
+          await t.pumpAndSettle();
+          shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+          final operation = shell.editInstance(manager.instances.single);
+          await t.pumpAndSettle();
+          final title = find.byWidgetPredicate(
+            (w) => w is TextBox && w.placeholder == shell.strings.instanceName,
+          );
+          expect(t.widget<TextBox>(title).controller!.text, isEmpty);
+          expect(
+            find.byWidgetPredicate(
+              (w) => w is ManagerComboBox<String> && w.value == '$resolution',
+            ),
+            findsOneWidget,
+          );
+          await t.ensureVisible(title);
+          if (edit) await t.enterText(title, 'Title only');
+          final save = find.text(shell.strings.save);
+          await t.ensureVisible(save);
+          await t.pumpAndSettle();
+          await t.tap(save);
+          await t.pumpAndSettle();
+          shell.go(0);
+          await t.pumpAndSettle();
+          await operation;
+          if (!edit) expect(manager.api.writes, isEmpty);
+        }
+        expect(manager.api.writes.single.$1, 'PATCH');
+        expect(manager.api.writes.single.$2, {'title': 'Title only'});
+        await t.pumpWidget(const SizedBox.shrink());
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('Next live FPS switch changes only the overlay preference', (
     t,

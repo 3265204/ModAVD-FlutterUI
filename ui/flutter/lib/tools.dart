@@ -47,7 +47,20 @@ extension Tools on ShellState {
         target.index,
       );
       if (file == null || !tools.current) return;
-      _toolReceipt(await tools.install(target, file));
+      ApkSelection? reviewed;
+      if (Platform.isMacOS) {
+        reviewed = await inspectApk(file);
+        if (reviewed == null) throw Problem(strings.nextMacApkError);
+        if (!tools.current ||
+            !await confirm(
+              strings.installOn(strings.instanceLabel(row)),
+              '${path.basename(file)}\n\n${strings.nextMacInstallWarning}',
+              ok: strings.installApk,
+            )) {
+          return;
+        }
+      }
+      _toolReceipt(await tools.install(target, file, reviewed: reviewed));
     }, key: 'install-picker:${target.index}');
   }
 
@@ -888,6 +901,126 @@ extension Tools on ShellState {
     }, key: 'export-diagnostics');
   }
 
+  void _welcomeAppearance() {
+    final files = m.welcomeFiles;
+    if (files == null || m.connecting || m.connected) return;
+    var failed = false;
+    showManagerDialog<void>(
+      context: context,
+      builder: (dialog) => StatefulBuilder(
+        builder: (c, redraw) => ManagerDialog(
+          constraints: const BoxConstraints(maxWidth: 560),
+          title: Text(c.strings.appearanceLanguage),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _appearanceControls(
+                  save: (theme, language) {
+                    if (m.connected || m.connecting) return;
+                    try {
+                      files.saveAppearance(theme, language);
+                      m.loadWelcome(files);
+                      redraw(() => failed = false);
+                    } on FileSystemException {
+                      redraw(() => failed = true);
+                    }
+                  },
+                ),
+                if (failed) Text(c.strings.nextMacPreferences),
+              ],
+            ),
+          ),
+          actions: [
+            Button(
+              onPressed: () => Navigator.pop(c),
+              child: Text(c.strings.close),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _appearanceControls({
+    void Function(String, String)? save,
+  }) => ValueListenableBuilder<UiPreferences>(
+    valueListenable: m.uiPreferences,
+    builder: (context, preferences, _) {
+      final strings = context.strings;
+      final themeChoices = {
+        'system': strings.followSystem,
+        'light': strings.light,
+        'dark': strings.dark,
+      };
+      final languages = {
+        'auto': strings.followSystem,
+        'zh-CN': strings.simplifiedChinese,
+        'en': 'English',
+      };
+      final setting = preferences.languageChoice;
+      final unsupported = setting != null && !languages.containsKey(setting);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          line(
+            FluentIcons.color,
+            strings.theme,
+            save == null ? strings.themeHint : strings.nextMacWelcomeAppearance,
+            action: choice(
+              themeChoices,
+              preferences.theme ?? '',
+              (value) {
+                if (value == preferences.theme) return;
+                if (save != null) {
+                  save(value, preferences.languageChoice ?? 'auto');
+                  return;
+                }
+                unawaited(run(() => m.writeTheme(value), key: 'shared-theme'));
+              },
+              width: 164,
+              enabled:
+                  save != null || (m.live && !busy.contains('shared-theme')),
+            ),
+          ),
+          line(
+            FluentIcons.globe,
+            strings.language,
+            strings.activeLanguage +
+                (resolveManagerLocale(
+                              preferences.language,
+                              WidgetsBinding.instance.platformDispatcher.locale,
+                            ).languageCode ==
+                            'zh' &&
+                        preferences.language != null
+                    ? strings.simplifiedChinese
+                    : preferences.language == null
+                    ? strings.reading
+                    : 'English') +
+                (unsupported ? strings.languageFallback : ''),
+            action: choice(
+              {...languages, if (unsupported) setting: strings.otherLanguage},
+              setting ?? '',
+              (value) {
+                if (value == setting || !languages.containsKey(value)) return;
+                if (save != null) {
+                  save(preferences.theme ?? 'system', value);
+                  return;
+                }
+                unawaited(
+                  run(() => m.writeLanguage(value), key: 'shared-language'),
+                );
+              },
+              width: 164,
+              enabled:
+                  save != null || (m.live && !busy.contains('shared-language')),
+            ),
+          ),
+        ],
+      );
+    },
+  );
+
   List<Widget> settings() => [
     heading(
       strings.appSettings,
@@ -911,68 +1044,8 @@ extension Tools on ShellState {
     ),
     _flutterUiUpdateSection(),
     title(strings.appearanceLanguage),
-    ValueListenableBuilder<UiPreferences>(
-      valueListenable: m.uiPreferences,
-      builder: (_, preferences, _) {
-        final themeChoices = {
-          'system': strings.followSystem,
-          'light': strings.light,
-          'dark': strings.dark,
-        };
-        final languages = {
-          'auto': strings.followSystem,
-          'zh-CN': strings.simplifiedChinese,
-          'en': 'English',
-        };
-        final setting = preferences.languageChoice;
-        final unsupported = setting != null && !languages.containsKey(setting);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            line(
-              FluentIcons.color,
-              strings.theme,
-              strings.themeHint,
-              action: choice(
-                themeChoices,
-                preferences.theme ?? '',
-                (value) {
-                  if (value == preferences.theme) return;
-                  unawaited(
-                    run(() => m.writeTheme(value), key: 'shared-theme'),
-                  );
-                },
-                width: 164,
-                enabled: m.live && !busy.contains('shared-theme'),
-              ),
-            ),
-            line(
-              FluentIcons.globe,
-              strings.language,
-              strings.activeLanguage +
-                  (preferences.language == 'zh-CN'
-                      ? strings.simplifiedChinese
-                      : preferences.language == null
-                      ? strings.reading
-                      : 'English') +
-                  (unsupported ? strings.languageFallback : ''),
-              action: choice(
-                {...languages, if (unsupported) setting: strings.otherLanguage},
-                setting ?? '',
-                (value) {
-                  if (value == setting || !languages.containsKey(value)) return;
-                  unawaited(
-                    run(() => m.writeLanguage(value), key: 'shared-language'),
-                  );
-                },
-                width: 164,
-                enabled: m.live && !busy.contains('shared-language'),
-              ),
-            ),
-          ],
-        );
-      },
-    ),
+    _appearanceControls(),
+    if (m.welcomeFiles != null) _orphanGames(),
     title(strings.managerUpdate),
     remote('update', () => m.api.get('/update'), _updateSection),
     title(strings.usageStatistics),

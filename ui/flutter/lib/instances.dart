@@ -667,11 +667,19 @@ extension InstancePage on ShellState {
 
   Future<void> captureInstanceScreenshot(Json x) async {
     final index = x['index'] as int;
+    final page = _paneAbort;
     Uint8List? pixels;
     final ok = await run(() async {
-      pixels = await m.captureManually(index);
+      try {
+        pixels = await runZoned(
+          () => m.captureManually(index),
+          zoneValues: {Backend.pageReadCancellation: page.future},
+        );
+      } on Object {
+        if (!page.isCompleted) rethrow;
+      }
     }, key: 'capture-$index');
-    if (!ok || pixels == null || !mounted) return;
+    if (!ok || page.isCompleted || pixels == null || !mounted) return;
     await showManagerDialog<void>(
       context: context,
       builder: (dialog) => ManagerDialog(
@@ -716,7 +724,10 @@ extension InstancePage on ShellState {
         strings.unsavedAppData,
       );
     } else {
-      await mutate('$route/start');
+      await mutate(
+        '$route/start',
+        body: {if (Platform.isMacOS && x['engine'] == 'next') 'headless': true},
+      );
     }
   }
 
@@ -823,7 +834,7 @@ extension InstancePage on ShellState {
           strings.resolution,
           number: true,
           initial: val(c['resolution'], '1080'),
-          choices: const {'720': '1280 × 720', '1080': '1920 × 1080'},
+          choices: resolutionChoices(c['resolution']),
         ),
         Field(
           'orientation',

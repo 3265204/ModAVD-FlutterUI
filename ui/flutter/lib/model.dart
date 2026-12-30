@@ -14,13 +14,14 @@ import 'domain/manager_launch.dart';
 import 'domain/manager_update.dart';
 import 'domain/instance_state.dart';
 import 'domain/jobs.dart';
+import 'transport/view_preference.dart';
 export 'domain/engine_resources.dart';
 export 'domain/jobs.dart';
 export 'domain/proxy_state.dart';
 export 'domain/instance_state.dart';
 
-/// Read-only snapshot of the manager's per-user preferences. No frontend
-/// theme or language setting is stored on disk.
+/// The connected manager owns its per-user settings. The disconnected
+/// welcome screen can have its own client-only defaults.
 typedef UiPreferences = ({
   String? theme,
   String? languageChoice,
@@ -66,6 +67,19 @@ class Manager extends ChangeNotifier implements GallerySource {
        _reconnectPollInterval =
            reconnectPollInterval ?? const Duration(milliseconds: 50);
 
+  ClientFiles? welcomeFiles;
+
+  void loadWelcome(ClientFiles files) {
+    welcomeFiles = files;
+    final saved = files.appearance();
+    uiPreferences.value = (
+      theme: saved.theme,
+      languageChoice: saved.language,
+      language: saved.language,
+      systemLanguage: null,
+    );
+  }
+
   final Backend Function(Session) _openBackend;
   final Future<Session?> Function(String root) _reopenSession;
   final Duration _reconnectTimeout;
@@ -76,6 +90,16 @@ class Manager extends ChangeNotifier implements GallerySource {
       _api ?? (throw const Problem.local(ManagerFault.connectFirst));
   @override
   Object get sessionKey => _api ?? this;
+
+  // On macOS the Manager advertises this only for a configured NextDisplay.
+  bool get gameSessions => info['game_sessions'] == true;
+
+  // Older Managers only advertise game_sessions. Respect per-instance
+  // restrictions when the Manager also supplies them.
+  bool canShowWindow(Json row) =>
+      gameSessions && obj(row['engine_caps'])['window_show'] != false;
+  bool canDetachWindow(Json row) =>
+      gameSessions && obj(row['engine_caps'])['window_detach'] != false;
 
   ManagerActions get actions {
     final epoch = _epoch;
@@ -307,6 +331,7 @@ class Manager extends ChangeNotifier implements GallerySource {
     _api?.close();
     _api = null;
     _connectedRoot = null;
+    if (welcomeFiles case final files?) loadWelcome(files);
     live = expired = connecting = false;
     issue = null;
     info = {};
@@ -432,6 +457,51 @@ class Manager extends ChangeNotifier implements GallerySource {
     }
     _syncFeed();
     if (changed && publish && !_viewSuspended) notifyListeners();
+  }
+
+  /// Observe an accepted job on this session. Leaving the page abandons only
+  /// the wait, never the server's job. A terminal event may precede HTTP 202.
+  Future<JobSnapshot> waitForJob(
+    JobSnapshot task, {
+    required Future<void> cancel,
+    Duration timeout = const Duration(minutes: 15),
+  }) async {
+    final epoch = _epoch;
+    final owner = sessionKey;
+    final done = Completer<JobSnapshot>();
+    void stop() {
+      if (!done.isCompleted) {
+        done.completeError(
+          const Problem.local(ManagerFault.instanceTargetChanged),
+        );
+      }
+    }
+
+    void update() {
+      if (done.isCompleted) return;
+      if (epoch != _epoch ||
+          !identical(owner, sessionKey) ||
+          !live ||
+          expired) {
+        return stop();
+      }
+      final row = jobs.where((j) => j['id'] == task.id).firstOrNull;
+      final latest = row == null ? task : JobSnapshot(row);
+      if (latest.kind != task.kind || latest.instance != task.instance) {
+        return stop();
+      }
+      if (!latest.active) done.complete(latest);
+    }
+
+    final cancellation = cancel.asStream().listen((_) => stop());
+    addListener(update);
+    try {
+      update();
+      return await done.future.timeout(timeout);
+    } finally {
+      removeListener(update);
+      await cancellation.cancel();
+    }
   }
 
   JobSnapshot saveJob(Json job, {JobSource source = JobSource.acceptance}) {
@@ -600,7 +670,8 @@ class Manager extends ChangeNotifier implements GallerySource {
         _abortFeed = null;
         live = false;
         expired = true;
-        issue = lastError ?? const Problem.local(ManagerFault.sessionExpired, 401);
+        issue =
+            lastError ?? const Problem.local(ManagerFault.sessionExpired, 401);
         if (!_viewSuspended) notifyListeners();
         return;
       }

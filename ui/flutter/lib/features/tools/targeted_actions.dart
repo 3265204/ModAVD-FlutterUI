@@ -1,7 +1,29 @@
+import 'dart:io';
+
 import '../../application/manager_actions.dart';
 import '../../backend.dart';
 import '../../domain/instance_state.dart';
 import '../../domain/instance_target.dart';
+import '../../domain/next_games.dart';
+
+/// Validate before the confirmation and again after the device preflight.
+/// Reject a changed selection, including a file replaced with a symlink.
+typedef ApkSelection = ({int size, DateTime changed, DateTime modified});
+
+Future<ApkSelection?> inspectApk(String path) async {
+  if (!path.toLowerCase().endsWith('.apk') ||
+      await FileSystemEntity.type(path, followLinks: false) !=
+          FileSystemEntityType.file) {
+    return null;
+  }
+  final stat = await File(path).stat();
+  if (stat.type != FileSystemEntityType.file ||
+      stat.size <= 0 ||
+      stat.size > (4 << 30)) {
+    return null;
+  }
+  return (size: stat.size, changed: stat.changed, modified: stat.modified);
+}
 
 /// Android boot readiness is stronger than the presence of a host process.
 bool canInstallApk(Json row) =>
@@ -20,7 +42,12 @@ final class TargetedActions {
   final bool Function() _visible;
   bool get current => _actions.writable && _visible();
 
-  Future<ActionReceipt?> install(InstanceTarget target, String path) async {
+  Future<ActionReceipt?> install(
+    InstanceTarget target,
+    String path, {
+    PlayCoverGame? firstInstall,
+    ApkSelection? reviewed,
+  }) async {
     if (!current || !identical(target.session, _actions.owner)) return null;
     if (!path.toLowerCase().endsWith('.apk')) {
       throw const Problem.local(ManagerFault.invalidApkFile);
@@ -32,7 +59,15 @@ final class TargetedActions {
         !target.matches(_actions.owner, fresh, sameProcess: true)) {
       throw const Problem.local(ManagerFault.instanceTargetChanged);
     }
-    return _actions.submit('$route/install', files: [path], field: 'apk');
+    if ((firstInstall != null && reviewed == null) ||
+        (reviewed != null && await inspectApk(path) != reviewed)) {
+      throw const Problem.local(ManagerFault.invalidApkFile);
+    }
+    if (!current) return null;
+    final endpoint = firstInstall == null
+        ? 'install'
+        : 'install-new/${firstInstall.package}';
+    return _actions.submit('$route/$endpoint', files: [path], field: 'apk');
   }
 
   Future<ActionReceipt?> export(

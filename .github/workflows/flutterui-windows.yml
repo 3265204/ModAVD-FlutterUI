@@ -17,8 +17,6 @@ jobs:
   build:
     runs-on: windows-2025
     timeout-minutes: 30
-    env:
-      FLUTTER_REVISION: 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,6 +24,7 @@ jobs:
       - name: Set dependency cache paths
         shell: pwsh
         run: |
+          Get-Content -LiteralPath scripts/flutter-sdk.env >> $env:GITHUB_ENV
           "FLUTTER_SDK_PATH=$(Join-Path $env:RUNNER_TEMP 'flutter-sdk')" >> $env:GITHUB_ENV
           "PUB_CACHE=$(Join-Path $env:RUNNER_TEMP 'flutter-pub-cache')" >> $env:GITHUB_ENV
       - name: Cache Flutter SDK and engine
@@ -45,7 +44,7 @@ jobs:
           if (-not (Test-Path -LiteralPath (Join-Path $sdk '.git') -PathType Container)) {
             git init $sdk
             if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the Flutter SDK directory.' }
-            git -C $sdk fetch --depth=1 https://github.com/flutter/flutter.git refs/tags/3.50.2:refs/tags/3.50.2
+            git -C $sdk fetch --depth=1 https://github.com/flutter/flutter.git "refs/tags/$($env:FLUTTER_VERSION):refs/tags/$($env:FLUTTER_VERSION)"
             if ($LASTEXITCODE -ne 0) { throw 'Could not fetch the pinned Flutter SDK.' }
             git -C $sdk checkout --detach FETCH_HEAD
             if ($LASTEXITCODE -ne 0) { throw 'Could not check out the pinned Flutter SDK.' }

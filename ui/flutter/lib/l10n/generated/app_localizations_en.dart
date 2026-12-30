@@ -1255,7 +1255,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String selectInstallHint(String executable) {
-    return 'For diagnostics only. Select an installation that provides a local session file. For a bundled Flutter installation, open $executable instead.';
+    return 'Choose a trusted ModAVD workspace containing the sdk folder. Start and connect launches the workspace’s $executable service.';
   }
 
   @override
@@ -2384,7 +2384,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get language => 'Language';
 
   @override
-  String get activeLanguage => 'Current language:';
+  String get activeLanguage => 'Current language: ';
 
   @override
   String get languageFallback =>
@@ -2756,5 +2756,186 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String removeFrameGenWarning(String name) {
     return 'Remove the downloaded $name runtime files? Close any emulator window using it first.';
+  }
+
+  @override
+  String get nextMacWelcomeAppearance =>
+      'These choices apply to the welcome screen. Once connected, the workspace controls the theme and language.';
+
+  @override
+  String get nextMacChooseWorkspace => 'Choose workspace';
+
+  @override
+  String get nextMacUnavailable =>
+      'Choose a trusted workspace with a readable mas-avd.json file.';
+
+  @override
+  String get nextMacPorts => 'Check the port settings for this workspace.';
+
+  @override
+  String get nextMacTimeout =>
+      'The operation may still be running. Refresh before retrying.';
+
+  @override
+  String get nextMacSettingsError =>
+      'Could not open Android Settings. Check the instance.';
+
+  @override
+  String get nextMacGameError =>
+      'Could not launch the game. Check the Android package, activity and installation.';
+
+  @override
+  String get nextMacWrongPackage =>
+      'The APK package did not match the game. Nothing was installed.';
+
+  @override
+  String get nextMacExistsPackage =>
+      'The game is already installed. Reopen it without replacing it.';
+
+  @override
+  String get nextMacApkError =>
+      'Choose a single local APK up to 4 GiB. Symbolic links are not supported.';
+
+  @override
+  String get nextMacQuery =>
+      'Could not check the installed package. Check the instance before retrying.';
+
+  @override
+  String get nextMacNeedsInstall =>
+      'No installation was found. Add the game again and select its official Android APK.';
+
+  @override
+  String get nextMacUnsupported =>
+      'This instance or Manager does not support the action.';
+
+  @override
+  String get nextMacExportError =>
+      'Export failed. Check the running instance and choose a writable folder without spaces or special characters.';
+
+  @override
+  String get nextMacExists =>
+      'A connection with this name exists. Choose a different folder.';
+
+  @override
+  String get nextMacPreferences =>
+      'Could not read or save local preferences or shortcuts. Check Application Support permissions.';
+
+  @override
+  String get nextMacFailed =>
+      'The operation did not finish. Refresh and check the instance.';
+
+  @override
+  String get nextMacHeadless => 'Start headless';
+
+  @override
+  String get nextMacOpenWindow => 'Open window';
+
+  @override
+  String get nextMacShow => 'Show window';
+
+  @override
+  String get nextMacHide => 'Hide window';
+
+  @override
+  String get nextMacDetach => 'Detach window';
+
+  @override
+  String get nextMacAndroid => 'Android Settings';
+
+  @override
+  String get nextMacNewWindow => 'Start with window';
+
+  @override
+  String get nextMacInstallWarning =>
+      'A regular install may replace an existing app. Verify the file source and instance. For PlayCover, use Add game.';
+
+  @override
+  String get nextMacGames => 'Games';
+
+  @override
+  String get nextMacAddGame => 'Add game';
+
+  @override
+  String get nextMacStartingGame => 'Checking and launching the game…';
+
+  @override
+  String get nextMacLegacy =>
+      'An instance was removed or recreated. Its shortcuts will not follow a reused slot.';
+
+  @override
+  String get nextMacRemoveGame => 'Remove shortcut';
+
+  @override
+  String get nextMacInstalled => 'Installed Android game';
+
+  @override
+  String get nextMacPackage => 'Package or package/activity';
+
+  @override
+  String get nextMacGameName => 'Game name';
+
+  @override
+  String get nextMacNoPlayCover =>
+      'No supported PlayCover games found. You can still add an installed Android game.';
+
+  @override
+  String get nextMacArknights => 'Arknights';
+
+  @override
+  String get nextMacEndfield => 'Arknights: Endfield';
+
+  @override
+  String get nextMacReverse => 'Reverse: 1999';
+
+  @override
+  String get nextMacKeepSession => 'Keep the current PlayCover session';
+
+  @override
+  String get nextMacSessionHint =>
+      'No official sign-in transfer has been verified. Your session and local saves stay in PlayCover. ModAVD does not read or copy them.';
+
+  @override
+  String get nextMacConsent =>
+      'Use a separate Android client and sign in again';
+
+  @override
+  String get nextMacCheckGame =>
+      'Installed games open directly. For a missing game, only a first install of the selected APK with the expected package is allowed. Get it from the publisher. Package names do not prove authenticity.';
+
+  @override
+  String get nextMacOfficial => 'Publisher website';
+
+  @override
+  String get nextMacApk => 'Choose local APK';
+
+  @override
+  String get nextMacClearApk => 'Clear selection';
+
+  @override
+  String get nextMacPlay => 'Add and launch';
+
+  @override
+  String get nextMacMaa => 'Maa connection';
+
+  @override
+  String get nextMacExport => 'Export connection';
+
+  @override
+  String get nextMacMaaTip =>
+      'Export a local connection for maa-cli, MaaEnd and M9A. Give ADB access only to trusted tools.';
+
+  @override
+  String get nextMacCopyAdb => 'Copy ADB path';
+
+  @override
+  String get nextMacCopySerial => 'Copy serial';
+
+  @override
+  String get nextMacMaaHelp =>
+      'Place the matching JSON file in the maa-cli profiles folder. In MaaEnd and M9A create an ADB controller with both values below. MaaFramework.json is for reference only.';
+
+  @override
+  String nextMacInstance(String name) {
+    return 'Target instance is $name';
   }
 }

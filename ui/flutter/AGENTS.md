@@ -1,11 +1,11 @@
 # ModAVD FlutterUI · 开发约定
 
-这里是 ModAVD 的独立 Flutter 桌面端界面（Windows 与 Linux），通过上游 `ModAVDManager` 的标准化本机 HTTP API v1（`api_version: 1`）与管理器后端通信。保留随包字体和依赖的许可声明。
+这里是 ModAVD 的独立 Flutter 桌面端界面（Windows、Linux 和 Apple Silicon 本机预览版），通过上游 `ModAVDManager` 的标准化本机 HTTP API v1（`api_version: 1`）与管理器后端通信。保留随包字体和依赖的许可声明。
 
 ## 集成边界
 
 - 不自带 Go 后端，不依赖父进程管道或私有引导协议。
-- 严格遵循上游 `ModAVDManager` 的第三方界面接入规范：通过 `--root <dir> --no-window` 启动目标根目录中的 `ModAVD.exe` / `modavd-gui`，扫描 `ui-*.json` 发现并校验本机监听进程与根目录归属，通过 `GET /api/info` 校验 `api_version == 1`，断线或 401 时重新扫描 `ui-*.json` 自动重连。
+- 严格遵循上游 `ModAVDManager` 的第三方界面接入规范：通过 `--root <dir> --no-window` 启动目标根目录中的 `ModAVD.exe` / `modavd-gui` / [macOS HTTP Manager](../../docs/macos-flutter.md)，扫描 `ui-*.json` 发现并校验本机监听进程与根目录归属，通过 `GET /api/info` 校验 `api_version == 1`，断线或 401 时重新扫描 `ui-*.json` 自动重连。
 - `lib/backend.dart` 统一加 `/api` 前缀，调用方传 `/instances` 等相对路由。
 
 ## 代码与界面
@@ -17,7 +17,7 @@
 
 ## 验证
 
-在当前 `ui/flutter` 目录执行。独立客户端构建入口是仓库根目录的 `build-flutterui.ps1`（Windows）和 `build.sh`（Linux）。首次使用或依赖变化后先运行 `flutter pub get`。
+在当前 `ui/flutter` 目录执行。独立客户端构建入口是仓库根目录的 `build-flutterui.ps1`（Windows）、`build.sh`（Linux）和 `scripts/macos/build.py`（macOS）。首次使用或依赖变化后先运行 `flutter pub get`。
 
 - 改 Dart 代码：`flutter analyze --no-pub`，再运行相关测试或全量测试 `flutter test --no-pub --concurrency=4`。
 - 预览动效：`flutter run -d windows -t tool/motion_preview.dart` 使用模拟数据，无需启动模拟器。

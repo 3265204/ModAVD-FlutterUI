@@ -667,7 +667,7 @@
     }
   },
   "advancedConnection": "Advanced connection",
-  "selectInstallHint": "For diagnostics only. Select an installation that provides a local session file. For a bundled Flutter installation, open {executable} instead.",
+  "selectInstallHint": "Choose a trusted ModAVD workspace containing the sdk folder. Start and connect launches the workspace’s {executable} service.",
   "@selectInstallHint": {
     "placeholders": {
       "executable": {
@@ -1283,7 +1283,7 @@
   "theme": "Theme",
   "themeHint": "Shared with the emulator. Running emulators pick up changes after restart.",
   "language": "Language",
-  "activeLanguage": "Current language:",
+  "activeLanguage": "Current language: ",
   "languageFallback": " (English is used here for the currently selected language)",
   "otherLanguage": "Other language selected in ModAVD",
   "shortcuts": "Shortcuts",
@@ -1454,6 +1454,65 @@
   },
   "removeFrameGenWarning": "Remove the downloaded {name} runtime files? Close any emulator window using it first.",
   "@removeFrameGenWarning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nextMacWelcomeAppearance": "These choices apply to the welcome screen. Once connected, the workspace controls the theme and language.",
+  "nextMacChooseWorkspace": "Choose workspace",
+  "nextMacUnavailable": "Choose a trusted workspace with a readable mas-avd.json file.",
+  "nextMacPorts": "Check the port settings for this workspace.",
+  "nextMacTimeout": "The operation may still be running. Refresh before retrying.",
+  "nextMacSettingsError": "Could not open Android Settings. Check the instance.",
+  "nextMacGameError": "Could not launch the game. Check the Android package, activity and installation.",
+  "nextMacWrongPackage": "The APK package did not match the game. Nothing was installed.",
+  "nextMacExistsPackage": "The game is already installed. Reopen it without replacing it.",
+  "nextMacApkError": "Choose a single local APK up to 4 GiB. Symbolic links are not supported.",
+  "nextMacQuery": "Could not check the installed package. Check the instance before retrying.",
+  "nextMacNeedsInstall": "No installation was found. Add the game again and select its official Android APK.",
+  "nextMacUnsupported": "This instance or Manager does not support the action.",
+  "nextMacExportError": "Export failed. Check the running instance and choose a writable folder without spaces or special characters.",
+  "nextMacExists": "A connection with this name exists. Choose a different folder.",
+  "nextMacPreferences": "Could not read or save local preferences or shortcuts. Check Application Support permissions.",
+  "nextMacFailed": "The operation did not finish. Refresh and check the instance.",
+  "nextMacHeadless": "Start headless",
+  "nextMacOpenWindow": "Open window",
+  "nextMacShow": "Show window",
+  "nextMacHide": "Hide window",
+  "nextMacDetach": "Detach window",
+  "nextMacAndroid": "Android Settings",
+  "nextMacNewWindow": "Start with window",
+  "nextMacInstallWarning": "A regular install may replace an existing app. Verify the file source and instance. For PlayCover, use Add game.",
+  "nextMacGames": "Games",
+  "nextMacAddGame": "Add game",
+  "nextMacStartingGame": "Checking and launching the game…",
+  "nextMacLegacy": "An instance was removed or recreated. Its shortcuts will not follow a reused slot.",
+  "nextMacRemoveGame": "Remove shortcut",
+  "nextMacInstalled": "Installed Android game",
+  "nextMacPackage": "Package or package/activity",
+  "nextMacGameName": "Game name",
+  "nextMacNoPlayCover": "No supported PlayCover games found. You can still add an installed Android game.",
+  "nextMacArknights": "Arknights",
+  "nextMacEndfield": "Arknights: Endfield",
+  "nextMacReverse": "Reverse: 1999",
+  "nextMacKeepSession": "Keep the current PlayCover session",
+  "nextMacSessionHint": "No official sign-in transfer has been verified. Your session and local saves stay in PlayCover. ModAVD does not read or copy them.",
+  "nextMacConsent": "Use a separate Android client and sign in again",
+  "nextMacCheckGame": "Installed games open directly. For a missing game, only a first install of the selected APK with the expected package is allowed. Get it from the publisher. Package names do not prove authenticity.",
+  "nextMacOfficial": "Publisher website",
+  "nextMacApk": "Choose local APK",
+  "nextMacClearApk": "Clear selection",
+  "nextMacPlay": "Add and launch",
+  "nextMacMaa": "Maa connection",
+  "nextMacExport": "Export connection",
+  "nextMacMaaTip": "Export a local connection for maa-cli, MaaEnd and M9A. Give ADB access only to trusted tools.",
+  "nextMacCopyAdb": "Copy ADB path",
+  "nextMacCopySerial": "Copy serial",
+  "nextMacMaaHelp": "Place the matching JSON file in the maa-cli profiles folder. In MaaEnd and M9A create an ADB controller with both values below. MaaFramework.json is for reference only.",
+  "nextMacInstance": "Target instance is {name}",
+  "@nextMacInstance": {
     "placeholders": {
       "name": {
         "type": "String"

@@ -34,7 +34,9 @@ class Session {
   final String root;
   final int pid, port;
   final String _token;
-  final String _ownerImagePath;
+  // macOS binds to one verified executable on first discovery. Subsequent
+  // requests must still belong to that exact image, even in a mixed layout.
+  String? _ownerImagePath;
   Session._(this.root, this.pid, this.port, this._token, this._ownerImagePath);
 
   static final win = paths.Context(style: paths.Style.windows);
@@ -103,18 +105,11 @@ class Session {
     return null;
   }
 
-  static String _ownerExeFor(
-    String root, {
-    bool? windows,
-    bool? macOS,
-  }) {
+  static String? _ownerExeFor(String root, {bool? windows, bool? macOS}) {
     final isWin = windows ?? Platform.isWindows;
     final isMac = macOS ?? Platform.isMacOS;
-    final ctx = isWin ? win : posix;
-    final exe = ctx.join(
-      root,
-      ManagerLaunch.managerExecutableName(windows: isWin, macOS: isMac),
-    );
+    if (!isWin && isMac) return null;
+    final exe = ManagerLaunch.executablePath(root, windows: isWin);
     if (!isWin) {
       try {
         return File(exe).resolveSymbolicLinksSync();
@@ -139,11 +134,7 @@ class Session {
   );
 
   /// Parses a state file entry discovered by scanning `ui-*.json`.
-  factory Session.fromState(
-    Json state, {
-    bool? windows,
-    bool? macOS,
-  }) {
+  factory Session.fromState(Json state, {bool? windows, bool? macOS}) {
     final rawRoot = state['root'];
     if (rawRoot is! String || rawRoot.trim().isEmpty) {
       throw const Problem.local(ManagerFault.sessionRootMismatch);
@@ -154,12 +145,7 @@ class Session {
     if (!_isValidRootPath(normalizedRoot, windows: isWin)) {
       throw const Problem.local(ManagerFault.sessionRootMismatch);
     }
-    return Session.parse(
-      normalizedRoot,
-      state,
-      windows: isWin,
-      macOS: macOS,
-    );
+    return Session.parse(normalizedRoot, state, windows: isWin, macOS: macOS);
   }
 
   static bool _isValidRootPath(String root, {required bool windows}) {
@@ -168,15 +154,13 @@ class Session {
               !root.contains('"') &&
               !root.contains('\n') &&
               root.length > 3)
-        : (posix.isAbsolute(root) &&
-              !root.contains('\n') &&
-              root.length > 1);
+        : (posix.isAbsolute(root) && !root.contains('\n') && root.length > 1);
   }
 
   static Session _parse(
     String root,
     Json state,
-    String ownerImagePath, {
+    String? ownerImagePath, {
     bool? windows,
   }) {
     final pid = state['pid'], port = state['port'], token = state['token'];
@@ -196,11 +180,23 @@ class Session {
   }
 
   Future<bool> validOwner() async {
+    const owner = MethodChannel('modavd/owner');
     try {
-      return (await const MethodChannel(
-            'modavd/owner',
-          ).invokeMethod<bool>('check', [pid, port, _ownerImagePath])) ==
-          true;
+      final image = _ownerImagePath;
+      if (image != null) {
+        return await owner.invokeMethod<bool>('check', [pid, port, image]) ==
+            true;
+      }
+      final candidates = ManagerLaunch.macCandidates(root).toList();
+      if (candidates.isEmpty) return false;
+      final match = await owner.invokeMethod<String>('match', [
+        pid,
+        port,
+        root,
+        candidates,
+      ]);
+      if (match == null || !posix.isAbsolute(match)) return false;
+      return (_ownerImagePath ??= match) == match;
     } on MissingPluginException {
       return false;
     } on PlatformException {
@@ -312,9 +308,10 @@ class Session {
     if (!_isValidRootPath(root, windows: isWindows)) {
       throw const Problem.local(ManagerFault.selectLocalDrive);
     }
-    final exe = ctx.join(
+    var exe = ManagerLaunch.executablePath(
       root,
-      ManagerLaunch.managerExecutableName(windows: isWindows, macOS: isMacOS),
+      windows: isWindows,
+      macOS: isMacOS,
     );
     if (!await File(exe).exists() ||
         !await Directory(ctx.join(root, 'sdk')).exists()) {
@@ -333,10 +330,43 @@ class Session {
     }
     // Start the upstream ModAVDManager backend in headless API mode per API v1:
     // `<exe> --root <root> --no-window`. Never invoke a shell.
+    Map<String, String>? environment;
+    if (isMacOS) {
+      // Only start a validated external Manager. The optional display
+      // pairing is local to this Mac and carries no HTTP credentials.
+      try {
+        final binding = await const MethodChannel(
+          'modavd/owner',
+        ).invokeMapMethod<String, String>('prepare', [root, exe]);
+        if (binding == null || binding['executable'] == null) {
+          throw const Problem.local(ManagerFault.incompleteInstall);
+        }
+        exe = binding['executable']!;
+        environment = {
+          for (final key in [
+            'HOME',
+            'CFFIXED_USER_HOME',
+            'TMPDIR',
+            'LANG',
+            'LC_ALL',
+            'USER',
+            'LOGNAME',
+          ])
+            key: ?Platform.environment[key],
+          'PATH': '/usr/bin:/bin:/usr/sbin:/sbin',
+          'MODAVD_NEXT_DISPLAY': ?binding['display'],
+          'MODAVD_NEXT_PEER_MANIFEST': ?binding['peer'],
+        };
+      } on PlatformException {
+        throw const Problem.local(ManagerFault.incompleteInstall);
+      }
+    }
     await Process.start(
       exe,
       ['--root', root, '--no-window'],
       workingDirectory: root,
+      environment: environment,
+      includeParentEnvironment: !isMacOS,
       mode: ProcessStartMode.detached,
       runInShell: false,
     );
@@ -370,7 +400,11 @@ class Backend {
   }
 
   Uri _uri(String route, Map<String, dynamic>? query) {
-    if (!RegExp(r'^/[a-zA-Z0-9_/-]+$').hasMatch(route)) {
+    // Dots are only valid inside an exact Android package segment.
+    if (!RegExp(r'^/[a-zA-Z0-9_/-]+$').hasMatch(route) &&
+        !RegExp(
+          r'^/instances/[0-9]+/install-new/[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+$',
+        ).hasMatch(route)) {
       throw const Problem.local(ManagerFault.routeUnsupported);
     }
     return Uri(
@@ -505,13 +539,13 @@ class Backend {
   }
 
   /// A bounded, cancellable PNG for the visible tile. No arbitrary URLs or ADB.
-  Future<Uint8List> thumbnail(int index, Future<void> canceled) async =>
+  Future<Uint8List> thumbnail(int index, Future<void>? canceled) async =>
       (await galleryFrame(index, canceled)).png ??
       (throw const Problem.local(ManagerFault.frameUnchanged));
 
   Future<PreviewFrame> galleryFrame(
     int index,
-    Future<void> canceled, {
+    Future<void>? canceled, {
     String? after,
   }) async {
     if (index < 0) throw const Problem.local(ManagerFault.invalidInstanceId);
@@ -525,7 +559,9 @@ class Backend {
           '/instances/$index/screenshot',
           after == null ? null : {'after': after},
         ),
-        abortTrigger: Future.any([canceled, timeout.future]),
+        abortTrigger: canceled == null
+            ? timeout.future
+            : Future.any([canceled, timeout.future]),
       );
       req.headers['Accept'] = 'image/png';
       final res = await _send(req);

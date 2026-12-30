@@ -10,11 +10,17 @@ import '../l10n/generated/app_localizations.dart';
 /// Pure presentation of typed session/instance state. Unknown server fields,
 /// user data and remote diagnostics are not translation keys.
 extension ManagerText on AppLocalizations {
-  String get managerExecutable =>
-      Platform.isWindows ? 'ModAVD.exe' : 'modavd-gui';
+  String get managerExecutable => Platform.isWindows
+      ? 'ModAVD.exe'
+      : Platform.isMacOS
+      ? 'ModAVD'
+      : 'modavd-gui';
 
-  String get installExamplePath =>
-      Platform.isWindows ? r'D:\ModAVD' : '/opt/ModAVD';
+  String get installExamplePath => Platform.isWindows
+      ? r'D:\ModAVD'
+      : Platform.isMacOS
+      ? '/Volumes/Data/ModAVD'
+      : '/opt/ModAVD';
 
   String get packageEntryOnlyText => packageEntryOnly(managerExecutable);
 

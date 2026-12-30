@@ -4,12 +4,13 @@
 
 <!-- AGENTS.md and AGENTS.en.md mirror each other section by section: update both in the same PR. -->
 
-This repository is the standalone Flutter desktop frontend (Windows and Linux) for ModAVD. It contains no Go backend code; all backend operations communicate with an upstream [ModAVDManager](https://github.com/ModAVD/ModAVDManager) over the standardized local HTTP API v1 (`GET /api/info` `api_version == 1`).
+This repository is the standalone Flutter desktop frontend (Windows, Linux and a local Apple Silicon preview) for ModAVD. It contains no Go backend code; all backend operations communicate with an upstream [ModAVDManager](https://github.com/ModAVD/ModAVDManager) over the standardized local HTTP API v1 (`GET /api/info` `api_version == 1`).
 
 ## Layout
 
-- `ui/flutter/`: Flutter desktop app source (Dart + Windows/Linux native runners) and tests. See `ui/flutter/AGENTS.md` for frontend conventions.
+- `ui/flutter/`: Flutter desktop app source (Dart + Windows/Linux/macOS native runners) and tests. See `ui/flutter/AGENTS.md` for frontend conventions.
 - `build-flutterui.ps1`: Standalone Windows x64 build script (outputs `out\flutterui\`).
+- `scripts/macos/build.py` builds the local Apple Silicon preview. See the [macOS guide](docs/macos-flutter.en.md).
 - `build.sh`: Standalone Linux x64 build script (outputs `out/flutter-linux-x64/`).
 - `scripts/install-desktop.sh` and `scripts/test_install_desktop.py`: Linux desktop launcher installer and test.
 

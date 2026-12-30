@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:fluent_ui/fluent_ui.dart';
 
+import 'backend.dart' show Backend;
 import 'brand.dart';
 import 'domain/instance_state.dart';
 import 'domain/instance_target.dart';
@@ -136,7 +137,7 @@ class _InstanceTileState extends State<_InstanceTile>
   String? _frame;
   Timer? _timer;
   int _failures = 0;
-  Completer<void>? _cancel;
+  Completer<void>? _cancel, _manualCancel;
   _PreviewState _state = _PreviewState.waiting;
   final _menu = FlyoutController();
   bool _routeCurrent = true;
@@ -202,6 +203,9 @@ class _InstanceTileState extends State<_InstanceTile>
   }
 
   void _pauseFrames() {
+    _manualCancel?.complete();
+    _manualCancel = null;
+    _captureBusy = false;
     _timer?.cancel();
     _timer = null;
     if (_cancel case final pending? when !pending.isCompleted) {
@@ -244,6 +248,8 @@ class _InstanceTileState extends State<_InstanceTile>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _resumeFrames();
+    } else if (_captureBusy && !widget.manager.viewSuspended.value) {
+      setState(_pauseFrames);
     } else {
       _pauseFrames();
     }
@@ -299,7 +305,6 @@ class _InstanceTileState extends State<_InstanceTile>
     _frame = null;
     _failures = 0;
     _manual = false;
-    _captureBusy = false;
     _captureError = null;
     _missingRuntime = false;
   }
@@ -445,10 +450,12 @@ class _InstanceTileState extends State<_InstanceTile>
           _manual);
   Future<void> _captureOnce() async {
     if (!_canCapture || _captureBusy) return;
+    final cancel = _manualCancel = Completer<void>();
     final target = InstanceTarget.capture(widget.session, widget.item);
     final revision = widget.revision;
     bool current() =>
         mounted &&
+        !cancel.isCompleted &&
         widget.revision == revision &&
         target.matches(
           widget.manager.sessionKey,
@@ -460,8 +467,9 @@ class _InstanceTileState extends State<_InstanceTile>
       _captureError = null;
     });
     try {
-      final pixels = await widget.manager.captureManually(
-        widget.item['index'] as int,
+      final pixels = await runZoned(
+        () => widget.manager.captureManually(widget.item['index'] as int),
+        zoneValues: {Backend.pageReadCancellation: cancel.future},
       );
       if (current() && _canCapture) {
         if (widget.manager.viewSuspended.value) {
@@ -479,6 +487,7 @@ class _InstanceTileState extends State<_InstanceTile>
         }
       }
     } finally {
+      if (identical(_manualCancel, cancel)) _manualCancel = null;
       if (mounted && current()) {
         if (widget.manager.viewSuspended.value) {
           _captureBusy = false;
@@ -677,6 +686,8 @@ class _InstanceTileState extends State<_InstanceTile>
                   Flexible(
                     child: Text(
                       message,
+                      maxLines: _canCapture ? 2 : null,
+                      overflow: _canCapture ? TextOverflow.ellipsis : null,
                       textAlign: TextAlign.center,
                       style: TextStyle(color: secondary, fontSize: 12),
                     ),
@@ -715,10 +726,14 @@ class _InstanceTileState extends State<_InstanceTile>
                     children: [
                       const WindowsIcon(WindowsIcons.tablet, size: 13),
                       const SizedBox(width: 8),
-                      Text(
-                        _captureBusy
-                            ? context.strings.capturing
-                            : context.strings.manualScreenshot,
+                      Flexible(
+                        child: Text(
+                          _captureBusy
+                              ? context.strings.capturing
+                              : context.strings.manualScreenshot,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ],
                   ),
