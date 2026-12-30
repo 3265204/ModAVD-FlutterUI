@@ -63,8 +63,8 @@ modavd [--root <目录>] [--json] [--quiet] [--verbose] <命令> [参数]
 | `list` | 全部实例和状态 |
 | `usage [--json]` | 按实际占用列出根目录里的实例、程序和组件、下载和缓存、日志及其他文件，并显示所在磁盘的剩余空间。也可以在管理器「设置 → 通用 → 存储」点「查看用量」 |
 | `info <i>` / `status <i>` | 一台实例的详细信息 / 状态 |
-| `create [--index N] [--title T] [--memory 6G] [--cpu N] [--data-gb auto\|N] [--fps F] [--resolution 1080\|720] [--dpi auto\|N] [--orientation landscape\|portrait] [--no-bridge] [--engine next] [--timeout 1200]`、`create --resume N` | 新建（数据盘默认自动扩盘，见下），并在后台无头开机一次把初始化做完再关机（见下）。Windows 上新建只支持 Android 17（新引擎，自带 Google Play），`--engine classic` 是用法错误，已有的 Android 14 实例照常能用；其他宿主新建仍是经典实例。经典实例默认带 arm64 执行桥（`--no-bridge` 表示不装），不带 Google Play 商店，要用再运行 `playstore <i> install`。`--resume N` 重做新建失败的那台的初始化 |
-| `set <i> [--title T] [--memory M] [--cpu N] [--fps F] [--resolution 1080\|720] [--dpi auto\|N] [--orientation landscape\|portrait] [--data-gb auto\|N] [--diagnostics on\|off] [--sound always\|window\|off] [--app-keepalive on\|off] [--boss-key 组合\|none]` | 修改；诊断模式和老板键立即生效，其余设置下次开机生效。`--data-gb auto` 改成自动扩盘，`--data-gb N` 改成指定大小（见下）；大小只能改大，游戏数据不动：模拟器（0.36 起）开机时扩磁盘镜像，开机后在线扩文件系统。0.36 之前按 16 GB 及以下建的盘只能扩到下一个备份组之前（16 GB 约到 30 GB）。`--sound` 设这台的声音，下次开机起生效：`always`（一直开启，老的 `on` 也是它）带窗口和无头都有声音；`window`（只在带窗口时开启）无头开机（AUTO-MAS、脚本）不带声卡；默认 `off`（不开启）不带声卡；有声卡时会多占一些 CPU。记在 `mas-avd.json` 的 `instances.<i>.sound`（`always` / `window` / `off`；老版本写的 `true` 当 `always`，`false` 当 `off`）。`--boss-key` 是这台的老板键（见「管理器 ModAVD.exe」一节），比如 `Ctrl+Alt+Shift+1`，`none` 是不要，只有 Windows。 |
+| `create [--index N] [--title T] [--memory 6G] [--cpu N] [--data-gb auto\|N] [--fps F] [--resolution 1080\|720\|WxH] [--dpi auto\|N] [--orientation landscape\|portrait] [--no-bridge] [--engine next] [--timeout 1200]`、`create --resume N` | 新建（数据盘默认自动扩盘，见下），并在后台无头开机一次把初始化做完再关机（见下）。Windows 上新建只支持 Android 17（新引擎，自带 Google Play），`--engine classic` 是用法错误，已有的 Android 14 实例照常能用；其他宿主新建仍是经典实例。经典实例默认带 arm64 执行桥（`--no-bridge` 表示不装），不带 Google Play 商店，要用再运行 `playstore <i> install`。`--resume N` 重做新建失败的那台的初始化 |
+| `set <i> [--title T] [--memory M] [--cpu N] [--fps F] [--resolution 1080\|720\|WxH] [--dpi auto\|N] [--orientation landscape\|portrait] [--data-gb auto\|N] [--diagnostics on\|off] [--sound always\|window\|off] [--app-keepalive on\|off] [--boss-key 组合\|none]` | 修改；诊断模式和老板键立即生效，其余设置下次开机生效。`--data-gb auto` 改成自动扩盘，`--data-gb N` 改成指定大小（见下）；大小只能改大，游戏数据不动：模拟器（0.36 起）开机时扩磁盘镜像，开机后在线扩文件系统。0.36 之前按 16 GB 及以下建的盘只能扩到下一个备份组之前（16 GB 约到 30 GB）。`--sound` 设这台的声音，下次开机起生效：`always`（一直开启，老的 `on` 也是它）带窗口和无头都有声音；`window`（只在带窗口时开启）无头开机（AUTO-MAS、脚本）不带声卡；默认 `off`（不开启）不带声卡；有声卡时会多占一些 CPU。记在 `mas-avd.json` 的 `instances.<i>.sound`（`always` / `window` / `off`；老版本写的 `true` 当 `always`，`false` 当 `off`）。`--boss-key` 是这台的老板键（见「管理器 ModAVD.exe」一节），比如 `Ctrl+Alt+Shift+1`，`none` 是不要，只有 Windows。 |
 | `proxy <i> [on\|off\|test] [--server URL\|auto \| --clear] [--add 包名] [--remove 包名] [--apps 包名]` | 按应用走代理：名单里的应用走代理，其余直连（见下） |
 | `delete <i> --yes` | 删除已关机的实例，连同游戏数据 |
 | `clone <i> [--title T]` | 把已关机的实例整份复制成一台新实例（游戏、登录状态、设置都带上）：新实例用最大编号之后的第一个空编号（后面没有了才用前面的空位）和它的端口，其余设置照源实例；数据盘整份复制，两台互不影响，可用空间不够时报错（`precheck_failed`）、什么都不复制；失败或取消时复制到一半的会删掉。两台的安卓设备标识（Android ID、GSF ID）相同 |
@@ -323,9 +323,15 @@ Apple Silicon macOS 的下载与导入使用 Android 15 Google Play `arm64-v8a` 
   - 链接器只认镜像里的那一版转译层（ndk_translation 0.2.3）；对不上时一个字节都不改，logcat 里标签 `modavd_chain` 的 `install:` 行写原因；生效时同一个标签下有游戏进程的 `enable:` 行。要实例带执行桥（默认带），没装时的警告和上面一样。
 - `gfx_watchdog_patch`、`ndk_table_patch`、`bake_lib_patches` 只对 x86_64 实例起作用，新引擎只用其中的 `ndk_table_patch`；除了它们和 `bridge_games`、`ndk_fast_sigsegv`、`ndk_direct_chain`、`captive_portal_https_url`，都只在 Windows 上起作用。`mas-avd.json` 不变：管理器自己维护的状态，以及界面和 `modavd set` 能改的设置还在那里。
 
-分辨率只有两档：1080p 为 1920×1080 / DPI 280，720p 为 1280×720 / DPI 240。新建默认 1080p，720p 更省资源。管理器的新建和实例设置、CLI `--resolution 1080|720`、MCP `resolution` 使用同一套档位。已有实例按宽高识别：横屏或竖屏的 1920×1080 保持 1080p，其余配置及缺字段的旧配置保持 720p。换档联动宽、高和默认 DPI，保留方向，下次冷启动生效；不使用运行时 `wm size` 或 `wm density`。自动化工具里的分辨率也要跟着改。
+新建默认 1080p（1920×1080），也可选更省资源的 720p（1280×720）。后端声明支持 `custom_resolution` 时，Flutter 界面才显示自定义选项。
 
-在管理器的「显示」一行切换分辨率时，DPI 会改成该档的默认值。你也可以再选 160 / 240 / 280 / 320 / 400 / 480。CLI `--dpi` 和 MCP `dpi` 也接受这些数值，且单独修改分辨率时保留原有的 DPI 设置。`--dpi auto` 恢复跟随分辨率。方向默认横屏，可以改成竖屏（`--orientation portrait`）：画布仍是横的，config.ini 的 `hw.initialOrientation` 设为 portrait，开机后安卓转到竖屏。两项都下次开机生效。
+在新建或实例设置的「分辨率」中选「自定义」，也可运行 `modavd create --resolution 1600x900` 或 `modavd set 0 --resolution 1600x900`。宽高均为 160 到 4096 的偶数，宽度不小于高度。竖屏请改方向。自动 DPI 在短边不超过 720 像素时为 240，超过时为 280。
+
+修改在下次冷启动生效。单独改 DPI 或方向会保留分辨率。已有实例的有效宽高会保留，包括旧的纵向画布。宽高缺失或无效时沿用 720p 回退规则。换回旧管理器前，可运行 `modavd set 0 --resolution 1080 --dpi auto` 恢复预设。
+
+`create_instance` 和 `update_instance` 可传 `resolution`（1080 或 720），或同时传 `width` 和 `height`，两种写法互斥。例如用 `{"index":0,"width":1600,"height":900,"orientation":"portrait"}` 设置自定义宽高，下次启动时转为竖屏。
+
+如需固定 DPI，可选 160 / 240 / 280 / 320 / 400 / 480。CLI `--dpi` 和 MCP `dpi` 也接受这些数值，且单独修改分辨率时保留原有的 DPI 设置。`--dpi auto` 恢复跟随分辨率。方向默认横屏，可以改成竖屏（`--orientation portrait`）：画布仍是横的，config.ini 的 `hw.initialOrientation` 设为 portrait，开机后安卓转到竖屏。两项都下次开机生效。
 
 AUTO-MAS 当前优先调用包内 CLI，这条启动路径保持所选档位。没有可用 CLI 的旧根目录会回退到固定 720p 的 Python 启动路径，使用 1080p 前须更新包内 CLI。AUTO-MAS 的旧新建和显示配置表单仍需配套支持两档；可先在 ModAVD 管理器里设置。
 

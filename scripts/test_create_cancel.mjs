@@ -1497,3 +1497,14 @@ test('create cards show only their own countdown and weighted bar, then hold at 
   assert.equal(a.progFill.style.width, '95.0%');
   assert.equal(a.lfill.style.width, '95.0%');
 });
+
+test('custom resolution sends both edges and keeps the density automatic', async () => {
+  const h = await settingsHarness({ config: { resolution: 0, width: 1600, height: 900, dpi: 280 } });
+  assert.equal(h.control('s-width').value, '1600');
+  h.select('s-height', 901);
+  await h.submit();
+  assert.equal(h.requests.length, 0);
+  h.select('s-height', 950);
+  await h.submit();
+  assert.deepEqual(h.requests, [{ method: 'PATCH', path: '/api/instances/3', body: { width: 1600, height: 950 } }]);
+});
