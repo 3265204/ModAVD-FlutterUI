@@ -5,6 +5,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:modavd_fluent/backend.dart';
 import 'package:modavd_fluent/domain/manager_update.dart';
+import 'package:modavd_fluent/features/updates/flutterui_release.dart';
 import 'package:modavd_fluent/features/updates/update_flow.dart';
 import 'package:modavd_fluent/features/updates/update_panel.dart';
 import 'package:modavd_fluent/main.dart';
@@ -55,6 +56,7 @@ class _Transport extends Backend {
     reads.add(route);
     return switch (route) {
       '/update' => status,
+      '/boot-count' => {'enabled': true},
       '/instances' => {'instances': instances},
       _ => throw StateError(route),
     };
@@ -235,86 +237,47 @@ void main() {
   );
 
   test(
-    'Linux requires the reviewed archive even if the tag stays the same',
+    'release channel and network settings submit standalone API v1 payloads',
     () async {
       api.status = {
         ...candidate(canInstall: true),
-        'linux_package': true,
-        'package_id': 'digest1',
+        'channel': 'stable',
+        'proxy': '',
+        'github_mirror': '',
       };
-      await expectLater(
-        flow.review(packageId: 'digest0'),
-        throwsA(isA<UpdateReviewExpired>()),
+      api.settingsReply = {...api.status, 'channel': 'beta'};
+      final chReply = await flow.selectReleaseChannel(ReleaseChannel.beta);
+      expect(chReply?.confirmed, isTrue);
+      expect(chReply?.status.releaseChannel, ReleaseChannel.beta);
+      expect(api.commands.last.route, '/update/settings');
+      expect(api.commands.last.body, {'channel': 'beta'});
+
+      api.settingsReply = {...api.status, 'proxy': 'http://127.0.0.1:7890'};
+      final proxyReply = await flow.saveNetworkSetting(
+        'proxy',
+        'http://127.0.0.1:7890',
       );
-      final review = (await flow.review(packageId: 'digest1'))!;
-      api.status = {...api.status, 'package_id': 'digest2'};
-      await expectLater(review.confirm(), throwsA(isA<UpdateReviewExpired>()));
-      expect(api.commands, isEmpty);
-      final accepted = (await flow.review(packageId: 'digest2'))!;
-      await accepted.confirm();
-      expect(api.commands.single.body, {
-        'confirmed': [1, 3],
-        'package_id': 'digest2',
-      });
+      expect(proxyReply?.confirmed, isTrue);
+      expect(proxyReply?.status.proxy, 'http://127.0.0.1:7890');
+      expect(api.commands.last.body, {'proxy': 'http://127.0.0.1:7890'});
     },
   );
 
-  testWidgets(
-    'Linux settings checks GitHub and installs the selected package without Windows credentials',
-    (t) async {
-      const packageId = 'v0.62.0@o0wRLuuNGnJ7XNrDKsgGCk14tKPQjrfkmGYODt4axeA';
-      api.instances = [];
-      api.status = {
-        ...candidate(canInstall: true),
-        'linux_package': true,
-        'update_available': false,
-      };
-      final manager = _Manager(api);
-      addTearDown(manager.dispose);
-      t.view.devicePixelRatio = 1;
-      t.view.physicalSize = const Size(1060, 1050);
-      addTearDown(t.view.resetDevicePixelRatio);
-      addTearDown(t.view.resetPhysicalSize);
-      await t.pumpWidget(Launcher(manager: manager));
-      await t.pumpAndSettle();
-      final shell = t.state<ShellState>(find.byType(Shell));
-      shell.go(5);
-      await t.pumpAndSettle();
-      final strings = shell.strings;
-      expect(find.text(strings.linuxPackageHint), findsOneWidget);
-      expect(find.text(strings.downloadCredential), findsNothing);
-      expect(find.text(strings.updateSource), findsNothing);
-      api.status = {
-        ...api.status,
-        'update_available': true,
-        'package_id': packageId,
-      };
-      await t.ensureVisible(find.text(strings.checkUpdates));
-      await t.tap(find.text(strings.checkUpdates));
-      await t.pumpAndSettle();
-      await t.ensureVisible(find.text(strings.downloadInstall));
-      await t.tap(find.text(strings.downloadInstall));
-      // The running job keeps the indeterminate progress bar animating.
-      await t.pump();
-      await t.pump(const Duration(milliseconds: 300));
-      expect(
-        t
-            .widget<UpdateSettingsPanel>(find.byType(UpdateSettingsPanel))
-            .job
-            ?.kind,
-        'update',
-      );
-      expect(api.commands.map((c) => c.route), [
-        '/update/check',
-        '/update/apply',
-      ]);
-      expect(api.commands.last.body, {
-        'package_id': packageId,
-        'confirmed': [],
-      });
-      await t.pumpWidget(const SizedBox.shrink());
-    },
-  );
+  test('FlutterUiUpdater compares versions and filters release tags', () {
+    expect(FlutterUiUpdater.compareVersions('1.1.0', '1.0.0'), greaterThan(0));
+    expect(FlutterUiUpdater.compareVersions('1.0.0', '1.0.0-preview.1'), greaterThan(0));
+    expect(FlutterUiUpdater.compareVersions('1.0.0', '1.0.0'), 0);
+    expect(FlutterUiUpdater.compareVersions('0.9.0', '1.0.0'), lessThan(0));
+
+    final picked = FlutterUiUpdater.pickLatest([
+      {'tag_name': 'package-linux-x64-v0.61.2', 'draft': false, 'prerelease': true},
+      {'tag_name': 'v1.0.0-flutterui.1', 'draft': false, 'prerelease': true, 'html_url': 'https://github.com/ModAVD/ModAVD-FlutterUI/releases/tag/v1.0.0-flutterui.1'},
+      {'tag_name': 'v1.2.0', 'draft': false, 'prerelease': false, 'html_url': 'https://github.com/ModAVD/ModAVD-FlutterUI/releases/tag/v1.2.0'},
+      {'tag_name': 'v9.0.0', 'draft': true, 'prerelease': false},
+    ]);
+    expect(picked?.tag, 'v1.2.0');
+    expect(picked?.version, '1.2.0');
+  });
 
   testWidgets(
     'Launcher settings stays check-only; a delayed check cannot replace a newer event',
@@ -336,7 +299,10 @@ void main() {
       expect(find.text(strings.downloadInstall), findsNothing);
       final answer = Completer<Json>();
       api.pendingCheck = answer.future;
-      final check = find.text(strings.checkUpdates);
+      final check = find.descendant(
+        of: find.byType(UpdateSettingsPanel),
+        matching: find.text(strings.checkUpdates),
+      );
       await t.ensureVisible(check);
       await t.tap(check);
       await t.pump();

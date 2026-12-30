@@ -1068,7 +1068,7 @@
   "installPlay": "Install Play Store",
   "removePlay": "Remove Play Store",
   "importGame": "Import game",
-  "managerUpdate": "Update manager",
+  "managerUpdate": "ModAVD package update",
   "android17Image": "Android 17 system image",
   "chooseSingleApk": "Select one APK file.",
   "apkQueued": "APK installation is queued.",
@@ -1395,5 +1395,69 @@
   "stageShutdown": "Setup complete. Shutting down the emulator",
   "showWindowFps": "Show Android FPS",
   "showWindowFpsLinuxHint": "The top-left counter measures the Android display stream. Compatible Linux windows update as soon as you save.",
-  "showWindowFpsHint": "Shows the actual Android frame rate in the top-left corner of the emulator window. Takes effect the next time the window opens."
+  "showWindowFpsHint": "Shows the actual Android frame rate in the top-left corner of the emulator window. Takes effect the next time the window opens.",
+  "flutterUiClient": "ModAVD FlutterUI",
+  "flutterUiVersion": "FlutterUI client v{version}",
+  "@flutterUiVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "flutterUiUpdateHint": "Independent frontend client. Check GitHub Releases for FlutterUI updates.",
+  "flutterUiUpdateAvailable": "New FlutterUI release available: {tag}",
+  "@flutterUiUpdateAvailable": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "flutterUiUpToDate": "FlutterUI is up to date.",
+  "openDownloadPage": "Open download page",
+  "updateReleaseChannel": "Release channel",
+  "updateReleaseChannelHint": "Switch between stable releases and early preview builds.",
+  "releaseChannelStable": "Stable",
+  "releaseChannelBeta": "Preview",
+  "updateProxy": "Update proxy",
+  "updateProxyHint": "Optional proxy URL for ModAVD updates. Leave empty to use automatic detection.",
+  "githubMirror": "GitHub mirror",
+  "githubMirrorHint": "Optional GitHub mirror URL for ModAVD updates. Leave empty for automatic selection.",
+  "restoreAutomatic": "Restore automatic",
+  "usageStatistics": "Usage statistics",
+  "usageStatisticsHint": "Report anonymous boot counts to help improve ModAVD compatibility.",
+  "hostGpu": "Host GPU",
+  "nextTranslator": "ARM translator",
+  "frameGeneration": "Frame generation (experimental)",
+  "frameMultiplier": "Frame multiplier",
+  "superResolution": "Super resolution (experimental)",
+  "frameGenerationComponents": "Frame generation runtimes (experimental)",
+  "uninstall": "Uninstall",
+  "removed": "Removed",
+  "frameGenLicenseTitle": "{name} license",
+  "@frameGenLicenseTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "acceptAndDownload": "Accept and download",
+  "removeFrameGenTitle": "Uninstall {name}",
+  "@removeFrameGenTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFrameGenWarning": "Remove the downloaded {name} runtime files? Close any emulator window using it first.",
+  "@removeFrameGenWarning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

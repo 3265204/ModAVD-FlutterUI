@@ -58,6 +58,7 @@ import 'features/instances/gallery_controls.dart';
 import 'tiles.dart';
 import 'features/connection/connection_page.dart';
 import 'domain/manager_update.dart';
+import 'features/updates/flutterui_release.dart';
 import 'features/updates/update_flow.dart';
 import 'features/updates/update_panel.dart';
 import 'features/licenses/manager_licenses.dart';
@@ -839,6 +840,8 @@ class ShellState extends State<Shell>
   InstanceFilter group = InstanceFilter.all;
   DeviceTab detailTab = DeviceTab.overview;
   String message = '', error = '';
+  FlutterUiRelease? _flutterUiLatest;
+  String _flutterUiCheckError = '';
   bool recheck = false;
   Timer? notifier;
   final cache = <String, Future<Json>>{};

@@ -589,6 +589,15 @@ void HandleFrameCall(FlMethodChannel* /*channel*/,
     fl_method_call_respond_success(call, result, nullptr);
     return;
   }
+  if (std::strcmp(method, "openFlutterUiReleases") == 0) {
+    g_autoptr(GError) err = nullptr;
+    const gboolean ok = gtk_show_uri_on_window(
+        g_window, "https://github.com/ModAVD/ModAVD-FlutterUI/releases",
+        GDK_CURRENT_TIME, &err);
+    g_autoptr(FlValue) result = fl_value_new_bool(ok);
+    fl_method_call_respond_success(call, result, nullptr);
+    return;
+  }
   if (std::strcmp(method, "close") == 0 && g_window) {
     gtk_window_close(g_window);
     fl_method_call_respond_success(call, nullptr, nullptr);

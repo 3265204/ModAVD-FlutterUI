@@ -23,12 +23,92 @@ extension UpdateSettings on ShellState {
         final reply = await flow.select(channel);
         return (reply?.status, reply?.confirmed ?? false);
       }),
+      onReleaseChannel: (channel) => _updateSettingsAction((flow) async {
+        final reply = await flow.selectReleaseChannel(channel);
+        return (reply?.status, reply?.confirmed ?? false);
+      }),
+      onNetworkSetting: _editUpdateNetworkSetting,
       onCredential: _editManagerCredential,
-      onInstall: () => _reviewManagerUpdate(status.packageId),
+      onInstall: _reviewManagerUpdate,
       onHomepage: m.root['homepage_supported'] == true
           ? () => mutate('/open', body: {'what': 'homepage'})
           : null,
     );
+  }
+
+  Widget _flutterUiUpdateSection() {
+    final release = _flutterUiLatest;
+    final hasUpdate =
+        release != null &&
+        FlutterUiUpdater.compareVersions(
+              release.version,
+              ModAvdBrand.version,
+            ) >
+            0;
+    final subtitle = _flutterUiCheckError.isNotEmpty
+        ? _flutterUiCheckError
+        : busy.contains('flutterui-update-check')
+        ? strings.checking
+        : release == null
+        ? strings.flutterUiUpdateHint
+        : hasUpdate
+        ? strings.flutterUiUpdateAvailable(release.tag)
+        : strings.flutterUiUpToDate;
+    return line(
+      FluentIcons.app_icon_default,
+      strings.flutterUiVersion(ModAvdBrand.version),
+      subtitle,
+      action: Wrap(
+        spacing: 8,
+        children: [
+          if (hasUpdate)
+            button(
+              strings.openDownloadPage,
+              _openFlutterUiReleases,
+              primary: true,
+            ),
+          button(
+            strings.checkUpdates,
+            busy.contains('flutterui-update-check')
+                ? null
+                : _checkFlutterUiUpdate,
+            busy: busy.contains('flutterui-update-check'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _checkFlutterUiUpdate() async {
+    await run(() async {
+      redraw(() => _flutterUiCheckError = '');
+      try {
+        final latest = await FlutterUiUpdater.checkLatest();
+        if (!mounted) return;
+        redraw(() => _flutterUiLatest = latest);
+      } catch (e) {
+        if (!mounted) return;
+        redraw(() => _flutterUiCheckError = strings.errorText(e));
+      }
+    }, key: 'flutterui-update-check');
+  }
+
+  Future<void> _openFlutterUiReleases() async {
+    try {
+      if (await ShellState.frame.invokeMethod<bool>('openFlutterUiReleases') ==
+          true) {
+        return;
+      }
+    } catch (_) {
+      // Fall back to showing the release URL dialog.
+    }
+    if (mounted) {
+      await inspect(
+        strings.flutterUiClient,
+        FlutterUiUpdater.releasesPageUrl,
+        raw: true,
+      );
+    }
   }
 
   UpdateFlow _updateFlowForPage() {
@@ -58,6 +138,23 @@ extension UpdateSettings on ShellState {
     }, key: key);
   }
 
+  Future<void> _editUpdateNetworkSetting(String field, String current) async {
+    final flow = _updateFlowForPage();
+    if (!flow.current) return;
+    final isProxy = field == 'proxy';
+    final value = await editUpdateTextSetting(
+      context,
+      title: isProxy ? strings.updateProxy : strings.githubMirror,
+      hint: isProxy ? strings.updateProxyHint : strings.githubMirrorHint,
+      current: current,
+    );
+    if (value == null || !flow.current) return;
+    await _updateSettingsAction((owner) async {
+      final result = await owner.saveNetworkSetting(field, value);
+      return (result?.status, result?.confirmed ?? false);
+    }, flow: flow);
+  }
+
   Future<void> _editManagerCredential(
     UpdateCredential credential,
     bool hasSaved,
@@ -76,11 +173,11 @@ extension UpdateSettings on ShellState {
     }, flow: flow);
   }
 
-  Future<void> _reviewManagerUpdate(String packageId) async {
+  Future<void> _reviewManagerUpdate() async {
     final flow = _updateFlowForPage();
     await run(() async {
       try {
-        final review = await flow.review(packageId: packageId);
+        final review = await flow.review();
         if (review == null || !review.current) return;
         final active = review.instances;
         if (active.isNotEmpty) {

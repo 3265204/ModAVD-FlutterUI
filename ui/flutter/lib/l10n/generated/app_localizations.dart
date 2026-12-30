@@ -3541,7 +3541,7 @@ abstract class AppLocalizations {
   /// No description provided for @managerUpdate.
   ///
   /// In en, this message translates to:
-  /// **'Update manager'**
+  /// **'ModAVD package update'**
   String get managerUpdate;
 
   /// No description provided for @android17Image.
@@ -4665,6 +4665,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shows the actual Android frame rate in the top-left corner of the emulator window. Takes effect the next time the window opens.'**
   String get showWindowFpsHint;
+
+  /// No description provided for @flutterUiClient.
+  ///
+  /// In en, this message translates to:
+  /// **'ModAVD FlutterUI'**
+  String get flutterUiClient;
+
+  /// No description provided for @flutterUiVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'FlutterUI client v{version}'**
+  String flutterUiVersion(String version);
+
+  /// No description provided for @flutterUiUpdateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent frontend client. Check GitHub Releases for FlutterUI updates.'**
+  String get flutterUiUpdateHint;
+
+  /// No description provided for @flutterUiUpdateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'New FlutterUI release available: {tag}'**
+  String flutterUiUpdateAvailable(String tag);
+
+  /// No description provided for @flutterUiUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'FlutterUI is up to date.'**
+  String get flutterUiUpToDate;
+
+  /// No description provided for @openDownloadPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open download page'**
+  String get openDownloadPage;
+
+  /// No description provided for @updateReleaseChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Release channel'**
+  String get updateReleaseChannel;
+
+  /// No description provided for @updateReleaseChannelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch between stable releases and early preview builds.'**
+  String get updateReleaseChannelHint;
+
+  /// No description provided for @releaseChannelStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Stable'**
+  String get releaseChannelStable;
+
+  /// No description provided for @releaseChannelBeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get releaseChannelBeta;
+
+  /// No description provided for @updateProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Update proxy'**
+  String get updateProxy;
+
+  /// No description provided for @updateProxyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional proxy URL for ModAVD updates. Leave empty to use automatic detection.'**
+  String get updateProxyHint;
+
+  /// No description provided for @githubMirror.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub mirror'**
+  String get githubMirror;
+
+  /// No description provided for @githubMirrorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional GitHub mirror URL for ModAVD updates. Leave empty for automatic selection.'**
+  String get githubMirrorHint;
+
+  /// No description provided for @restoreAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore automatic'**
+  String get restoreAutomatic;
+
+  /// No description provided for @usageStatistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage statistics'**
+  String get usageStatistics;
+
+  /// No description provided for @usageStatisticsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Report anonymous boot counts to help improve ModAVD compatibility.'**
+  String get usageStatisticsHint;
+
+  /// No description provided for @hostGpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Host GPU'**
+  String get hostGpu;
+
+  /// No description provided for @nextTranslator.
+  ///
+  /// In en, this message translates to:
+  /// **'ARM translator'**
+  String get nextTranslator;
+
+  /// No description provided for @frameGeneration.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame generation (experimental)'**
+  String get frameGeneration;
+
+  /// No description provided for @frameMultiplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame multiplier'**
+  String get frameMultiplier;
+
+  /// No description provided for @superResolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Super resolution (experimental)'**
+  String get superResolution;
+
+  /// No description provided for @frameGenerationComponents.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame generation runtimes (experimental)'**
+  String get frameGenerationComponents;
+
+  /// No description provided for @uninstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstall'**
+  String get uninstall;
+
+  /// No description provided for @removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get removed;
+
+  /// No description provided for @frameGenLicenseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} license'**
+  String frameGenLicenseTitle(String name);
+
+  /// No description provided for @removeFrameGenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstall {name}'**
+  String removeFrameGenTitle(String name);
+
+  /// No description provided for @removeFrameGenWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the downloaded {name} runtime files? Close any emulator window using it first.'**
+  String removeFrameGenWarning(String name);
 }
 
 class _AppLocalizationsDelegate

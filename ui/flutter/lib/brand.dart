@@ -546,7 +546,10 @@ extension ModAvdTokensContext on BuildContext {
 // Pinned ModAVDManager accent tokens: internal/ui/web/app.css at 15edab08.
 // Bring across only accents; the WinUI-style canvas deliberately stays neutral.
 abstract final class ModAvdBrand {
-  static const version = '0.1.29';
+  static const version = String.fromEnvironment(
+    'FLUTTERUI_VERSION',
+    defaultValue: '1.0.0',
+  );
   static const coral = Color(0xfff07060);
   static const lightInk = Color(0xffb2402e);
   static const darkInk = Color(0xfff58a7b);

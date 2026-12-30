@@ -161,6 +161,7 @@ extension ManagerText on AppLocalizations {
     'install' => installApk,
     'create' => createInstance,
     'components' => downloadComponents,
+    'framegen-fetch' => downloadComponents,
     'ksu-import' => prepareKernelSu,
     'playstore-import' => importPlay,
     'collect-info' => exportDiagnostics,
