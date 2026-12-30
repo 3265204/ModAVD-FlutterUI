@@ -203,7 +203,13 @@ jobs:
           retention-days: 7
 
   publish-canary:
-    if: github.repository == 'ModAVD/ModAVD-FlutterUI' && github.ref == 'refs/heads/main'
+    if: >-
+      always() &&
+      github.repository == 'ModAVD/ModAVD-FlutterUI' &&
+      github.ref == 'refs/heads/main' &&
+      needs.version.result == 'success' &&
+      needs.windows.result == 'success' &&
+      needs.linux.result == 'success'
     needs: [version, windows, linux, macos]
     permissions:
       contents: write
@@ -225,18 +231,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VER: ${{ needs.version.outputs.canary_version }}
           SHORT_SHA: ${{ needs.version.outputs.short_sha }}
+          MACOS_RESULT: ${{ needs.macos.result }}
           SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
           TAG="canary"
+          if [[ "$MACOS_RESULT" == "success" ]]; then
+            MACOS_LINE="- macOS Apple Silicon：\`ModAVD-FlutterUI-${VER}-macos-arm64.zip\`（\`ModAVD.app\`）"
+          else
+            MACOS_LINE="- macOS Apple Silicon：本次构建状态为 \`${MACOS_RESULT}\`，未包含在本次产物中（不阻挡 Windows / Linux 发布）"
+          fi
           cat > /tmp/canary-notes.md <<EOF
           ModAVD-FlutterUI 金丝雀构建（\`v${VER}\`，commit \`${SHORT_SHA}\`）。
 
           独立前端客户端，通过标准化 HTTP API v1 连接上游 ModAVDManager：
           - Windows x64：\`ModAVD-FlutterUI-${VER}-win-x64.zip\`（解压后运行 \`ModAVD-FlutterUI.exe\`）
           - Linux x64：\`ModAVD-FlutterUI-${VER}-linux-x64.tar.gz\`（解压后运行 \`./modavd-flutterui\`）
-          - macOS Apple Silicon：\`ModAVD-FlutterUI-${VER}-macos-arm64.zip\`（\`ModAVD.app\`）
+          ${MACOS_LINE}
           - \`SHA256SUMS.txt\` 校验表
           EOF
 

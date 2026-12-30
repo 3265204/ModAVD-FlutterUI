@@ -245,6 +245,11 @@ jobs:
           retention-days: 7
 
   publish:
+    if: >-
+      always() &&
+      needs.meta.result == 'success' &&
+      needs.windows.result == 'success' &&
+      needs.linux.result == 'success'
     needs: [meta, windows, linux, macos]
     permissions:
       contents: write
@@ -261,25 +266,31 @@ jobs:
         run: |
           sha256sum ModAVD-FlutterUI-* | sort -k2 > SHA256SUMS.txt
           cat SHA256SUMS.txt
-      - name: Create GitHub Release
+      - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.meta.outputs.tag }}
           VER: ${{ needs.meta.outputs.version }}
           TITLE: ${{ needs.meta.outputs.title }}
           PRERELEASE: ${{ needs.meta.outputs.prerelease }}
+          MACOS_RESULT: ${{ needs.macos.result }}
           SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
           SHORT_SHA="${SHA:0:7}"
+          if [[ "$MACOS_RESULT" == "success" ]]; then
+            MACOS_LINE="- macOS Apple Silicon：\`ModAVD-FlutterUI-${VER}-macos-arm64.zip\`（\`ModAVD.app\`）"
+          else
+            MACOS_LINE="- macOS Apple Silicon：本次构建状态为 \`${MACOS_RESULT}\`，未包含在本次产物中（不阻挡 Windows / Linux 发布；重试通过后将自动补传）"
+          fi
           cat > /tmp/release-notes.md <<EOF
           由 GitHub Actions 自动构建并发布（\`${TAG}\`，commit \`${SHORT_SHA}\`）。
 
           独立 FlutterUI 客户端，通过标准化 HTTP API v1 连接上游 ModAVDManager：
           - Windows x64：\`ModAVD-FlutterUI-${VER}-win-x64.zip\`（解压后运行 \`ModAVD-FlutterUI.exe\`）
           - Linux x64：\`ModAVD-FlutterUI-${VER}-linux-x64.tar.gz\`（解压后运行 \`./modavd-flutterui\`）
-          - macOS Apple Silicon：\`ModAVD-FlutterUI-${VER}-macos-arm64.zip\`（\`ModAVD.app\`）
+          ${MACOS_LINE}
           - \`SHA256SUMS.txt\` 校验表
           EOF
 
@@ -310,16 +321,21 @@ jobs:
             exit 1
           fi
 
-          extra_flags=()
-          if [[ "$PRERELEASE" == "true" ]]; then
-            extra_flags+=(--prerelease --latest=false)
+          if gh release view "$TAG" --repo "$REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" --repo "$REPOSITORY" --clobber release-assets/*
+            gh release edit "$TAG" --repo "$REPOSITORY" --notes-file /tmp/release-notes.md
           else
-            extra_flags+=(--latest)
+            extra_flags=()
+            if [[ "$PRERELEASE" == "true" ]]; then
+              extra_flags+=(--prerelease --latest=false)
+            else
+              extra_flags+=(--latest)
+            fi
+            gh release create "$TAG" \
+              --repo "$REPOSITORY" \
+              --verify-tag \
+              "${extra_flags[@]}" \
+              --title "$TITLE" \
+              --notes-file /tmp/release-notes.md \
+              release-assets/*
           fi
-          gh release create "$TAG" \
-            --repo "$REPOSITORY" \
-            --verify-tag \
-            "${extra_flags[@]}" \
-            --title "$TITLE" \
-            --notes-file /tmp/release-notes.md \
-            release-assets/*
