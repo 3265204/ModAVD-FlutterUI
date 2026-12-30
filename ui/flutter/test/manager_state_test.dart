@@ -1119,6 +1119,41 @@ void main() {
   );
 
   testWidgets(
+    'macOS sends theme changes to the native title bar without a custom frame',
+    (t) async {
+      final manager = _Session();
+      addTearDown(manager.api.close);
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final dark = <bool>[];
+      messenger.setMockMethodCallHandler(ShellState.frame, (call) async {
+        if (call.method == 'setAppearance') {
+          dark.add((call.arguments as Map)['dark'] as bool);
+        }
+        return false;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(ShellState.frame, null),
+      );
+      await t.pumpWidget(Launcher(manager: manager, customFrame: false));
+      await t.pumpAndSettle();
+      expect(dark, [false]);
+      for (final theme in ['dark', 'light']) {
+        manager.uiPreferences.value = (
+          theme: theme,
+          language: 'en',
+          languageChoice: 'en',
+          systemLanguage: 'en',
+        );
+        await t.pumpAndSettle();
+        expect(dark.last, theme == 'dark');
+      }
+      await t.pumpWidget(const SizedBox.shrink());
+    },
+    skip: !Platform.isMacOS,
+  );
+
+  testWidgets(
     'Next window actions follow display readiness independently of boot',
     (t) async {
       final manager = _Session();

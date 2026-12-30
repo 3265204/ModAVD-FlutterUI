@@ -123,9 +123,10 @@ class BundleTests(unittest.TestCase):
         self.framework.mkdir(parents=True)
 
     def test_version_and_notices(self):
-        for value in ("0.55.0", "0.55.0-beta.5"):
+        for value in ("0.55.0", "0.55.0-beta.5", "0.55.0-preview", "0.55.0-rc.1", "0.55.0-flutterui.1"):
             self.assertEqual(build.bundle_version(value), "0.55.0")
-        for value in ("0.55.0-preview", "v1.0.0", "1.2.3-beta.", "../1.2.3"):
+        for value in ("v1.0.0", "1.2.3-", "1.2.3-beta.", "1.2.3-rc..1", "1.2.3-.1",
+                      "1.2.3-rc/1", "1.2.3-rc.1\n", "1.2.3-rc.1+build", "../1.2.3"):
             with self.assertRaises(ValueError):
                 build.bundle_version(value)
         for name in ("LICENSE.md", "LICENSE.txt", "COPYING"):

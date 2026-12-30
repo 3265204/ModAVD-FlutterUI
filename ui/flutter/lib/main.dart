@@ -453,7 +453,7 @@ class _LauncherState extends State<Launcher> {
             _rawSystemColors,
             dark: dark,
           );
-          if (Platform.isWindows &&
+          if ((Platform.isWindows || Platform.isMacOS) &&
               (_lastAppearanceDark != dark ||
                   _lastAppearanceHc != highContrast)) {
             _lastAppearanceDark = dark;

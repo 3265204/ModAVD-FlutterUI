@@ -10,6 +10,8 @@
 2. 启动 FlutterUI，按 ⌘O 选择自己信任的工作区根目录。确认路径下有 `sdk`、`mas-avd.json` 和可用的 HTTP Manager 后，点击 **启动并连接**。也可给 FlutterUI 可执行文件传 `--root "$WORKSPACE"` 直接连接。
 3. ⌘R 刷新列表，⌘N 新建实例。在概览中选择无头启动，或在已配置 NextDisplay 的环境中选择 **启动并打开窗口**。隐藏保留当前显示会话，分离关闭显示会话。两者均保留运行中的 Android。要停止实例，请在管理器中关机。
 
+原生标题栏会随应用切换深浅色。下载 FlutterUI 和官方安装包时，系统浏览器会分别打开 [FlutterUI 发布页](https://github.com/ModAVD/ModAVD-FlutterUI/releases) 和 [ModAVD 发布页](https://github.com/ModAVD/ModAVD/releases)。
+
 前端按顺序查找根目录下的 `ModAVD`、`ModAVD.app/Contents/MacOS/ModAVD`、`tools/modavd-manager` 和下文的本机配对入口。`tools/modavd` 只提供 CLI，无法提供所需的 HTTP 服务。启动参数为 `--root <目录> --no-window`。前端从 `~/Library/Application Support/ModAVD/ui-*.json` 发现已运行的服务，逐一核对候选程序，后续请求只认实际持有监听端口的那个程序。
 
 **官方组件布局暂时只能无头启动。** FlutterUI 启动工作区内的 `ModAVD.app` 或 `tools/modavd-manager` 时不会传入 NextDisplay 配对。窗口协议 v1 使用签名角色 `org.modavd.cli`，本机配对步骤见下文。仅当 `GET /api/info` 返回 `game_sessions: true` 时，才提供窗口操作和游戏开窗选项。缺少此能力时，已保存的游戏仍可无头启动。
@@ -68,7 +70,7 @@ python3 -B -I scripts/macos/build.py --runner-test --offline
 
 ### 制作 DMG
 
-设置独立的 `BUILD_ROOT`，确保输出目录尚不存在。上面的命令已填充 Flutter 缓存。`--offline` 适用于已备齐依赖的环境。版本默认来自 `pubspec.yaml`，也接受 `--version X.Y.Z-beta.K`。省略 `--dmg` 可只构建应用。
+设置独立的 `BUILD_ROOT`，确保输出目录尚不存在。上面的命令已填充 Flutter 缓存。`--offline` 适用于已备齐依赖的环境。版本默认来自 `pubspec.yaml`，也可传入不带 `v` 的版本号，例如 `--version 1.0.0-flutterui.1` 或 `--version 1.0.0-rc.1`。预发布标识可用点分段，每段仅含英文字母和数字。应用和镜像保留完整版本，macOS 的两个包版本字段只写入 `X.Y.Z`。省略 `--dmg` 可只构建应用。
 
 ```sh
 python3 -m venv "$BUILD_ROOT/dmg-venv"

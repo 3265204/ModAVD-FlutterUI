@@ -5,16 +5,38 @@ import FlutterMacOS
 /// Manager actions use the same API v1 transport as other desktops.
 final class NextBridge {
     private let queue = DispatchQueue(label: "org.modavd.flutter.files", qos: .userInitiated)
-    private let channel, owner: FlutterMethodChannel
+    private let channel, owner, frame: FlutterMethodChannel
 
-    init(_ view: FlutterViewController) {
+    init(_ view: FlutterViewController, window: NSWindow) {
         let messenger = view.engine.binaryMessenger
         channel = FlutterMethodChannel(name: "modavd/next", binaryMessenger: messenger)
         owner = FlutterMethodChannel(name: "modavd/owner", binaryMessenger: messenger)
+        frame = FlutterMethodChannel(name: "modavd/frame", binaryMessenger: messenger)
+        frame.setMethodCallHandler { [weak window] call, reply in
+            DispatchQueue.main.async { [weak window] in
+                reply(Self.frameResult(call, window: window, open: NSWorkspace.shared.open))
+            }
+        }
         for api in [owner, channel] {
             api.setMethodCallHandler { [weak self] call, reply in
                 self?.handle(call, reply: reply)
             }
+        }
+    }
+
+    static func frameResult(_ call: FlutterMethodCall, window: NSWindow?, open: (URL) -> Bool) -> Any {
+        switch call.method {
+        case "openFlutterUiReleases":
+            return open(URL(string: "https://github.com/ModAVD/ModAVD-FlutterUI/releases")!)
+        case "openOfficialInstall":
+            return open(URL(string: "https://github.com/ModAVD/ModAVD/releases")!)
+        case "setAppearance":
+            if let dark = (call.arguments as? Object)?["dark"] as? Bool {
+                window?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            }
+            return false // The Dart result describes Mica, not the title bar.
+        default:
+            return FlutterMethodNotImplemented
         }
     }
 

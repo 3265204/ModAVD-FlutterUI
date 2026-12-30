@@ -127,8 +127,8 @@ def runner(aot, destination, *, local_peer=False):
 
 
 def bundle_version(version):
-    match = re.fullmatch(r"([0-9]+\.[0-9]+\.[0-9]+)(?:-beta\.([0-9]+))?", version)
-    require(match, "Version must be X.Y.Z or X.Y.Z-beta.K")
+    match = re.fullmatch(r"([0-9]+\.[0-9]+\.[0-9]+)(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?", version)
+    require(match, "Expected X.Y.Z with an optional dot-separated alphanumeric prerelease suffix")
     return match[1]
 
 

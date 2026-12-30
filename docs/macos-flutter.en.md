@@ -10,6 +10,8 @@ Use Apple Silicon with macOS 13 or later, a prepared [Next workspace](https://gi
 2. Start FlutterUI. Press ⌘O to select a trusted workspace root. Check that it contains `sdk`, `mas-avd.json` and a usable HTTP Manager. Click **Start and connect**. Passing `--root "$WORKSPACE"` to the FlutterUI executable connects directly.
 3. Press ⌘R to refresh or ⌘N to create an instance. In the overview, start headless or choose **Start with window** if NextDisplay is configured. Hiding keeps the display session. Detaching ends that session. Android keeps running in both cases. Shut down the instance from the manager to stop it.
 
+The native title bar follows the app’s light or dark theme. The download buttons open the [FlutterUI releases](https://github.com/ModAVD/ModAVD-FlutterUI/releases) and [official ModAVD releases](https://github.com/ModAVD/ModAVD/releases) in the default browser.
+
 FlutterUI looks for `ModAVD`, `ModAVD.app/Contents/MacOS/ModAVD`, `tools/modavd-manager` and the development link described below, in that order under the root. The `tools/modavd` CLI cannot serve the required HTTP API. The client launches the manager with `--root <dir> --no-window`. It discovers running services via `~/Library/Application Support/ModAVD/ui-*.json`, checks each candidate and pins subsequent requests to the executable that owns the listener.
 
 **The official component layout currently starts headless.** FlutterUI does not pass a NextDisplay pairing when it starts the workspace’s `ModAVD.app` or `tools/modavd-manager`. Window protocol v1 uses the `org.modavd.cli` signing role described below. Window actions and the game window option appear only when `GET /api/info` reports `game_sessions: true`. Saved games can still launch headless without this capability.
@@ -68,7 +70,7 @@ The current SDK embeds an absolute plugin registrant path in the AOT snapshot. O
 
 ### Create a DMG
 
-Set `BUILD_ROOT` to a separate build directory. Use a new output directory. The steps above populate the Flutter cache for `--offline`. The version defaults to `pubspec.yaml`. You can specify `--version X.Y.Z-beta.K`. Omit `--dmg` for the app alone.
+Set `BUILD_ROOT` to a separate build directory. Use a new output directory. The steps above populate the Flutter cache for `--offline`. The version defaults to `pubspec.yaml`. Pass the version without a leading `v`, for example `--version 1.0.0-flutterui.1` or `--version 1.0.0-rc.1`. Prerelease identifiers use dot-separated ASCII letters and digits. The app and disk image retain the full version. Both macOS bundle version fields use only `X.Y.Z`. Omit `--dmg` for the app alone.
 
 ```sh
 python3 -m venv "$BUILD_ROOT/dmg-venv"

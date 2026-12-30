@@ -19,7 +19,7 @@ final class AppDelegate: FlutterAppDelegate {
         window.isReleasedWhenClosed = false
         host = window
         mainFlutterWindow = window
-        bridge = NextBridge(view)
+        bridge = NextBridge(view, window: window)
         let frame = window.frame
         window.contentViewController = view
         window.setFrame(frame, display: true)
