@@ -109,8 +109,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The manager exited or the port owner changed. Reconnect to continue.';
 
   @override
-  String get sessionExpired =>
-      'The manager session expired. Disconnect and reconnect.';
+  String get sessionExpired => 'The manager session expired. Please reconnect.';
 
   @override
   String get targetUnavailable =>
@@ -1744,15 +1743,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invalidInstanceList => 'Incompatible instance list format.';
 
   @override
-  String reconnectAfter(int seconds) {
-    String _temp0 = intl.Intl.pluralLogic(
-      seconds,
-      locale: localeName,
-      other: 'seconds',
-      one: 'second',
-    );
-    return 'Connection lost. The list may be out of date. Reconnecting in $seconds $_temp0…';
-  }
+  String get reconnecting =>
+      'Connection lost. Reconnecting automatically. The list may be out of date.';
 
   @override
   String performanceSummary(int cores, String memory, int fps) {

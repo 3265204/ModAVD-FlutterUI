@@ -45,7 +45,7 @@ enum ManagerFault {
   connectFirst,
   reconnectToChange,
   invalidInstanceList,
-  reconnectAfter,
+  reconnecting,
 }
 
 final class Problem implements Exception {
@@ -55,7 +55,6 @@ final class Problem implements Exception {
     required this.code,
     required Map<String, dynamic> details,
   }) : fault = message.isEmpty ? ManagerFault.managerRequestFailed : null,
-       retrySeconds = null,
        details = Map.unmodifiable(details);
   final String? code;
   final Map<String, dynamic> details;
@@ -72,23 +71,14 @@ final class Problem implements Exception {
   const Problem(this.message, [this.status = 0])
     : code = null,
       details = const {},
-      fault = null,
-      retrySeconds = null;
+      fault = null;
   const Problem.local(ManagerFault this.fault, [this.status = 0])
     : code = null,
       details = const {},
-      message = '',
-      retrySeconds = null;
-  const Problem.reconnecting(int this.retrySeconds)
-    : code = null,
-      details = const {},
-      fault = ManagerFault.reconnectAfter,
-      status = 0,
       message = '';
   final String message;
   final ManagerFault? fault;
   final int status;
-  final int? retrySeconds;
   @override
   String toString() => fault?.name ?? message;
 }

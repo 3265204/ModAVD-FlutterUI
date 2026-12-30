@@ -523,6 +523,27 @@ void HandleOwnerCall(FlMethodChannel* /*channel*/,
                      gpointer /*user_data*/) {
   const gchar* method = fl_method_call_get_name(call);
   FlValue* args = fl_method_call_get_args(call);
+  if (std::strcmp(method, "launchManager") == 0) {
+    bool started = false;
+    if (args && fl_value_get_type(args) == FL_VALUE_TYPE_STRING &&
+        g_path_is_absolute(fl_value_get_string(args))) {
+      std::string root = fl_value_get_string(args);
+      g_autofree gchar* exe =
+          g_build_filename(root.c_str(), "modavd-gui", nullptr);
+      gchar root_flag[] = "--root", headless[] = "--no-window";
+      gchar* argv[] = {exe, root_flag, root.data(), headless, nullptr};
+      // The default GLib spawn mode reaps the launcher. Detach the manager
+      // from the terminal as well so it can outlive this window.
+      const auto flags = static_cast<GSpawnFlags>(
+          G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL);
+      started = g_spawn_async(root.c_str(), argv, nullptr, flags,
+                              [](gpointer) { setsid(); }, nullptr, nullptr,
+                              nullptr);
+    }
+    g_autoptr(FlValue) result = fl_value_new_bool(started);
+    fl_method_call_respond_success(call, result, nullptr);
+    return;
+  }
   // Match host.ManagerRootKey on Linux, including alternate paths to one root.
   if (std::strcmp(method, "rootKey") == 0) {
     struct stat st{};

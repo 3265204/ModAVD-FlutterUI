@@ -74,6 +74,87 @@ void main() {
     },
   );
 
+  test('HTTP denial replaces an open feed without replaying writes', () async {
+    const root = '/test/manager';
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    var generation = 0, subscriptions = 0, writes = 0, scans = 0;
+    String token() => generation.toString().padLeft(64, '0');
+    Session session() => Session.parse(root, {
+      'root': root,
+      'pid': 1,
+      'port': server.port,
+      'url': 'http://127.0.0.1:${server.port}/',
+      'token': token(),
+    });
+    final manager = Manager.withTransport(
+      (s) => Backend.forLoopback(s, () async => true),
+      reopenSession: (target) async {
+        expect(target, root);
+        scans++;
+        return session();
+      },
+    );
+    addTearDown(() async {
+      manager.dispose();
+      await server.close(force: true);
+    });
+    server.listen((req) async {
+      await req.drain<void>();
+      final out = req.response;
+      if (req.method == 'PUT') writes++;
+      final cookie = req.headers.value('cookie');
+      if (cookie != 'modavd_ui_${server.port}=${token()}') {
+        out.statusCode = generation.isOdd ? 401 : 403;
+      } else {
+        switch (req.uri.path) {
+          case '/api/info':
+            out.write(
+              jsonEncode({
+                'api_version': 1,
+                'root': {'root': root},
+                'generation': generation,
+              }),
+            );
+          case '/api/instances':
+            out.write('{"instances": [{"index": $generation}]}');
+          case '/api/jobs':
+            out.write('{"jobs": []}');
+          case '/api/events':
+            subscriptions++;
+            out.headers.contentType = ContentType('text', 'event-stream');
+            out.bufferOutput = false;
+            out.write(':ready\n\n');
+            await out.flush();
+            return;
+          default:
+            out.write('{}');
+        }
+      }
+      await out.close();
+    });
+
+    await manager.connectSession(() async => session());
+    await until(manager, () => manager.live);
+    for (final write in [false, true]) {
+      for (final status in [401, 403]) {
+        final lease = manager.actions;
+        generation++;
+        await expectLater(
+          write ? manager.writeTheme('dark') : manager.refresh(),
+          throwsA(isA<Problem>().having((e) => e.status, 'status', status)),
+        );
+        expect(lease.writable, isFalse);
+        await until(manager, () => manager.live && !lease.current);
+        expect(manager.info['generation'], generation);
+        expect(manager.instances.single['index'], generation);
+        expect(manager.actions.writable, isTrue);
+        expect(scans, generation);
+        expect(subscriptions, generation + 1);
+      }
+    }
+    expect(writes, 2);
+  });
+
   test(
     'real loopback: event beats HTTP 202, bad snapshot preserves state, disconnect never replays a write',
     () async {
@@ -86,8 +167,11 @@ void main() {
         'url': 'http://127.0.0.1:${server.port}/',
         'token': 'a' * 64,
       });
+      int writes = 0, subscriptions = 0;
       final manager = Manager.withTransport(
         (s) => Backend.forLoopback(s, () async => true),
+        // Keep the state file for the first retry, then remove it on 401.
+        reopenSession: (_) async => subscriptions == 1 ? session : null,
       );
       addTearDown(() async {
         manager.dispose();
@@ -107,7 +191,6 @@ void main() {
         }
       });
       late HttpResponse feed;
-      int writes = 0, subscriptions = 0;
       bool malformed = false;
       server.listen((req) async {
         final out = req.response;
@@ -226,8 +309,9 @@ void main() {
       expect(writes, 1);
       expect(manager.jobs.single['state'], 'done');
       expect(actions.writable, isFalse);
+      expect(actions.current, isFalse);
       await expectLater(
-        actions.submit('/instances/2/start'),
+        manager.actions.submit('/instances/2/start'),
         throwsA(isA<Problem>()),
       );
       manager.disconnect();

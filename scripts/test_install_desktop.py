@@ -1,4 +1,4 @@
-"""Check the Linux desktop launcher without touching the user's menu."""
+"""Check the Linux bundle and desktop launcher in isolated directories."""
 import os
 from pathlib import Path
 import shutil
@@ -10,6 +10,43 @@ import unittest
 
 @unittest.skipUnless(sys.platform == "linux", "Linux launcher")
 class DesktopLauncherTest(unittest.TestCase):
+    def test_build_requires_empty_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            src = Path(__file__).resolve().parents[1]
+            (project / "scripts").mkdir()
+            for name in ("build.sh", "scripts/install-desktop.sh", "LICENSE", "NOTICE"):
+                shutil.copy(src / name, project / name)
+            bundle = project / "ui/flutter/build/linux/x64/release/bundle"
+            bundle.mkdir(parents=True)
+            (bundle / "modavd_fluent").write_text("new client")
+            flutter = project / "flutter"
+            flutter.write_text('#!/bin/sh\ntouch "$OUT_DIR/../flutter-called"\n')
+            flutter.chmod(0o755)
+            out = project / "output dir"
+            out.mkdir()
+            env = dict(os.environ, OUT_DIR=str(out), PATH=f"{project}:{os.environ['PATH']}")
+
+            def build():
+                return subprocess.run([project / "build.sh"], env=env,
+                                      capture_output=True, text=True)
+
+            for name in ("modavd-gui", ".hidden"):
+                old = out / name
+                old.write_text("keep")
+                result = build()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("empty OUT_DIR", result.stderr)
+                self.assertEqual(old.read_text(), "keep")
+                self.assertEqual(list(out.iterdir()), [old])
+                self.assertFalse((project / "flutter-called").exists())
+                old.unlink()
+
+            result = build()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((out / "modavd_fluent").read_text(), "new client")
+            self.assertTrue((out / "install-desktop.sh").is_file())
+
     def test_install_move_and_remove(self):
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp) / "share"

@@ -10,7 +10,7 @@
 
 1. **启动与发现**：支持通过 `--root <ModAVD目录>` 启动、自动识别同目录或 `<根目录>/ui/flutter/` 旁的 ModAVD 安装，或在启动页自动扫描本机正在运行的 `ui-*.json` 会话（Windows：`%LOCALAPPDATA%\ModAVD`；Linux：`$XDG_CACHE_HOME/ModAVD` 或 `~/.cache/ModAVD`，macOS 使用 `~/Library/Application Support/ModAVD`）一键连接。若目标根目录尚未运行管理器，会自动以 `<管理器> --root <目录> --no-window` 拉起。
 2. **协议校验**：连接后通过 `GET /api/info` 校验 `api_version == 1` 与根目录归属，并在所有请求中携带 `Cookie: modavd_ui_<port>=<token>` 与 `Origin: http://127.0.0.1:<port>`，同时校验本机监听进程归属。
-3. **自动重连**：当事件流断开、返回 401/403 或上游管理器因更新重启更换端口和令牌时，自动重新扫描 `ui-*.json` 无缝重连。
+3. **自动重连**：窗口隐藏时保持事件订阅。事件流中断或请求返回 401/403 时，客户端会重新扫描同一安装目录的 `ui-*.json`，不会重试写入。管理器已退出时，可直接点击「启动并连接」。
 
 ## 构建与测试
 
@@ -49,6 +49,8 @@ cd ../..
 # 构建独立 Linux x64 发行目录（输出 out/flutter-linux-x64/）
 ./build.sh
 ```
+
+构建需要空目录，避免混入旧版管理器。再次构建时可用 `OUT_DIR="$(mktemp -d)" ./build.sh` 指定新目录。脚本不会清空已有目录。
 
 在 Linux 发行包目录中可运行 `./install-desktop.sh` 安装桌面快捷方式（`./install-desktop.sh --uninstall` 卸载）。
 

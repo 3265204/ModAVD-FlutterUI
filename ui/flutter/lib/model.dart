@@ -166,9 +166,9 @@ class Manager extends ChangeNotifier implements GallerySource {
   int _logBytes = 0;
   Iterable<String> get logs =>
       _logs.map((line) => utf8.decode(line, allowMalformed: true));
-  int _epoch = 0, _listSeq = 0, _jobsSeq = 0, _feedEpoch = 0;
+  int _epoch = 0, _listSeq = 0, _jobsSeq = 0;
   Completer<void>? _abortFeed;
-  bool _viewSuspended = false;
+  bool _viewSuspended = false, _logsChanged = false;
   int get running => instances
       .where(
         (e) =>
@@ -253,42 +253,24 @@ class Manager extends ChangeNotifier implements GallerySource {
     );
   }
 
-  // Runtime cache and event-feed management are separate from the authenticated
-  // session. Commands/jobs stay on the same backend and never get replayed.
+  // API v1 uses the SSE subscription to keep a headless manager alive.
+  // Suspend rendering only, then publish the accumulated state once.
   void setViewSuspended(bool paused) {
     if (_viewSuspended == paused) return;
     _viewSuspended = paused;
     viewSuspended.value = paused;
-    _syncFeed();
     if (!paused) {
-      // Surface changes accumulated while a pending job kept the feed alive.
+      if (_logsChanged) {
+        _logsChanged = false;
+        logRevision.value++;
+      }
       notifyListeners();
     }
   }
 
-  void _syncFeed() {
-    final backend = _api;
-    if (backend == null || connecting || expired) return;
-    if (_viewSuspended && pending == 0) {
-      if (_abortFeed != null) _stopFeed();
-      live = false;
-    } else if (_abortFeed == null) {
-      // The HTTP receipt may have arrived after the window was minimized.
-      // Drain only this session's work, then suspend the idle feed again.
-      _startFeed(backend, _epoch);
-    }
-  }
-
   void _stopFeed() {
-    _feedEpoch++;
     _abortFeed?.complete();
     _abortFeed = null;
-  }
-
-  void _startFeed(Backend b, int epoch) {
-    final id = ++_feedEpoch;
-    final abort = _abortFeed = Completer<void>();
-    unawaited(_stream(b, epoch, id, abort.future));
   }
 
   void _addLog(Json event) {
@@ -305,7 +287,11 @@ class Manager extends ChangeNotifier implements GallerySource {
     }
     _logs.addFirst(bytes);
     _logBytes += bytes.length;
-    logRevision.value++;
+    if (_viewSuspended) {
+      _logsChanged = true;
+    } else {
+      logRevision.value++;
+    }
   }
 
   static bool _sameJson(Object? a, Object? b) {
@@ -340,6 +326,7 @@ class Manager extends ChangeNotifier implements GallerySource {
     instances = [];
     jobs = [];
     _logs.clear();
+    _logsChanged = false;
     _logBytes = 0;
     logRevision.value++;
     notifyListeners();
@@ -421,7 +408,8 @@ class Manager extends ChangeNotifier implements GallerySource {
       info = header;
       instances = initialInstances;
       jobs = JobLedger.merge([], initialJobs, JobSource.snapshot);
-      if (!_viewSuspended || pending != 0) _startFeed(b, epoch);
+      final abort = _abortFeed = Completer<void>();
+      unawaited(_stream(b, epoch, abort.future));
     } catch (e) {
       b?.close();
       if (epoch == _epoch) issue = e;
@@ -455,7 +443,6 @@ class Manager extends ChangeNotifier implements GallerySource {
         changed = true;
       }
     }
-    _syncFeed();
     if (changed && publish && !_viewSuspended) notifyListeners();
   }
 
@@ -511,7 +498,6 @@ class Manager extends ChangeNotifier implements GallerySource {
         if (_sameJson(jobs[slot], job)) return JobSnapshot(jobs[slot]);
         _jobsSeq++;
         jobs = List<Json>.of(jobs)..[slot] = job;
-        // Still active: the feed's suspension decision cannot have changed.
         if (!_viewSuspended) {
           notifyListeners(
             explorer: !const {
@@ -533,87 +519,94 @@ class Manager extends ChangeNotifier implements GallerySource {
     if (_sameJson(next, jobs)) return effective;
     _jobsSeq++;
     jobs = next;
-    _syncFeed();
     if (!_viewSuspended) notifyListeners();
     return effective;
   }
 
-  /// Attempts to re-discover the manager state file (`ui-*.json`) after a
-  /// disconnect, 401/403, or manager update restart (API v1 step 4).
-  /// Never automatically relaunches the manager so a user-initiated exit is
-  /// respected; returns the swapped [Backend] on success or null on timeout.
+  // API v1 step 4: only discover the existing root. A user may have
+  // deliberately stopped the manager, so launching it always needs a click.
   Future<Backend?> _rediscoverBackend(
     int epoch,
-    int id,
     Future<void> abort,
+    DateTime deadline,
+    Duration delay,
   ) async {
-    final targetRoot = _connectedRoot;
-    if (targetRoot == null || targetRoot.isEmpty) return null;
-    final deadline = DateTime.now().add(_reconnectTimeout);
-    bool current() => epoch == _epoch && id == _feedEpoch;
-
-    while (current() && DateTime.now().isBefore(deadline)) {
-      try {
-        final nextSession = await _reopenSession(targetRoot);
-        if (!current()) return null;
-        if (nextSession != null) {
-          final candidate = _openBackend(nextSession);
-          try {
-            final header = await candidate.handshake();
-            if (!current()) {
-              candidate.close();
-              return null;
-            }
-            final previous = _api;
-            _api = candidate;
-            info = header;
-            expired = false;
-            previous?.close();
-            return candidate;
-          } catch (_) {
-            candidate.close();
-          }
-        }
-      } catch (_) {
-        // State file may not be ready yet during an update handoff.
-      }
-      if (!current()) return null;
+    final target = _connectedRoot;
+    if (target == null || target.isEmpty) return null;
+    while (epoch == _epoch) {
       final remaining = deadline.difference(DateTime.now());
       if (remaining <= Duration.zero) break;
-      final wait = remaining < _reconnectPollInterval
-          ? remaining
-          : _reconnectPollInterval;
-      await Future.any([abort, Future<void>.delayed(wait)]);
+      final wait = remaining < delay ? remaining : delay;
+      await abort.timeout(wait, onTimeout: () {});
+      if (epoch != _epoch || !DateTime.now().isBefore(deadline)) break;
+      delay = _reconnectPollInterval;
+      try {
+        final session = await _reopenSession(target);
+        if (epoch != _epoch) return null;
+        if (session == null || !Session.sameRoot(target, session.root)) {
+          continue;
+        }
+        final candidate = _openBackend(session);
+        try {
+          final header = await candidate.handshake();
+          if (epoch != _epoch) {
+            candidate.close();
+            return null;
+          }
+          _api?.close();
+          _api = candidate;
+          info = header;
+          return candidate;
+        } catch (_) {
+          candidate.close();
+        }
+      } catch (_) {
+        // The state file may not be ready during an update handoff.
+      }
     }
     return null;
   }
 
-  Future<void> _stream(Backend b, int epoch, int id, Future<void> abort) async {
-    var active = b;
-    var delay = 1;
-    bool current() => epoch == _epoch && id == _feedEpoch;
-    while (current()) {
-      var sessionLost = false;
-      Object? lastError;
+  void _connectionLost() {
+    if (issue != null) return;
+    live = false;
+    issue = const Problem.local(ManagerFault.reconnecting);
+    if (!_viewSuspended) notifyListeners();
+  }
+
+  Future<void> _stream(Backend active, int epoch, Future<void> abort) async {
+    DateTime? deadline;
+    var delay = _reconnectPollInterval;
+    while (epoch == _epoch) {
+      final backend = active;
+      // A rejected ordinary request must also interrupt a healthy SSE stream.
+      // Only this loop rediscovers the session, even for concurrent failures.
+      final invalidated = backend.invalidated.then((_) {
+        if (epoch == _epoch && backend == _api) _connectionLost();
+      });
       try {
-        await for (final e in active.events(abort: abort)) {
-          if (!current()) return;
+        events:
+        await for (final e in backend.events(
+          abort: Future.any([abort, invalidated]),
+        )) {
+          if (epoch != _epoch) return;
+          if (backend.sessionLost) break;
           switch (e.name) {
             case 'connected':
-              delay = 1;
-              // Resynchronize after hibernation or any transport gap before
-              // re-enabling actions backed by the live rows.
+              // Re-enable writes only after the new feed and snapshots agree.
               await Future.wait([
                 _refresh(publish: false),
                 refreshUiPreferences(),
               ]);
-              if (!current()) return;
+              if (epoch != _epoch) return;
+              if (backend.sessionLost) break events;
+              deadline = null;
+              delay = _reconnectPollInterval;
               live = true;
               expired = false;
               issue = null;
             case 'instances':
               _listSeq++;
-              delay = 1;
               final incoming = _snapshot(e.data, 'instances');
               if (_sameJson(instances, incoming)) continue;
               instances = incoming;
@@ -635,82 +628,31 @@ class Manager extends ChangeNotifier implements GallerySource {
               if (!_viewSuspended) notifyListeners(explorer: false);
               continue;
             case 'ping':
-              delay = 1;
               continue;
             default:
               continue;
           }
           if (!_viewSuspended) notifyListeners();
         }
-      } catch (e) {
-        if (!current()) return;
-        lastError = e;
-        if (e is Problem &&
-            ([401, 403].contains(e.status) ||
-                e.fault == ManagerFault.managerChanged ||
-                e.fault == ManagerFault.sessionExpired)) {
-          sessionLost = true;
-        }
+      } catch (_) {
+        // An error and a clean EOF both require a fresh state-file lookup.
       }
-      if (!current()) return;
-      live = false;
-      issue = Problem.reconnecting(delay);
-      if (!_viewSuspended) notifyListeners();
-
-      if (sessionLost) {
-        // Per API v1 step 4: re-read ui-*.json for the same root to pick up
-        // a new port/token (for example after an update restart).
-        final replacement = await _rediscoverBackend(epoch, id, abort);
-        if (!current()) return;
-        if (replacement != null) {
-          active = replacement;
-          delay = 1;
-          continue;
-        }
+      if (epoch != _epoch) return;
+      _connectionLost();
+      // A successful /info alone is not a recovery. Repeated /events
+      // rejections share the deadline and back off up to 20 seconds.
+      deadline ??= DateTime.now().add(_reconnectTimeout);
+      final next = await _rediscoverBackend(epoch, abort, deadline, delay);
+      if (epoch != _epoch) return;
+      if (next == null) {
         _abortFeed = null;
-        live = false;
         expired = true;
-        issue =
-            lastError ?? const Problem.local(ManagerFault.sessionExpired, 401);
+        issue = const Problem.local(ManagerFault.sessionExpired);
         if (!_viewSuspended) notifyListeners();
         return;
       }
-
-      await Future.any([abort, Future<void>.delayed(Duration(seconds: delay))]);
-      if (!current()) return;
-      // If the manager restarted with a new port/token while we were offline,
-      // check ui-*.json before retrying the old backend.
-      try {
-        final nextSession = _connectedRoot == null
-            ? null
-            : await _reopenSession(_connectedRoot!);
-        if (!current()) return;
-        if (nextSession != null &&
-            (nextSession.port != active.session.port ||
-                nextSession.pid != active.session.pid)) {
-          final candidate = _openBackend(nextSession);
-          try {
-            final header = await candidate.handshake();
-            if (!current()) {
-              candidate.close();
-              return;
-            }
-            final previous = _api;
-            _api = candidate;
-            active = candidate;
-            info = header;
-            previous?.close();
-            delay = 1;
-            continue;
-          } catch (_) {
-            candidate.close();
-          }
-        }
-      } catch (_) {}
-      try {
-        await refresh();
-      } catch (_) {}
-      delay = min(delay * 2, 20);
+      active = next;
+      delay = Duration(milliseconds: min(delay.inMilliseconds * 2, 20000));
     }
   }
 }

@@ -254,7 +254,7 @@ abstract class AppLocalizations {
   /// No description provided for @sessionExpired.
   ///
   /// In en, this message translates to:
-  /// **'The manager session expired. Disconnect and reconnect.'**
+  /// **'The manager session expired. Please reconnect.'**
   String get sessionExpired;
 
   /// No description provided for @targetUnavailable.
@@ -3076,11 +3076,11 @@ abstract class AppLocalizations {
   /// **'Incompatible instance list format.'**
   String get invalidInstanceList;
 
-  /// No description provided for @reconnectAfter.
+  /// No description provided for @reconnecting.
   ///
   /// In en, this message translates to:
-  /// **'Connection lost. The list may be out of date. Reconnecting in {seconds} {seconds, plural, one{second} other{seconds}}…'**
-  String reconnectAfter(int seconds);
+  /// **'Connection lost. Reconnecting automatically. The list may be out of date.'**
+  String get reconnecting;
 
   /// No description provided for @performanceSummary.
   ///

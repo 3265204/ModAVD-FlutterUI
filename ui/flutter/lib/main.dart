@@ -1033,8 +1033,8 @@ class ShellState extends State<Shell>
     );
   }
 
-  // A native picker or an adjacent window only makes us inactive. Stop
-  // the idle event feed for hidden/minimized windows, never on focus loss.
+  // Pause view work only when hidden or minimized. An adjacent window
+  // or native picker just makes us inactive.
   void _visibilityChanged(AppLifecycleState state) {
     if (!mounted) return;
     switch (state) {
@@ -1910,7 +1910,7 @@ class ShellState extends State<Shell>
           action: Wrap(
             spacing: 8,
             children: [
-              if (m.expired && m.connectedRoot != null)
+              if (!m.live && !m.connecting && m.connectedRoot != null)
                 button(
                   strings.launchAndConnect,
                   () => unawaited(

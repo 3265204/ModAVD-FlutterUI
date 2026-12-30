@@ -89,7 +89,7 @@ extension ManagerText on AppLocalizations {
       ManagerFault.connectFirst => connectFirst,
       ManagerFault.reconnectToChange => reconnectToChange,
       ManagerFault.invalidInstanceList => invalidInstanceList,
-      ManagerFault.reconnectAfter => reconnectAfter(e.retrySeconds!),
+      ManagerFault.reconnecting => reconnecting,
     };
   }
 

@@ -366,15 +366,25 @@ class Session {
     if (isWindows && await _supportsNoTray(exe, root)) {
       launchArgs.add('--no-tray');
     }
-    await Process.start(
-      exe,
-      launchArgs,
-      workingDirectory: root,
-      environment: environment,
-      includeParentEnvironment: !isMacOS,
-      mode: ProcessStartMode.detached,
-      runInShell: false,
-    );
+    if (Platform.isLinux) {
+      // GLib reaps the intermediate child and leaves the manager independent.
+      final started = await const MethodChannel(
+        'modavd/owner',
+      ).invokeMethod<bool>('launchManager', root);
+      if (started != true) {
+        throw const Problem.local(ManagerFault.incompleteInstall);
+      }
+    } else {
+      await Process.start(
+        exe,
+        launchArgs,
+        workingDirectory: root,
+        environment: environment,
+        includeParentEnvironment: !isMacOS,
+        mode: ProcessStartMode.detached,
+        runInShell: false,
+      );
+    }
     for (var i = 0; i < 60; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 250));
       final session = await available();
@@ -411,6 +421,12 @@ class Backend {
       ..idleTimeout = const Duration(seconds: 15),
   );
   bool closed = false;
+  // Every request shares one session, including an already open event stream.
+  // Signal its loss once and let the original operation fail without replay.
+  final _invalidated = Completer<void>();
+  Future<void> get invalidated => _invalidated.future;
+  bool get sessionLost => _invalidated.isCompleted;
+
   Backend(this.session) : _owner = session.validOwner;
   @visibleForTesting
   Backend.forLoopback(this.session, this._owner);
@@ -463,7 +479,8 @@ class Backend {
     http.BaseRequest req, {
     bool upload = false,
   }) async {
-    if (closed || !await _owner()) {
+    if (closed || sessionLost || !await _owner()) {
+      if (!sessionLost) _invalidated.complete();
       throw const Problem.local(ManagerFault.managerChanged, 401);
     }
     req.followRedirects = false;
@@ -474,13 +491,15 @@ class Backend {
         .timeout(Duration(seconds: upload ? 900 : 90));
     if (response.statusCode >= 300) {
       final code = response.statusCode;
+      if (code == 401 || code == 403) {
+        if (!sessionLost) _invalidated.complete();
+        await response.stream.listen(null).cancel();
+        throw Problem.local(ManagerFault.sessionExpired, code);
+      }
       final bytes = await _boundedBytes(
         response,
         64 << 10,
       ).timeout(const Duration(seconds: 10));
-      if (code == 401 || code == 403) {
-        throw Problem.local(ManagerFault.sessionExpired, code);
-      }
       try {
         final error = obj(obj(jsonDecode(utf8.decode(bytes)))['error']);
         final detail = fault(error);

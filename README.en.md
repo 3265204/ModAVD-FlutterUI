@@ -10,7 +10,7 @@ This frontend follows the upstream `ModAVDManager` [third-party front-end contra
 
 1. **Launch & discovery**: Supports `--root <ModAVD-dir>`, automatic detection when placed inside a ModAVD root or `<root>/ui/flutter/`, and scanning `ui-*.json` state files (`%LOCALAPPDATA%\ModAVD` on Windows; `$XDG_CACHE_HOME/ModAVD` or `~/.cache/ModAVD` on Linux, `~/Library/Application Support/ModAVD` on macOS) for one-click connection to running managers. When the target root is not yet running, it launches `<manager> --root <dir> --no-window`.
 2. **Contract verification**: Calls `GET /api/info` to verify `api_version == 1` and root ownership, sends `Cookie: modavd_ui_<port>=<token>` and `Origin: http://127.0.0.1:<port>`, and validates local loopback listener ownership.
-3. **Automatic reconnect**: When the SSE stream drops, returns 401/403, or the upstream manager restarts on a new port/token after an update, the client automatically re-scans `ui-*.json` and reconnects seamlessly.
+3. **Automatic reconnect**: The event stream stays open while the window is hidden. If the stream drops or a request returns 401 or 403, the client scans `ui-*.json` again for the same installation without retrying writes. If the manager has stopped, select **Start and connect** at any time.
 
 ## Build & Test
 
@@ -46,6 +46,8 @@ cd ../..
 
 ./build.sh
 ```
+
+The Linux build requires an empty output directory to keep older managers out of the bundle. Use `OUT_DIR="$(mktemp -d)" ./build.sh` for a fresh directory on subsequent builds. The script leaves existing files intact.
 
 Inside the extracted Linux bundle, run `./install-desktop.sh` to install a desktop launcher (`./install-desktop.sh --uninstall` to remove it).
 

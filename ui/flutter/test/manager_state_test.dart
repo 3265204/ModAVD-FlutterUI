@@ -133,8 +133,11 @@ class _Loopback extends Backend {
 }
 
 class _Events extends _Loopback {
+  _Events({this.reject = false});
+  final bool reject;
   int starts = 0, stops = 0, listReads = 0;
   final snapshot = <Json>[];
+  final drop = Completer<void>();
   @override
   Future<Json> get(String route, [Json? q]) async {
     switch (route) {
@@ -163,8 +166,9 @@ class _Events extends _Loopback {
   @override
   Stream<Event> events({Future<void>? abort}) async* {
     starts++;
+    if (reject) throw const Problem.local(ManagerFault.sessionExpired, 403);
     yield (name: 'connected', data: <String, dynamic>{});
-    await abort!;
+    await Future.any([abort!, drop.future]);
     stops++;
   }
 }
@@ -1636,7 +1640,7 @@ void main() {
   );
 
   testWidgets(
-    'hidden pauses an idle feed, pending work drains, and restore resynchronizes once',
+    'hiding suspends rendering but keeps the idle feed and job updates',
     (t) async {
       final events = _Events();
       final manager = Manager.withTransport((_) => events);
@@ -1657,45 +1661,91 @@ void main() {
       state(AppLifecycleState.hidden);
       await t.pump();
       expect(manager.viewSuspended.value, isTrue);
-      expect(events.stops, 1);
-      expect(manager.live, isFalse);
       final reads = events.listReads;
-      state(AppLifecycleState.inactive);
-      state(AppLifecycleState.resumed);
-      await t.pumpAndSettle();
-      expect(events.starts, 2);
-      expect(events.listReads, reads + 1);
+      var notices = 0;
+      manager.addListener(() => notices++);
+      await t.pump(const Duration(seconds: 65));
       expect(manager.live, isTrue);
+      expect(events.stops, 0);
       manager.saveJob(task(12, 'running'));
-      state(AppLifecycleState.inactive);
-      state(AppLifecycleState.hidden);
-      await t.pump();
-      expect(events.stops, 1);
       manager.saveJob(task(12, 'done'), source: JobSource.event);
-      await t.pump();
-      expect(events.stops, 2);
-      expect(manager.live, isFalse);
-      events.snapshot.add(task(12, 'done'));
+      expect(manager.pending, 0);
+      expect(notices, 0);
+
       state(AppLifecycleState.inactive);
       state(AppLifecycleState.resumed);
       await t.pumpAndSettle();
-      expect(events.starts, 3);
+      expect(notices, 1);
+      expect(events.starts, 1);
+      expect(events.listReads, reads);
       expect(manager.live, isTrue);
-      expect(manager.pending, 0);
       expect(manager.jobs.single['state'], 'done');
-      state(AppLifecycleState.inactive);
-      state(AppLifecycleState.hidden);
-      await t.pump();
-      expect(events.stops, 3);
-      events.snapshot.add(task(13, 'running'));
-      manager.saveJob(task(13, 'running'));
-      await t.pump();
-      expect(events.starts, 4);
-      expect(manager.pending, 1);
-      manager.saveJob(task(13, 'done'), source: JobSource.event);
-      await t.pump();
-      expect(events.stops, 4);
-      expect(manager.pending, 0);
+      await t.pumpWidget(const SizedBox.shrink());
+      manager.disconnect();
+      await t.idle();
+      expect(events.stops, 1);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'successful handshakes do not reset backoff for a rejected event stream',
+    (t) async {
+      final first = _Events(reject: true);
+      var scans = 0;
+      final manager = Manager.withTransport(
+        (_) => scans == 0 ? first : _Events(reject: scans < 3),
+        reopenSession: (_) async {
+          scans++;
+          return first.session;
+        },
+        reconnectTimeout: const Duration(minutes: 3),
+        reconnectPollInterval: const Duration(seconds: 1),
+      );
+      addTearDown(manager.dispose);
+      await manager.connectSession(() async => first.session);
+      await t.idle();
+      for (final seconds in [1, 2, 4]) {
+        final before = scans;
+        await t.pump(Duration(milliseconds: seconds * 1000 - 1));
+        expect(scans, before);
+        expect(manager.live, isFalse);
+        await t.pump(const Duration(milliseconds: 1));
+        expect(scans, before + 1);
+      }
+      expect(manager.live, isTrue);
+      expect(manager.issue, isNull);
+    },
+  );
+
+  testWidgets(
+    'restoring a lost connection offers manual launch during discovery',
+    (t) async {
+      final events = _Events();
+      final manager = Manager.withTransport(
+        (_) => events,
+        reconnectTimeout: const Duration(minutes: 3),
+        reconnectPollInterval: const Duration(seconds: 2),
+      );
+      addTearDown(manager.dispose);
+      manager.setViewSuspended(true);
+      await manager.connectSession(() async => events.session);
+      await t.idle();
+      expect(manager.live, isTrue);
+      events.drop.complete();
+      await t.idle();
+      expect(manager.actions.writable, isFalse);
+      manager.setViewSuspended(false);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      expect(manager.expired, isFalse);
+      expect(find.text(shell.strings.reconnecting), findsOneWidget);
+      expect(find.text(shell.strings.launchAndConnect), findsOneWidget);
+      expect(find.text(shell.strings.disconnect), findsOneWidget);
+      await t.tap(find.text(shell.strings.disconnect));
+      await t.pumpAndSettle();
+      expect(manager.connected, isFalse);
       await t.pumpWidget(const SizedBox.shrink());
       expect(t.takeException(), isNull);
     },

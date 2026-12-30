@@ -95,7 +95,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get managerChanged => '管理器进程已退出或端口归属发生变化，请重新连接。';
 
   @override
-  String get sessionExpired => '管理器会话已过期，请断开后重新连接。';
+  String get sessionExpired => '管理器会话已失效，请重新连接。';
 
   @override
   String get targetUnavailable => '当前管理器不支持此操作，或目标已不存在。';
@@ -1608,9 +1608,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get invalidInstanceList => '实例列表格式不兼容。';
 
   @override
-  String reconnectAfter(int seconds) {
-    return '连接中断，列表可能已过期。$seconds 秒后重连…';
-  }
+  String get reconnecting => '连接中断，正在自动重连。列表可能已过期。';
 
   @override
   String performanceSummary(int cores, String memory, int fps) {

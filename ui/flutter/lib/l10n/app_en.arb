@@ -54,7 +54,7 @@
   "routeUnsupported": "Unsupported manager path.",
   "responseTooLarge": "This data is too large. Browse the original file in its local folder.",
   "managerChanged": "The manager exited or the port owner changed. Reconnect to continue.",
-  "sessionExpired": "The manager session expired. Disconnect and reconnect.",
+  "sessionExpired": "The manager session expired. Please reconnect.",
   "targetUnavailable": "The current backend does not support this action or the target no longer exists.",
   "managerRequestFailed": "Manager request failed (HTTP {statusCode}).",
   "@managerRequestFailed": {
@@ -901,14 +901,7 @@
   "stoppingAndroid": "Shutting down Android",
   "preparingAndroid": "Setting up Android",
   "invalidInstanceList": "Incompatible instance list format.",
-  "reconnectAfter": "Connection lost. The list may be out of date. Reconnecting in {seconds} {seconds, plural, one{second} other{seconds}}…",
-  "@reconnectAfter": {
-    "placeholders": {
-      "seconds": {
-        "type": "int"
-      }
-    }
-  },
+  "reconnecting": "Connection lost. Reconnecting automatically. The list may be out of date.",
   "performanceSummary": "{cores} {cores, plural, one{core} other{cores}}   ·   {memory} GB   ·   {fps} FPS",
   "@performanceSummary": {
     "placeholders": {
