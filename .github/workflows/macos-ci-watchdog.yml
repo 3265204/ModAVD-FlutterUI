@@ -1,0 +1,167 @@
+name: macOS CI Watchdog
+on:
+  workflow_run:
+    workflows:
+      - FlutterUI macOS
+      - Canary FlutterUI
+      - Release FlutterUI
+    types:
+      - completed
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: macos-ci-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check macOS CI runs and retry queue/transient failures
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MAX_ATTEMPTS: '3'
+          STALE_QUEUE_MINUTES: '45'
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          import subprocess
+          import sys
+
+          repo = os.environ["REPO"]
+          max_attempts = int(os.environ["MAX_ATTEMPTS"])
+          stale_minutes = int(os.environ["STALE_QUEUE_MINUTES"])
+          now = datetime.datetime.now(datetime.timezone.utc)
+          cutoff = now - datetime.timedelta(hours=3)
+          target_workflows = {
+              "FlutterUI macOS",
+              "Canary FlutterUI",
+              "Release FlutterUI",
+          }
+
+          def gh_api(path, method="GET"):
+              cmd = ["gh", "api", "--method", method, path]
+              res = subprocess.run(cmd, capture_output=True, text=True)
+              if res.returncode != 0:
+                  return None, res.stderr.strip()
+              return (json.loads(res.stdout) if res.stdout.strip() else {}), ""
+
+          data, err = gh_api(f"repos/{repo}/actions/runs?per_page=30")
+          if data is None:
+              print(f"Failed to list workflow runs: {err}", file=sys.stderr)
+              sys.exit(1)
+
+          runs = data.get("workflow_runs", [])
+          # Track newest run per (workflow_name, head_branch, event) so we never
+          # retry an older superseded PR/push run.
+          newest_by_key = {}
+          for r in runs:
+              name = r.get("name", "")
+              if name not in target_workflows:
+                  continue
+              key = (name, r.get("head_branch"), r.get("event"))
+              if key not in newest_by_key:
+                  newest_by_key[key] = r["id"]
+
+          retried = 0
+          for r in runs:
+              name = r.get("name", "")
+              if name not in target_workflows:
+                  continue
+              run_id = r["id"]
+              key = (name, r.get("head_branch"), r.get("event"))
+              if newest_by_key.get(key) != run_id:
+                  continue
+
+              created = datetime.datetime.fromisoformat(
+                  r["created_at"].replace("Z", "+00:00")
+              )
+              if created < cutoff:
+                  continue
+
+              attempt = int(r.get("run_attempt") or 1)
+              if attempt >= max_attempts:
+                  print(f"[skip] {name} #{run_id} already at attempt {attempt}/{max_attempts}")
+                  continue
+
+              status = r.get("status")
+              conclusion = r.get("conclusion")
+
+              # Case 1: Stuck in queued for too long.
+              if status == "queued":
+                  age_min = (now - created).total_seconds() / 60.0
+                  if age_min >= stale_minutes:
+                      print(f"[stale-queue] {name} #{run_id} queued for {age_min:.1f}m; cancelling & rerunning")
+                      gh_api(f"repos/{repo}/actions/runs/{run_id}/cancel", method="POST")
+                      ok, rerr = gh_api(f"repos/{repo}/actions/runs/{run_id}/rerun", method="POST")
+                      if ok is not None:
+                          retried += 1
+                      else:
+                          print(f"  rerun error: {rerr}")
+                  continue
+
+              if status != "completed" or conclusion == "success":
+                  continue
+
+              # Inspect jobs to check if a macOS job failed/cancelled/timed_out.
+              jobs_data, jerr = gh_api(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=30")
+              if jobs_data is None:
+                  print(f"[warn] could not read jobs for #{run_id}: {jerr}")
+                  continue
+
+              macos_jobs = [
+                  j for j in jobs_data.get("jobs", [])
+                  if "macos" in (j.get("name", "").lower())
+                  or j.get("name") == "preview"
+                  or any("macos" in lbl.lower() for lbl in (j.get("labels") or []))
+              ]
+              if not macos_jobs:
+                  continue
+
+              needs_retry = False
+              reason = ""
+              for j in macos_jobs:
+                  jc = j.get("conclusion")
+                  steps = j.get("steps") or []
+                  if jc in ("cancelled", "timed_out", "startup_failure"):
+                      needs_retry = True
+                      reason = f"job '{j['name']}' {jc}"
+                      break
+                  if jc == "failure":
+                      # Queue / runner setup failure (failed before checkout or with no failed user step)
+                      failed_steps = [s["name"] for s in steps if s.get("conclusion") == "failure"]
+                      if not steps or not failed_steps or all(
+                          s in ("Set up job", "Restore or install pinned Flutter SDK", "Cache Flutter SDK and engine", "Cache Dart packages")
+                          for s in failed_steps
+                      ):
+                          needs_retry = True
+                          reason = f"job '{j['name']}' infra/queue failure ({failed_steps or 'no steps'})"
+                          break
+
+              if not needs_retry:
+                  print(f"[skip] {name} #{run_id} ({conclusion}): not a macOS queue/infra failure")
+                  continue
+
+              print(f"[retry] {name} #{run_id} (attempt {attempt}/{max_attempts}): {reason}")
+              ok, rerr = gh_api(f"repos/{repo}/actions/runs/{run_id}/rerun-failed-jobs", method="POST")
+              if ok is None:
+                  print(f"  rerun-failed-jobs fallback ({rerr}), trying full rerun...")
+                  ok, rerr = gh_api(f"repos/{repo}/actions/runs/{run_id}/rerun", method="POST")
+              if ok is not None:
+                  retried += 1
+              else:
+                  print(f"  rerun failed: {rerr}")
+
+          print(f"Watchdog finished. Retried {retried} run(s).")
+          PY
