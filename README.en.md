@@ -12,6 +12,12 @@ This frontend follows the upstream `ModAVDManager` [third-party front-end contra
 2. **Contract verification**: Calls `GET /api/info` to verify `api_version == 1` and root ownership, sends `Cookie: modavd_ui_<port>=<token>` and `Origin: http://127.0.0.1:<port>`, and validates local loopback listener ownership.
 3. **Automatic reconnect**: When the SSE stream drops, returns 401/403, or the upstream manager restarts on a new port/token after an update, the client automatically re-scans `ui-*.json` and reconnects seamlessly.
 
+## Custom display size
+
+If the connected manager reports `custom_resolution: true` in `GET /api/info`, choose **Custom** under Resolution in the creation form or the instance’s advanced settings. Older managers still offer the 720p and 1080p presets.
+
+Enter the landscape canvas, for example 1600×900. Width and height must both be even numbers between 160 and 4096 inclusive, with width at least height. Use Orientation for portrait. The size takes effect at the next cold boot. Editing just DPI or orientation preserves the dimensions. To return to a preset, select 720p or 1080p and save.
+
 ## Build & Test
 
 Use the Flutter version pinned in [scripts/flutter-sdk.env](scripts/flutter-sdk.env).

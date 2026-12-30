@@ -311,6 +311,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get displayAndStorage => '显示与数据盘';
 
   @override
+  String get displayWidth => '宽度';
+
+  @override
+  String get displayHeight => '高度';
+
+  @override
+  String get displaySizeHint => '宽高须为 160 到 4096 的偶数，宽度不能小于高度。竖屏请修改方向。';
+
+  @override
   String get resolution => '分辨率';
 
   @override

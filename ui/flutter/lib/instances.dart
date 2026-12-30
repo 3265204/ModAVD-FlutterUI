@@ -1,6 +1,13 @@
 part of 'main.dart';
 
 extension InstancePage on ShellState {
+  bool get customResolution => m.info['custom_resolution'] == true;
+
+  Map<String, String> resolutionChoices([Object? current]) => {
+    ...presets.resolutionChoices(current),
+    if (customResolution) '0': strings.custom,
+  };
+
   Map<String, String> get switches => {
     'true': strings.onLabel,
     'false': strings.close,
@@ -819,6 +826,7 @@ extension InstancePage on ShellState {
         return;
       }
     }
+    final canvas = DisplaySize.fromConfig(c);
     final values = await form(
       strings.instanceSettingsTitle(strings.instanceLabel(item)),
       [
@@ -845,6 +853,24 @@ extension InstancePage on ShellState {
             'portrait': strings.portrait,
           },
         ),
+        if (customResolution) ...[
+          Field(
+            'width',
+            strings.displayWidth,
+            initial: canvas.width,
+            number: true,
+            required: true,
+            visibleWhen: (v) => v['resolution'] == '0',
+          ),
+          Field(
+            'height',
+            strings.displayHeight,
+            initial: canvas.height,
+            number: true,
+            required: true,
+            visibleWhen: (v) => v['resolution'] == '0',
+          ),
+        ],
         Field(
           'dpi',
           strings.density,
@@ -1044,7 +1070,8 @@ extension InstancePage on ShellState {
       wide: true,
       changes: true,
       inline: true,
-      beforeFinish: (values) => run(() async {
+      beforeFinish: (changes) => run(() async {
+        final values = canvas.patch(changes);
         if (!m.live ||
             m.expired ||
             m.sessionKey != session ||
@@ -1087,8 +1114,9 @@ extension InstancePage on ShellState {
           notice(strings.refreshIncomplete, failure: true);
         }
       }, key: 'save-instance'),
-      validate: (v) =>
-          v['data_partition_gb'] != null && v['data_disk_auto'] == true
+      validate: (v) => canvas.edit(v)?.valid == false
+          ? strings.displaySizeHint
+          : v['data_partition_gb'] != null && v['data_disk_auto'] == true
           ? strings.incompatibleDiskOptions
           : performanceError(
               strings,

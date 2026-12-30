@@ -641,6 +641,24 @@ abstract class AppLocalizations {
   /// **'Display and storage'**
   String get displayAndStorage;
 
+  /// No description provided for @displayWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get displayWidth;
+
+  /// No description provided for @displayHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get displayHeight;
+
+  /// No description provided for @displaySizeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use even values from 160 to 4096. Width must be at least height. For portrait, change the orientation.'**
+  String get displaySizeHint;
+
   /// No description provided for @resolution.
   ///
   /// In en, this message translates to:

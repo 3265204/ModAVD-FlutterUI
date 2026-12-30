@@ -2,6 +2,22 @@ part of 'main.dart';
 
 const _creationRequest = 'create-instance';
 
+final class _CreationDisplaySettings {
+  bool expanded = false;
+  int? resolution, dpi, disk;
+  String? orientation;
+  String width = '1600', height = '900';
+
+  bool get dirty =>
+      resolution != null || orientation != null || dpi != null || disk != null;
+
+  bool get usesCustomSize => resolution == 0;
+
+  DisplaySize? get size => usesCustomSize
+      ? DisplaySize(int.tryParse(width) ?? 0, int.tryParse(height) ?? 0)
+      : null;
+}
+
 extension CreateInstance on ShellState {
   bool get _createBusy =>
       busy.contains(_creationRequest) ||
@@ -39,6 +55,7 @@ extension CreateInstance on ShellState {
     int count = 1,
     PerformancePlan? plan,
     int? resolution,
+    DisplaySize? displaySize,
     int? dpi,
     String? orientation,
     int? disk,
@@ -97,6 +114,7 @@ extension CreateInstance on ShellState {
             if (plan != null) 'memory_mb': plan.ram,
             if (plan != null) 'fps': plan.fps,
             'resolution': ?resolution,
+            ...?displaySize?.fields,
             'dpi': ?dpi,
             'orientation': ?orientation,
             'data_partition_gb': ?disk,
@@ -373,6 +391,185 @@ extension CreateInstance on ShellState {
     );
   }
 
+  WidgetStateProperty<BoxDecoration> _batchCountDecoration(
+    BuildContext context,
+  ) {
+    final theme = FluentTheme.of(context);
+    final res = theme.resources;
+    final tokens = context.tokens;
+
+    Color fillColor(Set<WidgetState> states) {
+      if (tokens.highContrast) return tokens.cardFill;
+      if (states.isDisabled) return res.controlFillColorDisabled;
+      if (states.isFocused) return res.controlFillColorInputActive;
+      if (states.isHovered) return res.controlFillColorSecondary;
+      return res.controlFillColorDefault;
+    }
+
+    return WidgetStateProperty.resolveWith((states) {
+      var borderColor = res.controlStrokeColorDefault;
+      if (tokens.highContrast) {
+        borderColor = states.isFocused
+            ? theme.accentColor.defaultBrushFor(theme.brightness)
+            : tokens.cardStroke;
+      }
+      return BoxDecoration(
+        color: fillColor(states),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: borderColor, width: tokens.strokeWidth),
+      );
+    });
+  }
+
+  Widget _displayAndStorage(
+    _CreationDisplaySettings settings,
+    StateSetter update, {
+    required bool isNext,
+  }) {
+    final disk = settings.disk;
+    final diskSlider = QuietSlider(
+      key: const ValueKey('configured-data-disk'),
+      label: strings.dataDisk,
+      value: (disk ?? 64).toDouble(),
+      min: 16,
+      max: 512,
+      divisions: 496,
+      lowLabel: '16 GB',
+      highLabel: '512 GB',
+      readout: (value, adjusting) => disk == null && !adjusting
+          ? strings.defaultOption
+          : '${value.round()} GB',
+      onCommit: (value) => update(() => settings.disk = value.round()),
+      restore: disk == null
+          ? null
+          : HyperlinkButton(
+              onPressed: () => update(() => settings.disk = null),
+              child: Text(strings.useDefault),
+            ),
+    );
+
+    return Semantics(
+      expanded: settings.expanded,
+      child: ManagerExpander(
+        header: Text(strings.displayAndStorage),
+        animationDuration: motion(MotionSpec.disclosure),
+        animationCurve: MotionSpec.unfold,
+        onStateChanged: (value) => update(() => settings.expanded = value),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _displayChoices(settings, update),
+            if (settings.usesCustomSize) ...[
+              gap12,
+              _customSizeFields(settings, update),
+            ],
+            gap12,
+            diskSlider,
+            if (isNext) muted(strings.nextDiskAtCreation),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _displayChoices(
+    _CreationDisplaySettings settings,
+    StateSetter update,
+  ) {
+    Widget dropdown(
+      String label,
+      Map<String, String> options,
+      String? value,
+      ValueChanged<String> onChanged, {
+      required double width,
+    }) => InfoLabel(
+      label: label,
+      child: choice(
+        {'': strings.defaultOption, ...options},
+        value ?? '',
+        onChanged,
+        width: width,
+      ),
+    );
+
+    return Wrap(
+      spacing: 12,
+      runSpacing: 8,
+      children: [
+        dropdown(
+          strings.resolution,
+          resolutionChoices(),
+          settings.resolution?.toString(),
+          (v) => update(() => settings.resolution = int.tryParse(v)),
+          width: 150,
+        ),
+        dropdown(
+          strings.orientation,
+          {'landscape': strings.landscape, 'portrait': strings.portrait},
+          settings.orientation,
+          (v) => update(() => settings.orientation = v.isEmpty ? null : v),
+          width: 118,
+        ),
+        dropdown(
+          strings.density,
+          const {
+            '160': '160 DPI',
+            '240': '240 DPI',
+            '280': '280 DPI',
+            '320': '320 DPI',
+            '400': '400 DPI',
+            '480': '480 DPI',
+          },
+          settings.dpi?.toString(),
+          (v) => update(() => settings.dpi = int.tryParse(v)),
+          width: 125,
+        ),
+      ],
+    );
+  }
+
+  Widget _customSizeFields(
+    _CreationDisplaySettings settings,
+    StateSetter update,
+  ) {
+    Widget field(
+      String key,
+      String label,
+      String value,
+      ValueChanged<String> onChanged,
+    ) => SizedBox(
+      width: 150,
+      child: InfoLabel(
+        label: label,
+        child: TextFormBox(
+          key: ValueKey(key),
+          initialValue: value,
+          keyboardType: TextInputType.number,
+          onChanged: onChanged,
+        ),
+      ),
+    );
+
+    return Wrap(
+      spacing: 12,
+      runSpacing: 8,
+      children: [
+        field(
+          'create-width',
+          strings.displayWidth,
+          settings.width,
+          (text) => update(() => settings.width = text),
+        ),
+        field(
+          'create-height',
+          strings.displayHeight,
+          settings.height,
+          (text) => update(() => settings.height = text),
+        ),
+      ],
+    );
+  }
+
   Future<void> createBatch() => _configureCreation();
 
   Future<void> _configureCreation({String? title}) async {
@@ -395,9 +592,75 @@ extension CreateInstance on ShellState {
     final countBoxKey = GlobalKey<NumberBoxState<int>>();
     var mode = initialMode, count = initialCount;
     var tuned = performancePreset(EngineResources.read(m.info, engine), false);
-    var advanced = false;
-    int? resolution, dpi, disk;
-    String? orientation;
+    final display = _CreationDisplaySettings();
+
+    Widget batchCount(int cap, StateSetter update) {
+      void setCount(int next) {
+        if (next != count) update(() => count = next);
+      }
+
+      void editCount(String text) {
+        final parsed = int.tryParse(text.trim());
+        if (parsed == null || parsed < 1 || parsed > cap) return;
+        countBoxKey.currentState?.previousValidValue = parsed;
+        setCount(parsed);
+      }
+
+      void commitCount(int? value) {
+        final next = (value ?? count).clamp(1, cap);
+        final state = countBoxKey.currentState;
+        if (value == null && state != null) {
+          state.previousValidValue = next;
+          state.controller
+            ..text = '$next'
+            ..selection = TextSelection.collapsed(offset: '$next'.length);
+        }
+        setCount(next);
+      }
+
+      return Builder(
+        builder: (context) {
+          final input = NumberBox<int>(
+            key: countBoxKey,
+            value: count,
+            mode: SpinButtonPlacementMode.inline,
+            min: 1,
+            max: cap,
+            smallChange: 1,
+            clearButton: false,
+            highlightColor: Colors.transparent,
+            decoration: _batchCountDecoration(context),
+            onTextChange: editCount,
+            onChanged: commitCount,
+          );
+          return ManagerSettingCard(
+            compact: true,
+            title: Text(strings.createCount),
+            description: Text(strings.batchCapacity(count, cap)),
+            trailing: SizedBox(
+              width: 148,
+              height: MediaQuery.textScalerOf(context).scale(14) + 18,
+              child: Semantics(
+                label: strings.createCount,
+                hint:
+                    '${strings.decreaseCreateCount}, ${strings.increaseCreateCount}',
+                value: '$count',
+                increasedValue: count < cap ? '${count + 1}' : null,
+                decreasedValue: count > 1 ? '${count - 1}' : null,
+                onIncrease: count < cap
+                    ? () => countBoxKey.currentState?.incrementSmall()
+                    : null,
+                onDecrease: count > 1
+                    ? () => countBoxKey.currentState?.decrementSmall()
+                    : null,
+                child: FocusAccentFrame(expand: true, child: input),
+              ),
+            ),
+          );
+        },
+      );
+    }
+
     Future<({CreationRequirements? requirements, String? error})> check(
       String selected,
     ) async {
@@ -419,7 +682,10 @@ extension CreateInstance on ShellState {
             PerformanceMode.custom => tuned,
             _ => performancePreset(limits, false),
           };
-          final invalid = performanceError(strings, limits, selected);
+          final size = display.size;
+          final invalid = size?.valid == false
+              ? strings.displaySizeHint
+              : performanceError(strings, limits, selected);
           return FutureBuilder(
             future: requirements,
             builder: (context, loading) {
@@ -435,17 +701,20 @@ extension CreateInstance on ShellState {
                   canCreate &&
                   count <= cap &&
                   invalid == null &&
-                  loading.connectionState == ConnectionState.done &&
+                  readySnapshot &&
                   blocked != null &&
                   !missing;
               Json values() => {
                 'engine': engine,
                 'count': count,
                 if (mode != PerformanceMode.recommended) 'plan': selected,
-                'resolution': ?resolution,
-                'orientation': ?orientation,
-                'dpi': ?dpi,
-                'disk': ?disk,
+                if (size != null)
+                  'displaySize': size
+                else
+                  'resolution': ?display.resolution,
+                'orientation': ?display.orientation,
+                'dpi': ?display.dpi,
+                'disk': ?display.disk,
               };
               return EditorFrame(
                 single ? strings.createEmulator : strings.bulkCreate,
@@ -455,138 +724,14 @@ extension CreateInstance on ShellState {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (single && title.isNotEmpty) ...[
+                        if (single && title.isNotEmpty)
                           Text(
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                          ),
-                        ] else if (!single) ...[
-                          Builder(
-                            builder: (context) {
-                              final theme = FluentTheme.of(context);
-                              final res = theme.resources;
-                              final tokens = context.tokens;
-                              final boxHeight =
-                                  MediaQuery.textScalerOf(context).scale(14) +
-                                  18;
-                              return ManagerSettingCard(
-                                compact: true,
-                                title: Text(strings.createCount),
-                                description: Text(
-                                  strings.batchCapacity(count, cap),
-                                ),
-                                trailing: SizedBox(
-                                  width: 148,
-                                  height: boxHeight,
-                                  child: Semantics(
-                                    label: strings.createCount,
-                                    hint:
-                                        '${strings.decreaseCreateCount}, ${strings.increaseCreateCount}',
-                                    value: '$count',
-                                    increasedValue: count < cap
-                                        ? '${count + 1}'
-                                        : null,
-                                    decreasedValue: count > 1
-                                        ? '${count - 1}'
-                                        : null,
-                                    onIncrease: count < cap
-                                        ? () => countBoxKey.currentState
-                                              ?.incrementSmall()
-                                        : null,
-                                    onDecrease: count > 1
-                                        ? () => countBoxKey.currentState
-                                              ?.decrementSmall()
-                                        : null,
-                                    child: FocusAccentFrame(
-                                      expand: true,
-                                      child: NumberBox<int>(
-                                        key: countBoxKey,
-                                        value: count,
-                                        mode: SpinButtonPlacementMode.inline,
-                                        min: 1,
-                                        max: cap,
-                                        smallChange: 1,
-                                        clearButton: false,
-                                        highlightColor: Colors.transparent,
-                                        decoration: WidgetStateProperty.resolveWith((
-                                          states,
-                                        ) {
-                                          final borderColor =
-                                              tokens.highContrast
-                                              ? (states.isFocused
-                                                    ? theme.accentColor
-                                                          .defaultBrushFor(
-                                                            theme.brightness,
-                                                          )
-                                                    : tokens.cardStroke)
-                                              : res.controlStrokeColorDefault;
-                                          final fill = tokens.highContrast
-                                              ? tokens.cardFill
-                                              : states.isDisabled
-                                              ? res.controlFillColorDisabled
-                                              : states.isFocused
-                                              ? res.controlFillColorInputActive
-                                              : states.isHovered
-                                              ? res.controlFillColorSecondary
-                                              : res.controlFillColorDefault;
-                                          return BoxDecoration(
-                                            color: fill,
-                                            borderRadius: BorderRadius.circular(
-                                              4,
-                                            ),
-                                            border: Border.all(
-                                              color: borderColor,
-                                              width: tokens.strokeWidth,
-                                            ),
-                                          );
-                                        }),
-                                        onTextChange: (text) {
-                                          final parsed = int.tryParse(
-                                            text.trim(),
-                                          );
-                                          if (parsed != null &&
-                                              parsed >= 1 &&
-                                              parsed <= cap) {
-                                            countBoxKey
-                                                    .currentState
-                                                    ?.previousValidValue =
-                                                parsed;
-                                            if (parsed != count) {
-                                              redrawBatch(() => count = parsed);
-                                            }
-                                          }
-                                        },
-                                        onChanged: (value) {
-                                          final next = (value ?? count).clamp(
-                                            1,
-                                            cap,
-                                          );
-                                          if (value == null) {
-                                            final state =
-                                                countBoxKey.currentState;
-                                            if (state != null) {
-                                              state.previousValidValue = next;
-                                              state.controller
-                                                ..text = '$next'
-                                                ..selection =
-                                                    TextSelection.collapsed(
-                                                      offset: '$next'.length,
-                                                    );
-                                            }
-                                          }
-                                          if (next != count) {
-                                            redrawBatch(() => count = next);
-                                          }
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ],
+                          )
+                        else if (!single)
+                          batchCount(cap, redrawBatch),
                         gap12,
                         PerformancePicker(
                           mode: mode,
@@ -601,103 +746,10 @@ extension CreateInstance on ShellState {
                           onTune: (value) => redrawBatch(() => tuned = value),
                         ),
                         gap12,
-                        Semantics(
-                          expanded: advanced,
-                          child: ManagerExpander(
-                            header: Text(strings.displayAndStorage),
-                            animationDuration: motion(MotionSpec.disclosure),
-                            animationCurve: MotionSpec.unfold,
-                            onStateChanged: (value) =>
-                                redrawBatch(() => advanced = value),
-                            content: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Wrap(
-                                  spacing: 12,
-                                  runSpacing: 8,
-                                  children: [
-                                    InfoLabel(
-                                      label: strings.resolution,
-                                      child: choice(
-                                        {
-                                          '': strings.defaultOption,
-                                          '720': '1280 × 720',
-                                          '1080': '1920 × 1080',
-                                        },
-                                        resolution?.toString() ?? '',
-                                        (v) => redrawBatch(
-                                          () => resolution = int.tryParse(v),
-                                        ),
-                                        width: 150,
-                                      ),
-                                    ),
-                                    InfoLabel(
-                                      label: strings.orientation,
-                                      child: choice(
-                                        {
-                                          '': strings.defaultOption,
-                                          'landscape': strings.landscape,
-                                          'portrait': strings.portrait,
-                                        },
-                                        orientation ?? '',
-                                        (v) => redrawBatch(
-                                          () => orientation = v.isEmpty
-                                              ? null
-                                              : v,
-                                        ),
-                                        width: 118,
-                                      ),
-                                    ),
-                                    InfoLabel(
-                                      label: strings.density,
-                                      child: choice(
-                                        {
-                                          '': strings.defaultOption,
-                                          '160': '160 DPI',
-                                          '240': '240 DPI',
-                                          '280': '280 DPI',
-                                          '320': '320 DPI',
-                                          '400': '400 DPI',
-                                          '480': '480 DPI',
-                                        },
-                                        dpi?.toString() ?? '',
-                                        (v) => redrawBatch(
-                                          () => dpi = int.tryParse(v),
-                                        ),
-                                        width: 125,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                gap12,
-                                QuietSlider(
-                                  key: const ValueKey('configured-data-disk'),
-                                  label: strings.dataDisk,
-                                  value: (disk ?? 64).toDouble(),
-                                  min: 16,
-                                  max: 512,
-                                  divisions: 496,
-                                  lowLabel: '16 GB',
-                                  highLabel: '512 GB',
-                                  readout: (value, adjusting) =>
-                                      disk == null && !adjusting
-                                      ? strings.defaultOption
-                                      : '${value.round()} GB',
-                                  onCommit: (value) =>
-                                      redrawBatch(() => disk = value.round()),
-                                  restore: disk == null
-                                      ? null
-                                      : HyperlinkButton(
-                                          onPressed: () =>
-                                              redrawBatch(() => disk = null),
-                                          child: Text(strings.useDefault),
-                                        ),
-                                ),
-                                if (engine == 'next')
-                                  muted(strings.nextDiskAtCreation),
-                              ],
-                            ),
-                          ),
+                        _displayAndStorage(
+                          display,
+                          redrawBatch,
+                          isNext: engine == 'next',
                         ),
                         if (!readySnapshot) ...[
                           gap12,
@@ -768,10 +820,7 @@ extension CreateInstance on ShellState {
       dirty: () =>
           mode != PerformanceMode.recommended ||
           count != initialCount ||
-          resolution != null ||
-          orientation != null ||
-          dpi != null ||
-          disk != null,
+          display.dirty,
     );
     if (values == null || !mounted) return;
     if (!identical(session, m.sessionKey)) {
@@ -786,6 +835,7 @@ extension CreateInstance on ShellState {
       count: values['count'] as int,
       plan: values['plan'] as PerformancePlan?,
       resolution: values['resolution'] as int?,
+      displaySize: values['displaySize'] as DisplaySize?,
       orientation: values['orientation'] as String?,
       dpi: values['dpi'] as int?,
       disk: values['disk'] as int?,

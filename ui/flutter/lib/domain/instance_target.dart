@@ -37,6 +37,9 @@ bool settingsConflict(Json original, Json current, Iterable<String> changed) {
     return switch (name) {
       'title' || 'boss_key' => row[name],
       'language' || 'time_zone' => obj(row['regional'])[name],
+      'resolution' ||
+      'width' ||
+      'height' => (config['resolution'], config['width'], config['height']),
       'dpi' => config['dpi_setting'],
       'smart_memory_optimization' => smartMemorySetting(row),
       'fps' => (config['fps'], config['fps_invalid'] == true),
