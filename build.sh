@@ -8,7 +8,11 @@ mkdir -p "$out/ui/flutter"
 (
     cd ui/flutter
     flutter pub get --enforce-lockfile
-    flutter build linux --release --no-pub
+    if [[ -n "${FLUTTERUI_VERSION:-}" ]]; then
+        flutter build linux --release --no-pub "--dart-define=FLUTTERUI_VERSION=${FLUTTERUI_VERSION}"
+    else
+        flutter build linux --release --no-pub
+    fi
 )
 
 cp -a ui/flutter/build/linux/x64/release/bundle/. "$out/ui/flutter/"

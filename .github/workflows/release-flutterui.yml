@@ -1,22 +1,64 @@
 name: Release FlutterUI
 on:
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag such as v0.62.0-flutterui.1
+        description: Release tag such as v1.0.0 or v1.0.0-rc.1
         required: true
         type: string
       title:
-        description: Release title
-        required: true
+        description: Optional release title (defaults to tag)
+        required: false
         type: string
 
 permissions:
   contents: read
 
-
 jobs:
+  meta:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      version: ${{ steps.resolve.outputs.version }}
+      title: ${{ steps.resolve.outputs.title }}
+      prerelease: ${{ steps.resolve.outputs.prerelease }}
+    steps:
+      - id: resolve
+        name: Resolve release tag and version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_TITLE: ${{ inputs.title }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            tag="$REF_NAME"
+          else
+            tag="$INPUT_TAG"
+          fi
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9]+(\.[A-Za-z0-9]+)*)?$ ]]; then
+            echo "::error::Release tag must match vX.Y.Z or vX.Y.Z-prerelease (got: $tag)"
+            exit 1
+          fi
+          ver="${tag#v}"
+          title="${INPUT_TITLE:-ModAVD FlutterUI $tag}"
+          if [[ "$ver" == *-* ]]; then
+            prerelease="true"
+          else
+            prerelease="false"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "title=$title" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+
   windows:
+    needs: meta
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
@@ -48,8 +90,7 @@ jobs:
             git -C $sdk fetch --depth=1 https://github.com/flutter/flutter.git "refs/tags/$($env:FLUTTER_VERSION):refs/tags/$($env:FLUTTER_VERSION)"
             git -C $sdk checkout --detach FETCH_HEAD
           }
-          $revision = git -C $sdk rev-parse HEAD
-          if ($LASTEXITCODE -ne 0 -or $revision -ne $env:FLUTTER_REVISION) {
+          if ((git -C $sdk rev-parse HEAD) -ne $env:FLUTTER_REVISION) {
             throw 'Flutter SDK revision mismatch.'
           }
           (Join-Path $sdk 'bin') >> $env:GITHUB_PATH
@@ -63,19 +104,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Flutter analysis failed.' }
           flutter test --no-pub --concurrency=4
           if ($LASTEXITCODE -ne 0) { throw 'Flutter tests failed.' }
-      - name: Build standalone Windows FlutterUI
-        shell: pwsh
-        run: ./build-flutterui.ps1
-      - name: Package Windows zip
+      - name: Build and package standalone Windows FlutterUI
         shell: pwsh
         env:
-          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_VERSION: ${{ needs.meta.outputs.version }}
         run: |
-          if ($env:RELEASE_TAG -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9._+-]*\z') {
-            throw 'Release tag must be a portable filename component.'
-          }
-          $ver = $env:RELEASE_TAG -creplace '^v', ''
-          $out = "dist/ModAVD-FlutterUI-$ver-win-x64.zip"
+          ./build-flutterui.ps1 -Version $env:RELEASE_VERSION
+          $out = "dist/ModAVD-FlutterUI-$($env:RELEASE_VERSION)-win-x64.zip"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Compress-Archive -Path ./out/flutterui/* -DestinationPath $out -Force
           Get-Item $out | Select-Object Name, Length
@@ -87,6 +122,7 @@ jobs:
           retention-days: 7
 
   linux:
+    needs: meta
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -122,11 +158,7 @@ jobs:
             git -C "$sdk" fetch --depth=1 https://github.com/flutter/flutter.git "refs/tags/${FLUTTER_VERSION}:refs/tags/${FLUTTER_VERSION}"
             git -C "$sdk" checkout --detach FETCH_HEAD
           fi
-          revision="$(git -C "$sdk" rev-parse HEAD)"
-          if [ "$revision" != "$FLUTTER_REVISION" ]; then
-            echo "Flutter SDK revision mismatch: $revision" >&2
-            exit 1
-          fi
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
           echo "$sdk/bin" >> "$GITHUB_PATH"
       - name: Analyze and test Flutter frontend
         working-directory: ui/flutter
@@ -136,20 +168,13 @@ jobs:
           flutter analyze --no-pub
           flutter test --no-pub --concurrency=4
       - name: Test desktop installer and build standalone Linux FlutterUI
+        env:
+          FLUTTERUI_VERSION: ${{ needs.meta.outputs.version }}
         run: |
           python3 -I scripts/test_install_desktop.py
           ./build.sh
-      - name: Package Linux tar.gz
-        env:
-          RELEASE_TAG: ${{ inputs.tag }}
-        run: |
-          if [[ ! "$RELEASE_TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]]; then
-            echo '::error::Release tag must be a portable filename component.'
-            exit 1
-          fi
-          ver="${RELEASE_TAG#v}"
           mkdir -p dist
-          tar -czf "dist/ModAVD-FlutterUI-${ver}-linux-x64.tar.gz" \
+          tar -czf "dist/ModAVD-FlutterUI-${FLUTTERUI_VERSION}-linux-x64.tar.gz" \
             -C out/flutter-linux-x64 .
           ls -lh dist/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -159,8 +184,68 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  macos:
+    needs: meta
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Test native macOS bridge and packaging
+        run: |
+          python3 -B -I -m unittest discover -s scripts/macos
+          python3 -B -I scripts/macos/build.py --native-tests
+      - name: Set dependency cache paths
+        run: |
+          cat scripts/flutter-sdk.env >> "$GITHUB_ENV"
+          echo "FLUTTER_SDK_PATH=$RUNNER_TEMP/flutter-sdk" >> "$GITHUB_ENV"
+          echo "PUB_CACHE=$RUNNER_TEMP/flutter-pub-cache" >> "$GITHUB_ENV"
+      - name: Cache Flutter SDK and engine
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.FLUTTER_SDK_PATH }}
+          key: flutter-sdk-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.FLUTTER_REVISION }}
+      - name: Cache Dart packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.PUB_CACHE }}
+          key: flutter-pub-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.FLUTTER_REVISION }}-${{ hashFiles('ui/flutter/pubspec.lock') }}
+      - name: Restore or install pinned Flutter SDK
+        run: |
+          sdk="$FLUTTER_SDK_PATH"
+          if [ ! -d "$sdk/.git" ]; then
+            git init "$sdk"
+            git -C "$sdk" fetch --depth=1 https://github.com/flutter/flutter.git "refs/tags/${FLUTTER_VERSION}:refs/tags/${FLUTTER_VERSION}"
+            git -C "$sdk" checkout --detach FETCH_HEAD
+          fi
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "FLUTTER_ROOT=$sdk" >> "$GITHUB_ENV"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: Build and package standalone macOS arm64 FlutterUI
+        env:
+          RELEASE_VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          (cd ui/flutter && flutter --no-version-check precache --macos && flutter --no-version-check pub get --enforce-lockfile)
+          python3 -B -I scripts/macos/build.py --offline --output out/macos-arm64 --version "$RELEASE_VERSION"
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent out/macos-arm64/ModAVD.app "dist/ModAVD-FlutterUI-${RELEASE_VERSION}-macos-arm64.zip"
+          ls -lh dist/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-macos-arm64
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
-    needs: [windows, linux]
+    needs: [meta, windows, linux, macos]
     permissions:
       contents: write
     runs-on: ubuntu-24.04
@@ -176,23 +261,28 @@ jobs:
         run: |
           sha256sum ModAVD-FlutterUI-* | sort -k2 > SHA256SUMS.txt
           cat SHA256SUMS.txt
-      - name: Create GitHub Pre-release
+      - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
-          TITLE: ${{ inputs.title }}
+          TAG: ${{ needs.meta.outputs.tag }}
+          VER: ${{ needs.meta.outputs.version }}
+          TITLE: ${{ needs.meta.outputs.title }}
+          PRERELEASE: ${{ needs.meta.outputs.prerelease }}
           SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
         run: |
+          set -euo pipefail
           SHORT_SHA="${SHA:0:7}"
           cat > /tmp/release-notes.md <<EOF
-          由 GitHub Actions 自动构建并发布（commit \`${SHORT_SHA}\`）。
+          由 GitHub Actions 自动构建并发布（\`${TAG}\`，commit \`${SHORT_SHA}\`）。
 
-          包含（独立 FlutterUI 客户端，通过标准化 HTTP API v1 连接上游 ModAVDManager）：
-          - Windows x64（\`win-x64.zip\`）
-          - Linux x64（\`linux-x64.tar.gz\`）
+          独立 FlutterUI 客户端，通过标准化 HTTP API v1 连接上游 ModAVDManager：
+          - Windows x64：\`ModAVD-FlutterUI-${VER}-win-x64.zip\`（解压后运行 \`ModAVD-FlutterUI.exe\`）
+          - Linux x64：\`ModAVD-FlutterUI-${VER}-linux-x64.tar.gz\`（解压后运行 \`./modavd-flutterui\`）
+          - macOS Apple Silicon：\`ModAVD-FlutterUI-${VER}-macos-arm64.zip\`（\`ModAVD.app\`）
           - \`SHA256SUMS.txt\` 校验表
           EOF
+
           ref="refs/tags/$TAG"
           git check-ref-format "$ref"
           resolve_release_tag() {
@@ -219,10 +309,17 @@ jobs:
               "$TAG" "${tagged_commit:-<missing>}" "$SHA" >&2
             exit 1
           fi
+
+          extra_flags=()
+          if [[ "$PRERELEASE" == "true" ]]; then
+            extra_flags+=(--prerelease --latest=false)
+          else
+            extra_flags+=(--latest)
+          fi
           gh release create "$TAG" \
             --repo "$REPOSITORY" \
             --verify-tag \
-            --prerelease --latest=false \
+            "${extra_flags[@]}" \
             --title "$TITLE" \
             --notes-file /tmp/release-notes.md \
             release-assets/*

@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9_-]*$')]
-    [string]$PreviewName = 'flutterui'
+    [string]$PreviewName = 'flutterui',
+    [string]$Version = $env:FLUTTERUI_VERSION
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,7 +22,11 @@ Push-Location $frontend
 try {
     flutter pub get --enforce-lockfile
     if ($LASTEXITCODE -ne 0) { throw "Flutter dependency restore failed ($LASTEXITCODE)." }
-    flutter build windows --release --no-pub
+    $buildArgs = @('build', 'windows', '--release', '--no-pub')
+    if ($Version) {
+        $buildArgs += "--dart-define=FLUTTERUI_VERSION=$Version"
+    }
+    & flutter @buildArgs
     if ($LASTEXITCODE -ne 0) { throw "Flutter Windows build failed ($LASTEXITCODE)." }
 } finally {
     Pop-Location
