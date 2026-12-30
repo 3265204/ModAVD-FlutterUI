@@ -57,3 +57,12 @@ bool settingsConflict(Json original, Json current, Iterable<String> changed) {
 
   return changed.any((key) => field(original, key) != field(current, key));
 }
+
+/// Preserve a CLI-provided resolution in the common editor. The form
+/// compares the original value and submits only fields the user changed.
+Map<String, String> resolutionChoices(Object? current) => {
+  '720': '1280 × 720',
+  '1080': '1920 × 1080',
+  if (current is int && current > 0 && current != 720 && current != 1080)
+    '$current': '${current}p',
+};

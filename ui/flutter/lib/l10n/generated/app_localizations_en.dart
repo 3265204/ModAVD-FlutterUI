@@ -346,10 +346,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get displayAndStorage => 'Display and storage';
 
   @override
-  String get displayWidth => 'Width (px)';
+  String get displayWidth => 'Width';
 
   @override
-  String get displayHeight => 'Height (px)';
+  String get displayHeight => 'Height';
 
   @override
   String get displaySizeHint =>

@@ -1,6 +1,13 @@
 part of 'main.dart';
 
 extension InstancePage on ShellState {
+  bool get customResolution => m.info['custom_resolution'] == true;
+
+  Map<String, String> resolutionChoices([Object? current]) => {
+    ...presets.resolutionChoices(current),
+    if (customResolution) '0': strings.custom,
+  };
+
   Map<String, String> get switches => {
     'true': strings.onLabel,
     'false': strings.close,
@@ -809,7 +816,6 @@ extension InstancePage on ShellState {
       }
     }
     final canvas = DisplaySize.fromConfig(c);
-    final customResolution = m.info['custom_resolution'] == true;
     final values = await form(
       strings.instanceSettingsTitle(strings.instanceLabel(item)),
       [
@@ -825,11 +831,7 @@ extension InstancePage on ShellState {
           strings.resolution,
           number: true,
           initial: val(c['resolution'], '1080'),
-          choices: {
-            '720': '1280 × 720',
-            '1080': '1920 × 1080',
-            if (customResolution) '0': strings.custom,
-          },
+          choices: resolutionChoices(c['resolution']),
         ),
         Field(
           'orientation',

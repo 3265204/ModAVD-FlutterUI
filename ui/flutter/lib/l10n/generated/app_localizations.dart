@@ -644,13 +644,13 @@ abstract class AppLocalizations {
   /// No description provided for @displayWidth.
   ///
   /// In en, this message translates to:
-  /// **'Width (px)'**
+  /// **'Width'**
   String get displayWidth;
 
   /// No description provided for @displayHeight.
   ///
   /// In en, this message translates to:
-  /// **'Height (px)'**
+  /// **'Height'**
   String get displayHeight;
 
   /// No description provided for @displaySizeHint.

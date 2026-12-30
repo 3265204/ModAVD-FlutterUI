@@ -635,11 +635,7 @@ extension CreateInstance on ShellState {
                                       child: choice(
                                         {
                                           '': strings.defaultOption,
-                                          '720': '1280 × 720',
-                                          '1080': '1920 × 1080',
-                                          if (m.info['custom_resolution'] ==
-                                              true)
-                                            '0': strings.custom,
+                                          ...resolutionChoices(),
                                         },
                                         resolution?.toString() ?? '',
                                         (v) => redrawBatch(
