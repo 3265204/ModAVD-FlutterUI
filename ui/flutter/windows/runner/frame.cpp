@@ -72,7 +72,7 @@ void AddTrayIcon(HWND hwnd) {
   if (!nid.hIcon) {
     nid.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_APP_ICON));
   }
-  wcsncpy_s(nid.szTip, L"ModAVD FlutterUI", _TRUNCATE);
+  wcsncpy_s(nid.szTip, L"ModAVD", _TRUNCATE);
   tray_installed = Shell_NotifyIconW(NIM_ADD, &nid) != FALSE;
   if (nid.hIcon) DestroyIcon(nid.hIcon);
   tray_hwnd = hwnd;
@@ -103,7 +103,7 @@ void RestoreFromTray(HWND hwnd) {
 void ShowTrayMenu(HWND hwnd) {
   HMENU menu = CreatePopupMenu();
   if (!menu) return;
-  AppendMenuW(menu, MF_STRING, kTrayMenuShow, L"\u6253\u5F00 ModAVD FlutterUI");
+  AppendMenuW(menu, MF_STRING, kTrayMenuShow, L"\u6253\u5F00 ModAVD");
   AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
   AppendMenuW(menu, MF_STRING, kTrayMenuExit, L"\u9000\u51FA");
   POINT pt{};

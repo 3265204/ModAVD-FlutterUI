@@ -38,6 +38,14 @@ void main() {
     await t.pumpWidget(const SizedBox.shrink());
   });
 
+  test('About ships the repository license and notice without edits', () async {
+    for (final name in ['LICENSE', 'NOTICE']) {
+      final bytes = await rootBundle.load('assets/licenses/$name.txt');
+      expect(bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+          await File('../../$name').readAsBytes());
+    }
+  });
+
   test(
     'both exact font assets are registered once, alongside existing notices',
     () async {

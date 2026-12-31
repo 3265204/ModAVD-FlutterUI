@@ -28,7 +28,14 @@ Future<DiagnosticSelection?> chooseDiagnosticTargets(
   BuildContext context,
   Object session,
   List<Json> instances,
-) {
+) => chooseInstanceTargets(context, session, instances, diagnostics: true);
+
+Future<DiagnosticSelection?> chooseInstanceTargets(
+  BuildContext context,
+  Object session,
+  List<Json> instances, {
+  bool diagnostics = false,
+}) {
   final choices = [
     for (final row in instances)
       if (row['index'] is int)
@@ -46,12 +53,14 @@ Future<DiagnosticSelection?> chooseDiagnosticTargets(
         final all = choices.isNotEmpty && marked.length == choices.length;
         return ManagerDialog(
           constraints: const BoxConstraints(maxWidth: 480),
-          title: Text(strings.exportDiagnostics),
+          title: Text(
+            diagnostics ? strings.exportDiagnostics : strings.clPageBatch,
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(strings.diagnosticsPrivacyHint),
+              if (diagnostics) Text(strings.diagnosticsPrivacyHint),
               if (choices.isNotEmpty) ...[
                 gap12,
                 Checkbox(
@@ -103,14 +112,19 @@ Future<DiagnosticSelection?> chooseDiagnosticTargets(
               child: Text(strings.cancel),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(
-                dialog,
-                DiagnosticSelection(session, [
-                  for (final choice in choices)
-                    if (marked.contains(choice.target.index)) choice.target,
-                ]),
+              onPressed: !diagnostics && marked.isEmpty
+                  ? null
+                  : () => Navigator.pop(
+                      dialog,
+                      DiagnosticSelection(session, [
+                        for (final choice in choices)
+                          if (marked.contains(choice.target.index))
+                            choice.target,
+                      ]),
+                    ),
+              child: Text(
+                diagnostics ? strings.selectDirectory : strings.continueAction,
               ),
-              child: Text(strings.selectDirectory),
             ),
           ],
         );

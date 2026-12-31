@@ -182,9 +182,95 @@ extension Migration on ShellState {
     }
   }
 
+  Future<void> openTools(String kind, {int? index, String page = ''}) async {
+    final targets = <int>[];
+    if (kind == 'batch') {
+      final selection = await chooseInstanceTargets(
+        context,
+        m.sessionKey,
+        m.instances,
+      );
+      if (!mounted || selection == null) return;
+      if (!selection.matches(m.sessionKey, m.instances)) {
+        notice(strings.instanceChanged, failure: true);
+        return;
+      }
+      targets.addAll(selection.targets.map((target) => target.index));
+    }
+    if (!mounted) return;
+    await showManagerDialog<void>(
+      context: context,
+      builder: (_) => SharedTools(
+        m,
+        kind,
+        index: index,
+        page: page,
+        onZoom: openLiveViewer,
+        targets: targets,
+      ),
+    );
+    if (mounted && index != null) {
+      redraw(() {
+        cache.remove('/instances/$index/keymap');
+      });
+    }
+  }
+
   List<Widget> keymaps(Json item, String route) {
     final base = '$route/keymap';
+    Widget section(String label) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(label, style: FluentTheme.of(context).typography.bodyStrong),
+    );
     return [
+      if (item['engine'] == 'next') ...[
+        section(strings.keymapAutomation),
+        ManagerExpander(
+          key: ValueKey('macro-${item['index']}'),
+          leading: const SizedBox(
+            width: 24,
+            child: Icon(FluentIcons.lightning_bolt, size: 20),
+          ),
+          header: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(strings.clPageMacro),
+                const SizedBox(height: 3),
+                muted(strings.clMacroTip, 12),
+              ],
+            ),
+          ),
+          content: SharedTools(
+            m,
+            'inst',
+            index: item['index'] as int,
+            page: 'keymap.macro',
+            inlineMacro: true,
+            onZoom: openLiveViewer,
+          ),
+        ),
+        const SizedBox(height: 4),
+        ManagerSettingCard(
+          icon: FluentIcons.video,
+          title: Text(strings.clRecTitle),
+          description: Text(strings.recordingsDescription),
+          onPressed: () => run(
+            () => openRecordings(context, m, item['index'] as int, [
+              for (final other in m.instances)
+                if (other['index'] != item['index'] &&
+                    other['engine'] == 'next' &&
+                    other['status'] != 'creating' &&
+                    obj(other['engine_caps'])['known'] != false)
+                  other,
+            ]),
+            key: 'keymap-recordings',
+          ),
+        ),
+        gap20,
+      ],
+      section(strings.keymapProfiles),
       remote(base, () => m.api.get(base), (doc) {
         final revision = doc['revision'];
         final profiles = rows(doc['profiles']);
@@ -197,11 +283,21 @@ extension Migration on ShellState {
               doc['enabled'] == true
                   ? strings.mappingEnabled
                   : strings.mappingDisabled,
-              action: button(
-                strings.refresh,
-                refreshAll,
-                symbol: FluentIcons.refresh,
-              ),
+              action: commands([
+                button(
+                  strings.keymapManageProfiles,
+                  () => openTools(
+                    'inst',
+                    index: item['index'] as int,
+                    page: 'keymap',
+                  ),
+                ),
+                icon(
+                  strings.refresh,
+                  WindowsIcons.refresh,
+                  () => refreshRemote(base),
+                ),
+              ]),
             ),
             for (final profile in profiles)
               line(
@@ -213,39 +309,67 @@ extension Migration on ShellState {
                   () => exportKeymap(base, profile: profile['id']),
                 ),
               ),
-            gap12,
-            commands([
-              button(
-                strings.editDocument,
-                () => editMap(item, base, doc, false),
-                primary: true,
+            const SizedBox(height: 4),
+            ManagerExpander(
+              leading: const SizedBox(
+                width: 24,
+                child: Icon(FluentIcons.document, size: 20),
               ),
-              button(
-                strings.importCopyMenu,
-                revision is int ? () => nativeMap(item, revision) : null,
+              header: Text(strings.profileFiles),
+              content: commands([
+                button(
+                  strings.editDocument,
+                  () => editMap(item, base, doc, false),
+                ),
+                button(
+                  strings.importCopyMenu,
+                  revision is int ? () => nativeMap(item, revision) : null,
+                ),
+                button(strings.exportAll, () => exportKeymap(base)),
+                button(
+                  strings.exportDraft,
+                  () => editMap(item, base, doc, true),
+                ),
+                button(
+                  strings.supportedActions,
+                  () => keymapCapabilities(item),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 4),
+            ManagerSettingCard(
+              icon: FluentIcons.import,
+              title: Text(strings.clPageVendor),
+              description: Text(strings.keymapCompatibility),
+              onPressed: () => openTools(
+                'inst',
+                index: item['index'] as int,
+                page: 'keymap.vendor',
               ),
-              button(strings.exportAll, () => exportKeymap(base)),
-              button(strings.exportDraft, () => editMap(item, base, doc, true)),
-              button(strings.supportedActions, () => keymapCapabilities(item)),
-            ]),
-            title(strings.otherEmulatorProfiles),
-            muted(strings.keymapCompatibility, 13),
-            gap12,
-            commands([
-              button(
-                strings.previewAndImport,
-                () => vendor(base, item, revision),
+            ),
+            const SizedBox(height: 4),
+            ManagerExpander(
+              leading: const SizedBox(
+                width: 24,
+                child: Icon(FluentIcons.open_folder_horizontal, size: 20),
               ),
-              button(
-                strings.genericPreviewMenu,
-                () => vendor(base, item, revision, generic: true),
-              ),
-              button(
-                strings.rewriteSaveAs,
-                () => vendor(base, item, revision, draft: true),
-              ),
-              button(strings.findLocalSources, vendorSources),
-            ]),
+              header: Text(strings.profileConversion),
+              content: commands([
+                button(
+                  strings.previewAndImport,
+                  () => vendor(base, item, revision),
+                ),
+                button(
+                  strings.genericPreviewMenu,
+                  () => vendor(base, item, revision, generic: true),
+                ),
+                button(
+                  strings.rewriteSaveAs,
+                  () => vendor(base, item, revision, draft: true),
+                ),
+                button(strings.findLocalSources, vendorSources),
+              ]),
+            ),
           ],
         );
       }),

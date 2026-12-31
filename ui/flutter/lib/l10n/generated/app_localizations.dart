@@ -3556,6 +3556,114 @@ abstract class AppLocalizations {
   /// **'Import game'**
   String get importGame;
 
+  /// No description provided for @aboutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get aboutTitle;
+
+  /// No description provided for @aboutDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This software is the community UI edition of ModAVD. Manage Android emulators, configure instances, install apps and customize key mappings.'**
+  String get aboutDescription;
+
+  /// No description provided for @aboutSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Versions, trademarks and open source licenses'**
+  String get aboutSummary;
+
+  /// No description provided for @aboutFlutterNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This application is built with the Flutter™ SDK. Flutter and the related logos are trademarks of Google LLC. This software is not endorsed by or affiliated with Google LLC.'**
+  String get aboutFlutterNotice;
+
+  /// No description provided for @aboutLicenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open source licenses'**
+  String get aboutLicenses;
+
+  /// No description provided for @aboutProjectLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'Project license'**
+  String get aboutProjectLicense;
+
+  /// No description provided for @aboutNotices.
+  ///
+  /// In en, this message translates to:
+  /// **'Copyright and third-party notices'**
+  String get aboutNotices;
+
+  /// No description provided for @aboutDependencies.
+  ///
+  /// In en, this message translates to:
+  /// **'Dependencies and fonts'**
+  String get aboutDependencies;
+
+  /// No description provided for @aboutSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search packages or fonts'**
+  String get aboutSearch;
+
+  /// No description provided for @aboutNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching packages or fonts.'**
+  String get aboutNoResults;
+
+  /// No description provided for @aboutTrademarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Trademarks'**
+  String get aboutTrademarks;
+
+  /// No description provided for @aboutClient.
+  ///
+  /// In en, this message translates to:
+  /// **'PrismUI client'**
+  String get aboutClient;
+
+  /// No description provided for @aboutManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Local manager'**
+  String get aboutManager;
+
+  /// No description provided for @aboutPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'ModAVD package'**
+  String get aboutPackage;
+
+  /// No description provided for @aboutApi.
+  ///
+  /// In en, this message translates to:
+  /// **'Local API'**
+  String get aboutApi;
+
+  /// No description provided for @aboutCopyVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy version info'**
+  String get aboutCopyVersions;
+
+  /// No description provided for @aboutCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get aboutCopied;
+
+  /// No description provided for @aboutCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy failed'**
+  String get aboutCopyFailed;
+
   /// No description provided for @managerUpdate.
   ///
   /// In en, this message translates to:
@@ -4945,31 +5053,31 @@ abstract class AppLocalizations {
   /// No description provided for @flutterUiClient.
   ///
   /// In en, this message translates to:
-  /// **'ModAVD FlutterUI'**
+  /// **'PrismUI'**
   String get flutterUiClient;
 
   /// No description provided for @flutterUiVersion.
   ///
   /// In en, this message translates to:
-  /// **'FlutterUI client v{version}'**
+  /// **'PrismUI client v{version}'**
   String flutterUiVersion(String version);
 
   /// No description provided for @flutterUiUpdateHint.
   ///
   /// In en, this message translates to:
-  /// **'Independent frontend client. Check GitHub Releases for FlutterUI updates.'**
+  /// **'Independent frontend client. Check GitHub Releases for PrismUI updates.'**
   String get flutterUiUpdateHint;
 
   /// No description provided for @flutterUiUpdateAvailable.
   ///
   /// In en, this message translates to:
-  /// **'New FlutterUI release available: {tag}'**
+  /// **'New PrismUI release available: {tag}'**
   String flutterUiUpdateAvailable(String tag);
 
   /// No description provided for @flutterUiUpToDate.
   ///
   /// In en, this message translates to:
-  /// **'FlutterUI is up to date.'**
+  /// **'PrismUI is up to date.'**
   String get flutterUiUpToDate;
 
   /// No description provided for @openDownloadPage.
@@ -6039,6 +6147,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import from emulator'**
   String get clPageVendor;
+
+  /// No description provided for @componentManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage components'**
+  String get componentManager;
+
+  /// No description provided for @moreManagerSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'More settings'**
+  String get moreManagerSettings;
+
+  /// No description provided for @recordingsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Review, edit and export recorded actions.'**
+  String get recordingsDescription;
+
+  /// No description provided for @profileFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile files and supported actions'**
+  String get profileFiles;
+
+  /// No description provided for @keymapAutomation.
+  ///
+  /// In en, this message translates to:
+  /// **'Automation'**
+  String get keymapAutomation;
+
+  /// No description provided for @keymapProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Key mapping profiles'**
+  String get keymapProfiles;
+
+  /// No description provided for @profileConversion.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview and convert profiles'**
+  String get profileConversion;
+
+  /// No description provided for @keymapManageProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage profiles'**
+  String get keymapManageProfiles;
 
   /// No description provided for @clPageMacro.
   ///
@@ -13431,6 +13587,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mouse forward'**
   String get clUiMouseForward;
+
+  /// No description provided for @clRecTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recordings'**
+  String get clRecTitle;
+
+  /// No description provided for @clRecEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No recordings yet. Import a file or record in the emulator window.'**
+  String get clRecEmpty;
+
+  /// No description provided for @clRecUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get clRecUndo;
+
+  /// No description provided for @clRecRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get clRecRedo;
+
+  /// No description provided for @clRecTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target instance'**
+  String get clRecTarget;
+
+  /// No description provided for @clRecCopyTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy to instance'**
+  String get clRecCopyTo;
+
+  /// No description provided for @clRecDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to target instance'**
+  String get clRecDone;
+
+  /// No description provided for @clRecMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Append recording'**
+  String get clRecMerge;
+
+  /// No description provided for @clRecSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording to append'**
+  String get clRecSource;
+
+  /// No description provided for @clRecName.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording name'**
+  String get clRecName;
+
+  /// No description provided for @clRecDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Delay (ms)'**
+  String get clRecDelay;
+
+  /// No description provided for @clRecAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Time (ms)'**
+  String get clRecAt;
+
+  /// No description provided for @clRecOp.
+  ///
+  /// In en, this message translates to:
+  /// **'Event'**
+  String get clRecOp;
+
+  /// No description provided for @clRecFinger.
+  ///
+  /// In en, this message translates to:
+  /// **'Finger'**
+  String get clRecFinger;
+
+  /// No description provided for @clRecCutBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim before'**
+  String get clRecCutBefore;
+
+  /// No description provided for @clRecCutAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim after'**
+  String get clRecCutAfter;
+
+  /// No description provided for @clRecRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete event'**
+  String get clRecRemove;
+
+  /// No description provided for @clRecConfirmDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard unsaved recording changes?'**
+  String get clRecConfirmDiscard;
+
+  /// No description provided for @clRecGesture.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete gesture'**
+  String get clRecGesture;
+
+  /// No description provided for @clRecCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep each touch down and release together.'**
+  String get clRecCut;
+
+  /// No description provided for @clRecLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep at least one event.'**
+  String get clRecLast;
+
+  /// No description provided for @clRecConvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as single-run macro'**
+  String get clRecConvert;
+
+  /// No description provided for @clRecNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses original timing without speed or loop settings'**
+  String get clRecNormal;
+
+  /// No description provided for @clRecFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Each instance can store up to 128 recordings.'**
+  String get clRecFull;
+
+  /// No description provided for @clRecPrev.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get clRecPrev;
+
+  /// No description provided for @clRecNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get clRecNext;
+
+  /// No description provided for @clRecTouchDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Press'**
+  String get clRecTouchDown;
+
+  /// No description provided for @clRecTouchMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get clRecTouchMove;
+
+  /// No description provided for @clRecTouchUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Release'**
+  String get clRecTouchUp;
+
+  /// No description provided for @clRecChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get clRecChanged;
+
+  /// No description provided for @clRecSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get clRecSaved;
+
+  /// No description provided for @clRecSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save library'**
+  String get clRecSave;
+
+  /// No description provided for @clRecAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Export all'**
+  String get clRecAll;
+
+  /// No description provided for @clRecReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get clRecReload;
+
+  /// No description provided for @clRecLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Each recording can have up to 60,000 events and last up to one hour.'**
+  String get clRecLarge;
+
+  /// No description provided for @clRecBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a file containing recordings.'**
+  String get clRecBlank;
+
+  /// No description provided for @clRecDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this recording?'**
+  String get clRecDelete;
+
+  /// No description provided for @clRecSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get clRecSpeed;
+
+  /// No description provided for @clRecLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop count'**
+  String get clRecLimit;
+
+  /// No description provided for @clRecGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop interval (ms)'**
+  String get clRecGap;
+
+  /// No description provided for @clRecDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop duration (ms)'**
+  String get clRecDuration;
+
+  /// No description provided for @clRecManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop manually'**
+  String get clRecManual;
+
+  /// No description provided for @clRecCount.
+  ///
+  /// In en, this message translates to:
+  /// **'By count'**
+  String get clRecCount;
+
+  /// No description provided for @clRecDurationMode.
+  ///
+  /// In en, this message translates to:
+  /// **'By duration'**
+  String get clRecDurationMode;
+
+  /// No description provided for @clRecMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop mode'**
+  String get clRecMode;
+
+  /// No description provided for @workspaceLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace layout'**
+  String get workspaceLayout;
+
+  /// No description provided for @navigationLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation'**
+  String get navigationLayout;
+
+  /// No description provided for @cardPanelLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards and panels'**
+  String get cardPanelLayout;
+
+  /// No description provided for @workspaceLayoutHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the sidebar for client tools or cards and panels for arranging and controlling instances.'**
+  String get workspaceLayoutHint;
+
+  /// No description provided for @clMacroRunMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Run mode'**
+  String get clMacroRunMode;
+
+  /// No description provided for @clMacroOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Once'**
+  String get clMacroOnce;
+
+  /// No description provided for @clMacroHoldLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop while held'**
+  String get clMacroHoldLoop;
+
+  /// No description provided for @clMacroToggleLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle loop'**
+  String get clMacroToggleLoop;
+
+  /// No description provided for @clMacroReentry.
+  ///
+  /// In en, this message translates to:
+  /// **'Press again while running'**
+  String get clMacroReentry;
+
+  /// No description provided for @clMacroIgnore.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore'**
+  String get clMacroIgnore;
+
+  /// No description provided for @clMacroRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get clMacroRestart;
+
+  /// No description provided for @clMacroUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get clMacroUnlimited;
+
+  /// No description provided for @clMacroNeedControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview and export are available offline. To save, open a Next window with macro control support.'**
+  String get clMacroNeedControls;
+
+  /// No description provided for @clMacroWheelUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Wheel up'**
+  String get clMacroWheelUp;
+
+  /// No description provided for @clMacroWheelDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Wheel down'**
+  String get clMacroWheelDown;
+
+  /// No description provided for @clMacroHoldKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a key that can be held for hold loops or two-phase macros.'**
+  String get clMacroHoldKey;
+
+  /// No description provided for @clMacroUsedTrigger.
+  ///
+  /// In en, this message translates to:
+  /// **'Key already bound. Choose another key or unbind it first.'**
+  String get clMacroUsedTrigger;
+
+  /// No description provided for @clMacroReservedF11.
+  ///
+  /// In en, this message translates to:
+  /// **'F11 toggles full screen. Combine it with Ctrl, Shift or Alt.'**
+  String get clMacroReservedF11;
 }
 
 class _AppLocalizationsDelegate

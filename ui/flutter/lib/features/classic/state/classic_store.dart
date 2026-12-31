@@ -416,6 +416,37 @@ class ClassicStore extends ChangeNotifier {
     return since > 0 && now - since > 10000;
   }
 
+  String? _cancelingUpdate;
+
+  bool updateCanceling(Json job) =>
+      JobSnapshot(job).cancelingUpdate ||
+      (_cancelingUpdate != null && job['id'] == _cancelingUpdate);
+
+  bool canCancelRootJob(Json job) =>
+      JobSnapshot(job).cancelable && !updateCanceling(job);
+
+  Future<void> cancelJob(String id) async {
+    final client = api;
+    if (client == null || id.isEmpty) return;
+    final current = manager.jobs.where((j) => j['id'] == id).firstOrNull;
+    if (current != null && current['kind'] == 'update') {
+      if (!canCancelRootJob(current)) return;
+      _cancelingUpdate = id;
+      notifyListeners();
+    }
+    try {
+      final job = await client.post('/jobs/${Uri.encodeComponent(id)}/cancel');
+      if (!_disposed && client == api && job['id'] == id) {
+        manager.saveJob(job, source: JobSource.cancellation);
+      }
+    } finally {
+      if (_cancelingUpdate == id) {
+        _cancelingUpdate = null;
+        if (!_disposed) notifyListeners();
+      }
+    }
+  }
+
   // ---- Batch tracking (actions.js)
   ClassicCreateBatch _ensureBatch(String id) =>
       createBatches.putIfAbsent(id, () => ClassicCreateBatch(id));

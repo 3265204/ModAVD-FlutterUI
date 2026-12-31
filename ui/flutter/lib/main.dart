@@ -34,6 +34,9 @@ import 'presentation/mica_backdrop.dart';
 import 'model.dart';
 import 'live_viewer.dart';
 import 'features/keymap/keymap_editor.dart';
+import 'features/keymap/recordings.dart';
+import 'features/tools/shared_tools.dart';
+import 'features/tools/about_client.dart';
 import 'features/keymap/keymap_transfer.dart';
 import 'features/keymap/mapping_capabilities_dialog.dart';
 import 'features/keymap/vendor_compatibility_preview.dart';
@@ -154,6 +157,7 @@ Future<void> main(List<String> args) async {
     arguments: args,
   );
   final manager = Manager.forLaunch(entry);
+  manager.loadWorkspaceLayouts(ViewPreference.local);
   if (Platform.isMacOS) {
     manager.loadWelcome(ViewPreference.local);
   } else {
@@ -437,7 +441,7 @@ class _LauncherState extends State<Launcher> {
       valueListenable: widget.manager.uiPreferences,
       child: child,
       builder: (_, appearance, shellChild) => FluentApp(
-        title: 'ModAVD',
+        title: ModAvdBrand.appName,
         debugShowCheckedModeBanner: false,
         navigatorObservers: [_modalObserver],
         localizationsDelegates: const [
@@ -640,6 +644,7 @@ class ShellState extends State<Shell>
   VoidCallback? layoutReveal;
   final folder = TextEditingController(), filter = TextEditingController();
   int page = 0;
+  bool _aboutOpen = false;
   static const _inspectorWidth = 242.0, _inspectorMin = 800.0;
   static const _defaultToolbarHeight = 48.0;
   final _shellContentKey = GlobalKey(), _explorerToolbarKey = GlobalKey();
@@ -1111,7 +1116,7 @@ class ShellState extends State<Shell>
   }
 
   void go(int index) {
-    if (!mounted || (_editor == null && page == index && chosen == null)) {
+    if (!mounted || (_editor == null && page == index && chosen == null && !_aboutOpen)) {
       return;
     }
     if (_editor != null) {
@@ -1124,6 +1129,7 @@ class ShellState extends State<Shell>
     }
     setState(() {
       _clearRepeat();
+      _aboutOpen = false;
       page = index;
       chosen = null;
       releasePane();
@@ -1143,6 +1149,7 @@ class ShellState extends State<Shell>
       return;
     }
     setState(() {
+      _aboutOpen = false;
       page = 0;
       _clearRepeat();
       selection = index;
@@ -1166,6 +1173,7 @@ class ShellState extends State<Shell>
     setState(() {
       createDraft = null;
       createRequirements = null;
+      _aboutOpen = false;
       page = 0;
       chosen = null;
       platform = 'classic';
@@ -1297,7 +1305,7 @@ class ShellState extends State<Shell>
   TitleBar chrome(double width, {bool navExpanded = false}) {
     final editing = _editorBuilder != null && !_editorInline;
     final list = !editing && page == 0 && chosen == null && m.connected;
-    final back = editing || m.connected && chosen != null;
+    final back = editing || m.connected && (chosen != null || _aboutOpen);
     final tokens = context.tokens;
     final titleInk = _windowActive
         ? tokens.titleBarActiveInk
@@ -1353,6 +1361,8 @@ class ShellState extends State<Shell>
                         onPressed: () {
                           if (editing) {
                             _closeEditor(null);
+                          } else if (_aboutOpen) {
+                            setState(() => _aboutOpen = false);
                           } else {
                             go(0);
                           }
@@ -1370,7 +1380,7 @@ class ShellState extends State<Shell>
       title: GestureDetector(
         onDoubleTap: () => window('maximize'),
         child: Text(
-          'ModAVD',
+          ModAvdBrand.appName,
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w400,
@@ -1527,13 +1537,13 @@ class ShellState extends State<Shell>
     final Object route = editing
         ? ('editor', _editor)
         : m.connected
-        ? ('page', page, chosen)
+        ? ('page', page, chosen, _aboutOpen)
         : ('connect', m.connecting, m.issue != null);
     final WorkspaceLocation location = (
       section: m.connected ? page : -1,
       depth: editing
           ? 2
-          : chosen != null
+          : chosen != null || _aboutOpen
           ? 1
           : 0,
       identity: route,
@@ -1558,7 +1568,7 @@ class ShellState extends State<Shell>
         ? _pageBody()
         : WorkspaceBody(child: connectPage());
 
-    if (tokens.isClassic) {
+    if (m.cardWorkspace) {
       return _classicShell(context, scene: scene, editing: editing);
     }
 
@@ -1566,12 +1576,14 @@ class ShellState extends State<Shell>
     // outlet never hosts two live pages; the title bar never enters the scene.
     return CallbackShortcuts(
       bindings: {
-        if (editing || overlay)
+        if (editing || overlay || _aboutOpen)
           const SingleActivator(LogicalKeyboardKey.escape): () {
             if (editing) {
               _closeEditor(null);
             } else if (overlay) {
               closeOverlayRail(restoreFocus: true);
+            } else if (_aboutOpen) {
+              setState(() => _aboutOpen = false);
             }
           },
       },
@@ -1987,11 +1999,11 @@ class ShellState extends State<Shell>
                 2 => storage(),
                 3 => tasks(),
                 4 => diagnostics(),
-                5 => settings(),
+                5 => _aboutOpen ? aboutPage() : settings(),
                 _ => detail(),
               };
               final content = SingleChildScrollView(
-                key: ValueKey((page, chosen)),
+                key: _aboutOpen ? const ValueKey('about-page') : ValueKey((page, chosen)),
                 padding: EdgeInsets.fromLTRB(
                   c.maxWidth < 680 ? 16 : 28,
                   20,

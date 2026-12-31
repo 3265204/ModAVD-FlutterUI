@@ -35,6 +35,7 @@ class UpdateSettingsPanel extends StatelessWidget {
     this.onReleaseChannel,
     this.onNetworkSetting,
     this.onHomepage,
+    this.onCancel,
   });
   final UpdateStatus status;
   final String fallbackVersion;
@@ -42,7 +43,7 @@ class UpdateSettingsPanel extends StatelessWidget {
   final bool live, checking, saving, reducedMotion;
   final Duration disclosureDuration;
   final VoidCallback onCheck, onInstall;
-  final VoidCallback? onHomepage;
+  final VoidCallback? onHomepage, onCancel;
   final ValueChanged<UpdateChannel> onSource;
   final ValueChanged<ReleaseChannel>? onReleaseChannel;
   final void Function(String field, String current)? onNetworkSetting;
@@ -55,7 +56,11 @@ class UpdateSettingsPanel extends StatelessWidget {
     final installed = status.installed.isEmpty
         ? fallbackVersion
         : status.installed;
-    final progress = job == null ? '' : strings.taskSummary(job!);
+    final progress = job == null
+        ? ''
+        : job!.cancelingUpdate
+        ? strings.clBatchCreateStopping
+        : strings.taskSummary(job!);
     final summary = status.error.isNotEmpty
         ? status.error
         : checking
@@ -82,7 +87,9 @@ class UpdateSettingsPanel extends StatelessWidget {
             status.latest.isEmpty ? '' : strings.latestVersion(status.latest),
           ),
           summary,
-          action: status.hasCandidate && status.installOffered
+          action: job?.cancelable == true && onCancel != null
+              ? button(strings.cancel, live ? onCancel : null)
+              : status.hasCandidate && status.installOffered
               ? button(
                   status.staged
                       ? strings.installDownloaded

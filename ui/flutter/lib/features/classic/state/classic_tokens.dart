@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../../brand.dart' show ModAvdTokens;
 import 'classic_palette.dart';
 
 /// Complete Classic (`766df7c`) visual token set from `tokens.css`, `app.css`,
@@ -268,11 +269,35 @@ class ClassicTokens {
     required bool dark,
     String colorId = '',
     bool highContrast = false,
+    ModAvdTokens? fluent,
   }) {
     final swatch = ClassicPalette.byId(colorId);
     final base = baseMap(dark: dark);
     final derived = ClassicPalette.derive(base, swatch, dark: dark);
-    Color c(String key) => derived[key] ?? base[key]!;
+    final surfaces = <String, Color>{};
+    if (fluent != null) {
+      // A floating inspector must be opaque even over an acrylic backdrop.
+      final desk = Color.alphaBlend(
+        fluent.shellBackdrop,
+        dark ? const Color(0xff202020) : const Color(0xfff3f3f3),
+      );
+      surfaces.addAll({
+        '--desk': desk,
+        '--tile': Color.alphaBlend(fluent.cardFill, desk),
+        '--panel': Color.alphaBlend(fluent.flyoutFill, desk),
+        '--well': Color.alphaBlend(fluent.cardSecondaryFill, desk),
+        '--well-2': Color.alphaBlend(fluent.captionNeutralHoverFill, desk),
+        '--ink': fluent.titleBarActiveInk,
+        '--ink-2': fluent.neutralBadgeInk,
+        '--ink-3': fluent.neutralBadgeInk,
+        '--line': fluent.dividerStroke,
+        '--line-2': fluent.cardStroke,
+        '--hover': fluent.captionNeutralHoverFill,
+        '--press': fluent.captionNeutralPressedFill,
+        '--scrim': fluent.dialogBarrier,
+      });
+    }
+    Color c(String key) => surfaces[key] ?? derived[key] ?? base[key]!;
 
     if (highContrast) {
       final window = dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
@@ -427,7 +452,7 @@ class ClassicTokens {
     return ClassicTokens(
       dark: dark,
       highContrast: false,
-      colorId: swatch.id,
+      colorId: fluent == null ? swatch.id : 'fluent-${swatch.id}',
       desk: c('--desk'),
       tile: c('--tile'),
       panel: c('--panel'),
@@ -479,7 +504,7 @@ class ClassicTokens {
       screen: c('--screen'),
       shadow1: shadow1,
       shadow2: shadow2,
-      shadow3: shadow3,
+      shadow3: fluent == null ? shadow3 : fluent.flyoutShadows,
       darkInnerBorder1:
           dark ? shiftShadow(const Color(0x0DFFE9DB)) : null,
       darkInnerBorder2:
@@ -488,6 +513,8 @@ class ClassicTokens {
           dark ? shiftShadow(const Color(0x17FFE9DB)) : null,
     );
   }
+
+  bool get isFluent => colorId.startsWith('fluent-');
 
   TextStyle textStyle({
     double size = 13,
@@ -498,7 +525,7 @@ class ClassicTokens {
     double? height,
   }) =>
       TextStyle(
-        fontFamily: mono ? monoFamily : fontFamily,
+        fontFamily: mono ? monoFamily : isFluent ? 'Segoe UI' : fontFamily,
         fontFamilyFallback: fontFallback,
         fontSize: size,
         fontWeight: weight,

@@ -242,6 +242,21 @@ final class ClientFiles {
     'style': style == 'classic' ? 'classic' : 'fluent',
   });
 
+  Map<String, bool> workspaceLayouts() {
+    try {
+      final stored = _read('workspace_layouts.json');
+      return {
+        for (final style in ['classic', 'fluent'])
+          if (stored?[style] case final bool cards) style: cards,
+      };
+    } on Object {
+      return {};
+    }
+  }
+
+  void saveWorkspaceLayouts(Map<String, bool> layouts) =>
+      _replace('workspace_layouts.json', layouts);
+
   List<GameShortcut> games() {
     final data = _read('games.json');
     if (data == null) return [];

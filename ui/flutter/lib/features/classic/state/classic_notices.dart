@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import '../../../domain/jobs.dart';
 import '../../../domain/values.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import 'classic_boot_gate.dart';
@@ -1192,18 +1193,10 @@ class ClassicNotices extends ChangeNotifier {
         continue;
       }
       final p = obj(job['progress']);
-      final done = p['done'];
-      final total = p['total'];
-      final share = (done is num && done > 0 && total is num && total > 0)
-          ? done / total
-          : null;
-      final rem = p['remaining'];
-      final progress = ClassicSteps.progressOf(
+      final progress = ClassicSteps.rootProgress(
         l10n,
-        jKind,
-        share: share,
-        name: val(p['step']),
-        left: rem is num ? rem : null,
+        JobSnapshot(job),
+        canceling: store.updateCanceling(job),
       );
       final jobTitle = ClassicFormat.jobKindLabel(l10n, jKind);
       out.add(
@@ -1214,7 +1207,7 @@ class ClassicNotices extends ChangeNotifier {
           title: jobTitle.isNotEmpty ? jobTitle : val(p['message']),
           word: progress.text,
           progress: progress,
-          acts: jKind == 'update'
+          acts: !store.canCancelRootJob(job)
               ? const []
               : [
                   act(

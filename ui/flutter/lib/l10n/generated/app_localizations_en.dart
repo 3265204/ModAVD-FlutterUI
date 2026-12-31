@@ -2022,6 +2022,62 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importGame => 'Import game';
 
   @override
+  String get aboutTitle => 'About';
+
+  @override
+  String get aboutDescription =>
+      'This software is the community UI edition of ModAVD. Manage Android emulators, configure instances, install apps and customize key mappings.';
+
+  @override
+  String get aboutSummary => 'Versions, trademarks and open source licenses';
+
+  @override
+  String get aboutFlutterNotice =>
+      'This application is built with the Flutter™ SDK. Flutter and the related logos are trademarks of Google LLC. This software is not endorsed by or affiliated with Google LLC.';
+
+  @override
+  String get aboutLicenses => 'Open source licenses';
+
+  @override
+  String get aboutProjectLicense => 'Project license';
+
+  @override
+  String get aboutNotices => 'Copyright and third-party notices';
+
+  @override
+  String get aboutDependencies => 'Dependencies and fonts';
+
+  @override
+  String get aboutSearch => 'Search packages or fonts';
+
+  @override
+  String get aboutNoResults => 'No matching packages or fonts.';
+
+  @override
+  String get aboutTrademarks => 'Trademarks';
+
+  @override
+  String get aboutClient => 'PrismUI client';
+
+  @override
+  String get aboutManager => 'Local manager';
+
+  @override
+  String get aboutPackage => 'ModAVD package';
+
+  @override
+  String get aboutApi => 'Local API';
+
+  @override
+  String get aboutCopyVersions => 'Copy version info';
+
+  @override
+  String get aboutCopied => 'Copied';
+
+  @override
+  String get aboutCopyFailed => 'Copy failed';
+
+  @override
   String get managerUpdate => 'ModAVD package update';
 
   @override
@@ -2818,24 +2874,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'Shows the actual Android frame rate in the top-left corner of the emulator window. Takes effect the next time the window opens.';
 
   @override
-  String get flutterUiClient => 'ModAVD FlutterUI';
+  String get flutterUiClient => 'PrismUI';
 
   @override
   String flutterUiVersion(String version) {
-    return 'FlutterUI client v$version';
+    return 'PrismUI client v$version';
   }
 
   @override
   String get flutterUiUpdateHint =>
-      'Independent frontend client. Check GitHub Releases for FlutterUI updates.';
+      'Independent frontend client. Check GitHub Releases for PrismUI updates.';
 
   @override
   String flutterUiUpdateAvailable(String tag) {
-    return 'New FlutterUI release available: $tag';
+    return 'New PrismUI release available: $tag';
   }
 
   @override
-  String get flutterUiUpToDate => 'FlutterUI is up to date.';
+  String get flutterUiUpToDate => 'PrismUI is up to date.';
 
   @override
   String get openDownloadPage => 'Open download page';
@@ -3450,6 +3506,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clPageVendor => 'Import from emulator';
+
+  @override
+  String get componentManager => 'Manage components';
+
+  @override
+  String get moreManagerSettings => 'More settings';
+
+  @override
+  String get recordingsDescription =>
+      'Review, edit and export recorded actions.';
+
+  @override
+  String get profileFiles => 'Profile files and supported actions';
+
+  @override
+  String get keymapAutomation => 'Automation';
+
+  @override
+  String get keymapProfiles => 'Key mapping profiles';
+
+  @override
+  String get profileConversion => 'Preview and convert profiles';
+
+  @override
+  String get keymapManageProfiles => 'Manage profiles';
 
   @override
   String get clPageMacro => 'Macros';
@@ -8024,4 +8105,201 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clUiMouseForward => 'Mouse forward';
+
+  @override
+  String get clRecTitle => 'Recordings';
+
+  @override
+  String get clRecEmpty =>
+      'No recordings yet. Import a file or record in the emulator window.';
+
+  @override
+  String get clRecUndo => 'Undo';
+
+  @override
+  String get clRecRedo => 'Redo';
+
+  @override
+  String get clRecTarget => 'Target instance';
+
+  @override
+  String get clRecCopyTo => 'Copy to instance';
+
+  @override
+  String get clRecDone => 'Copied to target instance';
+
+  @override
+  String get clRecMerge => 'Append recording';
+
+  @override
+  String get clRecSource => 'Recording to append';
+
+  @override
+  String get clRecName => 'Recording name';
+
+  @override
+  String get clRecDelay => 'Delay (ms)';
+
+  @override
+  String get clRecAt => 'Time (ms)';
+
+  @override
+  String get clRecOp => 'Event';
+
+  @override
+  String get clRecFinger => 'Finger';
+
+  @override
+  String get clRecCutBefore => 'Trim before';
+
+  @override
+  String get clRecCutAfter => 'Trim after';
+
+  @override
+  String get clRecRemove => 'Delete event';
+
+  @override
+  String get clRecConfirmDiscard => 'Discard unsaved recording changes?';
+
+  @override
+  String get clRecGesture => 'Delete gesture';
+
+  @override
+  String get clRecCut => 'Keep each touch down and release together.';
+
+  @override
+  String get clRecLast => 'Keep at least one event.';
+
+  @override
+  String get clRecConvert => 'Export as single-run macro';
+
+  @override
+  String get clRecNormal =>
+      'Uses original timing without speed or loop settings';
+
+  @override
+  String get clRecFull => 'Each instance can store up to 128 recordings.';
+
+  @override
+  String get clRecPrev => 'Previous';
+
+  @override
+  String get clRecNext => 'Next';
+
+  @override
+  String get clRecTouchDown => 'Press';
+
+  @override
+  String get clRecTouchMove => 'Move';
+
+  @override
+  String get clRecTouchUp => 'Release';
+
+  @override
+  String get clRecChanged => 'Unsaved changes';
+
+  @override
+  String get clRecSaved => 'Saved';
+
+  @override
+  String get clRecSave => 'Save library';
+
+  @override
+  String get clRecAll => 'Export all';
+
+  @override
+  String get clRecReload => 'Reload';
+
+  @override
+  String get clRecLarge =>
+      'Each recording can have up to 60,000 events and last up to one hour.';
+
+  @override
+  String get clRecBlank => 'Select a file containing recordings.';
+
+  @override
+  String get clRecDelete => 'Delete this recording?';
+
+  @override
+  String get clRecSpeed => 'Speed';
+
+  @override
+  String get clRecLimit => 'Loop count';
+
+  @override
+  String get clRecGap => 'Loop interval (ms)';
+
+  @override
+  String get clRecDuration => 'Loop duration (ms)';
+
+  @override
+  String get clRecManual => 'Stop manually';
+
+  @override
+  String get clRecCount => 'By count';
+
+  @override
+  String get clRecDurationMode => 'By duration';
+
+  @override
+  String get clRecMode => 'Loop mode';
+
+  @override
+  String get workspaceLayout => 'Workspace layout';
+
+  @override
+  String get navigationLayout => 'Navigation';
+
+  @override
+  String get cardPanelLayout => 'Cards and panels';
+
+  @override
+  String get workspaceLayoutHint =>
+      'Use the sidebar for client tools or cards and panels for arranging and controlling instances.';
+
+  @override
+  String get clMacroRunMode => 'Run mode';
+
+  @override
+  String get clMacroOnce => 'Once';
+
+  @override
+  String get clMacroHoldLoop => 'Loop while held';
+
+  @override
+  String get clMacroToggleLoop => 'Toggle loop';
+
+  @override
+  String get clMacroReentry => 'Press again while running';
+
+  @override
+  String get clMacroIgnore => 'Ignore';
+
+  @override
+  String get clMacroRestart => 'Restart';
+
+  @override
+  String get clMacroUnlimited => 'Unlimited';
+
+  @override
+  String get clMacroNeedControls =>
+      'Preview and export are available offline. To save, open a Next window with macro control support.';
+
+  @override
+  String get clMacroWheelUp => 'Wheel up';
+
+  @override
+  String get clMacroWheelDown => 'Wheel down';
+
+  @override
+  String get clMacroHoldKey =>
+      'Use a key that can be held for hold loops or two-phase macros.';
+
+  @override
+  String get clMacroUsedTrigger =>
+      'Key already bound. Choose another key or unbind it first.';
+
+  @override
+  String get clMacroReservedF11 =>
+      'F11 toggles full screen. Combine it with Ctrl, Shift or Alt.';
 }

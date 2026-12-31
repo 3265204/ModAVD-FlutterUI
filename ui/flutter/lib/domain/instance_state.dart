@@ -8,6 +8,7 @@ bool allowed(Json item, String name) {
   final cap = obj(item['engine_caps']);
   if (cap['known'] == false) return false;
   if (name == 'known') return true;
+  if (name == 'keymap') return (cap['keymap_manage'] ?? cap['keymap']) == true;
   if (name == 'compact' || name == 'grow') {
     return obj(cap['disk'])[name] == true;
   }

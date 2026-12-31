@@ -6,11 +6,13 @@ import 'package:flutter/widgets.dart';
 
 import '../../../backend.dart';
 import '../../../brand.dart';
+import '../../tools/about_client.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../state/classic_diagnostics_store.dart';
 import '../state/classic_format.dart';
 import '../state/classic_icons.dart';
 import '../state/classic_palette.dart';
+import '../state/classic_pane_controller.dart';
 import '../state/classic_store.dart';
 import '../state/classic_tokens.dart';
 import 'classic_pane_parts.dart';
@@ -304,6 +306,22 @@ class _ClassicPaneManagerState extends State<ClassicPaneManager> {
                 ],
               ),
 
+              ClassicSection(
+                title: l10n.workspaceLayout,
+                children: [
+                  ClassicRadios<bool>(
+                    key: const ValueKey('workspace-layout-choice'),
+                    value: manager.cardWorkspace,
+                    options: [
+                      ClassicRadioOption(value: false, label: l10n.navigationLayout),
+                      ClassicRadioOption(value: true, label: l10n.cardPanelLayout),
+                    ],
+                    onChanged: manager.setCardWorkspace,
+                  ),
+                  ClassicTip(l10n.workspaceLayoutHint, top: 8),
+                ],
+              ),
+
               // ---- 颜色
               ClassicSection(
                 title: l10n.clPalTitle,
@@ -472,32 +490,16 @@ class _ClassicPaneManagerState extends State<ClassicPaneManager> {
               ),
 
               // ---- 关于
-              Container(
-                margin: const EdgeInsets.only(top: 18),
-                padding: const EdgeInsets.only(top: 14),
-                decoration: BoxDecoration(
-                  border: Border(top: BorderSide(color: tokens.line)),
+              ClassicSection(children: [
+                ClassicEntryRow(
+                  iconName: 'info',
+                  label: l10n.aboutTitle,
+                  note: l10n.aboutSummary,
+                  onTap: () => widget.svc.pane.openPane(
+                    const ClassicPaneLocation(kind: 'set', page: 'about'),
+                  ),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        l10n.clGenAbout(val(store.info?['version'])).trim(),
-                        overflow: TextOverflow.ellipsis,
-                        style: tokens.textStyle(size: 12.5, color: tokens.ink3),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    ClassicLinkText(
-                      text: l10n.clGenHome,
-                      onTap: () => unawaited(
-                        widget.svc.actions.openExternalUrl(_homeUrl),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              ]),
             ],
           ),
         );
@@ -1363,5 +1365,32 @@ abstract final class _PaneManagerErr {
       return [val(e['message']), adv].where((s) => s.isNotEmpty).join('\n');
     }
     return e.toString();
+  }
+}
+
+class ClassicPaneAbout extends StatelessWidget {
+  const ClassicPaneAbout({super.key, required this.svc});
+  final ClassicPaneServices svc;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return ClassicPaneScaffold(
+      svc: svc,
+      title: l.aboutTitle,
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        AboutClient(
+          classic: ClassicTokensScope.of(context),
+          managerVersion: val(svc.store.info?['version']),
+          apiVersion: val(svc.store.info?['api_version']),
+          packageVersion: val(svc.store.updateRaw?['current_version']),
+        ),
+        const SizedBox(height: 12),
+        ClassicLinkText(
+          text: l.clGenHome,
+          onTap: () => unawaited(svc.actions.openExternalUrl(_ClassicPaneManagerState._homeUrl)),
+        ),
+      ]),
+    );
   }
 }

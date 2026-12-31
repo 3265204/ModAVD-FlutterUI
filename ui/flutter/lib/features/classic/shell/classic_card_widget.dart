@@ -2192,7 +2192,7 @@ class _CardPickCircle extends StatelessWidget {
   }
 }
 
-class _CardResizeGrip extends StatefulWidget {
+class _CardResizeGrip extends StatelessWidget {
   const _CardResizeGrip({
     required this.tooltip,
     required this.onPointerDown,
@@ -2202,23 +2202,18 @@ class _CardResizeGrip extends StatefulWidget {
   final void Function(PointerDownEvent event) onPointerDown;
 
   @override
-  State<_CardResizeGrip> createState() => _CardResizeGripState();
-}
-
-class _CardResizeGripState extends State<_CardResizeGrip> {
-  @override
   Widget build(BuildContext context) {
     final t = ClassicTokensScope.of(context);
-    return Tooltip(
-      message: widget.tooltip,
-      child: Listener(
-        onPointerDown: widget.onPointerDown,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.resizeUpLeftDownRight,
-          child: SizedBox(
-            width: 34,
-            height: 34,
+    return ClipPath(
+      clipper: const _GripClipper(),
+      child: Tooltip(
+        message: tooltip,
+        child: Listener(
+          onPointerDown: onPointerDown,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.resizeUpLeftDownRight,
             child: CustomPaint(
+              size: const Size.square(34),
               painter: _GripPainter(color: t.coral),
             ),
           ),
@@ -2226,6 +2221,24 @@ class _CardResizeGripState extends State<_CardResizeGrip> {
       ),
     );
   }
+}
+
+// Match .card-grip's L-shaped hit area without covering the action button.
+class _GripClipper extends CustomClipper<Path> {
+  const _GripClipper();
+
+  @override
+  Path getClip(Size size) => Path()
+    ..moveTo(size.width - 10, 0)
+    ..lineTo(size.width, 0)
+    ..lineTo(size.width, size.height)
+    ..lineTo(0, size.height)
+    ..lineTo(0, size.height - 10)
+    ..lineTo(size.width - 10, size.height - 10)
+    ..close();
+
+  @override
+  bool shouldReclip(_GripClipper oldClipper) => false;
 }
 
 class _GripPainter extends CustomPainter {

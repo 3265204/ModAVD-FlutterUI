@@ -415,11 +415,8 @@ class _ClassicPaneSettingsState extends State<ClassicPaneSettings> {
 
     final displayName = _sentTitle ?? ClassicFormat.label(inst);
     final customHead = Container(
-      constraints: const BoxConstraints(minHeight: 48),
-      padding: const EdgeInsets.fromLTRB(14, 10, 10, 9),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: tokens.line)),
-      ),
+      constraints: const BoxConstraints(minHeight: 52),
+      padding: EdgeInsets.fromLTRB(_editingTitle ? 11 : 20, 10, 10, 2),
       child: Row(
         children: [
           Expanded(
@@ -445,41 +442,52 @@ class _ClassicPaneSettingsState extends State<ClassicPaneSettings> {
                       ),
                     ],
                   )
-                : Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          displayName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: tokens.textStyle(
-                            size: 15,
-                            weight: FontWeight.w600,
-                            color: tokens.ink,
-                          ),
+                : Align(
+                    alignment: Alignment.centerLeft,
+                    child: GestureDetector(
+                      onTap: free ? _startEditTitle : null,
+                      child: MouseRegion(
+                        cursor: free ? SystemMouseCursors.click : MouseCursor.defer,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                displayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: tokens.textStyle(
+                                  size: 17,
+                                  height: 2,
+                                  weight: FontWeight.w600,
+                                  color: tokens.ink,
+                                ),
+                              ),
+                            ),
+                            if (free)
+                              ClassicIconButton(
+                                iconName: 'pen',
+                                tooltip: l10n.clActRename,
+                                size: 28,
+                                iconSize: 15,
+                                onTap: _startEditTitle,
+                              ),
+                          ],
                         ),
                       ),
-                      if (free) ...[
-                        const SizedBox(width: 4),
-                        ClassicIconButton(
-                          iconName: 'pen',
-                          tooltip: l10n.clActRename,
-                          size: 26,
-                          iconSize: 13,
-                          onTap: _startEditTitle,
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
           ),
-          const SizedBox(width: 4),
-          ClassicIconButton(
-            iconName: 'x',
-            tooltip: l10n.close,
-            size: 32,
-            iconSize: 16,
-            onTap: widget.svc.pane.closePane,
-          ),
+          if (!_editingTitle) ...[
+            const SizedBox(width: 4),
+            ClassicIconButton(
+              iconName: 'x',
+              tooltip: l10n.close,
+              size: 34,
+              iconSize: 18,
+              onTap: widget.svc.pane.closePane,
+            ),
+          ],
         ],
       ),
     );

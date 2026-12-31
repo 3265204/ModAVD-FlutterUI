@@ -15,6 +15,7 @@ import '../state/classic_pane_controller.dart';
 import '../state/classic_receipts.dart';
 import '../state/classic_tokens.dart';
 import 'classic_keymap_dialogs.dart';
+import '../../keymap/recordings.dart';
 import 'classic_pane_parts.dart';
 
 class _KeymapStateBanner {
@@ -713,6 +714,30 @@ class _ClassicPaneKeymapState extends State<ClassicPaneKeymap> {
     });
   }
 
+  bool _openingRecordings = false;
+
+  Widget _recordingsEntry(AppLocalizations l10n) => ClassicEntryRow(
+    iconName: 'file',
+    label: l10n.clRecTitle,
+    onTap: () async {
+      if (_openingRecordings) return;
+      _openingRecordings = true;
+      try {
+        await openRecordings(
+          context,
+          widget.svc.store.manager,
+          _index,
+          _otherSources().where((x) => x['engine'] == 'next').toList(),
+          svc: widget.svc,
+        );
+      } catch (error) {
+        if (mounted) widget.svc.toasts.toastError(l10n, error);
+      } finally {
+        _openingRecordings = false;
+      }
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -765,6 +790,7 @@ class _ClassicPaneKeymapState extends State<ClassicPaneKeymap> {
                       wide: true,
                       onTap: () => unawaited(_k.read()),
                     ),
+                    if (_isNext) _recordingsEntry(l10n),
                   ],
                 )
               : ClassicMeter(progress: classicRoamingProgress()))
@@ -1116,6 +1142,7 @@ class _ClassicPaneKeymapState extends State<ClassicPaneKeymap> {
                   ),
                 ),
               ),
+              _recordingsEntry(l10n),
             ],
           ),
         if (olderBackup)

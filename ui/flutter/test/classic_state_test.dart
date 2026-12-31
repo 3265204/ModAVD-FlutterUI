@@ -59,6 +59,14 @@ class _TestBackend extends Backend {
     bool plain = false,
   }) async {
     calls.add((method, route, body));
+    if (route == '/jobs/j99/cancel') {
+      return <String, dynamic>{
+        'id': 'j99',
+        'kind': 'update',
+        'state': 'running',
+        'progress': {'step': 'canceling'},
+      };
+    }
     return <String, dynamic>{};
   }
 }
@@ -303,6 +311,42 @@ void main() {
   });
 
   group('ClassicCardLook, ClassicSteps, ClassicLevels, ClassicFormat, ClassicEngineCaps, ClassicBootGate', () {
+    test('Update download uses byte share and cancellation survives stale events', () async {
+      final backend = _TestBackend();
+      addTearDown(backend.close);
+      final mgr = _TestManager(backend: backend);
+      final job = <String, dynamic>{
+        'id': 'j99',
+        'kind': 'update',
+        'state': 'running',
+        'progress': {'step': 'downloading', 'done': 98, 'total': 100},
+      };
+      mgr.seed(jobList: [job]);
+      final store = ClassicStore(mgr);
+      addTearDown(store.dispose);
+      final progress = ClassicSteps.rootProgress(
+        l10nEn,
+        JobSnapshot(job),
+        canceling: false,
+      );
+      expect(progress.percent, '98%');
+      expect(progress.fills.first, 0.98);
+      expect(ClassicSteps.progressOf(
+        l10nEn, 'update', share: 0.003, name: 'downloading',
+      ).percent, '<1%');
+      expect(store.canCancelRootJob(job), isTrue);
+      final pending = store.cancelJob('j99');
+      expect(store.canCancelRootJob(job), isFalse);
+      await store.cancelJob('j99');
+      await pending;
+      expect(backend.calls.where((c) => c.$2 == '/jobs/j99/cancel'), hasLength(1));
+      mgr.saveJob(job, source: JobSource.event);
+      expect(store.updateCanceling(mgr.jobs.single), isTrue);
+      mgr.saveJob({...job, 'state': 'canceled'}, source: JobSource.event);
+      expect(mgr.jobs.single['state'], 'canceled');
+      expect(store.canCancelRootJob(mgr.jobs.single), isFalse);
+    });
+
     test('Steps, CardLook view states, hold/cancel flags, and levels', () {
       final mgr = _TestManager();
       mgr.seed(

@@ -55,6 +55,9 @@ extension Device on ShellState {
         strings.instanceLabel(x),
         sub: strings.instanceEngine(val(chosen), strings.engineLabel(x)),
         right: commands([
+          if (known && x['storage_unavailable'] != true)
+            button(strings.classicSettings, () => openTools('inst', index: chosen),
+                symbol: FluentIcons.settings),
           if (allowed(x, resume ? 'resume' : 'boot'))
             button(
               resume || condition.phase == PowerPhase.failed

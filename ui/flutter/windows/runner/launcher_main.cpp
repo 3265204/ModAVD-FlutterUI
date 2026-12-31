@@ -51,9 +51,9 @@ std::wstring RawArgumentTail() {
 
 void ShowMissingError(const std::wstring& expected) {
   const std::wstring msg =
-      L"ModAVD FlutterUI runner was not found:\n" + expected +
-      L"\n\nPlease re-extract the complete ModAVD-FlutterUI package.";
-  MessageBoxW(nullptr, msg.c_str(), L"ModAVD FlutterUI",
+      L"ModAVD runner was not found:\n" + expected +
+      L"\n\nPlease re-extract the complete ModAVD package.";
+  MessageBoxW(nullptr, msg.c_str(), L"ModAVD",
               MB_OK | MB_ICONERROR);
 }
 

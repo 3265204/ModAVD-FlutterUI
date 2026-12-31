@@ -5,6 +5,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:modavd_fluent/backend.dart';
 import 'package:modavd_fluent/features/keymap/keymap_transfer.dart';
+import 'package:modavd_fluent/features/keymap/recording_timeline.dart';
 import 'package:modavd_fluent/main.dart';
 import 'package:modavd_fluent/model.dart';
 
@@ -37,6 +38,36 @@ class _Transport extends Backend {
   Future<Json> get(String route, [Json? q]) async => switch (route) {
     '/instances/3' => instance,
     '/instances/3/keymap' => profile,
+    '/instances/3/keymap/recordings' => {
+      'revision': 8,
+      'recordings': [
+        {
+          'id': 'rec',
+          'name': 'Tap',
+          'viewport': {'width': 900, 'height': 600},
+          'playback': {
+            'speed': 1,
+            'loopMode': 'count',
+            'loopCount': 1,
+            'loopIntervalMs': 500,
+          },
+          'events': [
+            {
+              'op': 'touchDown',
+              'slot': 0,
+              'point': [0.1, 0.3],
+              'atMs': 0,
+            },
+            {
+              'op': 'touchUp',
+              'slot': 0,
+              'point': [0.1, 0.3],
+              'atMs': 200,
+            },
+          ],
+        },
+      ],
+    },
     '/instances/3/keymap/capabilities' => capabilities(),
     _ => throw StateError(route),
   };
@@ -53,6 +84,11 @@ class _Transport extends Backend {
     bool binary = false,
     bool plain = false,
   }) async {
+    if (route == '/instances/3/keymap/recordings') {
+      expect(method, 'PUT');
+      posts.add((route: route, query: query, document: body));
+      return {...obj(body), 'revision': 9};
+    }
     expect(method, 'POST');
     posts.add((route: route, query: query, document: body));
     return {
@@ -178,6 +214,93 @@ void main() {
     );
     expect(addedLateChunk, isFalse);
   });
+  test(
+    'Timeline edits preserve multi-touch pairs and immutable undo history',
+    () {
+      final rows = <Json>[
+        {'op': 'touchDown', 'slot': 0, 'atMs': 0},
+        {'op': 'touchDown', 'slot': 1, 'atMs': 20},
+        {'op': 'touchUp', 'slot': 0, 'atMs': 40},
+        {'op': 'touchUp', 'slot': 1, 'atMs': 60},
+      ];
+      final removed = editRecordingTimeline(rows, 2, RecordingEdit.remove);
+      expect(removed, [rows[1], rows[3]]);
+      final delayed = editRecordingTimeline(
+        rows,
+        1,
+        RecordingEdit.delay,
+        delay: 50,
+      );
+      expect(delayed.last['atMs'], 90);
+      expect(rows.last['atMs'], 60);
+      expect(
+        () => editRecordingTimeline(rows, 1, RecordingEdit.before),
+        throwsA(RecordingError.cut),
+      );
+      expect(
+        () =>
+            editRecordingTimeline(rows, 1, RecordingEdit.delay, delay: 3600000),
+        throwsA(RecordingError.large),
+      );
+      expect(
+        editRecordingTimeline(
+          rows,
+          0,
+          RecordingEdit.append,
+          append: removed,
+        ).last['atMs'],
+        120,
+      );
+    },
+  );
+
+  testWidgets('Fluent recordings copy, undo, redo and save with revision', (
+    t,
+  ) async {
+    api.instance['engine'] = 'next';
+    api.instance['engine_caps'] = {'keymap_manage': true};
+    final manager = _Manager(api);
+    addTearDown(manager.dispose);
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(1540, 950);
+    addTearDown(t.view.resetDevicePixelRatio);
+    addTearDown(t.view.resetPhysicalSize);
+    await t.pumpWidget(Launcher(manager: manager));
+    await t.pumpAndSettle();
+    final shell = t.state<ShellState>(find.byType(Shell));
+    final strings = shell.strings;
+    shell.openInstance(3);
+    await t.pumpAndSettle();
+    for (final label in [
+      strings.keyMappings,
+      strings.clRecTitle,
+      strings.clActCopy,
+      strings.clRecUndo,
+      strings.clRecRedo,
+      strings.clRecSave,
+    ]) {
+      if (label == strings.clRecSave) {
+        await t.enterText(
+          find.byWidgetPredicate(
+            (w) => w is EditableText && w.controller.text == 'Tap 2',
+          ),
+          'Edited tap',
+        );
+        await t.pump();
+      }
+      final button = find.text(label).last;
+      await t.ensureVisible(button);
+      await t.pumpAndSettle();
+      await t.tap(button);
+      await t.pumpAndSettle();
+    }
+    expect(api.posts.single.query, {'revision': '8'});
+    final records = rows(obj(api.posts.single.document)['recordings']);
+    expect(records.last['name'], 'Edited tap');
+    expect(records.last['id'], isNot('rec'));
+    expect(records, hasLength(2));
+    await t.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets(
     'Launcher shows capabilities by purpose instead of a raw wire object',
     (t) async {
@@ -195,6 +318,10 @@ void main() {
       await t.pumpAndSettle();
       await t.ensureVisible(find.text(strings.keyMappings));
       await t.tap(find.text(strings.keyMappings));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text(strings.profileFiles));
+      await t.pumpAndSettle();
+      await t.tap(find.text(strings.profileFiles));
       await t.pumpAndSettle();
       await t.ensureVisible(find.text(strings.supportedActions));
       await t.pumpAndSettle();

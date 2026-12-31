@@ -105,11 +105,11 @@ extension Tools on ShellState {
       return [
         heading(
           strings.engineComponents,
-          right: icon(
-            strings.refreshComponents,
-            WindowsIcons.refresh,
-            () => refreshRemote(key),
-          ),
+          right: commands([
+            button(strings.componentManager, () => openTools('comp')),
+            icon(strings.refreshComponents, WindowsIcons.refresh,
+                () => refreshRemote(key)),
+          ]),
         ),
         SelectableText(val(m.root['sdk'])),
         gap12,
@@ -175,9 +175,8 @@ extension Tools on ShellState {
     return [
       heading(
         strings.engineComponents,
-        right: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        right: commands([
+            button(strings.componentManager, () => openTools('comp')),
             button(
               strings.downloadSource,
               openComponentSource,
@@ -190,8 +189,7 @@ extension Tools on ShellState {
               WindowsIcons.refresh,
               () => refreshRemote(cacheKey),
             ),
-          ],
-        ),
+          ]),
       ),
       if (m.next) ...[
         tabs(
@@ -776,7 +774,9 @@ extension Tools on ShellState {
     return JobCard(
       job: job,
       reducedMotion: _reducedMotion(context),
-      onCancel: () => postAsk(
+      onCancel: job.kind == 'update'
+          ? () => cancelUpdateDownload(job)
+          : () => postAsk(
         '/jobs/${job.id}/cancel',
         strings.cancelTaskTitle(job.id),
         job.kind == 'start' ? strings.cancelWaitHint : strings.cancelTaskHint,
@@ -815,7 +815,8 @@ extension Tools on ShellState {
     final exporting = busy.contains('export-diagnostics');
     final copying = busy.contains('copy-feedback');
     return [
-      heading(strings.diagnosticsAndLogs),
+      heading(strings.diagnosticsAndLogs,
+          right: button(strings.clPageFeed, () => openTools('feed'))),
       DiagnosticCommands(
         onCopy: m.live && !copying ? _copyFeedback : null,
         onExport: m.live && !exporting && exportJob == null ? collect : null,
@@ -1022,6 +1023,24 @@ extension Tools on ShellState {
                 ),
               ),
             ),
+            if (save == null)
+              line(
+                FluentIcons.view_dashboard,
+                strings.workspaceLayout,
+                strings.workspaceLayoutHint,
+                action: KeyedSubtree(
+                  key: const ValueKey('workspace-layout-choice'),
+                  child: choice(
+                    {
+                      'navigation': strings.navigationLayout,
+                      'cards': strings.cardPanelLayout,
+                    },
+                    'navigation',
+                    (value) => m.setCardWorkspace(value == 'cards'),
+                    width: 184,
+                  ),
+                ),
+              ),
             line(
               FluentIcons.globe,
               strings.language,
@@ -1068,11 +1087,11 @@ extension Tools on ShellState {
   List<Widget> settings() => [
     heading(
       strings.appSettings,
-      sub: 'ModAVD FlutterUI    ·    v${ModAvdBrand.version}',
-      right: button(
-        strings.disconnectService,
-        busy.isEmpty ? disconnect : null,
-      ),
+      sub: '${ModAvdBrand.appName}    ·    v${ModAvdBrand.version}',
+      right: commands([
+        button(strings.moreManagerSettings, () => openTools('set')),
+        button(strings.disconnectService, busy.isEmpty ? disconnect : null),
+      ]),
     ),
     line(
       FluentIcons.devices3,
@@ -1139,6 +1158,26 @@ extension Tools on ShellState {
     HyperlinkButton(
       onPressed: () => view(strings.shortcutSupport, '/boss-keys'),
       child: Text(strings.showReservedKeys),
+    ),
+    gap20,
+    ManagerSettingCard(
+      icon: FluentIcons.info,
+      title: Text(strings.aboutTitle),
+      description: Text(strings.aboutSummary),
+      trailing: const Icon(FluentIcons.chevron_right, size: 12),
+      onPressed: () => redraw(() => _aboutOpen = true),
+    ),
+  ];
+
+  List<Widget> aboutPage() => [
+    heading(strings.aboutTitle),
+    FutureBuilder<Json>(
+      future: cache['update'],
+      builder: (_, snapshot) => AboutClient(
+        managerVersion: val(m.info['version']),
+        apiVersion: val(m.info['api_version']),
+        packageVersion: m.update?.installed ?? val(snapshot.data?['current_version']),
+      ),
     ),
   ];
 }

@@ -17,6 +17,7 @@ dependencies:
   intl: ^0.20.3
   http: ^1.5.0
   path: ^1.9.1
+  flutter_svg: ^2.6.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -25,6 +26,9 @@ flutter:
   generate: true
   uses-material-design: true
   assets:
+    - assets/built-with-flutter.svg
+    - assets/licenses/LICENSE.txt
+    - assets/licenses/NOTICE.txt
     - assets/modavd-icon-32.png
     - assets/modavd-icon-256.png
     # Unmodified upstream font license notices, shipped with the fonts below.

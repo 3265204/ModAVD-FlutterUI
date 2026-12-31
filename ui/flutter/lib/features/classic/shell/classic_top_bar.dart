@@ -1,5 +1,6 @@
 import 'package:fluent_ui/fluent_ui.dart';
 
+import '../../../brand.dart';
 import '../../../domain/values.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../state/classic_icons.dart';
@@ -290,7 +291,7 @@ class _BrandLinkState extends State<_BrandLink> {
             ),
             const SizedBox(width: 9),
             Text(
-              'ModAVD',
+              ModAvdBrand.appName,
               style: t.textStyle(
                 size: 14,
                 weight: FontWeight.w600,

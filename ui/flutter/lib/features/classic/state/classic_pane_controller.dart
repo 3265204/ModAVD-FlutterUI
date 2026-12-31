@@ -113,6 +113,7 @@ class ClassicPaneController extends ChangeNotifier {
         _slideDirection = 0;
       } else {
         _slideDirection = deeper ? 1 : -1;
+        if (deeper) _scrollTops.remove(where.pageKey);
       }
       _previous = was;
       _at = where;

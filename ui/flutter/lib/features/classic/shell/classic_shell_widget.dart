@@ -719,14 +719,9 @@ class _ClassicShellWidgetState extends State<ClassicShellWidget>
   }
 
   Future<void> _cancelJob(String jobId) async {
-    final b = _store.api;
-    if (b == null) return;
     final l10n = AppLocalizations.of(context);
     try {
-      final job = await b.post('/jobs/${Uri.encodeComponent(jobId)}/cancel');
-      if (val(job['id']).isNotEmpty) {
-        widget.manager.saveJob(job, source: JobSource.cancellation);
-      }
+      await _store.cancelJob(jobId);
     } catch (e) {
       if (mounted) _toasts.toastError(l10n, e);
     }
@@ -1407,6 +1402,9 @@ class _ClassicShellWidgetState extends State<ClassicShellWidget>
       valueListenable: widget.manager.themeColor,
       builder: (context, colorId, _) {
         final tokens = ClassicTokens.resolve(
+          fluent: widget.manager.themeStyle.value == ModAvdThemeStyle.fluent
+              ? ModAvdTokens.of(context)
+              : null,
           dark: fluentDark,
           colorId: colorId,
           highContrast: highContrast,
@@ -1551,10 +1549,13 @@ class _ClassicShellWidgetState extends State<ClassicShellWidget>
                                 onCreateInstance: _openCreateInstance,
                               ),
                               Expanded(
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                child: Stack(
+                                  fit: StackFit.expand,
                                   children: [
-                                    Expanded(
+                                    Padding(
+                                      padding: EdgeInsets.only(
+                                        right: paneOpen && !overlayPane ? paneW + 18 : 0,
+                                      ),
                                       child: Stack(
                                         fit: StackFit.expand,
                                         children: [
@@ -1744,22 +1745,21 @@ class _ClassicShellWidgetState extends State<ClassicShellWidget>
                                         ],
                                       ),
                                     ),
-                                    if (paneOpen && !overlayPane)
-                                      _ClassicPaneShell(
-                                        width: paneW,
-                                        margin: const EdgeInsets.fromLTRB(
-                                          0,
-                                          4,
-                                          18,
-                                          18,
-                                        ),
-                                        tokens: tokens,
-                                        shadow: tokens.shadow2,
-                                        disableAnim: disableAnim,
-                                        child: widget.paneBuilder!(
-                                          context,
-                                          paneLoc,
-                                          _host,
+                                    if (paneOpen)
+                                      Positioned(
+                                        top: 4,
+                                        right: overlayPane ? 14 : 18,
+                                        bottom: overlayPane ? 14 : 18,
+                                        width: math.min(paneW, math.max(0.0, size.width - 28)),
+                                        child: _ClassicPaneShell(
+                                          tokens: tokens,
+                                          overlay: overlayPane,
+                                          disableAnim: disableAnim,
+                                          child: widget.paneBuilder!(
+                                            context,
+                                            paneLoc,
+                                            _host,
+                                          ),
                                         ),
                                       ),
                                   ],
@@ -1768,25 +1768,6 @@ class _ClassicShellWidgetState extends State<ClassicShellWidget>
                             ],
                           ],
                         ),
-                        if (overlayPane)
-                          Positioned(
-                            top: 92,
-                            right: 14,
-                            bottom: 14,
-                            width: math.min(paneW, size.width - 28),
-                            child: _ClassicPaneShell(
-                              width: math.min(paneW, size.width - 28),
-                              margin: EdgeInsets.zero,
-                              tokens: tokens,
-                              shadow: tokens.shadow3,
-                              disableAnim: disableAnim,
-                              child: widget.paneBuilder!(
-                                context,
-                                paneLoc,
-                                _host,
-                              ),
-                            ),
-                          ),
                         if (connected)
                           ClassicStatusLinePopover(
                             appWidth: size.width,
@@ -1817,39 +1798,48 @@ class _ClassicShellWidgetState extends State<ClassicShellWidget>
 
 class _ClassicPaneShell extends StatelessWidget {
   const _ClassicPaneShell({
-    required this.width,
-    required this.margin,
+    required this.overlay,
     required this.tokens,
-    required this.shadow,
     required this.disableAnim,
     required this.child,
   });
 
-  final double width;
-  final EdgeInsets margin;
+  final bool overlay;
   final ClassicTokens tokens;
-  final List<BoxShadow>? shadow;
   final bool disableAnim;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: width,
-      margin: margin,
+    final inner = overlay ? tokens.darkInnerBorder3 : tokens.darkInnerBorder2;
+    final panel = Container(
       decoration: BoxDecoration(
         color: tokens.panel,
         borderRadius: BorderRadius.circular(ClassicTokens.rPanel),
-        boxShadow: shadow,
+        boxShadow: overlay ? tokens.shadow3 : tokens.shadow2,
         border: tokens.highContrast
             ? Border.all(color: tokens.line2)
-            : tokens.darkInnerBorder2 != null
-                ? Border.all(color: tokens.darkInnerBorder2!)
+            : inner != null
+                ? Border.all(color: inner)
                 : null,
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(ClassicTokens.rPanel),
         child: child,
+      ),
+    );
+    if (disableAnim) return panel;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.0, end: 1.0),
+      duration: ClassicTokens.tPane,
+      curve: ClassicTokens.ease,
+      child: panel,
+      builder: (context, t, body) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset((1.0 - t) * 28.0, 0),
+          child: body,
+        ),
       ),
     );
   }

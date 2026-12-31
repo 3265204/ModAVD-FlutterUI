@@ -7,8 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:modavd_fluent/backend.dart';
 import 'package:modavd_fluent/brand.dart';
+import 'package:modavd_fluent/features/classic/panes/classic_keymap_dialogs.dart';
+import 'package:modavd_fluent/l10n/generated/app_localizations_en.dart';
 import 'package:modavd_fluent/classic_layout.dart';
 import 'package:modavd_fluent/features/classic/panes/classic_pane_apps.dart';
+import 'package:modavd_fluent/features/classic/panes/classic_pane_batch.dart';
 import 'package:modavd_fluent/features/classic/panes/classic_pane_boss.dart';
 import 'package:modavd_fluent/features/classic/panes/classic_pane_bridge.dart';
 import 'package:modavd_fluent/features/classic/panes/classic_pane_clone.dart';
@@ -76,6 +79,7 @@ class _MockPanesBackend extends Backend {
     'macros': <Json>[],
   };
 
+  bool offlineKeymap = false;
   Json keymapV2Doc = {
     'revision': 4,
     'schemaVersion': 2,
@@ -101,7 +105,7 @@ class _MockPanesBackend extends Backend {
         'name': 'QuickCombo',
         'viewport': {'width': 1920, 'height': 1080},
         'onPress': [
-          {'type': 'tap', 'point': [0.5, 0.5], 'durationMs': 120},
+          {'op': 'tap', 'point': [0.5, 0.5], 'durationMs': 120},
         ],
       },
     ],
@@ -326,6 +330,9 @@ class _MockPanesBackend extends Backend {
     if (route == '/instances/0/playstore-gsfid') {
       return {'decimal': '1234567890123456', 'hex': '462d53c8abac0'};
     }
+    if (route == '/instances/0/keymap/recordings') {
+      return {'revision': 2, 'recordings': <Json>[]};
+    }
     if (route == '/instances/0/keymap') {
       return keymapDoc['schemaVersion'] == 2 ? keymapV2Doc : keymapDoc;
     }
@@ -339,11 +346,12 @@ class _MockPanesBackend extends Backend {
       };
     }
     if (route == '/instances/0/keymap/capabilities') {
+      if (offlineKeymap) return {'protocol': 1, 'source': 'offline', 'edit': [], 'execute': []};
       return {
         'protocol': 1,
         'source': 'live',
-        'execute': ['keymap.v1', 'keymap.v2', 'macro.once.v2', 'macro.pressRelease.v2'],
-        'edit': ['keymap.v1', 'keymap.v2', 'macro.once.v2', 'macro.pressRelease.v2'],
+        'execute': ['keymap.v1', 'keymap.v2', 'macro.once.v2', 'macro.pressRelease.v2', 'macro.controls.v2', 'wheelAim.v1', 'extendedKeys.v1'],
+        'edit': ['keymap.v1', 'keymap.v2', 'macro.once.v2', 'macro.pressRelease.v2', 'macro.controls.v2', 'wheelAim.v1', 'extendedKeys.v1'],
         'runtime': {'state': 'active', 'activeProfileId': 'p1'},
       };
     }
@@ -759,6 +767,35 @@ void _mockFileSelector({
 }
 
 void main() {
+  testWidgets('Classic replaces the old pane immediately on reversal', (t) async {
+    final manager = _MockPanesManager();
+    addTearDown(manager.api.close);
+    manager.seed(insts: [_fullInst(0)]);
+    await _pumpApp(t, manager);
+    await t.tap(find.text('Settings').first);
+    await _pumpPaneTransition(t);
+    for (final feedback in [true, false, true]) {
+      await t.tap(find.text(feedback ? 'Feedback' : 'Settings').first);
+      await t.pump();
+      expect(
+        find.byType(ClassicPaneManager),
+        feedback ? findsNothing : findsOneWidget,
+      );
+      expect(
+        find.byType(ClassicPaneFeed),
+        feedback ? findsOneWidget : findsNothing,
+      );
+      await t.pump(const Duration(milliseconds: 45));
+    }
+    final feed = t.element(find.byType(ClassicPaneFeed));
+    for (final width in [780.0, 781.0, 1280.0]) {
+      t.view.physicalSize = Size(width, 800);
+      await t.pump();
+      expect(t.element(find.byType(ClassicPaneFeed)), same(feed));
+      expect(t.takeException(), isNull);
+    }
+  });
+
   testWidgets(
     'ClassicPaneSettings: inline rename, quick buttons, perf/disp/snd/run/diag cleanup, disk, boss, model, apps, proxy, import, clone, info',
     (t) async {
@@ -816,11 +853,18 @@ void main() {
 
       // Navigate -> Storage (disk)
       await t.ensureVisible(find.text('Storage'));
-      await t.tap(find.text('Storage'));
-      await _pumpPaneTransition(t);
+      await t.pump();
+      final storage = find.text('Storage');
+      final offset = Scrollable.of(t.element(storage)).position.pixels;
+      await t.tap(storage);
+      await t.pump();
+      expect(find.byType(ClassicPaneSettings), findsNothing);
+      await t.pump(const Duration(milliseconds: 300));
       expect(find.byType(ClassicPaneDisk), findsOneWidget);
       expect(find.text('80 GB free on C:'), findsOneWidget);
       await _backPane(t);
+
+      expect(Scrollable.of(t.element(storage)).position.pixels, closeTo(offset, 1));
 
       // Navigate -> Boss key (boss) -> record Ctrl+Alt+B
       await t.ensureVisible(find.text('Boss key'));
@@ -993,6 +1037,235 @@ void main() {
     },
   );
 
+  test('Macro editor preserves system keys and validates triggers', () {
+    final l = AppLocalizationsEn();
+    final steps = [classicNewMacroStep('HOME'), classicNewMacroStep('BACK')];
+    final commands = classicCommandsFor(steps);
+    expect(commands, 'systemKey HOME\nsystemKey BACK');
+    expect(classicParseCommands(l, commands).steps, steps);
+    expect(() => classicParseCommands(l, 'systemKey OTHER'), throwsA(anything));
+    final held = {'mode': 'holdLoop'};
+    expect(classicMacroTrigger(held, 'MouseWheelUp', []), isNull);
+    expect(classicMacroTrigger(held, 'Shift', [])?['mode'], 'immediateHold');
+    expect(classicReservedShortcut('F11', []), isTrue);
+  });
+
+  testWidgets('Macro editor captures modifiers, chords and reserved keys', (t) async {
+    final l = AppLocalizationsEn();
+    final capture = ClassicMacroCapture();
+    final captured = <String>[];
+    String? feedback;
+    await t.pumpWidget(Focus(
+      autofocus: true,
+      onKeyEvent: (_, event) {
+        capture.handle(event, l, (message) => feedback = message, (key, mods) {
+          captured.add([...mods, key].join('+'));
+        });
+        return KeyEventResult.handled;
+      },
+      child: const SizedBox.shrink(),
+    ));
+    await t.pump();
+    await t.sendKeyEvent(LogicalKeyboardKey.shiftLeft);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.keyA);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.keyA);
+    await t.sendKeyEvent(LogicalKeyboardKey.f11);
+    expect(feedback, l.clMacroReservedF11);
+    expect(captured, ['Shift', 'Control+KeyA']);
+    expect(classicKeyLabel(l, {'type': 'modifier', 'key': 'Control'}), 'Ctrl');
+  });
+
+  testWidgets('Fluent shared tools open and close without changing workspace', (t) async {
+    final manager = _MockPanesManager();
+    addTearDown(manager.api.close);
+    manager.seed(insts: [_fullInst(0), _fullInst(1)]);
+    manager.setThemeStyle(ModAvdThemeStyle.fluent);
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(1280, 800);
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(Launcher(manager: manager));
+    await _pumpPaneTransition(t);
+    final shell = t.state<ShellState>(find.byType(Shell));
+    final l = shell.strings;
+    for (final (kind, type) in [
+      ('batch', ClassicPaneBatch),
+      ('comp', ClassicPaneComp),
+      ('feed', ClassicPaneFeed),
+      ('set', ClassicPaneManager),
+      ('inst', ClassicPaneSettings),
+    ]) {
+      final closed = shell.openTools(kind, index: kind == 'inst' ? 0 : null);
+      await _pumpPaneTransition(t);
+      if (kind == 'batch') {
+        await t.tap(find.text(l.selectAllInstances));
+        await t.pump();
+        await t.tap(find.text(l.continueAction));
+        await _pumpPaneTransition(t);
+        expect(find.textContaining(l.clMultiPicked(2)), findsOneWidget);
+      }
+      expect(find.byType(type), findsOneWidget);
+      if (kind == 'set') {
+        final entry = find.text(l.aboutTitle);
+        await t.ensureVisible(entry);
+        await t.pump();
+        await t.tap(entry);
+        await _pumpPaneTransition(t);
+        expect(find.byType(ClassicPaneAbout), findsOneWidget);
+        expect(find.text(l.aboutFlutterNotice), findsOneWidget);
+        expect(find.bySemanticsLabel('Built with Flutter'), findsOneWidget);
+        expect(find.text('ModAVD PrismUI'), findsOneWidget);
+        await t.tap(find.byTooltip(l.clActBack).last);
+        await _pumpPaneTransition(t);
+        expect(find.byType(ClassicPaneManager), findsOneWidget);
+      }
+      await t.tap(find.byTooltip(l.close).last);
+      await _pumpPaneTransition(t);
+      await closed;
+      expect(find.byType(type), findsNothing);
+      expect(manager.cardWorkspace, isFalse);
+    }
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('Macro editor opens offline with no profiles in Fluent', (t) async {
+    final manager = _MockPanesManager();
+    addTearDown(manager.api.close);
+    manager.api.offlineKeymap = true;
+    manager.api.keymapDoc = {'revision': 0, 'schemaVersion': 1, 'profiles': []};
+    manager.seed(insts: [_fullInst(0, running: false, status: 'offline')]);
+    manager.setThemeStyle(ModAvdThemeStyle.fluent);
+    obj(manager.info['root'])['keymap_supported'] = true;
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(1280, 700);
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(Launcher(manager: manager));
+    await _pumpPaneTransition(t);
+    final shell = t.state<ShellState>(find.byType(Shell));
+    shell.openInstance(0);
+    await t.pumpAndSettle();
+    final l = shell.strings;
+    for (final label in [l.keyMappings, l.keymapManageProfiles, l.clPageMacro]) {
+      final target = find.text(label).last;
+      await t.ensureVisible(target);
+      await t.pump();
+      await t.tap(target);
+      await _pumpPaneTransition(t);
+    }
+    t.view.physicalSize = const Size(1148, 700);
+    await t.pump();
+    await t.tap(find.byTooltip(l.clActBack).last);
+    await _pumpPaneTransition(t);
+    expect(find.byType(ClassicPaneKeymap), findsOneWidget);
+    await t.tap(find.byTooltip(l.close).last);
+    await _pumpPaneTransition(t);
+    for (final label in [l.clPageMacro, l.clMacroEditor, l.clMacroAdd]) {
+      if (label == l.clMacroAdd) {
+        expect(SelectionContainer.maybeOf(t.element(find.text(l.clMacroNone).last)), isNull);
+        expect(SelectionContainer.maybeOf(t.element(find.text(label).last)), isNull);
+      }
+      final target = find.text(label).last;
+      await t.ensureVisible(target);
+      await t.pump();
+      await t.tap(target);
+      await _pumpPaneTransition(t);
+    }
+    expect(find.text(l.clMacroAddStep), findsOneWidget);
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump(const Duration(seconds: 1));
+  });
+
+  for (final cards in [false, true]) {
+    testWidgets('Macro editor loads JSON, edits steps, undoes and saves (cards=$cards)', (t) async {
+      final manager = _MockPanesManager();
+      addTearDown(manager.api.close);
+      manager.api.keymapDoc = manager.api.keymapV2Doc;
+      manager.seed(insts: [_fullInst(0)]);
+      if (cards) {
+        await _pumpApp(t, manager);
+        await _openInstanceSettings(t, 0);
+      } else {
+        manager.setThemeStyle(ModAvdThemeStyle.fluent);
+        obj(manager.info['root'])['keymap_supported'] = true;
+        t.view.devicePixelRatio = 1;
+        t.view.physicalSize = const Size(1280, 800);
+        addTearDown(t.view.resetPhysicalSize);
+        addTearDown(t.view.resetDevicePixelRatio);
+        await t.pumpWidget(Launcher(manager: manager, initialTiles: false));
+        await _pumpPaneTransition(t);
+        t.state<ShellState>(find.byType(Shell)).openInstance(0);
+        await _pumpPaneTransition(t);
+      }
+
+      Future<void> press(String label) async {
+        final target = find.text(label).last;
+        await t.ensureVisible(target);
+        await t.pump();
+        await t.tap(target);
+        await _pumpPaneTransition(t);
+      }
+
+      await press(cards ? 'Key mapping' : t.state<ShellState>(find.byType(Shell)).strings.keyMappings);
+      if (!cards) {
+        expect(find.text('Manage profiles'), findsOneWidget);
+      }
+      await press('Macros');
+      await press('Macro editor');
+      for (final label in ['Macro editor', 'Add step', 'Save to instance']) {
+        expect(SelectionContainer.maybeOf(t.element(find.text(label).last)), isNull);
+      }
+      final name = find.byWidgetPredicate(
+        (w) => w is EditableText && w.controller.text == 'QuickCombo',
+      );
+      await t.tap(name);
+      await t.pump();
+      await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await t.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await t.pump();
+      final field = t.widget<EditableText>(name);
+      expect(field.controller.selection.textInside(field.controller.text), 'QuickCombo');
+      field.focusNode.unfocus();
+      await t.pump();
+      for (final width in [900.0, 780.0, 640.0, 1280.0]) {
+        t.view.physicalSize = Size(width, 720);
+        await t.pump();
+      }
+      if (!cards) {
+        expect(t.getSize(find.text('Add step').last).width, lessThan(240));
+        expect(t.getCenter(find.text('Add step').last).dy,
+            closeTo(t.getCenter(find.text('Undo').last).dy, 1));
+      }
+      await press('Add step');
+      await press('Undo');
+      await press('Redo');
+      await press('Duplicate macro');
+      await press('Add release phase');
+      await press('Add step');
+      await press('Save to instance');
+      final macros = rows(manager.api.keymapDoc['macros']);
+      expect(macros, hasLength(2));
+      expect(macros.first['onRelease'], isNull);
+      expect(rows(macros.last['onRelease']), hasLength(2));
+      final saved = macros.first;
+      expect(rows(saved['onPress']), hasLength(2));
+      expect(rows(saved['onPress']).last['durationMs'], 40);
+      await press('Macro editor');
+      await press('Once');
+      await press('Loop while held');
+      await press('Save to instance');
+      final loop = rows(manager.api.keymapDoc['macros']).first;
+      expect(loop['mode'], 'holdLoop');
+      expect(loop['loopIntervalMs'], 100);
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pump(const Duration(seconds: 1));
+    });
+
+  }
   testWidgets(
     'Keymap panes: keymap, keymap.vendor, keymap.macro + file_selector mock + inspectBindings/macro dialogs',
     (t) async {
@@ -1033,6 +1306,15 @@ void main() {
       await _pumpPaneTransition(t);
       expect(find.byType(ClassicPaneKeymap), findsOneWidget);
       expect(find.text('Base'), findsOneWidget);
+
+      await t.ensureVisible(find.text('Recordings'));
+      await t.tap(find.text('Recordings'));
+      await _pumpPaneTransition(t);
+      expect(find.textContaining('No recordings yet'), findsOneWidget);
+      await t.tap(find.text('Cancel').last);
+      await _pumpPaneTransition(t);
+      await t.ensureVisible(find.text('Base').first);
+      await t.pump();
 
       // Inspect bindings coordinate canvas dialog
       await t.tap(find.byTooltip('More').last);

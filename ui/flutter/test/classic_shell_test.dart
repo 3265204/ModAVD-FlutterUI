@@ -15,6 +15,8 @@ import 'package:modavd_fluent/features/classic/shell/classic_draft_card.dart';
 import 'package:modavd_fluent/features/classic/shell/classic_landscape_painter.dart';
 import 'package:modavd_fluent/features/classic/shell/classic_multi_dock.dart';
 import 'package:modavd_fluent/features/classic/shell/classic_status_line.dart';
+import 'package:modavd_fluent/features/classic/state/classic_steps.dart';
+import 'package:modavd_fluent/features/classic/state/classic_tokens.dart';
 import 'package:modavd_fluent/main.dart';
 import 'package:modavd_fluent/model.dart';
 
@@ -356,6 +358,43 @@ Future<void> _pumpShell(
 }
 
 void main() {
+  testWidgets('Classic progress resumes and stops after shutdown grace', (t) async {
+    const progress = ClassicProgress(
+      at: 0,
+      share: 0.5,
+      text: '',
+      percent: '',
+      left: '',
+      steps: [''],
+      fills: [0.5],
+      grows: [1],
+      roam: true,
+    );
+    for (final state in [
+      progress,
+      progress.copyWith(roam: false),
+      progress,
+      progress.copyWith(roam: false, drain: true),
+    ]) {
+      await t.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: ClassicTokensScope(
+              tokens: ClassicTokens.resolve(dark: false),
+              child: Center(child: ClassicStepsBar(progress: state)),
+            ),
+          ),
+        ),
+      );
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.takeException(), isNull);
+    }
+    await t.pump(const Duration(seconds: 3));
+    expect(t.hasRunningAnimations, isFalse);
+  });
+
   testWidgets(
     'Card states: on (thumbnail), off (landscape), starting (steps+ETA), stopping (grace), error, createfail',
     (t) async {
@@ -694,7 +733,11 @@ void main() {
       expect(find.text('InstZero'), findsWidgets);
       expect(find.text('InstOne'), findsWidgets);
 
-      // Close popover before triggering shutdown grace countdown.
+      // The outside click must reach the control underneath the popover.
+      await t.tap(find.text('Settings').first);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('theme-style-choice')), findsOneWidget);
       await t.sendKeyEvent(LogicalKeyboardKey.escape);
       await t.pump(const Duration(milliseconds: 100));
 

@@ -79,7 +79,7 @@ bool classicCanShowPage(
   return switch (where.pageKey) {
     'new' => draft != null ? draft.draft != null : store.list != null,
     'batch' => multi.isPicking,
-    'comp' || 'comp.lic' || 'feed' || 'set' => true,
+    'comp' || 'comp.lic' || 'feed' || 'set' || 'set.about' => true,
     _ => false,
   };
 }
@@ -127,6 +127,7 @@ class ClassicPaneHost extends StatelessWidget {
       'comp.lic' => ClassicPaneLic(svc: svc),
       'feed' => ClassicPaneFeed(svc: svc),
       'set' => ClassicPaneManager(svc: svc),
+      'set.about' => ClassicPaneAbout(svc: svc),
       _ => null,
     };
   }
@@ -134,7 +135,6 @@ class ClassicPaneHost extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = ClassicTokensScope.of(context);
-    final disableAnim = MediaQuery.disableAnimationsOf(context);
     final paneWidth =
         Localizations.localeOf(context).languageCode == 'en' ? 384.0 : 368.0;
 
@@ -152,53 +152,15 @@ class ClassicPaneHost extends StatelessWidget {
         if (page == null) return const SizedBox.shrink();
 
         final pageKey = ValueKey('${loc.kind}:${loc.id}:${loc.page}');
-        final dir = svc.pane.slideDirection;
-        final dur = disableAnim ? Duration.zero : ClassicTokens.tPane;
-
-        final animatedBody = AnimatedSwitcher(
-          duration: dur,
-          reverseDuration: dur,
-          switchInCurve: ClassicTokens.ease,
-          switchOutCurve: ClassicTokens.ease,
-          layoutBuilder: (currentChild, previousChildren) => Stack(
-            fit: StackFit.expand,
-            children: [
-              ...previousChildren,
-              ?currentChild,
-            ],
-          ),
-          transitionBuilder: (child, animation) {
-            if (disableAnim) return child;
-            final isIncoming = child.key == pageKey;
-            final dx = dir == 0
-                ? (isIncoming ? 0.06 : -0.06)
-                : dir > 0
-                    ? (isIncoming ? 0.16 : -0.16)
-                    : (isIncoming ? -0.16 : 0.16);
-            final offset = Tween<Offset>(
-              begin: Offset(dx, 0),
-              end: Offset.zero,
-            ).animate(animation);
-            return FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: offset,
-                child: child,
-              ),
-            );
-          },
-          child: KeyedSubtree(
-            key: pageKey,
-            child: page,
-          ),
-        );
+        // pane.js replaces the page synchronously. Only the new body moves.
+        final body = KeyedSubtree(key: pageKey, child: page);
 
         return LayoutBuilder(
           builder: (context, constraints) {
             final shouldFrame = framed ??
                 (isOverlay != null ||
                     (constraints.hasBoundedWidth && constraints.maxWidth > 400));
-            if (!shouldFrame) return animatedBody;
+            if (!shouldFrame) return body;
 
             final overlay = isOverlay ??
                 (constraints.hasBoundedWidth && constraints.maxWidth <= 780);
@@ -228,7 +190,7 @@ class ClassicPaneHost extends StatelessWidget {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(ClassicTokens.rPanel),
-                child: animatedBody,
+                child: body,
               ),
             );
 

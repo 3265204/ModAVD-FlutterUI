@@ -3,7 +3,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'presentation/manager_typography.dart';
 
-/// Visual theme preset for ModAVD FlutterUI.
+/// Visual theme preset for PrismUI.
 ///
 /// [fluent] is the default WinUI 3 / Fluent desktop appearance.
 /// [classic] is a 1:1 recreation of the original ModAVDManager web UI theme
@@ -801,6 +801,7 @@ extension ModAvdTokensContext on BuildContext {
 // Pinned ModAVDManager accent tokens: internal/ui/web/app.css at 15edab08.
 // Bring across only accents; the WinUI-style canvas deliberately stays neutral.
 abstract final class ModAvdBrand {
+  static const appName = 'ModAVD';
   static const version = String.fromEnvironment(
     'FLUTTERUI_VERSION',
     defaultValue: '1.0.0',

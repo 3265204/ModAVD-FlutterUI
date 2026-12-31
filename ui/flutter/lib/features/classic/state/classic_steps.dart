@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../../../domain/jobs.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
 class ClassicStepSpec {
@@ -202,6 +203,27 @@ abstract final class ClassicSteps {
           ),
       };
 
+  static ClassicProgress rootProgress(
+    AppLocalizations l10n,
+    JobSnapshot job, {
+    required bool canceling,
+  }) {
+    if (canceling) {
+      return progressOf(l10n, '').copyWith(text: l10n.clBatchCreateStopping);
+    }
+    final done = job.progress['done'];
+    final total = job.progress['total'];
+    return progressOf(
+      l10n,
+      job.kind,
+      share: done is num && done > 0 && total is num && total > 0
+          ? done / total
+          : null,
+      name: job.progress['step']?.toString() ?? '',
+      left: job.remaining,
+    );
+  }
+
   static ClassicProgress progressOf(
     AppLocalizations l10n,
     String kind, {
@@ -215,17 +237,20 @@ abstract final class ClassicSteps {
     final names = plan.names;
     var at = share == null ? 0 : steps.indexWhere((s) => share < s.at);
     if (at < 0) at = steps.length - 1;
+    final download = kind == 'update' && name == 'downloading';
     var effectiveShare = share;
     if (names != null && name.isNotEmpty) {
       final namedIndex = names[name] ?? plan.other;
       at = math.max(from, namedIndex);
-      if (effectiveShare != null) {
+      if (effectiveShare != null && !download) {
         effectiveShare = math.min(effectiveShare, steps[at].at);
       }
     }
     final start = at > 0 ? steps[at - 1].at : 0.0;
     final inside = effectiveShare == null
         ? 0.0
+        : download
+        ? _clamp01(effectiveShare)
         : _clamp01((effectiveShare - start) / (steps[at].at - start));
     return ClassicProgress(
       at: at,
@@ -233,6 +258,8 @@ abstract final class ClassicSteps {
       text: plan.texts?[name] ?? steps[at].text,
       percent: effectiveShare == null
           ? ''
+          : download && effectiveShare > 0 && effectiveShare < 0.01
+          ? '<1%'
           : '${(_clamp01(effectiveShare) * 100 + 1e-9).floor()}%',
       left: (left != null && left > 0) ? leftText(l10n, left) : '',
       steps: [for (final s in steps) s.text],

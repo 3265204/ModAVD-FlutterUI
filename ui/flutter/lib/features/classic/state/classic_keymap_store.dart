@@ -26,7 +26,11 @@ class ClassicKeymapStore extends ChangeNotifier {
 
   void _pruneGone() {
     if (store.list == null) return;
-    _known.removeWhere((k, _) => store.instanceByIndex(k) == null);
+    _known.removeWhere((k, instance) {
+      if (store.instanceByIndex(k) != null) return false;
+      instance._stopFollowing();
+      return true;
+    });
   }
 
   ClassicKeymapInstance keymapOf(int i) =>
@@ -61,6 +65,19 @@ class ClassicKeymapStore extends ChangeNotifier {
 
   static bool needsLiveSelection(Json? profile) =>
       usesBack(profile) || usesCursorSwipe(profile);
+
+  static bool needsMacroControls(Json? doc) {
+    for (final m in rows(doc?['macros'])) {
+      if (m['loopIntervalMs'] != null || m['reentry'] == 'restart') return true;
+      for (final phase in ['onPress', 'onRelease']) {
+        if (rows(m[phase]).any((step) => step['op'] == 'systemKey')) return true;
+      }
+    }
+    return rows(doc?['profiles']).any((p) => rows(p['bindings']).any(
+      (b) => obj(b['action'])['type'] == 'macroRef' &&
+          obj(b['trigger'])['type'] == 'modifier',
+    ));
+  }
 
   static bool usesMacros(Json? profile) =>
       rows(profile?['bindings']).any(
@@ -247,6 +264,9 @@ class ClassicKeymapStore extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     store.removeListener(_pruneGone);
+    for (final instance in _known.values) {
+      instance._stopFollowing();
+    }
     _known.clear();
     super.dispose();
   }
@@ -289,7 +309,20 @@ class ClassicKeymapInstance {
       caps?['runtime'] != null &&
       _has(const ['keymap.v1', 'swipeToCursor.v1']);
 
-  bool canMacro([bool? release]) {
+  bool canControls() => _next && caps?['runtime'] != null &&
+      _has(const ['keymap.v2', 'macro.once.v2', 'macro.controls.v2']);
+
+  bool canWheelAim() => _next && caps?['runtime'] != null &&
+      _has(const ['keymap.v1', 'wheelAim.v1']);
+
+  bool canExtendedKeys() => _next && caps?['runtime'] != null &&
+      _has(const ['keymap.v1', 'extendedKeys.v1']);
+
+  bool canMacro([bool? release, bool? controls]) {
+    if ((controls ?? ClassicKeymapStore.needsMacroControls(doc)) &&
+        !canControls()) {
+      return false;
+    }
     final hasRelease = release ??
         rows(doc?['macros']).any((m) => m['onRelease'] != null);
     return _next &&
@@ -357,22 +390,30 @@ class ClassicKeymapInstance {
     _notify();
   }
 
-  Future<void> _follow() async {
-    final mine = _asked;
-    for (final waitMs in const [0, 700, 1500, 3000]) {
-      if (waitMs > 0) {
-        await Future<void>.delayed(Duration(milliseconds: waitMs));
-      }
-      if (mine != _asked || _owner._disposed) return;
-      await look();
-      if (caps?['runtime'] == null || applied) return;
+  Timer? _followTimer;
+
+  void _stopFollowing() {
+    _asked++;
+    _followTimer?.cancel();
+    _followTimer = null;
+  }
+
+  Future<void> _follow(int mine, [int attempt = 0]) async {
+    const delays = [700, 1500, 3000];
+    if (mine != _asked || _owner._disposed) return;
+    await look();
+    if (mine != _asked || _owner._disposed || caps?['runtime'] == null ||
+        applied || attempt >= delays.length) {
+      return;
     }
+    _followTimer = Timer(Duration(milliseconds: delays[attempt]),
+        () => unawaited(_follow(mine, attempt + 1)));
   }
 
   void adopt(Json nextDoc) {
     doc = nextDoc;
-    _asked++;
-    unawaited(_follow());
+    _stopFollowing();
+    unawaited(_follow(_asked));
     _notify();
   }
 

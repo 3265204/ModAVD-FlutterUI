@@ -418,29 +418,34 @@ class _ClassicPaneLicState extends State<ClassicPaneLic> {
         return ClassicPaneScaffold(
           svc: widget.svc,
           title: l10n.clPageLic,
-          foot: Row(
+          foot: Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Expanded(
-                child: Text(
-                  ClassicPaneComp.sdkSize[_files] ?? '',
-                  style: tokens.textStyle(
-                    size: 12.5,
-                    color: tokens.ink2,
-                    tabular: true,
-                  ),
+              Text(
+                ClassicPaneComp.sdkSize[_files] ?? '',
+                style: tokens.textStyle(
+                  size: 12.5,
+                  color: tokens.ink2,
+                  tabular: true,
                 ),
               ),
-              ClassicButton(
-                label: l10n.clLicNo,
-                onTap: widget.svc.pane.back,
+              IntrinsicWidth(
+                child: ClassicButton(
+                  label: l10n.clLicNo,
+                  onTap: widget.svc.pane.back,
+                ),
               ),
-              const SizedBox(width: 8),
-              ClassicButton(
-                label: l10n.clLicYes,
-                variant: ClassicButtonVariant.primary,
-                disabled: !canAgree,
-                busy: _posting,
-                onTap: () => unawaited(_agreeAndFetch()),
+              IntrinsicWidth(
+                child: ClassicButton(
+                  label: l10n.clLicYes,
+                  variant: ClassicButtonVariant.primary,
+                  disabled: !canAgree,
+                  busy: _posting,
+                  onTap: () => unawaited(_agreeAndFetch()),
+                ),
               ),
             ],
           ),

@@ -1866,6 +1866,62 @@ class AppLocalizationsZh extends AppLocalizations {
   String get importGame => '导入游戏';
 
   @override
+  String get aboutTitle => '关于';
+
+  @override
+  String get aboutDescription =>
+      '本软件为 ModAVD 的社区 UI 版本，用于管理 Android 模拟器、配置实例、安装应用和设置按键映射。';
+
+  @override
+  String get aboutSummary => '版本信息、商标声明和开放源代码许可';
+
+  @override
+  String get aboutFlutterNotice =>
+      '本应用使用 Flutter™ SDK 构建。Flutter 及相关徽标是 Google LLC 的商标；本软件未经 Google LLC 认可或与之有关联。';
+
+  @override
+  String get aboutLicenses => '开放源代码许可';
+
+  @override
+  String get aboutProjectLicense => '项目许可';
+
+  @override
+  String get aboutNotices => '版权与第三方声明';
+
+  @override
+  String get aboutDependencies => '依赖库与字体';
+
+  @override
+  String get aboutSearch => '搜索软件包或字体';
+
+  @override
+  String get aboutNoResults => '没有匹配的软件包或字体。';
+
+  @override
+  String get aboutTrademarks => '商标声明';
+
+  @override
+  String get aboutClient => 'PrismUI 客户端';
+
+  @override
+  String get aboutManager => '本机管理器';
+
+  @override
+  String get aboutPackage => 'ModAVD 整包';
+
+  @override
+  String get aboutApi => '本机 API';
+
+  @override
+  String get aboutCopyVersions => '复制版本信息';
+
+  @override
+  String get aboutCopied => '已复制';
+
+  @override
+  String get aboutCopyFailed => '复制失败';
+
+  @override
   String get managerUpdate => 'ModAVD 整包更新';
 
   @override
@@ -2612,24 +2668,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showWindowFpsHint => '在模拟器窗口左上角显示安卓画面的实际帧率，下次打开窗口时生效。';
 
   @override
-  String get flutterUiClient => 'ModAVD FlutterUI';
+  String get flutterUiClient => 'PrismUI';
 
   @override
   String flutterUiVersion(String version) {
-    return 'FlutterUI 客户端 v$version';
+    return 'PrismUI 客户端 v$version';
   }
 
   @override
   String get flutterUiUpdateHint =>
-      '独立桌面前端。可从 GitHub Releases 检查 FlutterUI 自身更新。';
+      '独立桌面前端。可从 GitHub Releases 检查 PrismUI 自身更新。';
 
   @override
   String flutterUiUpdateAvailable(String tag) {
-    return '发现新版 FlutterUI：$tag';
+    return '发现新版 PrismUI：$tag';
   }
 
   @override
-  String get flutterUiUpToDate => 'FlutterUI 已是最新版本。';
+  String get flutterUiUpToDate => 'PrismUI 已是最新版本。';
 
   @override
   String get openDownloadPage => '打开下载页';
@@ -3203,6 +3259,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get clPageVendor => '从其他模拟器导入';
+
+  @override
+  String get componentManager => '组件管理';
+
+  @override
+  String get moreManagerSettings => '更多设置';
+
+  @override
+  String get recordingsDescription => '查看、编辑和导出录制的操作。';
+
+  @override
+  String get profileFiles => '方案文件与支持的操作';
+
+  @override
+  String get keymapAutomation => '自动化操作';
+
+  @override
+  String get keymapProfiles => '按键方案';
+
+  @override
+  String get profileConversion => '预览和转换方案';
+
+  @override
+  String get keymapManageProfiles => '方案管理';
 
   @override
   String get clPageMacro => '宏⁠';
@@ -7453,4 +7533,193 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get clUiMouseForward => '鼠标前进键';
+
+  @override
+  String get clRecTitle => '操作录制';
+
+  @override
+  String get clRecEmpty => '暂无录制，可从文件导入或在模拟器窗口录制';
+
+  @override
+  String get clRecUndo => '撤销';
+
+  @override
+  String get clRecRedo => '重做';
+
+  @override
+  String get clRecTarget => '目标实例';
+
+  @override
+  String get clRecCopyTo => '复制到实例';
+
+  @override
+  String get clRecDone => '已复制到目标实例';
+
+  @override
+  String get clRecMerge => '追加录制';
+
+  @override
+  String get clRecSource => '选择要追加的录制';
+
+  @override
+  String get clRecName => '录制名称';
+
+  @override
+  String get clRecDelay => '间隔（毫秒）';
+
+  @override
+  String get clRecAt => '时间（毫秒）';
+
+  @override
+  String get clRecOp => '事件';
+
+  @override
+  String get clRecFinger => '指位';
+
+  @override
+  String get clRecCutBefore => '裁掉之前';
+
+  @override
+  String get clRecCutAfter => '裁掉之后';
+
+  @override
+  String get clRecRemove => '删除事件';
+
+  @override
+  String get clRecConfirmDiscard => '放弃未保存的录制修改？';
+
+  @override
+  String get clRecGesture => '删除手势';
+
+  @override
+  String get clRecCut => '请保留完整的按下和抬起动作';
+
+  @override
+  String get clRecLast => '至少保留一个事件';
+
+  @override
+  String get clRecConvert => '导出为单次宏';
+
+  @override
+  String get clRecNormal => '按原始时间导出，不含倍速和循环';
+
+  @override
+  String get clRecFull => '每个实例最多保存 128 条录制';
+
+  @override
+  String get clRecPrev => '上一页';
+
+  @override
+  String get clRecNext => '下一页';
+
+  @override
+  String get clRecTouchDown => '按下';
+
+  @override
+  String get clRecTouchMove => '移动';
+
+  @override
+  String get clRecTouchUp => '抬起';
+
+  @override
+  String get clRecChanged => '尚未保存';
+
+  @override
+  String get clRecSaved => '已保存';
+
+  @override
+  String get clRecSave => '保存录制库';
+
+  @override
+  String get clRecAll => '导出全部';
+
+  @override
+  String get clRecReload => '重新加载';
+
+  @override
+  String get clRecLarge => '每条录制最多 60000 个事件，最长 1 小时';
+
+  @override
+  String get clRecBlank => '请选择包含录制的文件';
+
+  @override
+  String get clRecDelete => '删除这条录制？';
+
+  @override
+  String get clRecSpeed => '倍速';
+
+  @override
+  String get clRecLimit => '循环次数';
+
+  @override
+  String get clRecGap => '循环间隔（毫秒）';
+
+  @override
+  String get clRecDuration => '循环时长（毫秒）';
+
+  @override
+  String get clRecManual => '手动停止';
+
+  @override
+  String get clRecCount => '按次数';
+
+  @override
+  String get clRecDurationMode => '按时长';
+
+  @override
+  String get clRecMode => '循环方式';
+
+  @override
+  String get workspaceLayout => '工作区布局';
+
+  @override
+  String get navigationLayout => '侧栏导航';
+
+  @override
+  String get cardPanelLayout => '卡片与面板';
+
+  @override
+  String get workspaceLayoutHint => '侧栏导航提供客户端工具，卡片与面板支持拖动布局和原位操作实例。';
+
+  @override
+  String get clMacroRunMode => '运行方式';
+
+  @override
+  String get clMacroOnce => '单次';
+
+  @override
+  String get clMacroHoldLoop => '按住循环';
+
+  @override
+  String get clMacroToggleLoop => '切换循环';
+
+  @override
+  String get clMacroReentry => '运行中重按';
+
+  @override
+  String get clMacroIgnore => '忽略';
+
+  @override
+  String get clMacroRestart => '重新开始';
+
+  @override
+  String get clMacroUnlimited => '不限制';
+
+  @override
+  String get clMacroNeedControls => '可离线预演和导出。保存需要打开支持循环宏的新引擎窗口。';
+
+  @override
+  String get clMacroWheelUp => '滚轮向上';
+
+  @override
+  String get clMacroWheelDown => '滚轮向下';
+
+  @override
+  String get clMacroHoldKey => '按住循环和两段宏需要能按住的按键，请更换绑定。';
+
+  @override
+  String get clMacroUsedTrigger => '此按键已被占用，请更换按键或先解绑。';
+
+  @override
+  String get clMacroReservedF11 => '单按 F11 切换全屏。请搭配 Ctrl、Shift 或 Alt 录入。';
 }

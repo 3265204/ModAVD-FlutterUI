@@ -56,6 +56,10 @@ extension type JobSnapshot(Json raw) {
     _ => JobState.unknown,
   };
   bool get active => state == JobState.queued || state == JobState.running;
+  bool get cancelable =>
+      active && (kind != 'update' || progress['step'] == 'downloading');
+  bool get cancelingUpdate =>
+      active && kind == 'update' && progress['step'] == 'canceling';
   bool get terminal =>
       state == JobState.completed ||
       state == JobState.failed ||
@@ -95,6 +99,12 @@ abstract final class JobLedger {
     final old = JobSnapshot(previous), next = JobSnapshot(incoming);
     if (old.terminal) return previous;
     if (next.terminal) return incoming;
+    if (old.kind == 'update' && next.kind == 'update') {
+      // Cancellation stays active until cleanup finishes. Neither a delayed
+      // download event nor an older snapshot should enable Cancel again.
+      if (old.progress['step'] == 'canceling') return previous;
+      if (next.progress['step'] == 'canceling') return incoming;
+    }
     if (source == JobSource.acceptance || source == JobSource.cancellation) {
       return previous;
     }
@@ -109,6 +119,10 @@ abstract final class JobLedger {
     final slot = current.indexWhere((row) => row['id'] == id);
     if (slot < 0) return -1;
     final old = current[slot];
+    if (old['kind'] == 'update' &&
+        JobSnapshot(old).progress['step'] == 'canceling') {
+      return -1;
+    }
     if (!JobSnapshot(old).active ||
         old['created_at'] != event['created_at'] ||
         old['kind'] != event['kind'] ||

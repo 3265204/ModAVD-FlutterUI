@@ -38,7 +38,7 @@ class JobCard extends StatelessWidget {
     final tokens = context.tokens;
     final failed = job.state == JobState.failed || job.launchFailed;
     final percent = job.percent;
-    final status = strings.jobStatus(job.raw);
+    final status = job.cancelingUpdate ? strings.clBatchCreateStopping : strings.jobStatus(job.raw);
     final summary = strings.taskSummary(job);
     final details = Row(
       children: [
@@ -87,7 +87,7 @@ class JobCard extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
-        if (job.active) button(strings.cancel, onCancel),
+        if (job.cancelable) button(strings.cancel, onCancel),
         if (job.kind == 'collect-info' && job.state == JobState.completed)
           button(strings.openDirectory, onOpenDirectory),
         button(strings.details, onDetails),
@@ -144,7 +144,7 @@ Future<void> showJobDetails(BuildContext context, JobSnapshot job) {
       builder: (context, redraw) {
         final strings = context.strings;
         final format = DateFormat.yMd(strings.localeName).add_Hms();
-        final status = strings.jobStatus(job.raw);
+        final status = job.cancelingUpdate ? strings.clBatchCreateStopping : strings.jobStatus(job.raw);
         final summary = strings.taskSummary(job);
         String time(Object? raw) {
           final instant = DateTime.tryParse(val(raw));

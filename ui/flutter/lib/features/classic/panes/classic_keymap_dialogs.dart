@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
+import 'package:fluent_ui/fluent_ui.dart' as win;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -74,6 +75,41 @@ Future<bool> classicSaveJsonFile(
 // Keymap bindings & key capture (`keymap-bindings.js`)
 // =============================================================================
 
+const _modifierCodes = {'Control', 'Shift', 'Alt'};
+const _extraCodes = {
+  'Insert', 'Delete', 'Home', 'End', 'PageUp', 'PageDown',
+  'Minus', 'Equal', 'BracketLeft', 'BracketRight', 'Semicolon', 'Quote',
+  'Backquote', 'Backslash', 'IntlBackslash', 'Comma', 'Period', 'Slash',
+  'NumpadAdd', 'NumpadSubtract', 'NumpadMultiply', 'NumpadDivide',
+  'NumpadDecimal', 'NumpadEnter',
+};
+
+bool classicExtendedKey(String code) => _extraCodes.contains(code) ||
+    code == 'MouseMiddle' ||
+    RegExp(r'^(F([1-9]|1[0-9]|2[0-4])|Numpad[0-9])$').hasMatch(code);
+
+bool classicWheel(String code) => code == 'MouseWheelUp' || code == 'MouseWheelDown';
+
+Json? classicMacroTrigger(Json macro, String code, List<String> mods) {
+  final hold = macro['mode'] == 'holdLoop';
+  final release = macro['onRelease'] != null || macro['mode'] == 'pressRelease';
+  if (classicWheel(code) && (hold || release)) return null;
+  if (_modifierCodes.contains(code)) {
+    if (mods.isNotEmpty || release) return null;
+    return {
+      'type': 'modifier',
+      'key': code,
+      'mode': hold ? 'immediateHold' : 'isolatedTap',
+    };
+  }
+  return {
+    'type': 'button',
+    'device': code.startsWith('Mouse') ? 'mouse' : 'keyboard',
+    'code': code,
+    if (mods.isNotEmpty) 'modifiers': mods,
+  };
+}
+
 List<(String code, String label)> classicKeyOptions(AppLocalizations l10n) => [
       for (var c = 65; c <= 90; c++)
         ('Key${String.fromCharCode(c)}', String.fromCharCode(c)),
@@ -87,6 +123,13 @@ List<(String code, String label)> classicKeyOptions(AppLocalizations l10n) => [
       ('ArrowDown', '↓'),
       ('ArrowLeft', '←'),
       ('ArrowRight', '→'),
+      for (final key in _modifierCodes) (key, key == 'Control' ? 'Ctrl' : key),
+      for (var i = 1; i <= 24; i++) ('F$i', 'F$i'),
+      for (final key in _extraCodes) (key, key),
+      for (var i = 0; i <= 9; i++) ('Numpad$i', 'Num $i'),
+      ('MouseWheelUp', l10n.clMacroWheelUp),
+      ('MouseWheelDown', l10n.clMacroWheelDown),
+      ('MouseMiddle', l10n.clUiMouseMiddle),
       ('MouseRight', l10n.clUiMouseRight),
       ('MouseBack', l10n.clUiMouseBack),
       ('MouseForward', l10n.clUiMouseForward),
@@ -113,15 +156,17 @@ String classicKeyLabel(AppLocalizations l10n, Json tr) {
       for (final m in tr['modifiers'] as List)
         m == 'Control' ? 'Ctrl' : val(m),
   ];
-  final code = val(tr['code']);
+  final code = val(tr['code'] ?? tr['key']);
   return [...mods, names[code] ?? code].join(' + ');
 }
 
 bool classicReservedShortcut(String code, List<String> modifiers) {
   final alt = modifiers.contains('Alt');
   final ctrl = modifiers.contains('Control');
-  return (code == 'Escape' && (alt || ctrl)) ||
-      (alt && (code == 'Tab' || code == 'Space'));
+  return (code == 'F11' && modifiers.isEmpty) ||
+      (code == 'Delete' && alt && ctrl) ||
+      (code == 'Escape' && (alt || ctrl)) ||
+      (alt && (code == 'Tab' || code == 'Space' || code == 'F4'));
 }
 
 Json? classicTakenBy(Json profile, Json trigger) {
@@ -133,6 +178,15 @@ Json? classicTakenBy(Json profile, Json trigger) {
   for (final b in rows(profile['bindings'])) {
     final tr = obj(b['trigger']);
     final type = val(tr['type']);
+    if (trigger['type'] == 'modifier') {
+      if (type == 'modifier' && tr['key'] == trigger['key']) return b;
+      if (trigger['mode'] == 'immediateHold' &&
+          tr['modifiers'] is List &&
+          (tr['modifiers'] as List).contains(trigger['key'])) {
+        return b;
+      }
+      continue;
+    }
     if (type == 'directional') {
       if (tMods.isEmpty &&
           [tr['up'], tr['down'], tr['left'], tr['right']].contains(tCode)) {
@@ -158,6 +212,26 @@ Json? classicTakenBy(Json profile, Json trigger) {
 }
 
 String? classicKeyCodeFromEvent(KeyEvent event) {
+  final physical = event.physicalKey.usbHidUsage;
+  if (physical >= 0x70004 && physical <= 0x7001d) {
+    return 'Key${String.fromCharCode(65 + physical - 0x70004)}';
+  }
+  if (physical >= 0x7001e && physical <= 0x70027) {
+    return 'Digit${(physical - 0x7001d) % 10}';
+  }
+  if (physical >= 0x7003a && physical <= 0x70045) return 'F${physical-0x70039}';
+  if (physical >= 0x70068 && physical <= 0x70073) return 'F${physical-0x70068+13}';
+  if (physical >= 0x70059 && physical <= 0x70062) return 'Numpad${(physical-0x70058)%10}';
+  final extended = const {
+    0x7002d:'Minus',0x7002e:'Equal',0x7002f:'BracketLeft',0x70030:'BracketRight',
+    0x70031:'Backslash',0x70033:'Semicolon',0x70034:'Quote',0x70035:'Backquote',
+    0x70036:'Comma',0x70037:'Period',0x70038:'Slash',0x70049:'Insert',
+    0x7004a:'Home',0x7004b:'PageUp',0x7004c:'Delete',0x7004d:'End',
+    0x7004e:'PageDown',0x70054:'NumpadDivide',0x70055:'NumpadMultiply',
+    0x70056:'NumpadSubtract',0x70057:'NumpadAdd',0x70058:'NumpadEnter',
+    0x70063:'NumpadDecimal',0x70064:'IntlBackslash',
+  }[physical];
+  if (extended != null) return extended;
   final key = event.logicalKey;
   final id = key.keyId;
   if (id >= LogicalKeyboardKey.keyA.keyId &&
@@ -182,15 +256,59 @@ String? classicKeyCodeFromEvent(KeyEvent event) {
   return null;
 }
 
-bool classicIsModifierKey(LogicalKeyboardKey key) =>
-    key == LogicalKeyboardKey.shiftLeft ||
-    key == LogicalKeyboardKey.shiftRight ||
-    key == LogicalKeyboardKey.controlLeft ||
-    key == LogicalKeyboardKey.controlRight ||
-    key == LogicalKeyboardKey.altLeft ||
-    key == LogicalKeyboardKey.altRight ||
-    key == LogicalKeyboardKey.metaLeft ||
-    key == LogicalKeyboardKey.metaRight;
+/// Delay committing a modifier until release, so Ctrl+A stays a chord.
+class ClassicMacroCapture {
+  String? code;
+  List<String> mods = const [];
+  PhysicalKeyboardKey? _pending;
+
+  void clear() {
+    code = null;
+    mods = const [];
+    _pending = null;
+  }
+
+  void handle(KeyEvent event, AppLocalizations l, ValueChanged<String?> feedback,
+      void Function(String, List<String>) done) {
+    if (event.synthesized) {
+      clear();
+      return;
+    }
+    if (event is KeyUpEvent && event.physicalKey == _pending) {
+      final key = code!;
+      final modifiers = mods;
+      clear();
+      done(key, modifiers);
+      return;
+    }
+    if (event is! KeyDownEvent || (code != null && !_modifierCodes.contains(code))) {
+      return;
+    }
+    final key = event.logicalKey;
+    final modifier = switch (key) {
+      LogicalKeyboardKey.shiftLeft || LogicalKeyboardKey.shiftRight => 'Shift',
+      LogicalKeyboardKey.controlLeft || LogicalKeyboardKey.controlRight => 'Control',
+      LogicalKeyboardKey.altLeft || LogicalKeyboardKey.altRight => 'Alt',
+      _ => null,
+    };
+    clear();
+    final candidate = modifier ?? classicKeyCodeFromEvent(event);
+    if (HardwareKeyboard.instance.isMetaPressed || candidate == null) {
+      feedback(l.clMacroBadKey);
+      return;
+    }
+    final held = classicModifiersFromHardware();
+    if (modifier != null && held.length > 1) return;
+    if (classicReservedShortcut(candidate, held)) {
+      feedback(candidate == 'F11' ? l.clMacroReservedF11 : l.clMacroReserved);
+      return;
+    }
+    code = candidate;
+    mods = modifier == null ? held : const [];
+    _pending = event.physicalKey;
+    feedback(null);
+  }
+}
 
 List<String> classicModifiersFromHardware() {
   final hw = HardwareKeyboard.instance;
@@ -2202,6 +2320,7 @@ bool classicMacroCompatible(Json a, Json b) =>
     a['rotation'] == b['rotation'];
 
 Json classicNewMacroStep([String op = 'tap']) {
+  if (op == 'BACK' || op == 'HOME') return {'op': 'systemKey', 'key': op};
   final step = <String, dynamic>{'op': op};
   if (op != 'wait' && op != 'releaseMacroTouches') step['slot'] = 0;
   if (const {'tap', 'hold', 'touchDown', 'touchMove'}.contains(op)) {
@@ -2461,6 +2580,7 @@ const Map<String, List<String>> _commandFormats = {
   'touchDown': ['slot', 'point'],
   'touchMove': ['slot', 'point'],
   'touchUp': ['slot'],
+  'systemKey': ['key'],
   'releaseMacroTouches': [],
 };
 
@@ -2524,7 +2644,12 @@ String classicCommandsFor(List<Json> steps) => [
 
     final step = <String, dynamic>{'op': op};
     for (final f in fields) {
-      if (f == 'slot') {
+      if (f == 'key') {
+        if (argIdx >= args.length || !const {'BACK', 'HOME'}.contains(args[argIdx])) {
+          fail(i + 1, l10n.clMacroBadKey);
+        }
+        step['key'] = args[argIdx++];
+      } else if (f == 'slot') {
         step['slot'] = readNum(0, 7, true).toInt();
       } else if (f == 'durationMs') {
         step['durationMs'] = readNum(1, 10000, true).toInt();
@@ -2938,8 +3063,7 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
   String _bindCode = 'KeyA';
   final Set<String> _bindMods = {};
   bool _listeningBind = false;
-  String? _heldBindCode;
-  List<String> _heldBindMods = const [];
+  final _capture = ClassicMacroCapture();
   final FocusNode _bindFocus = FocusNode();
 
   @override
@@ -2949,6 +3073,9 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
     _doc.remove('replacementBackup');
     _doc['macros'] ??= <dynamic>[];
     _macros = (_doc['macros'] as List).cast<Json>();
+    for (final macro in _macros) {
+      _preparePhases(macro);
+    }
     _doc['profiles'] ??= <dynamic>[];
     _profiles = (_doc['profiles'] as List).cast<Json>();
     _baseJson = jsonEncode(_doc);
@@ -2972,7 +3099,7 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
       if (!_bindFocus.hasFocus && _listeningBind && mounted) {
         setState(() {
           _listeningBind = false;
-          _heldBindCode = null;
+          _capture.clear();
         });
       }
     });
@@ -2991,8 +3118,18 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
   bool get _needsRelease =>
       !widget.releaseWritable && _macros.any((m) => m['onRelease'] != null);
 
-  List<Json> _currentSteps() =>
-      _macro == null ? const [] : rows(_macro![_phase]);
+  // JSON decoding creates List<dynamic>. Keep one mutable list per phase so
+  // edits affect the draft and undo history keeps the same identity.
+  static void _preparePhases(Json macro) {
+    macro['mode'] ??= macro['onRelease'] == null ? 'once' : 'pressRelease';
+    for (final phase in ['onPress', 'onRelease']) {
+      if (macro[phase] case final List steps) {
+        macro[phase] = List<Json>.from(steps);
+      }
+    }
+  }
+
+  List<Json> _currentSteps() => _macro![_phase] as List<Json>;
 
   void _syncMacroState() {
     _stopPlay();
@@ -3033,7 +3170,7 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
 
   void _checkpoint(int stepIdx) {
     if (_macro == null) return;
-    final steps = _macro![_phase] as List<Json>;
+    final steps = _currentSteps();
     final hist = _histories[steps] ??= (past: [], future: []);
     if (hist.past.length == 40) hist.past.removeAt(0);
     hist.past.add((_cloneSteps(steps), stepIdx));
@@ -3042,7 +3179,7 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
 
   void _restore(bool undo) {
     if (_macro == null) return;
-    final steps = _macro![_phase] as List<Json>;
+    final steps = _currentSteps();
     final hist = _histories[steps];
     if (hist == null) return;
     final src = undo ? hist.past : hist.future;
@@ -3059,6 +3196,7 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
 
   void _insertMacro(Json m) {
     final copy = _cloneJson(m);
+    _preparePhases(copy);
     copy['id'] = classicUuid();
     final name = val(copy['name']);
     if (_macros.any((p) => val(p['name']).toLowerCase() == name.toLowerCase())) {
@@ -3140,14 +3278,182 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
       (p) => rows(p['bindings']).any((b) => obj(b['action'])['type'] == 'sequence'),
     );
     final missingRelease = _needsRelease;
+    final k = widget.svc.keymap.keymapOf(widget.index);
+    final missingControls = !k.canControls() && ClassicKeymapStore.needsMacroControls(_doc);
+    final missingKeys = _profiles.any((profile) {
+      final prior = ClassicKeymapStore.byId(rows(widget.saved['profiles']), val(profile['id']));
+      if (ClassicKeymapStore.same(profile, prior)) return false;
+      return rows(profile['bindings']).any((b) {
+        final code = val(obj(b['trigger'])['code']);
+        return (classicExtendedKey(code) && !k.canExtendedKeys()) ||
+            (classicWheel(code) && !k.canWheelAim());
+      });
+    });
     final saveDisabled =
-        _busy || !widget.writable || missingRelease || !_dirty;
+        _busy || !widget.writable || missingRelease || missingControls || missingKeys || !_dirty;
     final wide = MediaQuery.sizeOf(context).width >= 900;
+
+    final toolbar = _MacroCommands(
+              fluent: tokens.isFluent,
+              children: [
+                if (!tokens.isFluent || _macro != null)
+                SizedBox(
+                  width: 190,
+                  child: ClassicChoice<String>(
+                    value: _macro?['id'] as String?,
+                    placeholder: _tr(l10n, '选择宏', 'Select macro'),
+                    disabled: _busy || _macro == null,
+                    groups: [
+                      ClassicChoiceGroup(
+                        items: [
+                          for (final m in _macros)
+                            ClassicChoiceItem(
+                              value: val(m['id']),
+                              label: val(m['name']),
+                            ),
+                        ],
+                      ),
+                    ],
+                    onChanged: (id) {
+                      if (!_validMacro(l10n)) return;
+                      setState(() {
+                        _macro = _macros.firstWhere((m) => m['id'] == id);
+                        _phase = 'onPress';
+                        _notice = '';
+                        _syncMacroState();
+                      });
+                    },
+                  ),
+                ),
+                ClassicButton(
+                  iconName: tokens.isFluent ? 'plus' : '',
+                  label: l10n.clMacroAdd,
+                  variant: tokens.isFluent && _macro == null
+                      ? ClassicButtonVariant.primary
+                      : ClassicButtonVariant.secondary,
+                  small: true,
+                  disabled: _busy || _macros.length >= ClassicKeymapStore.most,
+                  onTap: () {
+                    if (!_validMacro(l10n)) return;
+                    setState(() {
+                      _insertMacro({
+                        'name': _tr(l10n, '新建宏', 'New macro'),
+                        'viewport': _cloneJson(widget.viewport),
+                        'mode': 'once',
+                        'reentry': 'ignore',
+                        'onPress': [classicNewMacroStep()],
+                      });
+                      _notice = '';
+                    });
+                  },
+                ),
+                ClassicButton(
+                  iconName: tokens.isFluent ? 'import' : '',
+                  key: const ValueKey('macro-import'),
+                  label: l10n.clUiImportMacro,
+                  small: true,
+                  disabled: _busy || _macros.length >= ClassicKeymapStore.most,
+                  onTap: () => unawaited(_runBusy(() async {
+                    final f = await openFile(
+                      acceptedTypeGroups: const [
+                        XTypeGroup(label: 'JSON', extensions: ['json']),
+                      ],
+                    );
+                    if (f == null || !mounted) return;
+                    final bytes = await f.readAsBytes();
+                    if (bytes.length > ClassicKeymapStore.maxFileBytes) {
+                      throw l10n.clKeymapBig;
+                    }
+                    final preview = obj(
+                      await widget.svc.store.api!.previewNativeKeymap(bytes),
+                    );
+                    await _extractFrom(preview);
+                  })),
+                ),
+                ClassicButton(
+                  key: const ValueKey('macro-backup'),
+                  label: l10n.clUiRecoverBackup,
+                  small: true,
+                  disabled: _busy || _macros.length >= ClassicKeymapStore.most,
+                  onTap: () => unawaited(_runBusy(() async {
+                    final b = widget.svc.store.api!;
+                    final revs = await b.getMacroBackups(widget.index);
+                    if (!context.mounted) return;
+                    final rev =
+                        await _chooseMacroBackupDialog(context, widget.svc, revs);
+                    if (rev == null || !mounted) return;
+                    await _extractFrom(
+                      await b.getMacroBackup(widget.index, rev),
+                    );
+                  })),
+                ),
+                if (hasSeqInSaved)
+                  ClassicButton(
+                    key: const ValueKey('macro-extract'),
+                    label: l10n.clUiExtractSeq,
+                    small: true,
+                    disabled: _busy || _macros.length >= ClassicKeymapStore.most,
+                    onTap: () => unawaited(
+                      _runBusy(() => _extractFrom({'profiles': _profiles})),
+                    ),
+                  ),
+                if (!tokens.isFluent || _macro != null)
+                ClassicButton(
+                  iconName: tokens.isFluent ? 'copy' : '',
+                  key: const ValueKey('macro-copy'),
+                  label: l10n.clUiCopyMacro,
+                  small: true,
+                  disabled: _busy ||
+                      _macro == null ||
+                      _macros.length >= ClassicKeymapStore.most,
+                  onTap: () {
+                    if (_macro == null || !_validMacro(l10n)) return;
+                    setState(() {
+                      _insertMacro(_cloneJson(_macro!));
+                      _notice = '';
+                    });
+                  },
+                ),
+                if (!tokens.isFluent || _macro != null)
+                ClassicButton(
+                  iconName: tokens.isFluent ? 'trash' : '',
+                  key: const ValueKey('macro-delete'),
+                  label: l10n.clUiDeleteMacro,
+                  small: true,
+                  variant: ClassicButtonVariant.alarm,
+                  disabled: _busy ||
+                      _macro == null ||
+                      _referencesOf(_macro!).isNotEmpty,
+                  onTap: () async {
+                    final macro = _macro;
+                    if (macro == null) return;
+                    final ok = await showClassicConfirmDialog(
+                      context: context,
+                      svc: widget.svc,
+                      message: _tr(
+                        l10n,
+                        '从草稿删除宏「${macro['name']}」？',
+                        'Delete macro “${macro['name']}” from draft?',
+                      ),
+                      confirmLabel: _tr(l10n, '删除宏', 'Delete macro'),
+                      bad: true,
+                    );
+                    if (!ok || !mounted) return;
+                    setState(() {
+                      _macros.remove(macro);
+                      _macro = _macros.isNotEmpty ? _macros.first : null;
+                      _phase = 'onPress';
+                      _syncMacroState();
+                    });
+                  },
+                ),
+              ],
+            );
 
     return ClassicDialogScaffold(
       svc: widget.svc,
       title: l10n.clMacroEditor,
-      maxWidth: 1080,
+      maxWidth: tokens.isFluent && _macro == null ? 720 : 1080,
       busy: _busy,
       beforeClose: () async {
         if (_busy) return false;
@@ -3163,11 +3469,11 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
           confirmLabel: _tr(l10n, '放弃修改', 'Discard changes'),
         );
       },
-      leftAction: Wrap(
+      leftAction: tokens.isFluent && _macros.isEmpty ? null : Wrap(
         spacing: 8,
         runSpacing: 8,
         children: [
-          ClassicButton(
+          IntrinsicWidth(child: ClassicButton(
             label: l10n.clUiExportSelectedMacro,
             small: true,
             disabled: _busy || _macro == null,
@@ -3193,8 +3499,8 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
                 'macro.modavd-macro.json',
               );
             })),
-          ),
-          ClassicButton(
+          )),
+          IntrinsicWidth(child: ClassicButton(
             label: l10n.clUiExportAllDraft,
             small: true,
             disabled: _busy || (_profiles.isEmpty && _macros.isEmpty),
@@ -3221,7 +3527,7 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
                 });
               }
             })),
-          ),
+          )),
         ],
       ),
       okAction: ClassicButton(
@@ -3268,162 +3574,13 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SizedBox(
-                  width: 190,
-                  child: ClassicChoice<String>(
-                    value: _macro?['id'] as String?,
-                    placeholder: _tr(l10n, '选择宏', 'Select macro'),
-                    disabled: _busy || _macro == null,
-                    groups: [
-                      ClassicChoiceGroup(
-                        items: [
-                          for (final m in _macros)
-                            ClassicChoiceItem(
-                              value: val(m['id']),
-                              label: val(m['name']),
-                            ),
-                        ],
-                      ),
-                    ],
-                    onChanged: (id) {
-                      if (!_validMacro(l10n)) return;
-                      setState(() {
-                        _macro = _macros.firstWhere((m) => m['id'] == id);
-                        _phase = 'onPress';
-                        _notice = '';
-                        _syncMacroState();
-                      });
-                    },
-                  ),
-                ),
-                ClassicButton(
-                  label: l10n.clMacroAdd,
-                  small: true,
-                  disabled: _busy || _macros.length >= ClassicKeymapStore.most,
-                  onTap: () {
-                    if (!_validMacro(l10n)) return;
-                    setState(() {
-                      _insertMacro({
-                        'name': _tr(l10n, '新建宏', 'New macro'),
-                        'viewport': _cloneJson(widget.viewport),
-                        'mode': 'once',
-                        'reentry': 'ignore',
-                        'onPress': [classicNewMacroStep()],
-                      });
-                      _notice = '';
-                    });
-                  },
-                ),
-                ClassicButton(
-                  label: l10n.clUiImportMacro,
-                  small: true,
-                  disabled: _busy || _macros.length >= ClassicKeymapStore.most,
-                  onTap: () => unawaited(_runBusy(() async {
-                    final f = await openFile(
-                      acceptedTypeGroups: const [
-                        XTypeGroup(label: 'JSON', extensions: ['json']),
-                      ],
-                    );
-                    if (f == null || !mounted) return;
-                    final bytes = await f.readAsBytes();
-                    if (bytes.length > ClassicKeymapStore.maxFileBytes) {
-                      throw l10n.clKeymapBig;
-                    }
-                    final preview = obj(
-                      await widget.svc.store.api!.previewNativeKeymap(bytes),
-                    );
-                    await _extractFrom(preview);
-                  })),
-                ),
-                ClassicButton(
-                  label: l10n.clUiRecoverBackup,
-                  small: true,
-                  disabled: _busy || _macros.length >= ClassicKeymapStore.most,
-                  onTap: () => unawaited(_runBusy(() async {
-                    final b = widget.svc.store.api!;
-                    final revs = await b.getMacroBackups(widget.index);
-                    if (!context.mounted) return;
-                    final rev =
-                        await _chooseMacroBackupDialog(context, widget.svc, revs);
-                    if (rev == null || !mounted) return;
-                    await _extractFrom(
-                      await b.getMacroBackup(widget.index, rev),
-                    );
-                  })),
-                ),
-                if (hasSeqInSaved)
-                  ClassicButton(
-                    label: l10n.clUiExtractSeq,
-                    small: true,
-                    disabled: _busy || _macros.length >= ClassicKeymapStore.most,
-                    onTap: () => unawaited(
-                      _runBusy(() => _extractFrom({'profiles': _profiles})),
-                    ),
-                  ),
-                ClassicButton(
-                  label: l10n.clUiCopyMacro,
-                  small: true,
-                  disabled: _busy ||
-                      _macro == null ||
-                      _macros.length >= ClassicKeymapStore.most,
-                  onTap: () {
-                    if (_macro == null || !_validMacro(l10n)) return;
-                    setState(() {
-                      _insertMacro(_cloneJson(_macro!));
-                      _notice = '';
-                    });
-                  },
-                ),
-                ClassicButton(
-                  label: l10n.clUiDeleteMacro,
-                  small: true,
-                  variant: ClassicButtonVariant.alarm,
-                  disabled: _busy ||
-                      _macro == null ||
-                      _referencesOf(_macro!).isNotEmpty,
-                  onTap: () async {
-                    final macro = _macro;
-                    if (macro == null) return;
-                    final ok = await showClassicConfirmDialog(
-                      context: context,
-                      svc: widget.svc,
-                      message: _tr(
-                        l10n,
-                        '从草稿删除宏「${macro['name']}」？',
-                        'Delete macro “${macro['name']}” from draft?',
-                      ),
-                      confirmLabel: _tr(l10n, '删除宏', 'Delete macro'),
-                      bad: true,
-                    );
-                    if (!ok || !mounted) return;
-                    setState(() {
-                      _macros.remove(macro);
-                      _macro = _macros.isNotEmpty ? _macros.first : null;
-                      _phase = 'onPress';
-                      _syncMacroState();
-                    });
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (_macro == null)
-              ClassicTip(l10n.clMacroNone)
-            else
-              _buildMacroBody(l10n, tokens, wide),
-            if (_notice.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              ClassicTip(_notice, tone: 'ok'),
-            ],
-            ClassicFormError(error: _error),
-            if (!widget.writable || missingRelease) ...[
-              const SizedBox(height: 8),
+            if (missingKeys)
+              ClassicTip(l10n.clKeymapOldWin)
+            else if (missingControls)
+              ClassicTip(l10n.clMacroNeedControls)
+            else if (!widget.writable || missingRelease) ...[
               ClassicTip(
+                top: tokens.isFluent ? 0 : 10,
                 missingRelease
                     ? _tr(
                         l10n,
@@ -3437,9 +3594,132 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
                       ),
               ),
             ],
+            if (missingKeys || missingControls || !widget.writable || missingRelease)
+              const SizedBox(height: 8),
+            if (!tokens.isFluent || _macro != null) toolbar,
+            const SizedBox(height: 12),
+            if (_macro == null && tokens.isFluent)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Column(children: [
+                  win.Icon(win.FluentIcons.lightning_bolt, size: 32, color: tokens.ink2),
+                  const SizedBox(height: 12),
+                  Text(l10n.clMacroNone, style: win.FluentTheme.of(context).typography.subtitle),
+                  const SizedBox(height: 6),
+                  Text(l10n.clMacroTip, textAlign: TextAlign.center, style: tokens.textStyle(color: tokens.ink2)),
+                  const SizedBox(height: 20),
+                  toolbar,
+                ]),
+              )
+            else if (_macro == null)
+              ClassicTip(l10n.clMacroNone)
+            else
+              _buildMacroBody(l10n, tokens, wide),
+            if (_notice.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              ClassicTip(_notice, tone: 'ok'),
+            ],
+            ClassicFormError(error: _error),
           ],
         ),
       ),
+    );
+  }
+
+  void _changeMode(Json macro, String mode, AppLocalizations l10n) {
+    final changes = <(Json, Json)>[];
+    for (final ref in _referencesOf(macro)) {
+      final old = obj(ref.binding['trigger']);
+      if (mode == 'holdLoop' && classicWheel(val(old['code']))) {
+        setState(() => _error = l10n.clMacroHoldKey);
+        return;
+      }
+      if (old['type'] != 'modifier') continue;
+      final next = classicMacroTrigger({'mode': mode}, val(old['key']), const [])!;
+      final others = rows(ref.profile['bindings'])..remove(ref.binding);
+      if (classicTakenBy({'bindings': others}, next) != null) {
+        setState(() => _error = l10n.clMacroUsedTrigger);
+        return;
+      }
+      changes.add((ref.binding, next));
+    }
+    setState(() {
+      _error = null;
+      for (final (binding, trigger) in changes) {
+        binding['trigger'] = trigger;
+      }
+      macro['mode'] = mode;
+      macro['reentry'] = 'ignore';
+      if (mode == 'once') {
+        macro.remove('loopCount');
+        macro.remove('loopDurationMs');
+        macro.remove('loopIntervalMs');
+      } else {
+        macro['loopIntervalMs'] ??= 100;
+      }
+    });
+  }
+
+  Widget _playbackFields(AppLocalizations l, ClassicTokens tokens, Json m) {
+    final mode = val(m['mode'], 'once');
+    final limit = m['loopCount'] != null ? 'count' :
+        m['loopDurationMs'] != null ? 'duration' : 'none';
+    Widget field(String label, Widget input) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: tokens.textStyle(size: 12, color: tokens.ink2)),
+        const SizedBox(height: 4),
+        SizedBox(width: 154, child: input),
+      ],
+    );
+    Widget choice(String value, Map<String, String> options, ValueChanged<String> select) =>
+        ClassicChoice<String>(
+          disabled: _busy,
+          value: value,
+          groups: [ClassicChoiceGroup(items: [
+            for (final e in options.entries) ClassicChoiceItem(value: e.key, label: e.value),
+          ])],
+          onChanged: select,
+        );
+    Widget number(String label, String key, int min, int max) => field(
+      label,
+      _StepNumberField(
+        value: val(m[key]),
+        onEdit: (raw) {
+          final n = int.tryParse(raw);
+          if (n != null && n >= min && n <= max) setState(() => m[key] = n);
+        },
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Wrap(spacing: 10, runSpacing: 8, children: [
+        field(l.clMacroRunMode, choice(mode, {
+          'once': l.clMacroOnce,
+          'holdLoop': l.clMacroHoldLoop,
+          'toggleLoop': l.clMacroToggleLoop,
+        }, (v) => _changeMode(m, v, l))),
+        if (mode == 'once')
+          field(l.clMacroReentry, choice(val(m['reentry'], 'ignore'), {
+            'ignore': l.clMacroIgnore, 'restart': l.clMacroRestart,
+          }, (v) => setState(() => m['reentry'] = v)))
+        else ...[
+          number(l.clRecGap, 'loopIntervalMs', 20, 10000),
+          field(l.clRecMode, choice(limit, {
+            'none': l.clMacroUnlimited,
+            'count': l.clRecCount,
+            'duration': l.clRecDurationMode,
+          }, (v) => setState(() {
+            m.remove('loopCount');
+            m.remove('loopDurationMs');
+            if (v == 'count') m['loopCount'] = 3;
+            if (v == 'duration') m['loopDurationMs'] = 10000;
+          }))),
+          if (limit == 'count') number(l.clRecLimit, 'loopCount', 1, 10000),
+          if (limit == 'duration') number(l.clRecDuration, 'loopDurationMs', 1, 86400000),
+        ],
+      ]),
     );
   }
 
@@ -3454,7 +3734,7 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
     final vh = math.max(1, (vp['height'] as num?)?.toInt() ?? 720);
     final vrot = (vp['rotation'] as num?)?.toInt() ?? 0;
 
-    final steps = m[_phase] as List<Json>;
+    final steps = _currentSteps();
     final other = rows(m[_phase == 'onPress' ? 'onRelease' : 'onPress']);
     final limit = 256 - other.length;
     final hist = _histories[steps] ?? (past: const [], future: const []);
@@ -3492,6 +3772,7 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
             ),
           ],
         ),
+        if (m['onRelease'] == null) _playbackFields(l10n, tokens, m),
         if (m['onRelease'] != null) ...[
           const SizedBox(height: 8),
           Row(
@@ -3540,11 +3821,12 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
         const SizedBox(height: 10),
         _buildStepsTable(l10n, tokens, steps, limit),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        _MacroCommands(
+          fluent: tokens.isFluent,
+          steps: true,
           children: [
             ClassicButton(
+              iconName: tokens.isFluent ? 'plus' : '',
               label: l10n.clMacroAddStep,
               small: true,
               disabled: _busy || steps.length >= limit,
@@ -3555,6 +3837,7 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
               }),
             ),
             ClassicButton(
+              key: const ValueKey('macro-commands'),
               label: l10n.clUiEditCommands,
               small: true,
               disabled: _busy,
@@ -3581,6 +3864,8 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
               },
             ),
             ClassicButton(
+              iconName: tokens.isFluent ? 'undo' : '',
+              key: const ValueKey('macro-undo'),
               label: l10n.clActUndo,
               small: true,
               disabled: _busy ||
@@ -3589,6 +3874,7 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
               onTap: () => _restore(true),
             ),
             ClassicButton(
+              key: const ValueKey('macro-redo'),
               label: l10n.clUiRedo,
               small: true,
               disabled: _busy ||
@@ -3596,6 +3882,8 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
                   hist.future.last.$1.length > limit,
               onTap: () => _restore(false),
             ),
+            if (m['onRelease'] != null ||
+                (m['mode'] == 'once' && m['reentry'] != 'restart'))
             ClassicButton(
               label: m['onRelease'] != null
                   ? l10n.clUiRemoveReleasePhase
@@ -3624,6 +3912,13 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
                     _syncMacroState();
                   });
                 } else {
+                  if (_referencesOf(m).any((ref) {
+                    final tr = obj(ref.binding['trigger']);
+                    return tr['type'] == 'modifier' || classicWheel(val(tr['code']));
+                  })) {
+                    setState(() => _error = l10n.clMacroHoldKey);
+                    return;
+                  }
                   setState(() {
                     m['mode'] = 'pressRelease';
                     m['onRelease'] = <Json>[classicNewMacroStep()];
@@ -3762,8 +4057,10 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        _buildBindingEditor(l10n, tokens, m),
+        if (!tokens.isFluent || !wide) ...[
+          const SizedBox(height: 12),
+          _buildBindingEditor(l10n, tokens, m),
+        ],
       ],
     );
 
@@ -3771,7 +4068,16 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(flex: 2, child: mainCol),
+          Expanded(flex: 2, child: tokens.isFluent ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              mainCol,
+              const SizedBox(height: 16),
+              win.Divider(),
+              const SizedBox(height: 12),
+              _buildBindingEditor(l10n, tokens, m),
+            ],
+          ) : mainCol),
           const SizedBox(width: 20),
           SizedBox(width: 310, child: sideCol),
         ],
@@ -3801,6 +4107,8 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
       ('touchDown', l10n.clMacroTouchDown),
       ('touchMove', l10n.clMacroTouchMove),
       ('touchUp', l10n.clMacroTouchUp),
+      ('BACK', l10n.clActBack),
+      ('HOME', l10n.clStageHome),
       ('releaseMacroTouches', l10n.clMacroReleaseAll),
     ];
 
@@ -3902,7 +4210,7 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
                         child: Padding(
                           padding: const EdgeInsets.only(right: 6),
                           child: ClassicChoice<String>(
-                            value: val(s['op']),
+                            value: val(s['op'] == 'systemKey' ? s['key'] : s['op']),
                             groups: [
                               ClassicChoiceGroup(
                                 items: [
@@ -4188,7 +4496,8 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
           ),
         ],
         const SizedBox(height: 8),
-        ClassicChoice<String>(
+        _BindingFields(
+          profile: ClassicChoice<String>(
           value: choices.any((p) => p['id'] == _destProfileId)
               ? _destProfileId
               : '',
@@ -4209,8 +4518,7 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
           ],
           onChanged: (v) => setState(() => _destProfileId = v),
         ),
-        const SizedBox(height: 8),
-        Row(
+          trigger: Row(
           children: [
             Expanded(
               child: ClassicChoice<String>(
@@ -4231,51 +4539,17 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
               focusNode: _bindFocus,
               onKeyEvent: (_, event) {
                 if (!_listeningBind) return KeyEventResult.ignored;
-                if (event is KeyDownEvent) {
-                  if (event is KeyRepeatEvent ||
-                      classicIsModifierKey(event.logicalKey)) {
-                    return KeyEventResult.handled;
-                  }
-                  final code = classicKeyCodeFromEvent(event);
-                  if (HardwareKeyboard.instance.isMetaPressed || code == null) {
-                    setState(() {
-                      _error = _tr(
-                        l10n,
-                        '请选择列表中的键盘按键。',
-                        'Choose a supported keyboard key.',
-                      );
-                    });
-                    return KeyEventResult.handled;
-                  }
-                  final mods = classicModifiersFromHardware();
-                  if (classicReservedShortcut(code, mods)) {
-                    setState(() {
-                      _error = l10n.clMacroReserved;
-                    });
-                    return KeyEventResult.handled;
-                  }
+                _capture.handle(event, l10n, (message) {
+                  setState(() => _error = message);
+                }, (code, mods) {
                   setState(() {
-                    _error = null;
-                    _heldBindCode = code;
-                    _heldBindMods = mods;
+                    _bindCode = code;
+                    _bindMods
+                      ..clear()
+                      ..addAll(mods);
+                    _listeningBind = false;
                   });
-                  return KeyEventResult.handled;
-                }
-                if (event is KeyUpEvent && _heldBindCode != null) {
-                  final code = classicKeyCodeFromEvent(event);
-                  if (code == _heldBindCode) {
-                    setState(() {
-                      _bindCode = _heldBindCode!;
-                      _bindMods
-                        ..clear()
-                        ..addAll(_heldBindMods);
-                      _listeningBind = false;
-                      _heldBindCode = null;
-                      _heldBindMods = const [];
-                    });
-                  }
-                  return KeyEventResult.handled;
-                }
+                });
                 return KeyEventResult.handled;
               },
               child: ClassicButton(
@@ -4286,7 +4560,7 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
                 onTap: () => setState(() {
                   if (_listeningBind) {
                     _listeningBind = false;
-                    _heldBindCode = null;
+                    _capture.clear();
                   } else {
                     _listeningBind = true;
                     _error = null;
@@ -4297,14 +4571,15 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
             ),
           ],
         ),
+        ),
         if (_listeningBind) ...[
           const SizedBox(height: 4),
           Text(
-            _heldBindCode != null
+            _capture.code != null
                 ? _tr(
                     l10n,
-                    '松开 ${classicKeyLabel(l10n, {'code': _heldBindCode, 'modifiers': _heldBindMods})} 完成录入。',
-                    'Release ${classicKeyLabel(l10n, {'code': _heldBindCode, 'modifiers': _heldBindMods})} to finish.',
+                    '松开 ${classicKeyLabel(l10n, {'code': _capture.code, 'modifiers': _capture.mods})} 完成录入。',
+                    'Release ${classicKeyLabel(l10n, {'code': _capture.code, 'modifiers': _capture.mods})} to finish.',
                   )
                 : _tr(
                     l10n,
@@ -4315,12 +4590,22 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
           ),
         ],
         const SizedBox(height: 8),
-        Row(
+        _ModifierActions(fluent: tokens.isFluent,
           children: [
             for (final mod in const [('Control', 'Ctrl'), ('Shift', 'Shift'), ('Alt', 'Alt')])
               Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: GestureDetector(
+                child: tokens.isFluent ? win.Checkbox(
+                  checked: _bindMods.contains(mod.$1),
+                  content: Text(mod.$2),
+                  onChanged: (checked) => setState(() {
+                    if (checked == true) {
+                      _bindMods.add(mod.$1);
+                    } else {
+                      _bindMods.remove(mod.$1);
+                    }
+                  }),
+                ) : GestureDetector(
                   onTap: () => setState(() {
                     if (_bindMods.contains(mod.$1)) {
                       _bindMods.remove(mod.$1);
@@ -4356,30 +4641,27 @@ class _MacroLibraryDialogState extends State<_MacroLibraryDialog>
                   ),
                 ),
               ),
-            const Spacer(),
+            if (!tokens.isFluent) const Spacer(),
             ClassicButton(
               label: l10n.clUiBind,
               small: true,
               onTap: () {
                 if (!_validMacro(l10n)) return;
                 final mods = _bindMods.toList();
-                final trigger = <String, dynamic>{
-                  'type': 'button',
-                  'code': _bindCode,
-                  'device': _bindCode.startsWith('Mouse') ? 'mouse' : 'keyboard',
-                  if (mods.isNotEmpty) 'modifiers': mods,
-                };
                 if (classicReservedShortcut(_bindCode, mods)) {
-                  setState(() => _error = l10n.clMacroReserved);
+                  setState(() => _error = _bindCode == 'F11'
+                      ? l10n.clMacroReservedF11
+                      : l10n.clMacroReserved);
                   return;
                 }
-                Json? profile;
-                for (final p in _profiles) {
-                  if (p['id'] == _destProfileId) {
-                    profile = p;
-                    break;
-                  }
+                final trigger = classicMacroTrigger(macro, _bindCode, mods);
+                if (trigger == null) {
+                  setState(() => _error = classicWheel(_bindCode)
+                      ? l10n.clMacroHoldKey
+                      : l10n.clMacroBadKey);
+                  return;
                 }
+                Json? profile = ClassicKeymapStore.byId(choices, _destProfileId);
                 if (profile == null) {
                   if (_profiles.length >= ClassicKeymapStore.most) {
                     setState(
@@ -4720,6 +5002,91 @@ class _MacroTimelinePainter extends CustomPainter {
       oldDelegate.tokens != tokens;
 }
 
+/// Use the same callbacks and enabled states in both workspace styles.
+class _MacroCommands extends StatelessWidget {
+  const _MacroCommands({required this.children, required this.fluent, this.steps = false});
+  final List<Widget> children;
+  final bool fluent;
+  final bool steps;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!fluent) {
+      return Wrap(spacing: 8, runSpacing: 8,
+          crossAxisAlignment: steps ? WrapCrossAlignment.start : WrapCrossAlignment.center,
+          children: children);
+    }
+    final primary = <win.CommandBarItem>[];
+    final secondary = <win.CommandBarItem>[];
+    final picker = children.whereType<SizedBox>().firstOrNull;
+    for (final command in children.whereType<ClassicButton>()) {
+      final label = command.label;
+      final action = command.key;
+      final icon = switch (action) {
+        const ValueKey('macro-copy') => win.FluentIcons.copy,
+        const ValueKey('macro-delete') => win.FluentIcons.delete,
+        const ValueKey('macro-import') => win.FluentIcons.open_folder_horizontal,
+        const ValueKey('macro-backup') => win.FluentIcons.history,
+        const ValueKey('macro-undo') => win.FluentIcons.undo,
+        const ValueKey('macro-redo') => win.FluentIcons.redo,
+        const ValueKey('macro-commands') => win.FluentIcons.code,
+        _ => win.FluentIcons.add,
+      };
+      final more = picker != null && (action == const ValueKey('macro-backup') ||
+          action == const ValueKey('macro-delete') || action == const ValueKey('macro-extract'));
+      (more ? secondary : primary).add(win.CommandBarButton(
+        icon: Icon(icon, size: 16),
+        label: Text(label),
+        onPressed: command.disabled || command.busy ? null : command.onTap,
+      ));
+    }
+    if (!steps && picker == null) {
+      return Wrap(
+        alignment: WrapAlignment.center, spacing: 8, runSpacing: 8,
+        children: children,
+      );
+    }
+    final bar = win.CommandBarTheme(
+      data: const win.CommandBarThemeData(padding: EdgeInsets.zero, decoration: BoxDecoration()),
+      child: steps
+          ? win.CommandBar(primaryItems: primary, overflowBehavior: win.CommandBarOverflowBehavior.wrap)
+          : win.CommandBar(primaryItems: primary, secondaryItems: secondary),
+    );
+    if (picker == null) return bar;
+    return LayoutBuilder(builder: (_, constraints) => constraints.maxWidth < 560
+        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [picker, bar])
+        : Row(children: [picker, const SizedBox(width: 12), Expanded(child: bar)]));
+  }
+}
+
+class _BindingFields extends StatelessWidget {
+  const _BindingFields({required this.profile, required this.trigger});
+  final Widget profile;
+  final Widget trigger;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, constraints) => constraints.maxWidth >= 480
+        ? Row(children: [
+            Expanded(child: profile), const SizedBox(width: 8), Expanded(child: trigger),
+          ])
+        : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            profile, const SizedBox(height: 8), trigger,
+          ]),
+  );
+}
+
+class _ModifierActions extends StatelessWidget {
+  const _ModifierActions({required this.fluent, required this.children});
+  final bool fluent;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => fluent
+      ? Wrap(runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: children)
+      : Row(children: children);
+}
+
 class _ClassicScrubSlider extends StatelessWidget {
   const _ClassicScrubSlider({
     required this.value,
@@ -4734,6 +5101,9 @@ class _ClassicScrubSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = ClassicTokensScope.of(context);
+    if (tokens.isFluent) {
+      return win.Slider(value: value.clamp(0, max).toDouble(), max: max, onChanged: onChanged);
+    }
     final ratio = (value / math.max(1.0, max)).clamp(0.0, 1.0);
     return LayoutBuilder(
       builder: (_, box) {

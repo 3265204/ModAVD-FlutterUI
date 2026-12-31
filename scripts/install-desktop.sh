@@ -34,7 +34,7 @@ if [[ ${1:-} == --uninstall ]]; then
     exit 0
 fi
 if [[ ! -x ./modavd-flutterui || ! -r $icon ]]; then
-    echo 'Run the installer from a complete ModAVD FlutterUI bundle.' >&2
+    echo 'Run the installer from a complete ModAVD bundle.' >&2
     exit 1
 fi
 # GIO checks the executable before expanding %% in arguments.
@@ -46,7 +46,7 @@ trap 'if [[ -f $tmp ]]; then rm -- "$tmp"; fi' EXIT
 cat >"$tmp" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=ModAVD FlutterUI
+Name=ModAVD
 Exec=env "$exe"
 Icon=$icon_value
 Terminal=false

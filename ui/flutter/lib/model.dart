@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
+import 'dart:io' show FileSystemException;
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -160,6 +161,30 @@ class Manager extends ChangeNotifier implements GallerySource {
   final _appsChanged = StreamController<int?>.broadcast();
   Stream<int?> get appsChanges => _appsChanged.stream;
   int _themeRevision = 0, _languageRevision = 0;
+
+  // Each theme keeps its own layout. Both workspaces use the same session.
+  ClientFiles? _layoutFiles;
+  Map<String, bool> _workspaceLayouts = {};
+
+  void loadWorkspaceLayouts(ClientFiles files) {
+    _layoutFiles = files;
+    _workspaceLayouts = files.workspaceLayouts();
+  }
+
+  bool get cardWorkspace =>
+      _workspaceLayouts[themeStyle.value.storageKey] ??
+      themeStyle.value == ModAvdThemeStyle.classic;
+
+  void setCardWorkspace(bool cards) {
+    if (cardWorkspace == cards) return;
+    _workspaceLayouts[themeStyle.value.storageKey] = cards;
+    try {
+      _layoutFiles?.saveWorkspaceLayouts(_workspaceLayouts);
+    } on FileSystemException {
+      // Keep the selection for this session on read-only profiles.
+    }
+    notifyChanged();
+  }
 
   void setThemeStyle(ModAvdThemeStyle style) {
     if (themeStyle.value == style) return;

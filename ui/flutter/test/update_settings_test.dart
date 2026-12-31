@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -277,6 +278,71 @@ void main() {
     ]);
     expect(picked?.tag, 'v1.2.0');
     expect(picked?.version, '1.2.0');
+  });
+
+  testWidgets('Fluent settings only offer cancellation during download', (t) async {
+    final manager = _Manager(api);
+    addTearDown(manager.dispose);
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(1060, 1050);
+    addTearDown(t.view.resetDevicePixelRatio);
+    addTearDown(t.view.resetPhysicalSize);
+    await t.pumpWidget(Launcher(manager: manager));
+    await t.pumpAndSettle();
+    final shell = t.state<ShellState>(find.byType(Shell));
+    shell.go(5);
+    await t.pumpAndSettle();
+    final about = find.text(shell.strings.aboutTitle);
+    expect(about, findsOneWidget);
+    expect(find.text(shell.strings.aboutCopyVersions), findsNothing);
+    await t.ensureVisible(about);
+    await t.pumpAndSettle();
+    await t.tap(about);
+    await t.pumpAndSettle();
+    expect(find.text(shell.strings.aboutCopyVersions), findsOneWidget);
+    expect(find.text(shell.strings.aboutFlutterNotice), findsOneWidget);
+    expect(find.bySemanticsLabel('Built with Flutter'), findsOneWidget);
+    expect(find.text('ModAVD PrismUI'), findsOneWidget);
+    expect(find.text('v0.51'), findsOneWidget);
+    final dependencies = find.text(shell.strings.aboutDependencies);
+    await t.ensureVisible(dependencies);
+    await t.pumpAndSettle();
+    await t.tap(dependencies);
+    await t.pumpAndSettle();
+    final search = find.byType(EditableText).last;
+    await t.enterText(search, 'jetbrains');
+    await t.pumpAndSettle();
+    final font = find.text('JetBrains Mono');
+    await t.ensureVisible(font);
+    await t.pumpAndSettle();
+    await t.tap(font);
+    await t.pumpAndSettle();
+    expect(find.textContaining('SIL OPEN FONT LICENSE'), findsWidgets);
+    expect(api.reads.where((route) => route == '/update'), hasLength(1));
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pumpAndSettle();
+    expect(find.text(shell.strings.aboutCopyVersions), findsNothing);
+    for (final step in ['downloading', 'canceling', 'extracting']) {
+      manager.jobs = [
+        {
+          'id': 'j13',
+          'kind': 'update',
+          'state': 'running',
+          'progress': {'step': step, 'done': 20, 'total': 100},
+        },
+      ];
+      manager.notifyChanged();
+      await t.pump();
+      final panel = find.byType(UpdateSettingsPanel);
+      expect(
+        find.descendant(of: panel, matching: find.text(shell.strings.cancel)),
+        step == 'downloading' ? findsOneWidget : findsNothing,
+      );
+      if (step == 'canceling') {
+        expect(find.text(shell.strings.clBatchCreateStopping), findsOneWidget);
+      }
+    }
+    await t.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets(

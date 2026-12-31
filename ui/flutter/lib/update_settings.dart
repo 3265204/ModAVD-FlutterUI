@@ -3,10 +3,14 @@ part of 'main.dart';
 extension UpdateSettings on ShellState {
   Widget _updateSection(Json cached) {
     final status = m.update ?? readUpdateStatus(cached);
+    final job = activeUpdate(m.jobs);
     return UpdateSettingsPanel(
       status: status,
       fallbackVersion: val(m.info['version']),
-      job: activeUpdate(m.jobs),
+      job: job,
+      onCancel: job != null && job.cancelable
+          ? () => cancelUpdateDownload(job)
+          : null,
       live: m.live && !m.expired,
       checking:
           status.checking ||
@@ -33,6 +37,21 @@ extension UpdateSettings on ShellState {
       onHomepage: m.root['homepage_supported'] == true
           ? () => mutate('/open', body: {'what': 'homepage'})
           : null,
+    );
+  }
+
+  Future<void> cancelUpdateDownload(JobSnapshot job) async {
+    final session = m.sessionKey;
+    if (!await confirm(strings.cancelTaskTitle(job.id), strings.cancelTaskHint) ||
+        !mounted || m.sessionKey != session) {
+      return;
+    }
+    final current = activeUpdate(m.jobs);
+    if (current == null || current.id != job.id || !current.cancelable) return;
+    await mutate(
+      '/jobs/${Uri.encodeComponent(job.id)}/cancel',
+      source: JobSource.cancellation,
+      busyKey: 'cancel-update-${job.id}',
     );
   }
 

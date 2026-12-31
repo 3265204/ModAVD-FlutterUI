@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/rendering.dart' show RenderStack;
 
 import '../../../domain/values.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -38,44 +39,35 @@ class ClassicStepsBar extends StatefulWidget {
 class _ClassicStepsBarState extends State<ClassicStepsBar>
     with SingleTickerProviderStateMixin {
   AnimationController? _anim;
+  bool _reduceMotion = false;
 
   void _syncAnim() {
-    final needAnim = widget.progress.roam || widget.progress.drain;
-    if (!needAnim) {
-      _anim?.dispose();
-      _anim = null;
-      return;
-    }
-    if (widget.progress.drain) {
+    // Reuse the single ticker when a job alternates between measured progress,
+    // indeterminate progress and the shutdown grace period.
+    _anim?.stop();
+    final progress = widget.progress;
+    if (!progress.drain && (!progress.roam || _reduceMotion)) return;
+    final anim = _anim ??= AnimationController(vsync: this);
+    if (progress.drain) {
       final now = DateTime.now().millisecondsSinceEpoch;
-      final elapsed = widget.drainSinceMs != null
-          ? math.max(0, now - widget.drainSinceMs!)
-          : 0;
-      final startVal = (elapsed / 3000.0).clamp(0.0, 1.0);
-      _anim ??= AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 3000),
-      );
-      _anim!.duration = const Duration(milliseconds: 3000);
-      if (!_anim!.isAnimating) {
-        _anim!.forward(from: startVal);
-      }
-    } else if (widget.progress.roam) {
-      _anim ??= AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 1500),
-      );
-      _anim!.duration = const Duration(milliseconds: 1500);
-      if (!_anim!.isAnimating) {
-        _anim!.repeat();
-      }
+      final elapsed = now - (widget.drainSinceMs ?? now);
+      anim.duration = const Duration(seconds: 3);
+      anim.forward(from: (elapsed / 3000.0).clamp(0.0, 1.0));
+    } else {
+      anim.duration = const Duration(milliseconds: 1500);
+      anim.value = 0;
+      anim.repeat();
     }
   }
 
   @override
-  void initState() {
-    super.initState();
-    _syncAnim();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    if (_anim == null || reduce != _reduceMotion) {
+      _reduceMotion = reduce;
+      _syncAnim();
+    }
   }
 
   @override
@@ -83,7 +75,8 @@ class _ClassicStepsBarState extends State<ClassicStepsBar>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.progress.roam != widget.progress.roam ||
         oldWidget.progress.drain != widget.progress.drain ||
-        oldWidget.drainKey != widget.drainKey) {
+        oldWidget.drainKey != widget.drainKey ||
+        oldWidget.drainSinceMs != widget.drainSinceMs) {
       _syncAnim();
     }
   }
@@ -173,7 +166,7 @@ class _ClassicStepsBarState extends State<ClassicStepsBar>
                         },
                       );
                     }
-                    final fill = fills[i].clamp(0.0, 1.0);
+                    final fill = fills.isEmpty ? 0.0 : fills[i].clamp(0.0, 1.0);
                     return Align(
                       alignment: Alignment.centerLeft,
                       child: AnimatedContainer(
@@ -388,14 +381,20 @@ class ClassicStatusLinePill extends StatelessWidget {
       child: MouseRegion(
         onEnter: (_) => controller.onPointerEnter(),
         onExit: (_) => controller.onPointerLeave(),
-        child: _StatusLineRow(
-          appWidth: appWidth,
-          store: store,
-          notices: notices,
-          controller: controller,
-          lead: lead,
-          list: list,
-          isOpenSurface: false,
+        child: Visibility(
+          visible: !controller.isOpen,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: _StatusLineRow(
+            appWidth: appWidth,
+            store: store,
+            notices: notices,
+            controller: controller,
+            lead: lead,
+            list: list,
+            isOpenSurface: false,
+          ),
         ),
       ),
     );
@@ -442,9 +441,9 @@ class ClassicStatusLinePopover extends StatelessWidget {
         final lead = controller.leadForDisplay(list);
 
         final anchorCtx = controller.anchorKey.currentContext;
-        final shellBox = context.findRenderObject();
+        final shellBox = context.findAncestorRenderObjectOfType<RenderStack>();
         Rect? rect;
-        if (anchorCtx != null && shellBox is RenderBox) {
+        if (anchorCtx != null && shellBox != null) {
           final box = anchorCtx.findRenderObject();
           if (box is RenderBox && box.attached && box.hasSize) {
             final topLeft = box.localToGlobal(Offset.zero, ancestor: shellBox);
@@ -456,68 +455,66 @@ class ClassicStatusLinePopover extends StatelessWidget {
         final size = MediaQuery.sizeOf(context);
         final left = math.max(8.0, rect.left);
         final top = math.max(0.0, rect.top);
-        final popW = math.max(
-          math.min(420.0, size.width - left - 10.0),
-          math.min(420.0, rect.width + 14.0),
+        final popW = math.min(
+          math.max(0.0, size.width - left - 10.0),
+          math.max(420.0, rect.width + 14.0),
         );
         final maxBodyH = math.max(120.0, size.height - top - 62.0);
 
         return Positioned.fill(
           child: Stack(
             children: [
-              Listener(
-                behavior: HitTestBehavior.translucent,
-                onPointerDown: (_) => controller.close(),
-                child: const SizedBox.expand(),
-              ),
               Positioned(
                 left: math.max(0.0, left - 7.0),
                 top: math.max(0.0, top - 7.0),
                 width: popW,
-                child: MouseRegion(
-                  onEnter: (_) => controller.onPointerEnter(),
-                  onExit: (_) => controller.onPointerLeave(),
-                  child: Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: t.panel,
-                      borderRadius:
-                          BorderRadius.circular(ClassicTokens.rTile),
-                      boxShadow: t.shadow3,
-                      border: t.highContrast
-                          ? Border.all(color: t.line2)
-                          : t.darkInnerBorder3 != null
-                              ? Border.all(color: t.darkInnerBorder3!)
-                              : null,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _StatusLineRow(
-                          appWidth: appWidth,
-                          store: store,
-                          notices: notices,
-                          controller: controller,
-                          lead: lead,
-                          list: list,
-                          isOpenSurface: true,
-                        ),
-                        ConstrainedBox(
-                          constraints: BoxConstraints(maxHeight: maxBodyH),
-                          child: SingleChildScrollView(
-                            child: _StatusLineBody(
-                              l10n: l10n,
-                              store: store,
-                              cardLook: cardLook,
-                              handlers: handlers,
-                              controller: controller,
-                              lead: lead,
-                              list: list,
+                child: TapRegion(
+                  onTapOutside: (_) => controller.close(),
+                  child: MouseRegion(
+                    onEnter: (_) => controller.onPointerEnter(),
+                    onExit: (_) => controller.onPointerLeave(),
+                    child: Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: t.panel,
+                        borderRadius:
+                            BorderRadius.circular(ClassicTokens.rTile),
+                        boxShadow: t.shadow3,
+                        border: t.highContrast
+                            ? Border.all(color: t.line2)
+                            : t.darkInnerBorder3 != null
+                                ? Border.all(color: t.darkInnerBorder3!)
+                                : null,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _StatusLineRow(
+                            appWidth: appWidth,
+                            store: store,
+                            notices: notices,
+                            controller: controller,
+                            lead: lead,
+                            list: list,
+                            isOpenSurface: true,
+                          ),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(maxHeight: maxBodyH),
+                            child: SingleChildScrollView(
+                              child: _StatusLineBody(
+                                l10n: l10n,
+                                store: store,
+                                cardLook: cardLook,
+                                handlers: handlers,
+                                controller: controller,
+                                lead: lead,
+                                list: list,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -851,18 +848,46 @@ class _StatusLineRow extends StatelessWidget {
           );
         }
 
-        return Container(
+        final radius = BorderRadius.circular(ClassicTokens.rCtl);
+        final line = Container(
           height: 32,
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: BorderRadius.circular(ClassicTokens.rCtl),
+            borderRadius: radius,
             boxShadow: shadow,
             border: t.highContrast ? Border.all(color: t.line) : null,
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(ClassicTokens.rCtl),
-            child: content,
-          ),
+          child: ClipRRect(borderRadius: radius, child: content),
+        );
+        if (!controller.flashNew || (!isOpenSurface && controller.isOpen)) {
+          return line;
+        }
+        if (MediaQuery.disableAnimationsOf(context)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) controller.clearFlash();
+          });
+          return line;
+        }
+        return TweenAnimationBuilder<double>(
+          duration: const Duration(milliseconds: 1800),
+          tween: Tween(begin: 0.0, end: 2.0),
+          onEnd: controller.clearFlash,
+          builder: (context, phase, child) {
+            final pulse = Curves.easeInOut.transform(1 - (phase % 1 * 2 - 1).abs());
+            return DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                boxShadow: [
+                  BoxShadow(
+                    color: t.alarm.withValues(alpha: 0.34 * pulse),
+                    spreadRadius: 5 * pulse,
+                  ),
+                ],
+              ),
+              child: child,
+            );
+          },
+          child: line,
         );
       },
     );
@@ -903,11 +928,35 @@ class _StatMainTapState extends State<_StatMainTap> {
               ? const EdgeInsets.symmetric(horizontal: 6)
               : const EdgeInsets.only(left: 11, right: 12),
           color: _hovered ? t.hover : null,
-          alignment: Alignment.centerLeft,
-          child: widget.child,
+          child: Align(
+            widthFactor: 1,
+            alignment: Alignment.centerLeft,
+            child: widget.child,
+          ),
         ),
       ),
     );
+  }
+}
+
+// A live refresh can replace the action under the pointer between clicks.
+// Ignore a newly substituted action for the same interval as statusline.js.
+mixin _StatusActionGuard<T extends StatefulWidget> on State<T> {
+  ClassicNoticeAction? _previous;
+  final _sinceChange = Stopwatch();
+
+  VoidCallback? guardedTap(ClassicNoticeAction action) {
+    if (_previous != null && _previous!.id != action.id) {
+      _sinceChange
+        ..reset()
+        ..start();
+    }
+    _previous = action;
+    if (action.off) return null;
+    return () {
+      if (_sinceChange.isRunning && _sinceChange.elapsedMilliseconds < 420) return;
+      if (_previous?.id == action.id) action.run();
+    };
   }
 }
 
@@ -924,7 +973,8 @@ class _StatPillActionButton extends StatefulWidget {
   State<_StatPillActionButton> createState() => _StatPillActionButtonState();
 }
 
-class _StatPillActionButtonState extends State<_StatPillActionButton> {
+class _StatPillActionButtonState extends State<_StatPillActionButton>
+    with _StatusActionGuard {
   bool _hovered = false;
 
   @override
@@ -936,7 +986,7 @@ class _StatPillActionButtonState extends State<_StatPillActionButton> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
-        onTap: off ? null : widget.action.run,
+        onTap: guardedTap(widget.action),
         child: Opacity(
           opacity: off ? 0.45 : 1.0,
           child: Container(
@@ -1383,15 +1433,15 @@ class _StatusLineBody extends StatelessWidget {
             decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
           ),
           const SizedBox(width: 9),
-          Flexible(
-            child: Text(
-              x.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: t.textStyle(size: 13, weight: FontWeight.w600),
-            ),
-          ),
           if (sub.isNotEmpty) ...[
+            Flexible(
+              child: Text(
+                x.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.textStyle(size: 13, weight: FontWeight.w600),
+              ),
+            ),
             const SizedBox(width: 9),
             Expanded(
               child: Text(
@@ -1405,7 +1455,14 @@ class _StatusLineBody extends StatelessWidget {
               ),
             ),
           ] else
-            const Spacer(),
+            Expanded(
+              child: Text(
+                x.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: t.textStyle(size: 13, weight: FontWeight.w600),
+              ),
+            ),
           if (x.progress != null && !x.progress!.roam) ...[
             const SizedBox(width: 8),
             SizedBox(
@@ -1461,7 +1518,8 @@ class _StatBodyButton extends StatefulWidget {
   State<_StatBodyButton> createState() => _StatBodyButtonState();
 }
 
-class _StatBodyButtonState extends State<_StatBodyButton> {
+class _StatBodyButtonState extends State<_StatBodyButton>
+    with _StatusActionGuard {
   bool _hovered = false;
 
   @override
@@ -1478,7 +1536,7 @@ class _StatBodyButtonState extends State<_StatBodyButton> {
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
-        onTap: off ? null : widget.action.run,
+        onTap: guardedTap(widget.action),
         child: Opacity(
           opacity: off ? 0.45 : 1.0,
           child: Container(

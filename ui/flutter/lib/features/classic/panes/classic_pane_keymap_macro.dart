@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:fluent_ui/fluent_ui.dart' as win;
 
 import '../../../backend.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -22,10 +22,12 @@ class ClassicPaneKeymapMacro extends StatefulWidget {
     super.key,
     required this.svc,
     required this.inst,
+    this.inline = false,
   });
 
   final ClassicPaneServices svc;
   final Json inst;
+  final bool inline;
 
   @override
   State<ClassicPaneKeymapMacro> createState() =>
@@ -208,15 +210,22 @@ class _ClassicPaneKeymapMacroState extends State<ClassicPaneKeymapMacro> {
     final l10n = AppLocalizations.of(context);
     final use = ClassicKeymapStore.inUse(_k.doc);
     if (use == null) return;
-    final trigger = <String, dynamic>{
-      'type': 'button',
-      'device': 'keyboard',
-      'code': code,
-      if (modifiers.isNotEmpty) 'modifiers': modifiers,
-    };
+    final trigger = classicMacroTrigger(m, code, modifiers);
+    if (trigger == null) {
+      setState(() => _bad = classicWheel(code) ? l10n.clMacroHoldKey : l10n.clMacroBadKey);
+      return;
+    }
+    if ((classicWheel(code) && !_k.canWheelAim()) ||
+        (classicExtendedKey(code) && !_k.canExtendedKeys()) ||
+        (trigger['type'] == 'modifier' && !_k.canControls())) {
+      setState(() => _bad = l10n.clKeymapOldWin);
+      return;
+    }
     final keyName = classicKeyLabel(l10n, trigger);
-    final other = classicTakenBy(use, trigger);
-    if (other != null && obj(other['action'])['macroId'] != m['id']) {
+    final mine = _keysIn(use, m);
+    final bindings = rows(use['bindings'])..removeWhere(mine.contains);
+    final other = classicTakenBy({'bindings': bindings}, trigger);
+    if (other != null) {
       setState(() {
         _bad = obj(other['action'])['type'] == 'macroRef'
             ? l10n.clMacroUsed(keyName)
@@ -224,25 +233,21 @@ class _ClassicPaneKeymapMacroState extends State<ClassicPaneKeymapMacro> {
       });
       return;
     }
-    final mine = _keysIn(use, m);
-    if (other != null && mine.length == 1) return;
-    final bindings = rows(use['bindings']);
-    if (mine.isEmpty && bindings.length >= _mostSteps) {
+    if (mine.length == 1 &&
+        obj(mine.single['trigger'])['mode'] == trigger['mode'] &&
+        classicTakenBy({'bindings': mine}, trigger) != null) {
+      return;
+    }
+    if (bindings.length >= _mostSteps) {
       setState(() => _bad = l10n.clMacroFullKeys);
       return;
     }
-    final to = {
-      ...use,
-      'bindings': [
-        for (final b in bindings)
-          if (!mine.contains(b)) b,
-        {
-          'id': classicUuid(),
-          'trigger': trigger,
-          'action': {'type': 'macroRef', 'macroId': m['id']},
-        },
-      ],
-    };
+    bindings.add({
+      'id': classicUuid(),
+      'trigger': trigger,
+      'action': {'type': 'macroRef', 'macroId': m['id']},
+    });
+    final to = {...use, 'bindings': bindings};
     await _rekey(use, to, l10n.clMacroBound(val(m['name']), keyName));
   }
 
@@ -467,8 +472,8 @@ class _ClassicPaneKeymapMacroState extends State<ClassicPaneKeymapMacro> {
       startMacroId: startId,
       saved: saved,
       viewport: vp,
-      writable: _k.canMacro(false),
-      releaseWritable: _k.canMacro(true),
+      writable: _k.canMacro(false, false),
+      releaseWritable: _k.canMacro(true, false),
       onSave: (doc) async {
         final upgrade = saved['schemaVersion'] != 2;
         if (upgrade) {
@@ -511,18 +516,7 @@ class _ClassicPaneKeymapMacroState extends State<ClassicPaneKeymapMacro> {
     final full = allMacros.length >= ClassicKeymapStore.most;
     final use = ClassicKeymapStore.inUse(doc);
 
-    return ClassicPaneScaffold(
-      svc: widget.svc,
-      title: l10n.clPageMacro,
-      onEscape: () {
-        if (_upgrading != null) {
-          _completeUpgrade(false);
-          setState(() {});
-          return true;
-        }
-        return false;
-      },
-      body: Column(
+    final body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (gateClosed)
@@ -595,7 +589,13 @@ class _ClassicPaneKeymapMacroState extends State<ClassicPaneKeymapMacro> {
           ] else ...[
             ClassicSection(
               children: [
-                if (allMacros.isEmpty)
+                if (allMacros.isEmpty && tokens.isFluent)
+                  Row(children: [
+                    Icon(win.FluentIcons.lightning_bolt, size: 16, color: tokens.ink2),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(l10n.clMacroNone, style: tokens.textStyle(size: 14))),
+                  ])
+                else if (allMacros.isEmpty)
                   ClassicTip(l10n.clMacroNone)
                 else
                   for (var i = 0; i < allMacros.length; i++)
@@ -614,8 +614,36 @@ class _ClassicPaneKeymapMacroState extends State<ClassicPaneKeymapMacro> {
               ],
             ),
             ClassicSection(
-              title: l10n.clMacroAdd,
+              title: widget.inline ? '' : l10n.clMacroAdd,
               children: [
+                if (tokens.isFluent)
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    if (widget.inline)
+                      ClassicButton(
+                        label: l10n.clMacroEditor,
+                        iconName: 'pen',
+                        tooltip: l10n.clMacroEditorNote,
+                        variant: ClassicButtonVariant.primary,
+                        onTap: () => unawaited(_openEditor()),
+                      ),
+                    if (!widget.inline || !holdsOff) ...[
+                    ClassicButton(
+                      label: l10n.clMacroBlank,
+                      iconName: 'plus',
+                      disabled: holdsOff || full,
+                      tooltip: holdsOff ? holdsWhy : (full ? l10n.clMacroFull : ''),
+                      onTap: () => unawaited(_blank()),
+                    ),
+                    ClassicButton(
+                      label: l10n.clKeymapFile,
+                      iconName: 'import',
+                      disabled: holdsOff || full,
+                      tooltip: holdsOff ? holdsWhy : (full ? l10n.clMacroFull : ''),
+                      onTap: () => unawaited(_pickAndImport()),
+                    ),
+                    ],
+                  ])
+                else ...[
                 ClassicEntryRow(
                   label: l10n.clMacroBlank,
                   trailingIcon: '',
@@ -631,6 +659,7 @@ class _ClassicPaneKeymapMacroState extends State<ClassicPaneKeymapMacro> {
                   tooltip: holdsOff ? holdsWhy : (full ? l10n.clMacroFull : ''),
                   onTap: () => unawaited(_pickAndImport()),
                 ),
+                ],
                 if (_upgrading != null)
                   ClassicQuestion(
                     text: l10n.clKeymapUpgrade,
@@ -647,6 +676,9 @@ class _ClassicPaneKeymapMacroState extends State<ClassicPaneKeymapMacro> {
                   ),
               ],
             ),
+            if (widget.inline && use != null)
+              ClassicTip(l10n.clMacroTipOf(val(use['name'])))
+            else if (!widget.inline)
             ClassicSection(
               children: [
                 ClassicEntryRow(
@@ -664,7 +696,20 @@ class _ClassicPaneKeymapMacroState extends State<ClassicPaneKeymapMacro> {
             ),
           ],
         ],
-      ),
+      );
+    if (widget.inline) return body;
+    return ClassicPaneScaffold(
+      svc: widget.svc,
+      title: l10n.clPageMacro,
+      onEscape: () {
+        if (_upgrading != null) {
+          _completeUpgrade(false);
+          setState(() {});
+          return true;
+        }
+        return false;
+      },
+      body: body,
     );
   }
 
@@ -771,12 +816,7 @@ class _ClassicPaneKeymapMacroState extends State<ClassicPaneKeymapMacro> {
                       yes ? mid : (_recordingMacroId == mid ? null : _recordingMacroId);
                   if (yes) _bad = '';
                 }),
-                onWrong: (reserved) => setState(() {
-                  _bad = reserved ? l10n.clMacroReserved : l10n.clMacroBadKey;
-                }),
-                onClearBad: () {
-                  if (_bad.isNotEmpty) setState(() => _bad = '');
-                },
+                onFeedback: (message) => setState(() => _bad = message ?? ''),
                 onDone: (code, mods) => unawaited(_bind(m, code, mods)),
               ),
             ],
@@ -814,6 +854,9 @@ class _ClassicPaneKeymapMacroState extends State<ClassicPaneKeymapMacro> {
                           final s = phaseSteps[at];
                           final op = val(s['op']);
                           final opName = switch (op) {
+                            'systemKey' => s['key'] == 'HOME'
+                                ? l10n.clStageHome
+                                : l10n.clActBack,
                             'tap' => l10n.clMacroTap,
                             'wait' => l10n.clMacroWait,
                             'hold' => l10n.clMacroHold,
@@ -1006,8 +1049,7 @@ class _MacroKeyCaptureButton extends StatefulWidget {
     required this.disabledReason,
     required this.listening,
     required this.onListeningChanged,
-    required this.onWrong,
-    required this.onClearBad,
+    required this.onFeedback,
     required this.onDone,
   });
 
@@ -1016,8 +1058,7 @@ class _MacroKeyCaptureButton extends StatefulWidget {
   final String disabledReason;
   final bool listening;
   final ValueChanged<bool> onListeningChanged;
-  final ValueChanged<bool> onWrong;
-  final VoidCallback onClearBad;
+  final ValueChanged<String?> onFeedback;
   final void Function(String code, List<String> modifiers) onDone;
 
   @override
@@ -1026,8 +1067,7 @@ class _MacroKeyCaptureButton extends StatefulWidget {
 
 class _MacroKeyCaptureButtonState extends State<_MacroKeyCaptureButton> {
   final FocusNode _focus = FocusNode();
-  String? _heldCode;
-  List<String> _heldMods = const [];
+  final _capture = ClassicMacroCapture();
   bool _hovered = false;
 
   @override
@@ -1044,8 +1084,7 @@ class _MacroKeyCaptureButtonState extends State<_MacroKeyCaptureButton> {
   void didUpdateWidget(_MacroKeyCaptureButton oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!widget.listening) {
-      _heldCode = null;
-      _heldMods = const [];
+      _capture.clear();
     }
   }
 
@@ -1056,8 +1095,7 @@ class _MacroKeyCaptureButtonState extends State<_MacroKeyCaptureButton> {
   }
 
   void _cancel() {
-    _heldCode = null;
-    _heldMods = const [];
+    _capture.clear();
     widget.onListeningChanged(false);
   }
 
@@ -1066,10 +1104,10 @@ class _MacroKeyCaptureButtonState extends State<_MacroKeyCaptureButton> {
     final tokens = ClassicTokensScope.of(context);
     final disabled = widget.disabledReason.isNotEmpty;
     final label = widget.listening
-        ? (_heldCode != null
+        ? (_capture.code != null
             ? classicKeyLabel(widget.l10n, {
-                'code': _heldCode,
-                'modifiers': _heldMods,
+                'code': _capture.code,
+                'modifiers': _capture.mods,
               })
             : widget.l10n.clMacroRec)
         : (widget.bound.isNotEmpty ? widget.bound : widget.l10n.clMacroBind);
@@ -1078,39 +1116,10 @@ class _MacroKeyCaptureButtonState extends State<_MacroKeyCaptureButton> {
       focusNode: _focus,
       onKeyEvent: (_, event) {
         if (!widget.listening) return KeyEventResult.ignored;
-        if (event is KeyDownEvent) {
-          if (event is KeyRepeatEvent ||
-              _heldCode != null ||
-              classicIsModifierKey(event.logicalKey)) {
-            return KeyEventResult.handled;
-          }
-          final code = classicKeyCodeFromEvent(event);
-          if (HardwareKeyboard.instance.isMetaPressed || code == null) {
-            widget.onWrong(false);
-            return KeyEventResult.handled;
-          }
-          final mods = classicModifiersFromHardware();
-          if (classicReservedShortcut(code, mods)) {
-            widget.onWrong(true);
-            return KeyEventResult.handled;
-          }
-          widget.onClearBad();
-          setState(() {
-            _heldCode = code;
-            _heldMods = mods;
-          });
-          return KeyEventResult.handled;
-        }
-        if (event is KeyUpEvent && _heldCode != null) {
-          final code = classicKeyCodeFromEvent(event);
-          if (code == _heldCode) {
-            final finalCode = _heldCode!;
-            final finalMods = _heldMods;
-            _cancel();
-            widget.onDone(finalCode, finalMods);
-          }
-          return KeyEventResult.handled;
-        }
+        _capture.handle(event, widget.l10n, widget.onFeedback, (code, mods) {
+          _cancel();
+          widget.onDone(code, mods);
+        });
         return KeyEventResult.handled;
       },
       child: MouseRegion(

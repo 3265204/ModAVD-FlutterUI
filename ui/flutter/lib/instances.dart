@@ -264,6 +264,12 @@ extension InstancePage on ShellState {
                           ],
                         ],
                         secondaryItems: [
+                          if (m.instances.isNotEmpty)
+                            cmd(
+                              strings.clPageBatch,
+                              WindowsIcons.settings,
+                              m.live ? () => openTools('batch') : null,
+                            ),
                           cmd(
                             strings.bulkCreate,
                             WindowsIcons.add,

@@ -419,6 +419,56 @@ void main() {
     },
   );
 
+  testWidgets('Both themes expose both workspaces without changing the session', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(1280, 800);
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final manager = _ClassicThemeManager();
+    addTearDown(manager.api.close);
+    final session = manager.sessionKey;
+    final shell = GlobalKey<ShellState>();
+    await t.pumpWidget(Launcher(manager: manager, shell: shell));
+    await t.pumpAndSettle();
+    shell.currentState!.go(5);
+    await t.pumpAndSettle();
+    final layout = find.byKey(const ValueKey('workspace-layout-choice'));
+    await t.ensureVisible(layout);
+    await t.tap(layout);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Cards and panels').last);
+    await t.pumpAndSettle();
+    expect(manager.themeStyle.value, ModAvdThemeStyle.fluent);
+    expect(find.byType(ClassicDeskView), findsOneWidget);
+    await t.tap(find.text('Settings').first);
+    await t.pumpAndSettle();
+    await t.ensureVisible(layout);
+    await t.tap(find.descendant(of: layout, matching: find.text('Navigation')));
+    await t.pumpAndSettle();
+    expect(find.byType(NavigationView), findsOneWidget);
+    manager.setThemeStyle(ModAvdThemeStyle.classic);
+    await t.pumpAndSettle();
+    expect(find.byType(ClassicDeskView), findsOneWidget);
+    manager.setCardWorkspace(false);
+    await t.pumpAndSettle();
+    expect(find.byType(NavigationView), findsOneWidget);
+    expect(ModAvdTokens.of(t.element(find.byType(Shell))).style, ModAvdThemeStyle.classic);
+    expect(manager.sessionKey, same(session));
+  });
+
+  test('Layout selections persist separately per theme', () {
+    final temp = Directory.systemTemp.createTempSync('modavd-layout-');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final files = ClientFiles(temp);
+    final manager = _ClassicThemeManager();
+    addTearDown(manager.api.close);
+    manager.loadWorkspaceLayouts(files);
+    manager.setCardWorkspace(true);
+    manager.setThemeStyle(ModAvdThemeStyle.classic);
+    manager.setCardWorkspace(false);
+    expect(files.workspaceLayouts(), {'classic': false, 'fluent': true});
+  });
+
   testWidgets(
     'Live switching Fluent -> Classic -> Fluent via theme-style-choice works without /api/theme',
     (t) async {

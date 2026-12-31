@@ -4,7 +4,10 @@ import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:fluent_ui/fluent_ui.dart'
-    show FluentLocalizations, SelectableText, SelectionArea, Tooltip;
+    show FluentLocalizations, SelectableText, Tooltip;
+import 'package:fluent_ui/fluent_ui.dart' as win;
+import '../../../presentation/manager_controls.dart';
+import '../../../presentation/manager_combo_box.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -397,12 +400,9 @@ class ClassicPaneActions {
   }
 
   Future<void> cancelJob(BuildContext context, String id) async {
-    final b = svc.store.api;
-    if (b == null) return;
     final l10n = AppLocalizations.of(context);
     try {
-      final job = await b.post('/jobs/$id/cancel');
-      svc.store.manager.saveJob(job, source: JobSource.cancellation);
+      await svc.store.cancelJob(id);
     } catch (e) {
       if (context.mounted) svc.toasts.toastError(l10n, e);
     }
@@ -838,21 +838,17 @@ ClassicTaskSpec classicRootTask(
   final p = obj(job['progress']);
   final done = p['done'];
   final total = p['total'];
-  final share = (done is num && total is num && done > 0 && total > 0)
-      ? done / total
-      : null;
-  var progress = ClassicSteps.progressOf(
+  final canceling = svc.store.updateCanceling(job);
+  var progress = ClassicSteps.rootProgress(
     l10n,
-    kind,
-    share: share,
-    name: val(p['step']),
-    left: p['remaining'] as num?,
+    JobSnapshot(job),
+    canceling: canceling,
   );
   if (kind == 'collect-info' && progress.text.isEmpty) {
     progress = progress.copyWith(text: l10n.clFeedCollect);
   }
   String size = '';
-  if (p['step'] == 'downloading' && total is num && total >= (1 << 20)) {
+  if (!canceling && p['step'] == 'downloading' && total is num && total >= (1 << 20)) {
     final isGb = total >= (1 << 30);
     final div = isGb ? (1 << 30) : (1 << 20);
     final unit = isGb ? 'GB' : 'MB';
@@ -867,7 +863,7 @@ ClassicTaskSpec classicRootTask(
   return ClassicTaskSpec(
     title: customTitle ?? ClassicFormat.jobKindLabel(l10n, kind),
     progress: progress.copyWith(left: leftText),
-    onCancel: kind == 'update'
+    onCancel: !svc.store.canCancelRootJob(job)
         ? null
         : () => unawaited(svc.actions.cancelJob(context, val(job['id']))),
   );
@@ -1125,6 +1121,12 @@ class ClassicSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = ClassicTokensScope.of(context);
+    if (tokens.isFluent && !mixed) {
+      return Semantics(
+        label: label,
+        child: win.ToggleSwitch(checked: value, onChanged: disabled ? null : onChanged),
+      );
+    }
     final noAnim = MediaQuery.disableAnimationsOf(context);
     final trackColor = tokens.highContrast
         ? (value || mixed ? tokens.coral : tokens.panel)
@@ -1493,6 +1495,26 @@ class _ClassicChoiceState<T> extends State<ClassicChoice<T>> {
   Widget build(BuildContext context) {
     final tokens = ClassicTokensScope.of(context);
     final selected = _selectedItem;
+    if (tokens.isFluent && widget.groups.length == 1 &&
+        widget.groups.first.label.isEmpty &&
+        widget.groups.first.items.every((e) => e.note.isEmpty)) {
+      return ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: widget.maxWidth),
+        child: ManagerComboBox<T>(
+          isExpanded: true,
+          value: selected?.value,
+          placeholder: Text(widget.placeholder, overflow: TextOverflow.ellipsis),
+          items: [
+            for (final item in widget.groups.first.items)
+              ManagerComboBoxItem<T>(value: item.value, child: Text(item.label,
+                  maxLines: 1, overflow: TextOverflow.ellipsis)),
+          ],
+          onChanged: widget.disabled ? null : (v) {
+            if (v != null) widget.onChanged(v);
+          },
+        ),
+      );
+    }
     final text = selected?.label ?? widget.placeholder;
 
     return MouseRegion(
@@ -1802,6 +1824,20 @@ class _ClassicEntryRowState extends State<ClassicEntryRow> {
   @override
   Widget build(BuildContext context) {
     final tokens = ClassicTokensScope.of(context);
+    if (tokens.isFluent && !widget.dirty) {
+      final card = ManagerSettingCard(
+        compact: true,
+        enabled: !widget.disabled,
+        leading: widget.leading ?? (widget.iconName.isEmpty ? null :
+            ClassicIcon(widget.iconName, size: 18, color: tokens.ink)),
+        title: Text(widget.label),
+        description: widget.note.isEmpty ? null : Text(widget.note),
+        trailing: widget.value.isEmpty ? null : Text(widget.value),
+        onPressed: widget.onTap,
+      );
+      return Padding(padding: const EdgeInsets.only(bottom: 4),
+          child: widget.tooltip.isEmpty ? card : Tooltip(message: widget.tooltip, child: card));
+    }
     final row = MouseRegion(
       cursor: widget.disabled
           ? SystemMouseCursors.basic
@@ -2178,6 +2214,37 @@ class _ClassicButtonState extends State<ClassicButton> {
     final tokens = ClassicTokensScope.of(context);
     final off = widget.disabled || widget.busy || widget.onTap == null;
 
+    if (tokens.isFluent) {
+      final primary = widget.variant == ClassicButtonVariant.primary;
+      final destructive = widget.variant == ClassicButtonVariant.danger ||
+          widget.variant == ClassicButtonVariant.alarm;
+      final action = off ? null : widget.onTap;
+      final child = Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (widget.busy) ...[
+            const SizedBox.square(dimension: 14, child: win.ProgressRing(strokeWidth: 2)),
+            const SizedBox(width: 8),
+          ] else if (widget.iconName.isNotEmpty) ...[
+            ClassicIcon(widget.iconName, size: 15, color: primary ? tokens.onCoral : tokens.ink),
+            const SizedBox(width: 8),
+          ],
+          Flexible(child: Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: destructive && !off ? TextStyle(color: tokens.alarm) : null)),
+        ],
+      );
+      final control = primary
+          ? win.FilledButton(onPressed: action, child: child)
+          : win.Button(onPressed: action, child: child);
+      final result = SizedBox(
+        height: widget.height ?? (widget.mini ? 28 : 32),
+        width: widget.wide ? double.infinity : null,
+        child: control,
+      );
+      return widget.tooltip.isEmpty ? result : Tooltip(message: widget.tooltip, child: result);
+    }
+
     Color bg;
     Color fg;
     switch (widget.variant) {
@@ -2309,6 +2376,22 @@ class _ClassicIconButtonState extends State<ClassicIconButton> {
   @override
   Widget build(BuildContext context) {
     final tokens = ClassicTokensScope.of(context);
+    if (tokens.isFluent) {
+      final icon = switch (widget.iconName) {
+        'x' => win.FluentIcons.chrome_close,
+        'back' => win.FluentIcons.back,
+        'up' => win.FluentIcons.up,
+        'down' => win.FluentIcons.down,
+        'plus' => win.FluentIcons.add,
+        _ => null,
+      };
+      final control = SizedBox.square(dimension: widget.size, child: win.IconButton(
+        onPressed: widget.disabled ? null : widget.onTap,
+        icon: icon == null ? ClassicIcon(widget.iconName, size: widget.iconSize,
+            color: widget.color ?? tokens.ink2) : Icon(icon, size: 13),
+      ));
+      return widget.tooltip.isEmpty ? control : Tooltip(message: widget.tooltip, child: control);
+    }
     final btn = MouseRegion(
       cursor: widget.disabled
           ? SystemMouseCursors.basic
@@ -2487,6 +2570,26 @@ class _ClassicInputState extends State<ClassicInput> {
   @override
   Widget build(BuildContext context) {
     final tokens = ClassicTokensScope.of(context);
+    if (tokens.isFluent) {
+      return SizedBox(
+        height: widget.height,
+        child: win.TextBox(
+          controller: widget.controller, focusNode: _focus,
+          enabled: !widget.disabled, readOnly: widget.readOnly,
+          obscureText: widget.obscure, textAlign: widget.textAlign,
+          placeholder: widget.placeholder, maxLength: widget.maxLength,
+          maxLines: widget.maxLines, keyboardType: widget.keyboardType,
+          inputFormatters: widget.inputFormatters,
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+          style: tokens.textStyle(size: 14, mono: widget.mono, tabular: widget.tabular),
+          suffix: widget.suffixText.isEmpty ? null : Padding(
+            padding: const EdgeInsets.only(right: 8), child: Text(widget.suffixText)),
+          decoration: widget.invalid ? WidgetStatePropertyAll(BoxDecoration(
+            border: Border.all(color: tokens.alarm), borderRadius: BorderRadius.circular(4))) : null,
+          onChanged: widget.onChanged, onSubmitted: widget.onSubmitted,
+        ),
+      );
+    }
     final borderColor = widget.invalid
         ? tokens.alarm
         : _focused
@@ -3291,6 +3394,19 @@ class _ClassicGateState extends State<ClassicGate> {
     }
     _lastAct = btn.act;
 
+    if (tokens.isFluent && prog == null) {
+      return win.InfoBar(
+        title: Text(say),
+        isLong: MediaQuery.sizeOf(context).width < 760,
+        action: btn.text.isEmpty ? null : win.Button(
+          onPressed: btn.off ? null : () {
+            if (DateTime.now().millisecondsSinceEpoch < _settleUntil) return;
+            widget.svc.actions.executeCardAction(context, widget.inst['index'] as int, btn.act);
+          },
+          child: Text(btn.text),
+        ),
+      );
+    }
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -3796,7 +3912,7 @@ class _ClassicDialogScaffoldState extends State<ClassicDialogScaffold> {
                   child: Container(
                     decoration: BoxDecoration(
                       color: tokens.panel,
-                      borderRadius: BorderRadius.circular(ClassicTokens.rPanel),
+                      borderRadius: BorderRadius.circular(tokens.isFluent ? 8 : ClassicTokens.rPanel),
                       border: tokens.highContrast
                           ? Border.all(color: tokens.line)
                           : tokens.darkInnerBorder3 != null
@@ -3805,8 +3921,9 @@ class _ClassicDialogScaffoldState extends State<ClassicDialogScaffold> {
                       boxShadow: tokens.shadow3,
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(ClassicTokens.rPanel),
-                      child: SelectionArea(
+                      borderRadius: BorderRadius.circular(tokens.isFluent ? 8 : ClassicTokens.rPanel),
+                      // Only editable fields and explicit SelectableText opt in.
+                      child: SelectionContainer.disabled(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3829,7 +3946,7 @@ class _ClassicDialogScaffoldState extends State<ClassicDialogScaffold> {
                                         Text(
                                           widget.title,
                                           style: tokens.textStyle(
-                                            size: 16,
+                                            size: tokens.isFluent ? 20 : 16,
                                             weight: FontWeight.w600,
                                           ),
                                         ),
@@ -3878,6 +3995,7 @@ class _ClassicDialogScaffoldState extends State<ClassicDialogScaffold> {
                                   16,
                                 ),
                                 decoration: BoxDecoration(
+                                  color: tokens.isFluent ? tokens.well : null,
                                   border: Border(
                                     top: BorderSide(color: tokens.line),
                                   ),
@@ -3885,10 +4003,10 @@ class _ClassicDialogScaffoldState extends State<ClassicDialogScaffold> {
                                 child: Row(
                                   children: [
                                     if (widget.leftAction != null) ...[
-                                      widget.leftAction!,
+                                      Expanded(child: widget.leftAction!),
                                       const SizedBox(width: 12),
-                                    ],
-                                    const Spacer(),
+                                    ] else
+                                      const Spacer(),
                                     if (widget.showCancel) ...[
                                       ClassicButton(
                                         label: l10n.clActCancel,
@@ -4182,6 +4300,12 @@ class _ClassicPaneScaffoldState extends State<ClassicPaneScaffold> {
   late final ScrollController _scrollCtrl;
   bool _ownsScroll = false;
   int _lastFieldSeq = -1;
+  final _more = ValueNotifier(false);
+
+  void _trackScroll(ScrollMetrics metrics) {
+    _more.value = metrics.extentAfter > 6;
+  }
+
   String _scrollKey = '';
 
   @override
@@ -4264,9 +4388,7 @@ class _ClassicPaneScaffoldState extends State<ClassicPaneScaffold> {
 
   @override
   void dispose() {
-    if (_scrollKey.isNotEmpty && _scrollCtrl.hasClients) {
-      widget.svc.pane.saveScroll(_scrollKey, _scrollCtrl.offset);
-    }
+    _more.dispose();
     if (widget.svc.pane.activeViewEscape == widget.onEscape) {
       widget.svc.pane.activeViewEscape = null;
     }
@@ -4283,18 +4405,70 @@ class _ClassicPaneScaffoldState extends State<ClassicPaneScaffold> {
     final at = widget.svc.pane.at;
     final canBack = widget.onBack != null || (at != null && at.page.isNotEmpty);
 
+    final direction = widget.svc.pane.slideDirection;
+    Widget body = NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) {
+        if (n.depth == 0) _trackScroll(n.metrics);
+        return false;
+      },
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (n.depth == 0) {
+            _trackScroll(n.metrics);
+            final pane = widget.svc.pane;
+            if (_scrollKey == pane.at?.pageKey) {
+              pane.saveScroll(_scrollKey, n.metrics.pixels);
+            }
+          }
+          return false;
+        },
+        child: ValueListenableBuilder<bool>(
+          valueListenable: _more,
+          builder: (context, more, child) => ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (rect) => LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [const Color(0xffffffff), Color(more ? 0x00ffffff : 0xffffffff)],
+              stops: [1 - 28 / math.max(28.0, rect.height), 1],
+            ).createShader(rect),
+            child: child,
+          ),
+          child: SingleChildScrollView(
+            controller: _scrollCtrl,
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 22),
+            child: widget.body,
+          ),
+        ),
+      ),
+    );
+    if (direction != 0 && !MediaQuery.disableAnimationsOf(context)) {
+      body = TweenAnimationBuilder<double>(
+        duration: ClassicTokens.tPane,
+        curve: ClassicTokens.ease,
+        tween: Tween(begin: 0.0, end: 1.0),
+        builder: (context, t, child) => Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(direction * 26 * (1 - t), 0),
+            child: child,
+          ),
+        ),
+        child: body,
+      );
+    }
+
+    final fitContent = tokens.isFluent && at?.page == 'keymap.macro';
     return Column(
+      mainAxisSize: fitContent ? MainAxisSize.min : MainAxisSize.max,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (widget.customHead != null)
           widget.customHead!
         else
           Container(
-            constraints: const BoxConstraints(minHeight: 48),
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 9),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: tokens.line)),
-            ),
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: EdgeInsets.fromLTRB(canBack ? 10 : 20, 10, 10, 2),
             child: Row(
               children: [
                 if (canBack)
@@ -4305,20 +4479,19 @@ class _ClassicPaneScaffoldState extends State<ClassicPaneScaffold> {
                       tooltip: widget.backLabel.isNotEmpty
                           ? widget.backLabel
                           : l10n.clActBack,
-                      size: 32,
-                      iconSize: 16,
+                      size: 34,
+                      iconSize: 18,
                       onTap: widget.onBack ?? widget.svc.pane.back,
                     ),
-                  )
-                else
-                  const SizedBox(width: 6),
+                  ),
                 Expanded(
                   child: Text(
                     widget.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: tokens.textStyle(
-                      size: 15,
+                      size: tokens.isFluent ? 20 : 17,
+                      height: 2,
                       weight: FontWeight.w600,
                       color: tokens.ink,
                     ),
@@ -4327,31 +4500,17 @@ class _ClassicPaneScaffoldState extends State<ClassicPaneScaffold> {
                 ClassicIconButton(
                   iconName: 'x',
                   tooltip: l10n.close,
-                  size: 32,
-                  iconSize: 16,
+                  size: 34,
+                  iconSize: 18,
                   onTap: widget.svc.pane.closePane,
                 ),
               ],
             ),
           ),
-        Expanded(
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (n) {
-              if (_scrollKey.isNotEmpty && _scrollCtrl.hasClients) {
-                widget.svc.pane.saveScroll(_scrollKey, _scrollCtrl.offset);
-              }
-              return false;
-            },
-            child: SingleChildScrollView(
-              controller: _scrollCtrl,
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 18),
-              child: widget.body,
-            ),
-          ),
-        ),
+        if (fitContent) Flexible(child: body) else Expanded(child: body),
         if (widget.foot != null)
           Container(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            padding: const EdgeInsets.fromLTRB(20, 12, 14, 14),
             decoration: BoxDecoration(
               border: Border(top: BorderSide(color: tokens.line)),
             ),
