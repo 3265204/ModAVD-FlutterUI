@@ -22,6 +22,10 @@ void main() {
         ],
         [
           group,
+          {...group, 'id': 1, 'logical': 1025},
+        ],
+        [
+          group,
           {...group, 'id': 1},
           null,
         ],
@@ -31,6 +35,52 @@ void main() {
           isNull,
         );
       }
+    },
+  );
+
+  test(
+    'single CCD exposes host-local groups with interleaved SMT on Linux',
+    () {
+      final setting = CCDSetting.read({
+        'ccd_affinity': 'balanced',
+        'ccd_groups': [
+          {
+            'id': 0,
+            'cores': 6,
+            'logical': 12,
+            'cpus': '0-5,64-69',
+            'cache_mib': 32,
+          },
+          {
+            'id': 1,
+            'cores': 6,
+            'logical': 12,
+            'cpus': '6-11,70-75',
+            'cache_mib': 32,
+          },
+        ],
+      })!;
+      final strings = AppLocalizationsEn();
+      expect(setting.groups.last.cpus, '6-11,70-75');
+      final choices = ccdChoices(strings, setting, setting.mode);
+      expect(choices.keys, ['auto', 'off', 'balanced', '0', '1']);
+      expect(choices['1'], strings.ccdCacheChoice(1, 6, 32));
+      expect(strings.ccdOffHint, isNot(contains('Windows')));
+
+      // Host group sizes and the guest's maximum vCPU count are separate.
+      final wide = CCDSetting.read({
+        'ccd_affinity': 'auto',
+        'ccd_groups': [
+          for (var i = 0; i < 2; i++)
+            {
+              'id': i,
+              'cores': 96,
+              'logical': 192,
+              'cpus': '${i * 192}-${i * 192 + 191}',
+            },
+        ],
+      });
+      expect(wide?.groups.last.logical, 192);
     },
   );
 

@@ -1501,7 +1501,7 @@
   },
   "ccdNotEnough": "The running vCPU count exceeds one group. System scheduling is active.",
   "ccdAffinity": "Single CCD",
-  "ccdOffHint": "Let Windows schedule the vCPUs. Restore only threads still managed by ModAVD.",
+  "ccdOffHint": "Let the operating system schedule vCPUs. Only threads still managed by ModAVD are restored.",
   "ccdOff": "Off · System scheduling",
   "ccdAuto": "Balanced · follow load",
   "ccdChoice": "CCD {id} · {cores} physical cores",
@@ -1539,7 +1539,7 @@
     }
   },
   "ccdDefault": "Default · boot policy",
-  "ccdDefaultHint": "Keep the manager’s process policy. Shut down and start again when switching to or from this option.",
+  "ccdDefaultHint": "Keep the scheduling policy selected at boot. Shut down and start again when switching to or from this option.",
   "ccdCacheChoice": "CCD {id} · {cores} cores · {cache} MiB L3",
   "@ccdCacheChoice": {
     "placeholders": {

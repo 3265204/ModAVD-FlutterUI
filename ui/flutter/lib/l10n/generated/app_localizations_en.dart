@@ -2809,7 +2809,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ccdOffHint =>
-      'Let Windows schedule the vCPUs. Restore only threads still managed by ModAVD.';
+      'Let the operating system schedule vCPUs. Only threads still managed by ModAVD are restored.';
 
   @override
   String get ccdOff => 'Off · System scheduling';
@@ -2853,7 +2853,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ccdDefaultHint =>
-      'Keep the manager’s process policy. Shut down and start again when switching to or from this option.';
+      'Keep the scheduling policy selected at boot. Shut down and start again when switching to or from this option.';
 
   @override
   String ccdCacheChoice(int id, int cores, int cache) {

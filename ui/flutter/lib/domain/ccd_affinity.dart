@@ -38,10 +38,10 @@ final class CCDSetting {
           cache < 0 ||
           cores is! int ||
           cores < 1 ||
-          cores > 64 ||
+          cores > 1024 ||
           logical is! int ||
           logical < cores ||
-          logical > 64 ||
+          logical > 1024 ||
           cpus is! String ||
           cpus.isEmpty ||
           !RegExp(r'^[0-9]+(?:[-,][0-9]+)*$').hasMatch(cpus) ||

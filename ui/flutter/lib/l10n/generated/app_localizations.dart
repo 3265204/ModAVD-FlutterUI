@@ -4927,7 +4927,7 @@ abstract class AppLocalizations {
   /// No description provided for @ccdOffHint.
   ///
   /// In en, this message translates to:
-  /// **'Let Windows schedule the vCPUs. Restore only threads still managed by ModAVD.'**
+  /// **'Let the operating system schedule vCPUs. Only threads still managed by ModAVD are restored.'**
   String get ccdOffHint;
 
   /// No description provided for @ccdOff.
@@ -4993,7 +4993,7 @@ abstract class AppLocalizations {
   /// No description provided for @ccdDefaultHint.
   ///
   /// In en, this message translates to:
-  /// **'Keep the manager’s process policy. Shut down and start again when switching to or from this option.'**
+  /// **'Keep the scheduling policy selected at boot. Shut down and start again when switching to or from this option.'**
   String get ccdDefaultHint;
 
   /// No description provided for @ccdCacheChoice.

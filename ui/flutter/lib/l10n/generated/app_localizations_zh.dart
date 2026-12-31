@@ -2604,7 +2604,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ccdAffinity => '单 CCD 绑核';
 
   @override
-  String get ccdOffHint => '交给 Windows 调度。恢复仍由管理器控制的虚拟核线程范围。';
+  String get ccdOffHint => '交给系统调度。只恢复仍由管理器控制的虚拟核线程范围。';
 
   @override
   String get ccdOff => '关闭 · 系统调度';
@@ -2643,7 +2643,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ccdDefault => '默认 · 沿用开机调度';
 
   @override
-  String get ccdDefaultHint => '沿用管理器的进程调度策略。切换到默认或离开默认后，请关机再启动。';
+  String get ccdDefaultHint => '沿用开机时的调度策略。切换到默认或离开默认后，请关机再启动。';
 
   @override
   String ccdCacheChoice(int id, int cores, int cache) {

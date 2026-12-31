@@ -20,7 +20,7 @@ Enter the landscape canvas, for example 1600×900. Width and height must both be
 
 ## Single CCD affinity
 
-A compatible Windows x64 Next manager returns `ccd_affinity` and the host’s shared L3 groups in the instance configuration. Open Configuration → Performance → Advanced settings, or Performance in the Classic UI. Choose the default policy, off, balanced, or a specific group. Manual and balanced modes affect only vCPU threads. Shut down and start the instance when switching to or from the default. While running, use Refresh in Advanced settings to check the actual group and worker count.
+A compatible Next manager on Windows x64 or Linux x64 returns `ccd_affinity` and the host’s shared L3 groups in the instance configuration. Open Configuration → Performance → Advanced settings, or Performance in the Classic UI. Choose the default policy, off, balanced, or a specific group. Manual and balanced modes affect only vCPU threads, using WHPX on Windows and KVM on Linux. Group IDs are local to each host. Check the CPU ranges after moving an instance. Shut down and start the instance when switching to or from the default. While running, use Refresh in Advanced settings to check the actual group and worker count.
 
 The control stays hidden with older managers that omit this field. If a saved choice is unavailable on a new host, select the default policy.
 
