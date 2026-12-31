@@ -18,6 +18,12 @@ If the connected manager reports `custom_resolution: true` in `GET /api/info`, c
 
 Enter the landscape canvas, for example 1600×900. Width and height must both be even numbers between 160 and 4096 inclusive, with width at least height. Use Orientation for portrait. The size takes effect at the next cold boot. Editing just DPI or orientation preserves the dimensions. To return to a preset, select 720p or 1080p and save.
 
+## Single CCD affinity
+
+A compatible Windows x64 Next manager returns `ccd_affinity` and the host’s shared L3 groups in the instance configuration. Open Configuration → Performance → Advanced settings, or Performance in the Classic UI. Choose the default policy, off, balanced, or a specific group. Manual and balanced modes affect only vCPU threads. Shut down and start the instance when switching to or from the default. While running, use Refresh in Advanced settings to check the actual group and worker count.
+
+The control stays hidden with older managers that omit this field. If a saved choice is unavailable on a new host, select the default policy.
+
 ## Build & Test
 
 Use the Flutter version pinned in [scripts/flutter-sdk.env](scripts/flutter-sdk.env).

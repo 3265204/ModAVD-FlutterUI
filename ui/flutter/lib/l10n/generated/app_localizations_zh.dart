@@ -2588,6 +2588,69 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsConflict => '这些设置已在其他地方变更。你的编辑仍在，请先核对最新配置再保存。';
 
   @override
+  String ccdUsingSMT(int cores) {
+    return '每组最多 $cores 个物理核，当前选择会用到同核的多个硬件线程。';
+  }
+
+  @override
+  String ccdOverLimit(int count) {
+    return '单组最多 $count 个逻辑处理器。按此核数启动时使用系统调度，保留单 CCD 选择。';
+  }
+
+  @override
+  String get ccdNotEnough => '运行核数超过单组容量，当前由系统调度。';
+
+  @override
+  String get ccdAffinity => '单 CCD 绑核';
+
+  @override
+  String get ccdOffHint => '交给 Windows 调度。恢复仍由管理器控制的虚拟核线程范围。';
+
+  @override
+  String get ccdOff => '关闭 · 系统调度';
+
+  @override
+  String get ccdAuto => '自动均衡 · 按负载选择';
+
+  @override
+  String ccdChoice(int id, int cores) {
+    return 'CCD $id · $cores 个物理核';
+  }
+
+  @override
+  String get ccdHint => '手动或自动均衡只调整虚拟核线程。切换默认策略需要冷启动。';
+
+  @override
+  String get ccdAutoHint => '按共享三级缓存分组。负载持续不均时切换，至少间隔 30 秒。';
+
+  @override
+  String ccdCpus(String cpus) {
+    return '逻辑处理器 $cpus。';
+  }
+
+  @override
+  String get ccdUnavailable => '此主机无法使用已保存的组。选择默认可清除旧设置。';
+
+  @override
+  String get ccdUnconfirmed => '尚未确认绑定。保存后稍等片刻再刷新。';
+
+  @override
+  String ccdActive(int id, int count) {
+    return '已绑定 CCD $id · $count 个虚拟核线程';
+  }
+
+  @override
+  String get ccdDefault => '默认 · 沿用开机调度';
+
+  @override
+  String get ccdDefaultHint => '沿用管理器的进程调度策略。切换到默认或离开默认后，请关机再启动。';
+
+  @override
+  String ccdCacheChoice(int id, int cores, int cache) {
+    return 'CCD $id · $cores 核 · $cache MiB L3';
+  }
+
+  @override
   String get graphicsBackend => '图形后端';
 
   @override

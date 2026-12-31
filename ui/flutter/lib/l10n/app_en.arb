@@ -1483,6 +1483,77 @@
   "invalidSavedFps": "The saved target frame rate is invalid. Select a valid rate and save to repair it.",
   "targetFpsPresetRequired": "Select a target refresh rate preset.",
   "settingsConflict": "These settings changed elsewhere. Your edits are still here. Reopen settings to compare before saving.",
+  "ccdUsingSMT": "Each group has up to {cores} physical cores. This selection uses hardware threads on the same cores.",
+  "@ccdUsingSMT": {
+    "placeholders": {
+      "cores": {
+        "type": "int"
+      }
+    }
+  },
+  "ccdOverLimit": "One group allows up to {count} logical CPUs. This core count uses system scheduling and retains the single-CCD preference.",
+  "@ccdOverLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ccdNotEnough": "The running vCPU count exceeds one group. System scheduling is active.",
+  "ccdAffinity": "Single CCD",
+  "ccdOffHint": "Let Windows schedule the vCPUs. Restore only threads still managed by ModAVD.",
+  "ccdOff": "Off · System scheduling",
+  "ccdAuto": "Balanced · follow load",
+  "ccdChoice": "CCD {id} · {cores} physical cores",
+  "@ccdChoice": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      },
+      "cores": {
+        "type": "int"
+      }
+    }
+  },
+  "ccdHint": "Manual and balanced modes affect only vCPU threads. Switching to or from the default requires a cold boot.",
+  "ccdAutoHint": "Switches between L3 groups only after a sustained load imbalance, at least 30 seconds apart.",
+  "ccdCpus": "Logical processors {cpus}.",
+  "@ccdCpus": {
+    "placeholders": {
+      "cpus": {
+        "type": "String"
+      }
+    }
+  },
+  "ccdUnavailable": "Saved group unavailable. Choose Default to clear this setting.",
+  "ccdUnconfirmed": "Binding unconfirmed. Wait a moment after saving, then refresh.",
+  "ccdActive": "Bound to CCD {id} · {count} vCPU threads",
+  "@ccdActive": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ccdDefault": "Default · boot policy",
+  "ccdDefaultHint": "Keep the manager’s process policy. Shut down and start again when switching to or from this option.",
+  "ccdCacheChoice": "CCD {id} · {cores} cores · {cache} MiB L3",
+  "@ccdCacheChoice": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      },
+      "cores": {
+        "type": "int"
+      },
+      "cache": {
+        "type": "int"
+      }
+    }
+  },
   "graphicsBackend": "Graphics backend",
   "graphicsBackendHint": "Vulkan is the default. OpenGL loads KernelSU on the next cold boot, giving the Android ADB shell root access. Saved GPU names apply only with Vulkan.",
   "openGLUnavailable": "OpenGL requires verified KernelSU components. Check the components and whether KernelSU is disabled.",

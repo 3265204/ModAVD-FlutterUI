@@ -801,6 +801,8 @@ extension InstancePage on ShellState {
         ? c['show_window_fps'] as bool
         : null;
     var windowFps = initialWindowFps;
+    final ccd = item['engine'] == 'next' ? CCDSetting.read(c) : null;
+    var ccdMode = ccd?.mode;
     final device = item['engine'] == 'next' ? DeviceDraft.from(item) : null;
     Map<String, String>? hostGpuChoices;
     if (m.info['host_gpu_supported'] == true) {
@@ -1052,18 +1054,57 @@ extension InstancePage on ShellState {
         onSmartMemory: (value) => update(() => smartMemory = value),
         advanced: device == null
             ? null
-            : (row) => DeviceOptionsPanel(
-                key: ObjectKey(target),
-                read: () => runZoned(
-                  () => backend.get('$route/device-options'),
-                  zoneValues: {Backend.pageReadCancellation: _paneAbort.future},
-                ),
-                draft: device,
-                update: update,
-                row: row,
+            : (row) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (ccd != null)
+                    CCDPanel(
+                      key: ObjectKey(ccd),
+                      setting: ccd,
+                      mode: ccdMode!,
+                      cpu: tuned.cpu,
+                      initial: item['ccd'],
+                      read: item['running'] != true
+                          ? null
+                          : () async {
+                              final fresh = await runZoned(
+                                () => backend.get(route),
+                                zoneValues: {
+                                  Backend.pageReadCancellation:
+                                      _paneAbort.future,
+                                },
+                              );
+                              if (!mounted ||
+                                  chosen != index ||
+                                  !target.matches(
+                                    m.sessionKey,
+                                    fresh,
+                                    sameProcess: true,
+                                  )) {
+                                return null;
+                              }
+                              return fresh['ccd'];
+                            },
+                      onChanged: (mode) => update(() => ccdMode = mode),
+                      row: row,
+                    ),
+                  DeviceOptionsPanel(
+                    key: ObjectKey(target),
+                    read: () => runZoned(
+                      () => backend.get('$route/device-options'),
+                      zoneValues: {
+                        Backend.pageReadCancellation: _paneAbort.future,
+                      },
+                    ),
+                    draft: device,
+                    update: update,
+                    row: row,
+                  ),
+                ],
               ),
       ),
       performanceChanges: () => {
+        if (ccdMode != null && ccdMode != ccd?.mode) 'ccd_affinity': ccdMode,
         ...?device?.changes,
         if (tuned.cpu != original.cpu) 'cpu': tuned.cpu,
         if (tuned.ram != original.ram) 'memory_mb': tuned.ram,

@@ -767,6 +767,44 @@ void _mockFileSelector({
 }
 
 void main() {
+  testWidgets('Classic shows single CCD only when advertised', (t) async {
+    final manager = _MockPanesManager();
+    addTearDown(manager.api.close);
+    final inst = _fullInst(0);
+    inst['config'] = {
+      ...obj(inst['config']),
+      'ccd_affinity': '1',
+      'ccd_groups': [
+        {'id': 0, 'cpus': '0-7', 'cores': 8, 'cache_mib': 96},
+        {'id': 1, 'cpus': '8-15', 'cores': 8, 'cache_mib': 32},
+      ],
+    };
+    manager.seed(insts: [inst]);
+    await _pumpApp(t, manager);
+    await _openInstanceSettings(t, 0);
+    final strings = AppLocalizationsEn();
+    expect(find.text(strings.ccdAffinity), findsOneWidget);
+    expect(find.text(strings.ccdCacheChoice(1, 8, 32)), findsOneWidget);
+    t.view.physicalSize = const Size(780, 800);
+    await t.pump();
+    expect(t.takeException(), isNull);
+    t.view.physicalSize = const Size(1280, 800);
+    await t.pump();
+    final selected = find.text(strings.ccdCacheChoice(1, 8, 32));
+    await t.ensureVisible(selected);
+    await t.pump(const Duration(milliseconds: 150));
+    await t.tap(selected);
+    await t.pump();
+    await t.tap(find.text(strings.ccdAuto));
+    await t.pump();
+    final page = t.widget<ClassicPaneSettings>(
+      find.byType(ClassicPaneSettings),
+    );
+    expect(page.svc.edits.patchOf(inst), {'ccd_affinity': 'balanced'});
+    expect(manager.api.calls.any((c) => c.$1 == 'PATCH'), isFalse);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('Classic replaces the old pane immediately on reversal', (t) async {
     final manager = _MockPanesManager();
     addTearDown(manager.api.close);
@@ -813,6 +851,7 @@ void main() {
       await _openInstanceSettings(t, 0);
 
       expect(find.byType(ClassicPaneSettings), findsOneWidget);
+      expect(find.text(AppLocalizationsEn().ccdAffinity), findsNothing);
       expect(find.text('Apps'), findsOneWidget);
       expect(find.text('Import games'), findsOneWidget);
       expect(find.text('Open folder'), findsOneWidget);

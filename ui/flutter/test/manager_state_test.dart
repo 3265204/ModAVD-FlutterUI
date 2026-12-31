@@ -892,6 +892,156 @@ void main() {
     },
   );
 
+  for (final (initial, desired) in [
+    ('auto', 'balanced'),
+    ('12', 'auto'),
+    ('off', '0'),
+    ('0', 'balanced'),
+    ('balanced', '1'),
+    ('1', 'auto'),
+    ('1', 'off'),
+  ]) {
+    testWidgets(
+      'single CCD saves only the chosen policy from $initial to $desired',
+      (t) async {
+        final manager = _Session();
+        manager.api.current = {
+          ...manager.api.current,
+          'engine': 'next',
+          'engine_caps': {...limits, 'known': true, 'kernelsu': false},
+          'config': {
+            'cpu': 6,
+            'memory_mb': 6144,
+            'fps': 144,
+            'device_profile': 'oneplus-15',
+            'graphics_backend': 'vulkan',
+            'ccd_affinity': initial,
+            'ccd_groups': [
+              {
+                'id': 0,
+                'cpus': '0-7,16-23',
+                'cores': 8,
+                'logical': 16,
+                'cache_mib': 96,
+              },
+              {
+                'id': 1,
+                'cpus': '8-15,24-31',
+                'cores': 8,
+                'logical': 16,
+                'cache_mib': 32,
+              },
+            ],
+            'show_window_fps': true,
+          },
+        };
+        manager.instances = [manager.api.current];
+        addTearDown(manager.api.close);
+        await t.pumpWidget(Launcher(manager: manager));
+        await t.pumpAndSettle();
+        final shell = t.state<ShellState>(find.byType(Shell));
+        shell.openInstance(2);
+        await t.pumpAndSettle();
+        shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+        final operation = shell.editInstance(manager.instances.single);
+        await t.pumpAndSettle();
+        final ccd = find.byKey(const ValueKey('ccd-affinity'));
+        expect(ccd, findsNothing);
+        await toggleAdvanced(t, shell);
+        await t.ensureVisible(ccd);
+        await t.pumpAndSettle();
+        if (initial == '12') {
+          expect(find.text(shell.strings.ccdUnavailable), findsOneWidget);
+        }
+        expect(manager.api.writes, isEmpty);
+        final label = switch (desired) {
+          'balanced' => shell.strings.ccdAuto,
+          'auto' => shell.strings.ccdDefault,
+          '0' => shell.strings.ccdCacheChoice(0, 8, 96),
+          '1' => shell.strings.ccdCacheChoice(1, 8, 32),
+          _ => shell.strings.ccdOff,
+        };
+        await pick(t, 'ccd-affinity', label);
+        if (desired == '1') {
+          expect(find.textContaining('8-15,24-31'), findsOneWidget);
+        }
+        expect(manager.api.writes, isEmpty);
+        final save = find.text(shell.strings.save);
+        await t.ensureVisible(save);
+        await t.pumpAndSettle();
+        await t.tap(save);
+        await t.pumpAndSettle();
+        expect(manager.api.writes.single.$1, 'PATCH');
+        expect(manager.api.writes.single.$2, {'ccd_affinity': desired});
+        shell.go(0);
+        await t.pumpAndSettle();
+        await operation;
+        await t.pumpWidget(const SizedBox.shrink());
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'single CCD refresh verifies live workers independently of the draft',
+    (t) async {
+      final manager = _Session();
+      manager.api.current = {
+        ...manager.api.current,
+        'engine': 'next',
+        'engine_caps': {...limits, 'known': true},
+        'running': true,
+        'booted': true,
+        'status': 'online',
+        'pid': 21,
+        'started_at_ms': 10,
+        'config': {
+          'cpu': 6,
+          'memory_mb': 6144,
+          'fps': 144,
+          'ccd_affinity': '0',
+          'ccd_groups': [
+            {'id': 0, 'cores': 8, 'logical': 16, 'cpus': '0-7,16-23'},
+            {'id': 1, 'cores': 8, 'logical': 16, 'cpus': '8-15,24-31'},
+          ],
+        },
+      };
+      manager.instances = [manager.api.current];
+      addTearDown(manager.api.close);
+      await t.pumpWidget(Launcher(manager: manager));
+      await t.pumpAndSettle();
+      final shell = t.state<ShellState>(find.byType(Shell));
+      shell.openInstance(2);
+      await t.pump();
+      shell.redraw(() => shell.detailTab = DeviceTab.configuration);
+      final operation = shell.editInstance(manager.instances.single);
+      await t.pumpAndSettle();
+      await toggleAdvanced(t, shell);
+      expect(find.text(shell.strings.ccdUnconfirmed), findsOneWidget);
+      final refresh = find.byKey(const ValueKey('ccd-refresh'));
+      await t.ensureVisible(refresh);
+      await t.pumpAndSettle();
+      manager.api.current = {
+        ...manager.api.current,
+        'ccd': {'mode': '0', 'active': 0, 'workers': 6},
+      };
+      await t.tap(refresh);
+      await t.pumpAndSettle();
+      expect(find.text(shell.strings.ccdActive(0, 6)), findsOneWidget);
+      manager.api.current = {...manager.api.current, 'pid': 22};
+      await t.tap(refresh);
+      await t.pumpAndSettle();
+      expect(find.text(shell.strings.ccdActive(0, 6)), findsNothing);
+      expect(find.text(shell.strings.ccdUnconfirmed), findsOneWidget);
+      expect(manager.api.writes, isEmpty);
+      shell.go(0);
+      await t.pumpAndSettle();
+      await operation;
+      await t.pumpWidget(const SizedBox.shrink());
+      expect(t.takeException(), isNull);
+    },
+  );
+
   for (final available in [true, false]) {
     testWidgets(
       available

@@ -4,7 +4,9 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../backend.dart';
+import '../../../domain/ccd_affinity.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../instances/ccd_panel.dart' show ccdChoices;
 import '../state/classic_engine_caps.dart';
 import '../state/classic_format.dart';
 import '../state/classic_grid.dart';
@@ -114,6 +116,7 @@ class _ClassicPaneSettingsState extends State<ClassicPaneSettings> {
     'cpu': GlobalKey(),
     'fps': GlobalKey(),
     'host_gpu': GlobalKey(),
+    'ccd_affinity': GlobalKey(),
     'resolution': GlobalKey(),
     'dpi': GlobalKey(),
     'orientation': GlobalKey(),
@@ -395,6 +398,8 @@ class _ClassicPaneSettingsState extends State<ClassicPaneSettings> {
     final cfg = obj(inst['config']);
     final free = ClassicEngineCaps.can(inst, 'change');
     final nextEngine = inst['engine'] == 'next';
+    final ccd = nextEngine ? CCDSetting.read(cfg) : null;
+    final ccdValue = val(edits.valueOf(inst, 'ccd_affinity'));
     final edited = edits.changed(inst);
     final marks = inst['running'] == true ? edited.toSet() : <String>{};
 
@@ -718,6 +723,38 @@ class _ClassicPaneSettingsState extends State<ClassicPaneSettings> {
                 ),
                 if (cfg['fps_invalid'] == true && !edited.contains('fps'))
                   ClassicTip(l10n.clSetFpsBad, tone: 'bad'),
+                if (ccd != null)
+                  KeyedSubtree(
+                    key: _fieldKeys['ccd_affinity'],
+                    child: ClassicLine(
+                      name: l10n.ccdAffinity,
+                      stacked: true,
+                      note: ccd.groups.length < 2
+                          ? l10n.ccdUnavailable
+                          : l10n.ccdHint,
+                      later: ccd.mode == 'auto' || ccdValue == 'auto'
+                          ? laterTag('ccd_affinity')
+                          : '',
+                      showDivider: true,
+                      control: ClassicChoice<String>(
+                        value: ccdValue,
+                        maxWidth: double.infinity,
+                        groups: [
+                          ClassicChoiceGroup(
+                            items: [
+                              for (final e in ccdChoices(
+                                l10n,
+                                ccd,
+                                ccdValue,
+                              ).entries)
+                                ClassicChoiceItem(value: e.key, label: e.value),
+                            ],
+                          ),
+                        ],
+                        onChanged: (v) => edits.change(inst, 'ccd_affinity', v),
+                      ),
+                    ),
+                  ),
                 if (showHostGpu) _buildHostGpuLine(l10n, inst, gpuVal, laterTag('host_gpu')),
               ],
             ),

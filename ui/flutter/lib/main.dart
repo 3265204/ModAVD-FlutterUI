@@ -49,6 +49,8 @@ import 'domain/instance_target.dart' hide resolutionChoices;
 import 'domain/instance_target.dart' as presets show resolutionChoices;
 import 'domain/display_size.dart';
 import 'domain/device_options.dart';
+import 'domain/ccd_affinity.dart';
+import 'features/instances/ccd_panel.dart';
 import 'features/instances/device_options_panel.dart';
 import 'domain/manager_launch.dart';
 import 'transport/view_preference.dart';

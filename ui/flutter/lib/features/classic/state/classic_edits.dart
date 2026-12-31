@@ -88,6 +88,7 @@ class ClassicEditsStore extends ChangeNotifier {
       case 'sound':
         final s = val(cfg['sound']);
         return sounds.contains(s) ? s : 'off';
+      case 'ccd_affinity':
       case 'next_translator':
       case 'graphics_backend':
         return cfg[key];
