@@ -46,6 +46,27 @@ abstract final class ViewPreference {
 
   static File? get _file => _fileNamed('layout.txt');
   static File? get _lastRootFile => _fileNamed('last_root.txt');
+  static File? get _themeStyleFile => _fileNamed('theme_style.txt');
+
+  static Future<String> readThemeStyle() async {
+    try {
+      final f = _themeStyleFile;
+      if (f == null ||
+          await FileSystemEntity.type(f.parent.path, followLinks: false) !=
+              FileSystemEntityType.directory ||
+          await FileSystemEntity.type(f.path, followLinks: false) !=
+              FileSystemEntityType.file ||
+          await f.length() > 32) {
+        return 'fluent';
+      }
+      final value = (await f.readAsString()).trim();
+      return value == 'classic' ? 'classic' : 'fluent';
+    } on FileSystemException {
+      return 'fluent';
+    } on FormatException {
+      return 'fluent';
+    }
+  }
 
   static Future<bool> read() async {
     try {
@@ -119,6 +140,9 @@ abstract final class ViewPreference {
   );
 
   static void save(bool tiles) => _write(_file, tiles ? 'tiles' : 'list');
+
+  static void saveThemeStyle(String style) =>
+      _write(_themeStyleFile, style == 'classic' ? 'classic' : 'fluent');
 
   static void saveLastRoot(String root) {
     final clean = root.trim();
@@ -203,6 +227,20 @@ final class ClientFiles {
 
   void saveAppearance(String theme, String language) =>
       _replace('welcome.json', {'theme': theme, 'language': language});
+
+  String themeStyle() {
+    try {
+      final stored = _read('theme_style.json');
+      final style = val(stored?['style']);
+      return style == 'classic' ? 'classic' : 'fluent';
+    } on Object {
+      return 'fluent';
+    }
+  }
+
+  void saveThemeStyle(String style) => _replace('theme_style.json', {
+    'style': style == 'classic' ? 'classic' : 'fluent',
+  });
 
   List<GameShortcut> games() {
     final data = _read('games.json');

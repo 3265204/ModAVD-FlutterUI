@@ -21,6 +21,35 @@ bool? smartMemorySetting(Json item) =>
     ? obj(item['config'])['smart_memory_optimization'] == true
     : null;
 
+extension type InstanceView(Json raw) {
+  int get index => raw['index'] is int ? raw['index'] as int : -1;
+  String get createdAt => val(raw['created_at']);
+  bool get closingItself => raw['closing_itself'] == true;
+  bool get window => raw['window'] != false;
+  int? get windowPid => raw['window_pid'] is int ? raw['window_pid'] as int : null;
+  Json? get nextAppRoot =>
+      raw['next_app_root'] is Json ? obj(raw['next_app_root']) : null;
+  bool get kernelsu => raw['kernelsu'] == true;
+  bool get kernelsuPartial => raw['kernelsu_partial'] == true;
+  bool get kernelsuData => raw['kernelsu_data'] == true;
+  bool get gles32 => raw['gles32'] == true;
+  Json? get installer =>
+      raw['installer'] is Json ? obj(raw['installer']) : null;
+  Json? get translator =>
+      raw['translator'] is Json ? obj(raw['translator']) : null;
+  Json? get dataGrowth =>
+      raw['data_growth'] is Json ? obj(raw['data_growth']) : null;
+  bool get storageUnavailable => raw['storage_unavailable'] == true;
+  bool get storageRemoving => raw['storage_removing'] == true;
+  bool get storageRootMoved => raw['storage_root_moved'] == true;
+  Json? get appProxy =>
+      raw['app_proxy'] is Json ? obj(raw['app_proxy']) : null;
+  Json? get createEta =>
+      raw['create_eta'] is Json ? obj(raw['create_eta']) : null;
+  num? get bootProgress =>
+      raw['boot_progress'] is num ? raw['boot_progress'] as num : null;
+}
+
 enum PowerPhase {
   offline,
   starting,

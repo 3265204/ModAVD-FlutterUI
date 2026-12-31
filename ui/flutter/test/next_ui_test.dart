@@ -54,10 +54,10 @@ void main() {
       await t.tap(find.byKey(const ValueKey('welcome-settings')));
       await t.pumpAndSettle();
       final choices = find.byType(ManagerComboBox<String>);
-      expect(choices, findsNWidgets(2));
+      expect(choices, findsNWidgets(3));
       expect(find.text(shell.strings.nextMacWelcomeAppearance), findsOneWidget);
       expect(find.text(shell.strings.themeHint), findsNothing);
-      for (final (index, setting) in [(0, 'dark'), (1, 'en')]) {
+      for (final (index, setting) in [(0, 'dark'), (1, 'classic'), (2, 'en')]) {
         final choice = t.widget<ManagerComboBox<String>>(choices.at(index));
         expect(choice.onChanged, isNotNull);
         choice.onChanged!(setting);
@@ -67,6 +67,7 @@ void main() {
         expect(manager.connected, isFalse);
       }
       expect(ClientFiles(root).appearance(), (theme: 'dark', language: 'en'));
+      expect(ClientFiles(root).themeStyle(), 'classic');
       await t.pumpWidget(const SizedBox.shrink());
       expect(t.takeException(), isNull);
       manager.dispose();

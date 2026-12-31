@@ -656,14 +656,61 @@ class _InstanceTileState extends State<_InstanceTile>
       ),
     );
 
-    Widget wellMessage(String message) => ColoredBox(
-      color: well,
-      child: Center(
+    Widget wellMessage(String message) {
+      final dotColor = tokens.placeholderDot;
+      final tileFill = tokens.placeholderTileFill;
+      final tileInk = tokens.placeholderTileInk;
+      final showClassicPh =
+          tokens.isClassic &&
+          dotColor != null &&
+          tileFill != null &&
+          tileInk != null;
+      final body = Center(
         child: Padding(
           padding: const EdgeInsets.all(10),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (showClassicPh) ...[
+                Container(
+                  key: ValueKey('classic-ph-tile-$index'),
+                  width: 52,
+                  height: 52,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: tileFill,
+                    borderRadius: BorderRadius.circular(15),
+                    border:
+                        tokens.placeholderTileRing != null &&
+                            tokens.placeholderTileRing != Colors.transparent
+                        ? Border.all(color: tokens.placeholderTileRing!)
+                        : null,
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x4028140F),
+                        blurRadius: 2,
+                        offset: Offset(0, 1),
+                      ),
+                      BoxShadow(
+                        color: Color(0x294A2C25),
+                        blurRadius: 20,
+                        offset: Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    '$index',
+                    style: TextStyle(
+                      color: tileInk,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      fontVariations: ManagerTypography.semibold,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -750,8 +797,18 @@ class _InstanceTileState extends State<_InstanceTile>
             ],
           ),
         ),
-      ),
-    );
+      );
+      if (!showClassicPh) {
+        return ColoredBox(color: well, child: body);
+      }
+      return ColoredBox(
+        color: well,
+        child: CustomPaint(
+          painter: _ClassicDotGridPainter(background: well, dotColor: dotColor),
+          child: body,
+        ),
+      );
+    }
 
     return Semantics(
       label: context.strings.tileAccessibility(
@@ -770,19 +827,20 @@ class _InstanceTileState extends State<_InstanceTile>
             FocusManager.instance.highlightMode ==
                 FocusHighlightMode.traditional,
         renderOutside: false,
-        style: FocusTheme.of(
-          context,
-        ).merge(FocusThemeData(borderRadius: BorderRadius.circular(8))),
+        style: FocusTheme.of(context).merge(
+          FocusThemeData(borderRadius: BorderRadius.circular(tokens.cardRadius)),
+        ),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: tokens.cardFill,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(tokens.cardRadius),
             border: Border.all(
               color: tokens.highContrast && selected
                   ? theme.accentColor.defaultBrushFor(theme.brightness)
                   : tokens.cardStroke,
               width: tokens.strokeWidth,
             ),
+            boxShadow: tokens.cardShadows,
           ),
           child: InstanceHit(
             selected: selected,
@@ -792,7 +850,12 @@ class _InstanceTileState extends State<_InstanceTile>
             onTap: widget.activate,
             onSecondaryTap: (details) => showActions(details.globalPosition),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
+              padding: EdgeInsets.fromLTRB(
+                tokens.isClassic ? 8 : 6,
+                tokens.isClassic ? 8 : 6,
+                tokens.isClassic ? 8 : 6,
+                2,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -800,14 +863,18 @@ class _InstanceTileState extends State<_InstanceTile>
                     child: DecoratedBox(
                       position: DecorationPosition.foreground,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(
+                          tokens.isClassic ? 8 : 4,
+                        ),
                         border: Border.all(
                           color: tokens.thumbnailViewportBorder,
                           width: tokens.strokeWidth,
                         ),
                       ),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(
+                          tokens.isClassic ? 8 : 4,
+                        ),
                         child: !hasImage
                             ? wellMessage(detail)
                             : ColoredBox(
@@ -1095,4 +1162,40 @@ class GalleryGrid extends StatelessWidget {
       );
     },
   );
+}
+
+/// 1:1 recreation of ModAVDManager `.ph` 14x14 radial dot grid with soft
+/// center vignette behind the cocoa number tile.
+class _ClassicDotGridPainter extends CustomPainter {
+  const _ClassicDotGridPainter({
+    required this.background,
+    required this.dotColor,
+  });
+
+  final Color background;
+  final Color dotColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const spacing = 14.0;
+    const radius = 1.1;
+    final dotPaint = Paint()..color = dotColor;
+    for (var y = spacing / 2; y < size.height; y += spacing) {
+      for (var x = spacing / 2; x < size.width; x += spacing) {
+        canvas.drawCircle(Offset(x, y), radius, dotPaint);
+      }
+    }
+    final rect = Offset.zero & size;
+    final vignette = Paint()
+      ..shader = RadialGradient(
+        colors: [background, background.withValues(alpha: 0)],
+        stops: const [0.30, 1.0],
+        radius: 0.58,
+      ).createShader(rect);
+    canvas.drawRect(rect, vignette);
+  }
+
+  @override
+  bool shouldRepaint(_ClassicDotGridPainter oldDelegate) =>
+      oldDelegate.background != background || oldDelegate.dotColor != dotColor;
 }

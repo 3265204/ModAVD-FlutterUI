@@ -217,7 +217,9 @@ class _HitState extends State<InstanceHit> {
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.all(
-          Radius.circular(widget.gallery ? 8 : 4),
+          Radius.circular(
+            widget.gallery ? tokens.cardRadius : tokens.controlRadius,
+          ),
         ),
         border: tokens.highContrast && hcBorderColor != null
             ? Border.all(color: hcBorderColor, width: tokens.strokeWidth)

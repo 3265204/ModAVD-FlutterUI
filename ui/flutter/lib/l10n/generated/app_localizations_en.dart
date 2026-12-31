@@ -2391,6 +2391,155 @@ class AppLocalizationsEn extends AppLocalizations {
       'Shared with the emulator. Running emulators pick up changes after restart.';
 
   @override
+  String get themeStyle => 'Interface style';
+
+  @override
+  String get themeStyleHint =>
+      'Switch between the default Fluent style and the original ModAVDManager warm theme.';
+
+  @override
+  String get themeStyleFluent => 'Fluent (Default)';
+
+  @override
+  String get themeStyleClassic => 'ModAVDManager Classic';
+
+  @override
+  String get classicInstances => 'Instances';
+
+  @override
+  String get classicNewInstance => 'New instance';
+
+  @override
+  String get classicNewFirstInstance => 'Create first instance';
+
+  @override
+  String get classicEmptyTitle => 'No instances yet';
+
+  @override
+  String get classicEmptyDesc =>
+      'Each instance is an independent Android emulator that can sign in to its own game account.';
+
+  @override
+  String get classicEmptyHint =>
+      'Creating an instance boots and initializes it in the background, which usually takes a few minutes.';
+
+  @override
+  String get classicFeedback => 'Feedback';
+
+  @override
+  String get classicSettings => 'Settings';
+
+  @override
+  String get classicShow => 'Show';
+
+  @override
+  String get classicCardView => 'Cards';
+
+  @override
+  String get classicListView => 'List';
+
+  @override
+  String get classicCopyAdb => 'Copy ADB address';
+
+  @override
+  String get classicNotBooted => 'Not started';
+
+  @override
+  String get classicBoot => 'Start';
+
+  @override
+  String get classicShutDown => 'Shut down';
+
+  @override
+  String get classicBooting => 'Starting';
+
+  @override
+  String get classicCreating => 'Creating';
+
+  @override
+  String get classicCreateFailed => 'Create failed';
+
+  @override
+  String get classicBootFailed => 'Start failed';
+
+  @override
+  String classicCores(int count) {
+    return '$count cores';
+  }
+
+  @override
+  String classicDiskShort(String gb) {
+    return 'Disk $gb GB';
+  }
+
+  @override
+  String classicDiskFull(String gb) {
+    return 'Data disk $gb GB';
+  }
+
+  @override
+  String classicUsedShort(String size) {
+    return 'Used $size';
+  }
+
+  @override
+  String classicUsedFull(String size) {
+    return 'Disk usage $size';
+  }
+
+  @override
+  String classicCfgFull(String cpu, String mem, String fps) {
+    return '$cpu CPU cores · Memory $mem · $fps Hz';
+  }
+
+  @override
+  String get classicViewLogs => 'View logs';
+
+  @override
+  String get classicSettingsEllipsis => 'Settings…';
+
+  @override
+  String get classicProxyEllipsis => 'App proxy…';
+
+  @override
+  String get classicKeymapEllipsis => 'Key mappings…';
+
+  @override
+  String get classicHeadlessTip =>
+      'Headless: started from CLI with no window; can be shut down here';
+
+  @override
+  String get classicKernelSUTip => 'KernelSU configured';
+
+  @override
+  String classicAndroidNewEngine(int version) {
+    return 'Android $version · New engine (preview)';
+  }
+
+  @override
+  String get classicEngineUnknown => 'Unknown engine';
+
+  @override
+  String get classicOpenViewerTip => 'Live screen; click to interact';
+
+  @override
+  String get classicStartToViewTip => 'Start the instance to view its screen';
+
+  @override
+  String get classicFetchingFrame => 'Fetching screen…';
+
+  @override
+  String get classicSoftwareRenderer =>
+      'Software rendering: GPU driver unavailable, games may stutter';
+
+  @override
+  String get classicSoftwareRendererSetting =>
+      'Software rendering: games may stutter';
+
+  @override
+  String get classicDiagnosticsMode => 'Diagnostics mode';
+
+  @override
   String get language => 'Language';
 
   @override
@@ -2948,4 +3097,4931 @@ class AppLocalizationsEn extends AppLocalizations {
   String nextMacInstance(String name) {
     return 'Target instance is $name';
   }
+
+  @override
+  String clUnitSets(int n) {
+    return '$n';
+  }
+
+  @override
+  String clUnitSetsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'instances',
+      one: 'instance',
+    );
+    return '$n $_temp0';
+  }
+
+  @override
+  String clUnitApps(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'apps',
+      one: 'app',
+    );
+    return '$n $_temp0';
+  }
+
+  @override
+  String clUnitCore(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'cores',
+      one: 'core',
+    );
+    return '$n $_temp0';
+  }
+
+  @override
+  String clUnitFps(int n) {
+    return '$n FPS';
+  }
+
+  @override
+  String get clUnitDef => 'Default';
+
+  @override
+  String get clUnitMemLow => 'Below 4 GB (may affect games)';
+
+  @override
+  String get clUnitMemStd => '4 GB and above';
+
+  @override
+  String get clUnitStd => 'Standard';
+
+  @override
+  String get clUnitHigh => 'High frame rate';
+
+  @override
+  String clTimeSec(int n) {
+    return 'About ${n}s left';
+  }
+
+  @override
+  String clTimeMin(int n) {
+    return 'About ${n}m left';
+  }
+
+  @override
+  String clTimeNeedSec(int n) {
+    return 'About ${n}s';
+  }
+
+  @override
+  String clTimeNeedMin(int n) {
+    return 'About ${n}m';
+  }
+
+  @override
+  String clDurSec(int sec) {
+    return '$sec s';
+  }
+
+  @override
+  String clDurMinSec(int m, int s) {
+    return '${m}m ${s}s';
+  }
+
+  @override
+  String clDurMin(int m) {
+    return '$m min';
+  }
+
+  @override
+  String clDurHourMin(int h, int m) {
+    return '${h}h ${m}m';
+  }
+
+  @override
+  String get clActBoot => 'Start';
+
+  @override
+  String get clActStop => 'Shut down';
+
+  @override
+  String get clActReboot => 'Start again';
+
+  @override
+  String get clActBare => 'Start headless';
+
+  @override
+  String get clActCancel => 'Cancel';
+
+  @override
+  String get clActCancelBoot => 'Cancel start';
+
+  @override
+  String get clActCancelNew => 'Cancel create';
+
+  @override
+  String get clActView => 'View screen';
+
+  @override
+  String get clActResume => 'Continue create';
+
+  @override
+  String get clActMend => 'Restore and start';
+
+  @override
+  String get clActUnbridge => 'Disable and start';
+
+  @override
+  String get clActDel => 'Delete';
+
+  @override
+  String get clActFolder => 'Open folder';
+
+  @override
+  String get clActLog => 'Export logs';
+
+  @override
+  String get clActGetComp => 'Download components';
+
+  @override
+  String get clActHow => 'View help';
+
+  @override
+  String get clActWhy => 'View reason';
+
+  @override
+  String get clActRetry => 'Retry';
+
+  @override
+  String get clActRelink => 'Reconnect';
+
+  @override
+  String get clActMore => 'More';
+
+  @override
+  String get clActForce => 'Force stop';
+
+  @override
+  String get clActDetail => 'View details';
+
+  @override
+  String get clActGot => 'Dismiss';
+
+  @override
+  String get clActUndo => 'Undo';
+
+  @override
+  String get clActDone => 'Done';
+
+  @override
+  String get clActSave => 'Save';
+
+  @override
+  String get clActDiscard => 'Discard';
+
+  @override
+  String get clActBack => 'Back';
+
+  @override
+  String get clActFold => 'Collapse';
+
+  @override
+  String get clActWin => 'Open window';
+
+  @override
+  String get clActWinOff => 'Run in background';
+
+  @override
+  String get clActAdd => 'Add';
+
+  @override
+  String get clActOpen => 'Open';
+
+  @override
+  String get clActRename => 'Rename';
+
+  @override
+  String get clActClear => 'Clear';
+
+  @override
+  String get clActCopy => 'Copy';
+
+  @override
+  String get clActStopBoot => 'Stop starting';
+
+  @override
+  String get clValOn => 'On';
+
+  @override
+  String get clValOff => 'Off';
+
+  @override
+  String get clValEnabled => 'Enabled';
+
+  @override
+  String get clValDisabled => 'Disabled';
+
+  @override
+  String get clValYes => 'Installed';
+
+  @override
+  String get clValPart => 'Incomplete';
+
+  @override
+  String get clValNo => 'Not installed';
+
+  @override
+  String get clValBroken => 'Unreachable';
+
+  @override
+  String get clValFailed => 'Update failed';
+
+  @override
+  String get clValUnused => 'Disabled';
+
+  @override
+  String get clValNoKey => 'Not set';
+
+  @override
+  String get clStOn => 'Running';
+
+  @override
+  String get clStOff => 'Stopped';
+
+  @override
+  String get clStBoot => 'Starting';
+
+  @override
+  String get clStStop => 'Shutting down';
+
+  @override
+  String get clStGrace => 'Shutting down in 3s';
+
+  @override
+  String get clStCreate => 'Creating';
+
+  @override
+  String get clStCreateN => 'Create incomplete';
+
+  @override
+  String get clStFail => 'Start failed';
+
+  @override
+  String get clStBootPart => 'Start incomplete';
+
+  @override
+  String get clStOld => 'Outdated version';
+
+  @override
+  String get clStBridge => 'Bridge update failed';
+
+  @override
+  String get clStBusy => 'Processing';
+
+  @override
+  String get clStLoading => 'Loading screen';
+
+  @override
+  String get clStLoadBad => 'Screen failed to load';
+
+  @override
+  String get clPageComp => 'Components';
+
+  @override
+  String get clPageLic => 'License';
+
+  @override
+  String get clPageFeed => 'Feedback';
+
+  @override
+  String get clPageSet => 'Settings';
+
+  @override
+  String get clPageCreate => 'New instance';
+
+  @override
+  String get clPageBatch => 'Batch settings';
+
+  @override
+  String get clPageApps => 'Apps';
+
+  @override
+  String get clPageImport => 'Import games';
+
+  @override
+  String get clPageKeymap => 'Key mapping';
+
+  @override
+  String get clPageProxy => 'App proxy';
+
+  @override
+  String get clPageDisk => 'Storage';
+
+  @override
+  String get clPageBoss => 'Boss key';
+
+  @override
+  String get clPageModel => 'Device model';
+
+  @override
+  String get clPageClone => 'Clone instance';
+
+  @override
+  String get clPageRoot => 'App root access';
+
+  @override
+  String get clPageKsu => 'KernelSU';
+
+  @override
+  String get clPagePlay => 'Play Store';
+
+  @override
+  String get clPageGles => 'OpenGL ES version';
+
+  @override
+  String get clPageBridge => 'Execution bridge';
+
+  @override
+  String get clPageTranslator => 'ARM64 translator';
+
+  @override
+  String get clPageInstaller => 'App installer';
+
+  @override
+  String get clPageInfo => 'Instance info';
+
+  @override
+  String get clPageVendor => 'Import from emulator';
+
+  @override
+  String get clPageMacro => 'Macros';
+
+  @override
+  String get clTopUpdate => 'Update ready';
+
+  @override
+  String clTopNewer(String version) {
+    return 'ModAVD $version available';
+  }
+
+  @override
+  String get clTopLook => 'Appearance';
+
+  @override
+  String get clTopSys => 'System';
+
+  @override
+  String get clTopLight => 'Light';
+
+  @override
+  String get clTopDark => 'Dark';
+
+  @override
+  String get clTopWindow => 'Window controls';
+
+  @override
+  String get clTopMin => 'Minimize';
+
+  @override
+  String get clTopMax => 'Maximize';
+
+  @override
+  String get clTopRestore => 'Restore';
+
+  @override
+  String get clTopClose => 'Close';
+
+  @override
+  String get clTopHome => 'Open project homepage in browser';
+
+  @override
+  String get clTopInst => 'Instances';
+
+  @override
+  String get clTopLayout => 'Layout';
+
+  @override
+  String get clTopArrange => 'Arrange windows';
+
+  @override
+  String get clTopPick => 'Select';
+
+  @override
+  String get clTopFull => 'Instance limit reached (9)';
+
+  @override
+  String get clTopFullWhy =>
+      'Instance limit reached (9). Delete an unneeded instance first.';
+
+  @override
+  String get clLayoutAuto => 'Auto layout';
+
+  @override
+  String get clLayoutAutoNote => 'Automatically adjust card sizes';
+
+  @override
+  String get clLayoutFree => 'Custom layout';
+
+  @override
+  String get clLayoutFreeNote => 'Drag cards to reorder and resize';
+
+  @override
+  String get clLayoutList => 'List';
+
+  @override
+  String get clLayoutListNote => 'One instance per row';
+
+  @override
+  String get clLayoutAll => 'Set all card sizes';
+
+  @override
+  String get clLayoutGrip => 'Drag to resize';
+
+  @override
+  String clLayoutSized(String name, String size) {
+    return '“$name” card size changed to “$size”';
+  }
+
+  @override
+  String clLayoutMoved(String name, int n) {
+    return '“$name” moved to position $n';
+  }
+
+  @override
+  String clLayoutAllSized(String size) {
+    return 'All card sizes changed to “$size”';
+  }
+
+  @override
+  String clLayoutWindows(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'windows',
+      one: 'window',
+    );
+    return 'Arranged $n $_temp0';
+  }
+
+  @override
+  String get clLayoutWindows2 =>
+      'Open at least 2 windows on the same monitor to arrange them';
+
+  @override
+  String get clSizeTitle => 'Card size';
+
+  @override
+  String get clSizeS => 'Small';
+
+  @override
+  String get clSizeM => 'Medium';
+
+  @override
+  String get clSizeL => 'Large';
+
+  @override
+  String get clSizeX => 'Extra large';
+
+  @override
+  String clMultiPicked(int n) {
+    return '$n selected';
+  }
+
+  @override
+  String get clMultiAll => 'Select all';
+
+  @override
+  String get clMultiNone => 'Deselect all';
+
+  @override
+  String get clMultiDelOn => 'Shut down before deleting';
+
+  @override
+  String get clMultiDelBusy => 'Wait for current operation to finish';
+
+  @override
+  String get clMultiUnsaved => 'Unsaved changes';
+
+  @override
+  String clMultiAskOne(String name) {
+    return 'Delete “$name”?';
+  }
+
+  @override
+  String clMultiAskTwo(String a, String b) {
+    return 'Delete “$a” and “$b”?';
+  }
+
+  @override
+  String clMultiAskMany(String name, int n) {
+    return 'Delete “$name” and $n instances?';
+  }
+
+  @override
+  String get clMultiAsk =>
+      'All data in the instance will be deleted and cannot be recovered';
+
+  @override
+  String clMultiAskLive(int n) {
+    return 'All data will be deleted and cannot be recovered. $n running will be skipped.';
+  }
+
+  @override
+  String clMultiAskBusy(int n) {
+    return 'All data will be deleted and cannot be recovered. $n busy will be skipped.';
+  }
+
+  @override
+  String clMultiAskBoth(int n) {
+    return 'All data will be deleted and cannot be recovered. $n unavailable will be skipped.';
+  }
+
+  @override
+  String get clMultiDeleting => 'Deleting';
+
+  @override
+  String clMultiDeleted(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'instances',
+      one: 'instance',
+    );
+    return 'Deleted $n $_temp0';
+  }
+
+  @override
+  String clMultiFailedOne(String name) {
+    return 'Could not delete “$name”';
+  }
+
+  @override
+  String clMultiFailedMany(int n) {
+    return 'Could not delete $n instances';
+  }
+
+  @override
+  String get clMultiAllOn => 'All selected instances are already running';
+
+  @override
+  String get clMultiAllOff => 'All selected instances are already stopped';
+
+  @override
+  String get clMultiCantOn =>
+      'Selected instances cannot start right now; check each status';
+
+  @override
+  String get clMultiCantOff =>
+      'Selected instances cannot shut down right now; check each status';
+
+  @override
+  String clMultiOnSame(int n, int rest) {
+    return '$n starting; $rest already running';
+  }
+
+  @override
+  String clMultiOnSkip(int n, int rest) {
+    return '$n starting; $rest skipped';
+  }
+
+  @override
+  String clMultiOffSame(int n, int rest) {
+    return '$n shutting down; $rest already stopped';
+  }
+
+  @override
+  String clMultiOffSkip(int n, int rest) {
+    return '$n shutting down; $rest skipped';
+  }
+
+  @override
+  String get clGateAny =>
+      'Cannot start right now; check Components for details';
+
+  @override
+  String get clGateGet => 'Required components missing; download first';
+
+  @override
+  String get clGateImage =>
+      'Android 14 system image missing and no longer available for download';
+
+  @override
+  String get clGateEngine =>
+      'Emulator files incomplete; reinstall or update ModAVD';
+
+  @override
+  String get clGateEngineT => 'Emulator files incomplete';
+
+  @override
+  String get clGateEngineX =>
+      'Reinstall or update ModAVD; downloading components alone will not fix this';
+
+  @override
+  String get clSetName => 'Name';
+
+  @override
+  String get clSetPerf => 'Performance';
+
+  @override
+  String get clSetMem => 'Memory';
+
+  @override
+  String get clSetCpu => 'Processor';
+
+  @override
+  String get clSetFps => 'Frame rate';
+
+  @override
+  String get clSetFpsBad => 'Saved frame rate is invalid; choose another';
+
+  @override
+  String get clSetGpu => 'GPU';
+
+  @override
+  String get clSetGpuLoading => 'Loading GPU list';
+
+  @override
+  String get clSetGpuLoadingItem => 'Saved GPU (checking)';
+
+  @override
+  String get clSetGpuMissingItem => 'Saved GPU (unavailable)';
+
+  @override
+  String get clSetGpuMissing =>
+      'Saved GPU is unavailable; next start will use Auto. Switch to Auto or choose another.';
+
+  @override
+  String get clSetGpuNone => 'No physical GPU found; next start will use Auto';
+
+  @override
+  String get clSetGpuReadFailed =>
+      'Failed to read GPU list; next start will use Auto';
+
+  @override
+  String clSetGpuReadFailedDetail(String error) {
+    return '$error. Next start will use Auto.';
+  }
+
+  @override
+  String get clSetDisp => 'Display';
+
+  @override
+  String get clSetRes => 'Resolution';
+
+  @override
+  String get clSetCustom => 'Custom';
+
+  @override
+  String get clSetWidth => 'Width';
+
+  @override
+  String get clSetHeight => 'Height';
+
+  @override
+  String get clSetDimensions => 'Width × Height';
+
+  @override
+  String get clSetBadDimensions =>
+      'Width and height must be even integers from 160 to 4096, width >= height';
+
+  @override
+  String get clSetResTip =>
+      'If using automation tools, set the same resolution in those tools';
+
+  @override
+  String get clSetDpi => 'Display size (DPI)';
+
+  @override
+  String get clSetDir => 'Orientation';
+
+  @override
+  String get clSetLand => 'Landscape';
+
+  @override
+  String get clSetPort => 'Portrait';
+
+  @override
+  String get clSetSnd => 'Sound';
+
+  @override
+  String get clSetSndOn => 'Always on';
+
+  @override
+  String get clSetSndWin => 'When window is open';
+
+  @override
+  String get clSetSndOff => 'Off';
+
+  @override
+  String get clSetSndTip => 'No audio when running headless';
+
+  @override
+  String get clSetRun => 'Runtime';
+
+  @override
+  String get clSetKeep => 'Keep apps running';
+
+  @override
+  String get clSetKeepNote =>
+      'Previous apps stay running instead of closing 1 minute after switching away';
+
+  @override
+  String get clSetSmart => 'Smart memory optimization';
+
+  @override
+  String get clSetSmartNote => 'Reduces memory usage, but games may stutter';
+
+  @override
+  String get clSetShowFps => 'Show frame rate';
+
+  @override
+  String get clSetPicture => 'Window picture';
+
+  @override
+  String get clSetFrames => 'Frame generation (Beta)';
+
+  @override
+  String get clSetFramesNote =>
+      'Frame generation smooths motion; super resolution upscales display. Affects window only, not Android FPS, screenshots, or scripts.';
+
+  @override
+  String get clSetFramesDlss =>
+      'DLSS uses ~1.4 GB extra memory and only generates frames while the window is active';
+
+  @override
+  String clSetFramesMiss(String name) {
+    return 'Download $name component first';
+  }
+
+  @override
+  String clSetFramesCant(String name) {
+    return 'This GPU does not support $name';
+  }
+
+  @override
+  String get clSetTimes => 'Frame multiplier';
+
+  @override
+  String clSetTimesOf(int n) {
+    return '$n×';
+  }
+
+  @override
+  String get clSetLarger => 'Super resolution (Beta)';
+
+  @override
+  String get clSetDiag => 'Diagnostics mode';
+
+  @override
+  String get clSetDiagNote =>
+      'Records detailed logs that may contain account info';
+
+  @override
+  String clSetDiagAsk(int n, String size) {
+    return 'Turning off will clean $n log files ($size) and cannot be undone';
+  }
+
+  @override
+  String get clSetDiagYes => 'Turn off and clean';
+
+  @override
+  String clSetDiagDone(String size) {
+    return 'Diagnostics off; cleaned $size of logs';
+  }
+
+  @override
+  String get clSetDiagOff => 'Diagnostics off';
+
+  @override
+  String get clSetDiagBad => 'Could not read logs to clean; try again later';
+
+  @override
+  String get clSetSys => 'System';
+
+  @override
+  String get clSetGfx => 'Graphics backend';
+
+  @override
+  String get clSetGfxNote =>
+      'Choosing OpenGL loads KernelSU and grants adb shell root access';
+
+  @override
+  String get clSetAuto => 'Auto';
+
+  @override
+  String get clSetForceOff => 'Available after starting';
+
+  @override
+  String get clSetForceAsk =>
+      'Force stop ends the instance immediately and may lose recent seconds of data. Use only if unresponsive.';
+
+  @override
+  String clSetDelAsk(String name) {
+    return '“$name” and all its games, logins, and data will be deleted and cannot be recovered';
+  }
+
+  @override
+  String get clSetDelBoot =>
+      'This instance is starting; stop starting before deleting';
+
+  @override
+  String clSaveChanged(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'changes',
+      one: 'change',
+    );
+    return '$n unsaved $_temp0';
+  }
+
+  @override
+  String get clSaveOk => 'Saved';
+
+  @override
+  String get clSaveNext => 'Saved; applies on next start';
+
+  @override
+  String get clSaveTagNext => 'Applies on next start';
+
+  @override
+  String get clSaveTagWin => 'Applies on next window open';
+
+  @override
+  String get clInstallerOwn => 'Android built-in';
+
+  @override
+  String get clInstallerOn =>
+      'Will install on next start; first boot restarts once extra';
+
+  @override
+  String get clInstallerOff =>
+      'Will uninstall InstallerX and its settings on next start; installed apps stay';
+
+  @override
+  String get clInstallerLater => 'Will install on next start';
+
+  @override
+  String get clInstallerBack => 'Will uninstall InstallerX on next start';
+
+  @override
+  String get clInstallerBoot =>
+      'Failed to start with InstallerX last time; reverted to built-in installer. Select InstallerX again to retry.';
+
+  @override
+  String get clInstallerBad =>
+      'InstallerX install failed; using built-in installer. Select InstallerX again to retry.';
+
+  @override
+  String get clInstallerWhyKsuOff =>
+      'Requires KernelSU; using built-in installer';
+
+  @override
+  String get clInstallerWhyMissing =>
+      'InstallerX component missing; using built-in installer';
+
+  @override
+  String get clInstallerWhyInvalid =>
+      'InstallerX component failed verification; using built-in installer';
+
+  @override
+  String get clInstallerWhyDisabled =>
+      'InstallerX module disabled in KernelSU; select InstallerX again to re-enable';
+
+  @override
+  String get clInstallerWhyBootUnfinished =>
+      'Repeated incomplete starts; using built-in installer this boot and retrying InstallerX next start';
+
+  @override
+  String get clInstallerWhyConflict =>
+      'InstallerX conflicts with another KernelSU module; using built-in installer';
+
+  @override
+  String get clMenuApk => 'Install APK…';
+
+  @override
+  String get clMenuWait => 'Available after start or shutdown completes';
+
+  @override
+  String get clMenuTaken => 'Available after current operation finishes';
+
+  @override
+  String get clMenuMended => 'Available after restoring execution bridge';
+
+  @override
+  String get clMenuKsu => 'Requires KernelSU enabled';
+
+  @override
+  String get clMenuImportOff => 'Start instance before importing';
+
+  @override
+  String get clPartWait => 'Starting; available once ready';
+
+  @override
+  String get clPartSaving => 'Saving data and shutting down';
+
+  @override
+  String get clPartCancel => 'Cancel';
+
+  @override
+  String get clPartClose => 'Close';
+
+  @override
+  String get clPartRoom => 'Insufficient disk space';
+
+  @override
+  String clPartRoomOn(String need, String left, String drive) {
+    return 'Needs $need, only $left left on $drive:. Free space on $drive: and retry.';
+  }
+
+  @override
+  String clPartRoomAny(String need, String left) {
+    return 'Needs $need, only $left left on disk. Free disk space and retry.';
+  }
+
+  @override
+  String get clDraftTitle => 'New instance';
+
+  @override
+  String get clDraftAll => 'All options';
+
+  @override
+  String get clDraftName => 'Enter name';
+
+  @override
+  String get clDraftMake => 'Create';
+
+  @override
+  String clDraftMakeN(int n) {
+    return 'Create $n';
+  }
+
+  @override
+  String clDraftAuto(String name) {
+    return 'Default name: $name';
+  }
+
+  @override
+  String clDraftLimit(int n) {
+    return 'Limit $n GB';
+  }
+
+  @override
+  String get clDraftEnc => 'Encrypted';
+
+  @override
+  String get clStorageName => 'Instance location';
+
+  @override
+  String get clStoragePlaceholder => 'Leave blank for default location';
+
+  @override
+  String get clStorageTip =>
+      'Full path to an existing folder on a local NTFS or ReFS drive outside the ModAVD folder. Each instance uses its own subfolder.';
+
+  @override
+  String get clStorageKeys =>
+      'On Windows, instances stored outside the installation folder cannot use or edit key mappings yet';
+
+  @override
+  String get clStorageMoved => 'Installation location changed';
+
+  @override
+  String get clStorageOriginal =>
+      'Open ModAVD from the original installation folder';
+
+  @override
+  String get clStorageUnfinished => 'Delete incomplete';
+
+  @override
+  String get clStorageResume => 'Continue delete';
+
+  @override
+  String get clStorageRetry =>
+      'Close programs using the instance folder and retry';
+
+  @override
+  String clStorageResumeAsk(String name) {
+    return 'Will delete “$name” folder and free its slot; cannot be recovered';
+  }
+
+  @override
+  String get clStorageForget => 'Remove entry';
+
+  @override
+  String clStorageAsk(String name) {
+    return 'Removes “$name” entry on this PC and frees its slot without touching external files. Cannot auto-restore.';
+  }
+
+  @override
+  String get clStorageForgetting => 'Removing entry';
+
+  @override
+  String clStorageForgotten(String name) {
+    return 'Removed “$name” entry';
+  }
+
+  @override
+  String get clStorageOff => 'Cannot access instance folder';
+
+  @override
+  String get clStorageCheck =>
+      'Check the disk and restore the instance folder to its original location';
+
+  @override
+  String get clStorageTotal =>
+      'Used space includes external instances; free space is for the installation drive only';
+
+  @override
+  String get clCreateCant => 'Cannot create right now';
+
+  @override
+  String get clCreateImage =>
+      'Download the system image (2.2 GB) before creating';
+
+  @override
+  String get clCreateVirt => 'Enable virtualization before creating';
+
+  @override
+  String get clCreateFull => 'Delete unneeded instances before creating';
+
+  @override
+  String get clCreateCount => 'Count';
+
+  @override
+  String get clCreateLess => 'Decrease by 1';
+
+  @override
+  String get clCreatePlus => 'Increase by 1';
+
+  @override
+  String get clCreateSeveral =>
+      'Created sequentially with numbers appended to the name';
+
+  @override
+  String get clCreateMax => 'Limit';
+
+  @override
+  String get clCreateGrow => 'Can only increase after creation';
+
+  @override
+  String get clCreateFixed => 'Cannot be changed after creation';
+
+  @override
+  String get clCreateEnc => 'Data encryption';
+
+  @override
+  String get clCreateEncNote =>
+      'Encrypt instance data; cannot be changed after creation';
+
+  @override
+  String get clCreateTip =>
+      'Performance and display settings can be changed later. Closing the manager window does not interrupt creation.';
+
+  @override
+  String get clBatchEmpty => 'Select instances on the left first';
+
+  @override
+  String get clBatchCant =>
+      'Selected instances cannot be edited right now; check each status';
+
+  @override
+  String get clBatchMixed => 'Multiple values';
+
+  @override
+  String get clBatchLost => 'Choose again';
+
+  @override
+  String clBatchLostWhy(String names) {
+    return 'Some selected instances do not support the chosen values; choose again: $names';
+  }
+
+  @override
+  String clBatchUndo(String name) {
+    return 'Undo changes to “$name”';
+  }
+
+  @override
+  String get clBatchNotOld => 'Not available for Android 14 instances';
+
+  @override
+  String clBatchSum(int n, String said) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'instances',
+      one: 'instance',
+    );
+    return '$n $_temp0: $said';
+  }
+
+  @override
+  String clBatchMem(String n) {
+    return 'Memory $n GB';
+  }
+
+  @override
+  String clBatchCpu(int n) {
+    return 'Processor $n cores';
+  }
+
+  @override
+  String clBatchFps(int n) {
+    return 'Frame rate $n FPS';
+  }
+
+  @override
+  String clBatchRes(int n) {
+    return 'Resolution ${n}p';
+  }
+
+  @override
+  String clBatchDpi(int n) {
+    return 'Display size $n';
+  }
+
+  @override
+  String clBatchLater(int n) {
+    return '$n running; applies on next start';
+  }
+
+  @override
+  String clBatchDone(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'instances',
+      one: 'instance',
+    );
+    return 'Updated $n $_temp0';
+  }
+
+  @override
+  String clBatchDoneOn(int n, int on) {
+    return 'Updated $n, $on apply after restart';
+  }
+
+  @override
+  String clBatchFailedOne(String name) {
+    return 'Could not save settings for “$name”';
+  }
+
+  @override
+  String clBatchFailedMany(int n) {
+    return 'Could not save settings for $n instances';
+  }
+
+  @override
+  String clBatchSized(int n, String size) {
+    return '$n cards resized to “$size”';
+  }
+
+  @override
+  String get clBatchAgain => 'Restart now';
+
+  @override
+  String clBatchAsk(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'instances',
+      one: 'instance',
+    );
+    return 'Restart $n $_temp0';
+  }
+
+  @override
+  String get clBatchAskSave => 'Save game progress first';
+
+  @override
+  String get clBatchAskTime => 'Takes a few minutes';
+
+  @override
+  String get clBatchYes => 'Restart';
+
+  @override
+  String clBatchRestartUnknown(String name) {
+    return 'Could not confirm shutdown for “$name”';
+  }
+
+  @override
+  String get clBatchRestartByHand =>
+      'Did not auto-start. Check status and start manually once stopped.';
+
+  @override
+  String get clRootOn => 'Apps can request root access';
+
+  @override
+  String get clRootOnNote =>
+      'Choose authorized apps in the KernelSU app inside the instance';
+
+  @override
+  String get clRootOff => 'Apps cannot obtain root access';
+
+  @override
+  String get clRootSw => 'Allow apps to request root access';
+
+  @override
+  String get clRootWarn =>
+      'Apps with root access can read and modify all data in this instance';
+
+  @override
+  String get clRootAskOn =>
+      'Will revoke all granted root permissions and restart this instance (takes a few minutes). Save game progress first.';
+
+  @override
+  String get clRootAskOff => 'Will revoke all granted root permissions';
+
+  @override
+  String get clRootYesOn => 'Revoke and restart';
+
+  @override
+  String get clRootYesOff => 'Revoke';
+
+  @override
+  String get clRootApp => 'KernelSU app';
+
+  @override
+  String get clRootAppNote =>
+      'Used to manage root permissions inside the instance';
+
+  @override
+  String get clRootAppBad => 'Unable to verify';
+
+  @override
+  String get clRootUnread =>
+      'Could not read config file; current permissions unchanged';
+
+  @override
+  String get clRootWrong => 'Invalid config; current permissions unchanged';
+
+  @override
+  String get clRootWrongLeft =>
+      'Invalid config; cannot auto-revoke permissions';
+
+  @override
+  String get clRootFix => 'Check next_app_root under [guest] in modavd.toml';
+
+  @override
+  String get clRootLeft => 'Root permissions not yet revoked';
+
+  @override
+  String get clRootLeftNote => 'Will be revoked on next start';
+
+  @override
+  String get clRootAgain => 'Revoke root access';
+
+  @override
+  String get clRootBlocked =>
+      'Requires KernelSU. Set next_kernelsu to on or auto in modavd.toml and restart.';
+
+  @override
+  String get clKsuWarn =>
+      'Some games detect root and may fail to run or ban accounts. Enabling slightly reduces performance.';
+
+  @override
+  String get clKsuYes => 'Enable';
+
+  @override
+  String get clKsuNote => 'Requires 2 restarts, takes a few minutes';
+
+  @override
+  String get clKsuAsk =>
+      'Requires shutting down and 2 restarts, takes a few minutes. Save game progress first.';
+
+  @override
+  String get clKsuAskYes => 'Shut down and enable';
+
+  @override
+  String get clKsuAfter =>
+      'When done, this instance will return to its previous state';
+
+  @override
+  String get clKsuFail => 'Enable failed';
+
+  @override
+  String get clKsuFailNote => 'Reverted to previous state; data unaffected';
+
+  @override
+  String get clKsuNeed => 'KernelSU component not downloaded';
+
+  @override
+  String get clKsuLeft =>
+      'KernelSU app and authorization records remain in this instance';
+
+  @override
+  String get clKsuMods => 'Modules';
+
+  @override
+  String get clKsuModNone => 'No modules';
+
+  @override
+  String get clKsuModLater => 'Start instance to view installed modules';
+
+  @override
+  String get clKsuModRead => 'Loading modules';
+
+  @override
+  String get clKsuModBad => 'Could not load installed modules';
+
+  @override
+  String get clKsuModAdd => 'Install modules…';
+
+  @override
+  String get clKsuModTip =>
+      'Supports multiple .zip files; requires 1 restart. Modules have root access; only install trusted ones.';
+
+  @override
+  String clKsuModAddOn(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'modules',
+      one: 'module',
+    );
+    return 'Will install $n $_temp0 and restart once (takes a few minutes). Save game progress first.';
+  }
+
+  @override
+  String clKsuModAddOff(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'modules',
+      one: 'module',
+    );
+    return 'Will install $n $_temp0 in headless mode and shut down automatically (takes a few minutes).';
+  }
+
+  @override
+  String get clKsuModAddYes => 'Install and restart';
+
+  @override
+  String clKsuModDel(String name) {
+    return 'Uninstall $name';
+  }
+
+  @override
+  String get clKsuModAsk =>
+      'Requires 1 restart after uninstall (takes a few minutes). Save game progress first.';
+
+  @override
+  String get clKsuModYes => 'Uninstall and restart';
+
+  @override
+  String get clKsuStop => 'Disable KernelSU';
+
+  @override
+  String get clKsuOffOn =>
+      'Requires 1 restart (takes a few minutes); apps and data are kept. Save game progress first.';
+
+  @override
+  String get clKsuOffOff => 'Apps and data are kept after disabling';
+
+  @override
+  String get clKsuOffClean =>
+      'Will run headless and shut down automatically (takes a few minutes). Apps and data are kept.';
+
+  @override
+  String get clKsuOffYes => 'Disable';
+
+  @override
+  String get clKsuClean =>
+      'Also delete KernelSU app and authorization records (cannot be undone); modules stay';
+
+  @override
+  String get clKsuWipe => 'Delete retained data';
+
+  @override
+  String get clKsuWipeOn =>
+      'Will delete KernelSU app and records (cannot be undone). Requires 1 restart (takes a few minutes). Save game progress first.';
+
+  @override
+  String get clKsuWipeOff =>
+      'Will delete KernelSU app and records in headless mode and shut down (takes a few minutes).';
+
+  @override
+  String get clPlayNeed => 'Play Store component not downloaded';
+
+  @override
+  String get clPlayGet => 'Go to Components to download';
+
+  @override
+  String get clPlayNeedOwn => 'Play Store component not imported';
+
+  @override
+  String get clPlayOwn => 'Go to Components to import';
+
+  @override
+  String get clPlayInstall => 'Install';
+
+  @override
+  String get clPlayAgain => 'Reinstall';
+
+  @override
+  String get clPlayRemove => 'Uninstall';
+
+  @override
+  String get clPlayPartNote => 'Reinstall or uninstall';
+
+  @override
+  String get clPlayAskOn =>
+      'Requires 1 restart (takes a few minutes); instance unavailable meanwhile. Save game progress first.';
+
+  @override
+  String get clPlayAskOff =>
+      'Will run headless and shut down automatically (takes a few minutes)';
+
+  @override
+  String get clPlayGoneOn =>
+      'Will uninstall Play Store, Play Services and updates; dependent apps may stop working. Requires 1 restart. Save game progress first.';
+
+  @override
+  String get clPlayGoneOff =>
+      'Will uninstall Play Store, Play Services and updates in headless mode and shut down (takes a few minutes).';
+
+  @override
+  String get clGsfTitle => '“Device is not certified” on sign-in';
+
+  @override
+  String get clGsfNeed => 'Start instance to get device ID';
+
+  @override
+  String get clGsfWay1 => 'Copy this instance\'s device ID (GSF ID)';
+
+  @override
+  String get clGsfWay2 =>
+      'Open Google registration page and submit this ID with your account';
+
+  @override
+  String get clGsfWay3 =>
+      'Wait a few minutes, restart this instance, then sign in';
+
+  @override
+  String get clGsfTip =>
+      'Each instance has a unique ID and must be registered separately';
+
+  @override
+  String get clGsfCopied => 'Copied';
+
+  @override
+  String get clGsfDec => 'Decimal';
+
+  @override
+  String get clGsfHex => 'Hexadecimal';
+
+  @override
+  String get clGsfHexCopy => 'Copy hex ID';
+
+  @override
+  String get clGsfNone =>
+      'Device ID not obtained yet. Keep network connected and retry in 1–2 minutes.';
+
+  @override
+  String get clGsfByHand =>
+      'Could not write to clipboard; copy the ID below manually';
+
+  @override
+  String get clGsfOpened => 'Registration page opened in browser';
+
+  @override
+  String clGlesNow(String v) {
+    return 'Current version $v';
+  }
+
+  @override
+  String get clGlesTip31 =>
+      'Only switch to 3.2 if Play Store says a game is incompatible. Rendering still uses 3.1: Vulkan games work, while strict 3.2 games may not launch.';
+
+  @override
+  String get clGlesTip32 =>
+      'If Play Store still shows incompatible, clear storage under Settings > Apps > Google Play Store > Storage & cache inside the instance (won\'t sign out).';
+
+  @override
+  String get clGlesAskOn =>
+      'Requires 1 restart (takes a few minutes). Save game progress first.';
+
+  @override
+  String get clGlesAskOff =>
+      'Will apply headless and shut down automatically (takes a few minutes)';
+
+  @override
+  String get clGlesTo32 => 'Change to 3.2';
+
+  @override
+  String get clGlesTo31 => 'Restore to 3.1';
+
+  @override
+  String get clBridgeOffNote => 'Using built-in system version';
+
+  @override
+  String get clBridgeOffTip =>
+      'To reinstall, run modavd bridge from command line';
+
+  @override
+  String get clBridgeFirst =>
+      'Execution bridge required; run modavd bridge from command line';
+
+  @override
+  String get clBridgeBad => 'Update failed; this instance cannot start';
+
+  @override
+  String get clBridgeBadNote =>
+      'Restore previous version to start; apps and data are unaffected';
+
+  @override
+  String get clBridgeBadNext =>
+      'Disable and switch to built-in version to start; apps and data are unaffected';
+
+  @override
+  String get clBridgeBadRetry =>
+      'Restart to retry update, or restore previous version. Apps and data are unaffected.';
+
+  @override
+  String get clBridgeTip =>
+      'Execution bridge runs mobile apps on PC. If games fail to launch or crash often, disable to use built-in version.';
+
+  @override
+  String get clBridgeNeed => 'Shut down before disabling';
+
+  @override
+  String get clBridgeNeedMend => 'Shut down before restoring';
+
+  @override
+  String get clBridgeAsk => 'Once disabled, reinstalling requires command line';
+
+  @override
+  String get clKeymapNone => 'Disabled';
+
+  @override
+  String get clKeymapOff => 'Disabled';
+
+  @override
+  String clKeymapUsing(String name) {
+    return 'Using “$name”';
+  }
+
+  @override
+  String clKeymapKeys(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'keys',
+      one: 'key',
+    );
+    return '$n $_temp0';
+  }
+
+  @override
+  String get clKeymapBoot => 'Applies after start';
+
+  @override
+  String get clKeymapWinLater => 'Applies when window opens';
+
+  @override
+  String get clKeymapNeed => 'Start instance to edit keys in emulator window';
+
+  @override
+  String get clKeymapBareOld =>
+      'Running headless. Shut down and click Start to show window.';
+
+  @override
+  String get clKeymapEdit => 'Edit keys in window';
+
+  @override
+  String get clKeymapEditing =>
+      'Switched to emulator window; drag keys on screen';
+
+  @override
+  String clKeymapMapOf(int n) {
+    return 'Positions of $n keys on screen';
+  }
+
+  @override
+  String clKeymapStill(String name) {
+    return 'Window still uses “$name”; reopen window to switch';
+  }
+
+  @override
+  String get clKeymapLater =>
+      'Window still uses previous profile; reopen window to update';
+
+  @override
+  String get clKeymapUnsure =>
+      'Check Key Mapping inside the emulator window to verify';
+
+  @override
+  String get clKeymapOldWin =>
+      'Current window does not support this profile. Update ModAVD and reopen window.';
+
+  @override
+  String get clKeymapRunLoading => 'Window is loading profile';
+
+  @override
+  String get clKeymapRunDisabled => 'Window has not enabled this profile yet';
+
+  @override
+  String get clKeymapRunPaused => 'Mapping paused; resume in emulator window';
+
+  @override
+  String get clKeymapRunGuestStopped => 'Emulator paused or disconnected';
+
+  @override
+  String get clKeymapRunEditing => 'Editing keys in emulator window';
+
+  @override
+  String get clKeymapRunText => 'Typing text; mapping resumes when done';
+
+  @override
+  String get clKeymapRunIncompatible =>
+      'Profile viewport differs from instance; click Adapt to Screen in window editor';
+
+  @override
+  String get clKeymapRunUnavailable =>
+      'Window could not read profile; reopen window';
+
+  @override
+  String get clKeymapWhich => 'Active profile';
+
+  @override
+  String get clKeymapName => 'Profile name';
+
+  @override
+  String get clKeymapReplace => 'Replace from file…';
+
+  @override
+  String get clKeymapUnreplace => 'Undo replace';
+
+  @override
+  String get clKeymapPoints => 'View points';
+
+  @override
+  String get clKeymapFrame => 'Reference viewport';
+
+  @override
+  String get clKeymapWidth => 'Reference width';
+
+  @override
+  String get clKeymapHeight => 'Reference height';
+
+  @override
+  String get clKeymapTurn => 'Reference rotation';
+
+  @override
+  String get clKeymapFrameBad =>
+      'Width and height must be integers from 1 to 16384';
+
+  @override
+  String get clKeymapExp => 'Export';
+
+  @override
+  String get clKeymapAdd => 'New profile';
+
+  @override
+  String get clKeymapBlank => 'Blank profile';
+
+  @override
+  String get clKeymapFile => 'Import from file…';
+
+  @override
+  String get clKeymapCopyFrom => 'Copy from instance';
+
+  @override
+  String get clKeymapSource => 'Source instance';
+
+  @override
+  String get clKeymapScheme => 'Profile';
+
+  @override
+  String get clKeymapNoScheme => 'No profiles on source instance';
+
+  @override
+  String get clKeymapDup => 'A profile with this name already exists';
+
+  @override
+  String get clKeymapEmpty => 'Name cannot be empty';
+
+  @override
+  String get clKeymapFull => 'Profile limit reached (128)';
+
+  @override
+  String get clKeymapOff1 => 'Key mapping disabled';
+
+  @override
+  String clKeymapSwitched(String name) {
+    return 'Switched to “$name”';
+  }
+
+  @override
+  String clKeymapAdded(String name) {
+    return 'Created profile “$name”';
+  }
+
+  @override
+  String get clKeymapHas => 'This profile already exists';
+
+  @override
+  String clKeymapReplaced(String name) {
+    return 'Replaced “$name” from file';
+  }
+
+  @override
+  String clKeymapReplacedUse(String name) {
+    return 'Replaced “$name” and disabled key mapping';
+  }
+
+  @override
+  String clKeymapReplaceBack(String name) {
+    return 'Restored previous “$name”';
+  }
+
+  @override
+  String clKeymapDeletedUse(String name) {
+    return 'Deleted “$name” and disabled key mapping';
+  }
+
+  @override
+  String clKeymapExported(String name) {
+    return 'Exported “$name”';
+  }
+
+  @override
+  String get clKeymapNewName => 'New profile';
+
+  @override
+  String get clKeymapBack =>
+      'Escape action in this profile performs Back on Android 17';
+
+  @override
+  String get clKeymapCursorSwipe => 'Swipe to cursor';
+
+  @override
+  String get clKeymapCursorHint =>
+      'Swipes from the start point to the cursor position on key press';
+
+  @override
+  String get clKeymapFit =>
+      'Profile viewport differs from this instance; check key positions in window';
+
+  @override
+  String clKeymapOmitted(int n) {
+    return 'Skipped $n keys when importing from another emulator';
+  }
+
+  @override
+  String get clKeymapLocked => 'Open emulator window to enable or change';
+
+  @override
+  String get clKeymapLockedOld =>
+      'Current emulator version does not support this profile';
+
+  @override
+  String get clKeymapClearWhy =>
+      'Older window may not read the last profile. Clear selection and reopen window; profiles are kept.';
+
+  @override
+  String get clKeymapClear => 'Clear selection';
+
+  @override
+  String clKeymapDelAsk(String name) {
+    return '“$name” will be deleted and cannot be recovered';
+  }
+
+  @override
+  String clKeymapDelAskUse(String name) {
+    return '“$name” will be deleted and key mapping disabled; cannot be recovered';
+  }
+
+  @override
+  String get clKeymapCheckNew => 'File contents';
+
+  @override
+  String clKeymapCheckOver(String name) {
+    return 'Profile to replace “$name”';
+  }
+
+  @override
+  String get clKeymapCheckUse =>
+      'Replacing will disable key mapping; reselect to enable';
+
+  @override
+  String clKeymapSize(int n, int w, int h) {
+    return '$n keys, $w × $h';
+  }
+
+  @override
+  String get clKeymapUpgrade =>
+      'Using macros requires upgrading the profile file; existing profiles are backed up. Older ModAVD cannot read upgraded files.';
+
+  @override
+  String get clKeymapUpgradeYes => 'Back up and upgrade';
+
+  @override
+  String get clKeymapOpenMacro =>
+      'Contains macros; open emulator window to import';
+
+  @override
+  String get clKeymapOpenBack =>
+      'Contains Back action; open emulator window to import';
+
+  @override
+  String get clKeymapOpenCursor =>
+      'Contains Swipe to cursor; open emulator window to import';
+
+  @override
+  String get clKeymapNoMacro => 'Android 14 instances do not support macros';
+
+  @override
+  String get clKeymapTake => 'Import';
+
+  @override
+  String get clKeymapOver => 'Replace';
+
+  @override
+  String get clKeymapBig => 'Profile file cannot exceed 8 MB';
+
+  @override
+  String get clKeymapOneOnly =>
+      'Replacement file must contain exactly 1 profile';
+
+  @override
+  String clKeymapImported(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'profiles',
+      one: 'profile',
+    );
+    return 'Imported $n $_temp0';
+  }
+
+  @override
+  String clKeymapMacrosCount(int n) {
+    return '$n';
+  }
+
+  @override
+  String get clKeymapV1 => 'Restore pre-upgrade profiles';
+
+  @override
+  String get clKeymapV1Ask =>
+      'Restores profiles from before first macro use. Current profiles and macros are backed up.';
+
+  @override
+  String get clKeymapV1Yes => 'Back up and restore';
+
+  @override
+  String get clKeymapV1Off =>
+      'Cannot verify window support. Disable key mapping and restore, or open emulator window and retry.';
+
+  @override
+  String get clKeymapV1OffYes => 'Disable and restore';
+
+  @override
+  String get clKeymapV1Done => 'Restored pre-upgrade profiles';
+
+  @override
+  String get clKeymapV1DoneOff =>
+      'Restored pre-upgrade profiles; key mapping disabled';
+
+  @override
+  String get clKeymapMoved => 'Profiles changed elsewhere and reloaded. Retry.';
+
+  @override
+  String get clKeymapUnmoved => 'Profiles changed elsewhere; cannot undo';
+
+  @override
+  String get clKeymapBad => 'Could not read key mapping profiles';
+
+  @override
+  String get clVendorLd => 'LDPlayer';
+
+  @override
+  String clVendorSource(String brand, String name) {
+    return '$brand · $name';
+  }
+
+  @override
+  String clVendorNr(int n) {
+    return 'Instance $n';
+  }
+
+  @override
+  String get clVendorFrom => 'Import source';
+
+  @override
+  String get clVendorAgain => 'Refresh';
+
+  @override
+  String get clVendorReading => 'Loading import sources';
+
+  @override
+  String get clVendorFile => 'Choose profile file…';
+
+  @override
+  String get clVendorFileTip => 'Preview appears below after choosing a file';
+
+  @override
+  String get clVendorNoSrc =>
+      'No MuMu or LDPlayer detected; choose a profile file directly';
+
+  @override
+  String get clVendorWhich => 'Profile to import';
+
+  @override
+  String get clVendorDef => 'Default';
+
+  @override
+  String get clVendorNoScheme => 'No profiles found in this source';
+
+  @override
+  String get clVendorLooking => 'Reading profile';
+
+  @override
+  String get clVendorMumu =>
+      'MuMu profile import is not supported yet; preview only';
+
+  @override
+  String clVendorOk(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'keys',
+      one: 'key',
+    );
+    return '$n $_temp0 ready to import';
+  }
+
+  @override
+  String get clVendorNone => 'No importable keys in this profile';
+
+  @override
+  String clVendorSkip(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'keys',
+      one: 'key',
+    );
+    return '$n unsupported $_temp0 will be skipped';
+  }
+
+  @override
+  String get clVendorQwerty => 'Use US QWERTY layout';
+
+  @override
+  String get clVendorQwertyNote =>
+      'Enable when both source and this PC use US QWERTY to import letter and digit keys';
+
+  @override
+  String clVendorBadT(int n) {
+    return 'Unsupported keys ($n)';
+  }
+
+  @override
+  String get clVendorWhyNone => 'Not supported yet';
+
+  @override
+  String get clVendorDetail => 'Conversion details';
+
+  @override
+  String get clVendorDetailNote =>
+      'Review items, rewrite actions, or inspect LDPlayer macro text';
+
+  @override
+  String get clVendorDetailOnly => 'Inspect conversion results';
+
+  @override
+  String get clVendorFoot =>
+      'Added as a new profile; active profile stays unchanged';
+
+  @override
+  String clVendorYes(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'keys',
+      one: 'key',
+    );
+    return 'Import $n $_temp0';
+  }
+
+  @override
+  String clVendorDone(String name) {
+    return 'Imported as “$name”';
+  }
+
+  @override
+  String get clVendorChanged =>
+      'Profile file or emulator window changed and reloaded. Confirm and import again.';
+
+  @override
+  String get clMacroNone => 'No macros';
+
+  @override
+  String clMacroInfo(int n, String s) {
+    return '$n steps, ${s}s';
+  }
+
+  @override
+  String clMacroMs(int n) {
+    return '$n ms';
+  }
+
+  @override
+  String get clMacroBind => 'Bind key';
+
+  @override
+  String get clMacroRec => 'Press a key';
+
+  @override
+  String clMacroKeyOf(String name, String key) {
+    return 'Trigger for “$name”: $key';
+  }
+
+  @override
+  String get clMacroTap => 'Tap';
+
+  @override
+  String get clMacroWait => 'Wait';
+
+  @override
+  String get clMacroHold => 'Hold';
+
+  @override
+  String get clMacroSwipe => 'Swipe';
+
+  @override
+  String get clMacroTouchDown => 'Touch down';
+
+  @override
+  String get clMacroTouchMove => 'Touch move';
+
+  @override
+  String get clMacroTouchUp => 'Touch up';
+
+  @override
+  String get clMacroReleaseAll => 'Release all';
+
+  @override
+  String clMacroFinger(int n) {
+    return 'Slot $n';
+  }
+
+  @override
+  String get clMacroOnPress => 'On key press';
+
+  @override
+  String get clMacroOnRelease => 'On key release';
+
+  @override
+  String get clMacroDrop => 'Remove step';
+
+  @override
+  String clMacroDropped(int n) {
+    return 'Removed step $n';
+  }
+
+  @override
+  String get clMacroAddStep => 'Add step';
+
+  @override
+  String get clMacroEditor => 'Macro editor';
+
+  @override
+  String get clMacroEditorNote =>
+      'Edit step positions, preview, scrub timeline, or recover from backup';
+
+  @override
+  String get clMacroEditIn => 'Edit steps';
+
+  @override
+  String get clMacroUnbind => 'Clear key';
+
+  @override
+  String clMacroUnbound(String name) {
+    return 'Cleared trigger key for “$name”';
+  }
+
+  @override
+  String clMacroBound(String name, String key) {
+    return 'Set trigger key for “$name” to $key';
+  }
+
+  @override
+  String get clMacroAdd => 'New macro';
+
+  @override
+  String get clMacroBlank => 'Blank macro';
+
+  @override
+  String clMacroNewName(int n) {
+    return 'Macro $n';
+  }
+
+  @override
+  String clMacroMade(String name) {
+    return 'Created macro “$name”';
+  }
+
+  @override
+  String get clMacroAdded => 'Macro imported; assign a trigger key';
+
+  @override
+  String get clMacroFull => 'Macro limit reached (128)';
+
+  @override
+  String clMacroUsed(String key) {
+    return '$key is already used by another macro';
+  }
+
+  @override
+  String clMacroUsedKey(String key) {
+    return '$key is already used in this profile';
+  }
+
+  @override
+  String get clMacroReserved => 'This shortcut is reserved by Windows';
+
+  @override
+  String get clMacroBadKey =>
+      'Cannot use this key; choose letter, digit, arrow, or space';
+
+  @override
+  String get clMacroNoScheme =>
+      'Select an active profile in Key Mapping before assigning a trigger';
+
+  @override
+  String clMacroOtherView(String name) {
+    return 'Macro viewport differs from profile “$name”';
+  }
+
+  @override
+  String get clMacroFullKeys => 'This profile already has 256 keys';
+
+  @override
+  String clMacroAlso(String names) {
+    return 'Changes affect other profiles using this macro: $names';
+  }
+
+  @override
+  String get clMacroNeedWin => 'Open emulator window to modify macros';
+
+  @override
+  String get clMacroOldWin =>
+      'Current window does not support editing macros. Update ModAVD and reopen window.';
+
+  @override
+  String get clMacroTip => 'Press one key to run a sequence of touch steps';
+
+  @override
+  String clMacroTipOf(String name) {
+    return 'Press one key to run a sequence of steps. Trigger is saved in “$name” and must be reassigned if you switch profiles.';
+  }
+
+  @override
+  String clAppIng(String name) {
+    return 'Installing “$name”';
+  }
+
+  @override
+  String get clAppOwn => 'Installed apps';
+
+  @override
+  String clAppCount(int n) {
+    return '$n';
+  }
+
+  @override
+  String get clAppPin => 'Show on card';
+
+  @override
+  String get clAppUnpin => 'Remove from card';
+
+  @override
+  String get clAppNone =>
+      'No installed apps. Install an APK or import games from MuMu or LDPlayer.';
+
+  @override
+  String get clAppNoneHere => 'No installed apps';
+
+  @override
+  String get clAppLater => 'Start instance to view installed apps';
+
+  @override
+  String get clAppReading => 'Loading app list';
+
+  @override
+  String get clAppBad => 'Could not load app list';
+
+  @override
+  String get clAppSys => 'System apps';
+
+  @override
+  String get clAppByPkg => 'Open by package name';
+
+  @override
+  String get clAppPkg => 'Package name';
+
+  @override
+  String get clAppPkgBad =>
+      'Invalid package format; expected like com.example.game';
+
+  @override
+  String get clAppBootTip =>
+      'Clicking Open on a stopped instance will start it first';
+
+  @override
+  String get clImpChooseFolder => 'Choose folder';
+
+  @override
+  String get clImpManual => 'Find emulator manually';
+
+  @override
+  String get clImpFolderNote =>
+      'Supports MuMu and LDPlayer only. Choose a trusted installation folder; the manager runs its controller. Raw game folders or backups are not supported.';
+
+  @override
+  String get clImpAdb => 'Connect via ADB';
+
+  @override
+  String get clImpPort => 'Device debug port';
+
+  @override
+  String get clImpConnect => 'Connect device';
+
+  @override
+  String get clImpConnecting => 'Connecting';
+
+  @override
+  String get clImpPortHelp =>
+      'Start source device with ADB debugging enabled, then enter its local port. Primary Android user apps only.';
+
+  @override
+  String get clImpAdbData =>
+      'Game data is copied as-is. Incompatible formats may require re-downloading resources or lose saves. Back up first.';
+
+  @override
+  String get clImpPortRange => 'Enter a port from 1 to 65535 (excluding 5037)';
+
+  @override
+  String get clImpConnectFailed => 'Could not connect to source device';
+
+  @override
+  String get clImpCheckFailed =>
+      'Could not read game data; check source device permissions';
+
+  @override
+  String get clImpFrom => 'Import source';
+
+  @override
+  String get clImpRefresh => 'Refresh';
+
+  @override
+  String get clImpOn => 'Running';
+
+  @override
+  String get clImpOff => 'Stopped; will auto-start when selected';
+
+  @override
+  String get clImpNo =>
+      'Cannot read; enable ADB debugging in source emulator settings and click Refresh';
+
+  @override
+  String get clImpOwn => 'ModAVD instance';
+
+  @override
+  String get clImpLd => 'LDPlayer';
+
+  @override
+  String get clImpReading => 'Loading import sources';
+
+  @override
+  String get clImpNoFrom =>
+      'No sources detected automatically. Connect a running device via ADB.';
+
+  @override
+  String get clImpBadFrom => 'Could not load import sources';
+
+  @override
+  String get clImpGames => 'Games';
+
+  @override
+  String get clImpNoGame => 'No importable games found in this source';
+
+  @override
+  String clImpSizeOf(String size) {
+    return 'APK and data $size';
+  }
+
+  @override
+  String get clImpDirs => 'Data to import';
+
+  @override
+  String get clImpFiles => 'Game resources (files)';
+
+  @override
+  String get clImpCache => 'Cache (cache)';
+
+  @override
+  String get clImpNoDir => 'Skip data';
+
+  @override
+  String get clImpReadingDir => 'Loading folder';
+
+  @override
+  String get clImpBadDir => 'Could not read folder';
+
+  @override
+  String get clImpEmptyDir => 'No files';
+
+  @override
+  String clImpUnfold(String name) {
+    return 'Expand “$name”';
+  }
+
+  @override
+  String get clImpOver => 'Overwrite installed games';
+
+  @override
+  String get clImpOverNote =>
+      'Same-named files for this game in the instance will be replaced and cannot be undone';
+
+  @override
+  String get clImpTip =>
+      'Exit the game in both source and target first. Sign-in sessions are not imported.';
+
+  @override
+  String get clImpCounting => 'Calculating size';
+
+  @override
+  String clImpFootSec(String size, int n) {
+    return '$size, about ${n}s';
+  }
+
+  @override
+  String clImpFootMin(String size, int n) {
+    return '$size, about ${n}m';
+  }
+
+  @override
+  String get clImpGo => 'Import';
+
+  @override
+  String clImpIng(String name) {
+    return 'Importing from “$name”';
+  }
+
+  @override
+  String get clImpBg =>
+      'You can continue using other features; progress shows at top';
+
+  @override
+  String get clImpOk => 'Game imported';
+
+  @override
+  String get clImpOkNote =>
+      'Sign-in session not imported; sign in again after opening';
+
+  @override
+  String get clImpSkipped => 'Some files could not be read and were skipped';
+
+  @override
+  String get clImpBad => 'Import failed';
+
+  @override
+  String get clImpDiffers =>
+      'A different version or files already exist. Enable Overwrite installed games and retry.';
+
+  @override
+  String get clImpOpen => 'Open game';
+
+  @override
+  String get clImpAgain => 'Import more games';
+
+  @override
+  String get clImpFull => 'Insufficient disk space';
+
+  @override
+  String clProxyOn(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'apps',
+      one: 'app',
+    );
+    return '$n $_temp0 using proxy';
+  }
+
+  @override
+  String clProxyLater(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'apps',
+      one: 'app',
+    );
+    return 'Selected $n $_temp0; applies after start';
+  }
+
+  @override
+  String clProxyPicked(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'apps',
+      one: 'app',
+    );
+    return 'Selected $n $_temp0';
+  }
+
+  @override
+  String get clProxyOff => 'Off; all apps connect directly';
+
+  @override
+  String get clProxyNoApp => 'No apps selected';
+
+  @override
+  String get clProxyNoAppNote => 'Select apps below to route through proxy';
+
+  @override
+  String get clProxyBad => 'Proxy unreachable';
+
+  @override
+  String clProxyBadNote(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'apps',
+      one: 'app',
+    );
+    return '$n $_temp0 cannot connect; check proxy';
+  }
+
+  @override
+  String get clProxyOdd => 'App proxy not working properly';
+
+  @override
+  String get clProxySw => 'Enable proxy';
+
+  @override
+  String get clProxyAddr => 'Proxy address';
+
+  @override
+  String get clProxySys => 'Use system proxy';
+
+  @override
+  String get clProxyNoSys => 'System proxy unavailable; enter address manually';
+
+  @override
+  String get clProxyTest => 'Test connection';
+
+  @override
+  String get clProxyTesting => 'Testing';
+
+  @override
+  String get clProxyAddrTip =>
+      'SOCKS5 or mixed port recommended. 127.0.0.1 refers to this PC.';
+
+  @override
+  String get clProxyGood => 'Proxy works with UDP support';
+
+  @override
+  String get clProxyNoUdp =>
+      'Proxy works without UDP; some games may not connect';
+
+  @override
+  String get clProxyAddrBad =>
+      'Invalid proxy format; expected like socks5://127.0.0.1:7890';
+
+  @override
+  String get clProxyTestBad =>
+      'Could not connect; check address and ensure proxy is running';
+
+  @override
+  String get clProxyAuth => 'Authenticated proxies are not supported';
+
+  @override
+  String clProxyWhich(int n) {
+    return 'Proxied apps ($n selected)';
+  }
+
+  @override
+  String get clProxyNotIn => 'Not installed; applies once installed';
+
+  @override
+  String get clProxyGms =>
+      'Games using Google sign-in also need “Google Play Services” selected';
+
+  @override
+  String get clProxyGmsYes => 'Select';
+
+  @override
+  String get clProxyPkg => 'Enter package name';
+
+  @override
+  String get clProxyMax => 'Maximum 64 apps';
+
+  @override
+  String get clProxyNoList =>
+      'Could not load apps; enter package name manually';
+
+  @override
+  String get clProxyTip =>
+      'When proxy disconnects, selected apps cannot connect and will not fall back to direct';
+
+  @override
+  String get clProxyReading => 'Loading proxy settings';
+
+  @override
+  String clProxyChangedNext(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'changes',
+      one: 'change',
+    );
+    return '$n unsaved $_temp0; applies on next start';
+  }
+
+  @override
+  String clProxyChangedNow(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'changes',
+      one: 'change',
+    );
+    return '$n unsaved $_temp0; applies immediately';
+  }
+
+  @override
+  String get clProxyOkNow => 'Saved and applied';
+
+  @override
+  String get clProxyOkBoot => 'Saved; applies after start';
+
+  @override
+  String get clProxyOkBad => 'Saved, but failed to apply';
+
+  @override
+  String clProxySummary(int apps, String server) {
+    return '$apps apps → $server, applies on next start';
+  }
+
+  @override
+  String get clProxyBusy => 'Instance starting or shutting down';
+
+  @override
+  String get clProxyReadingState => 'Reading status';
+
+  @override
+  String get clBossPress => 'Click here, then press shortcut';
+
+  @override
+  String get clBossNow => 'Press shortcut now';
+
+  @override
+  String get clBossNote =>
+      'Press once to hide window, again to show. Multiple instances can share a shortcut.';
+
+  @override
+  String get clBossBad => 'Shortcut must include Ctrl, Alt, or Shift';
+
+  @override
+  String get clBossWin => 'Win key is reserved by system; choose another';
+
+  @override
+  String get clBossKey =>
+      'Key unsupported; use digits, letters, F1–F24, or numpad digits';
+
+  @override
+  String get clBossUsed => 'Shortcut already taken by another program';
+
+  @override
+  String clBossSameOne(String name) {
+    return 'Shared with “$name”; windows will hide or show together';
+  }
+
+  @override
+  String clBossSameMany(String name, int n) {
+    return 'Shared with “$name” and $n instances; windows will hide or show together';
+  }
+
+  @override
+  String get clBossBare => 'Running headless with no window; boss key inactive';
+
+  @override
+  String get clBossCleared => 'Boss key cleared';
+
+  @override
+  String get clModelSocMfg => 'SoC manufacturer';
+
+  @override
+  String get clModelSocModel => 'CPU model (SoC)';
+
+  @override
+  String get clModelGlVendor => 'GPU vendor';
+
+  @override
+  String get clModelGlRenderer => 'GPU name (OpenGL ES)';
+
+  @override
+  String get clModelOriginal => 'Use image default';
+
+  @override
+  String get clModelFill => 'Fill selected model names';
+
+  @override
+  String get clModelClear => 'Clear names';
+
+  @override
+  String get clModelNamesNote =>
+      'Changes names read by apps only; blank restores image default on cold start.';
+
+  @override
+  String get clModelSys => 'System default';
+
+  @override
+  String get clModelFind => 'Search models';
+
+  @override
+  String get clModelMiss => 'No matching models';
+
+  @override
+  String get clModelNote =>
+      'Device model seen by apps and games. Changing may treat this instance as a new device.';
+
+  @override
+  String get clModelBad => 'Could not load models; retry later';
+
+  @override
+  String get clModelNone =>
+      'Current system image does not support changing models';
+
+  @override
+  String clDiskLeft(String drive, String size) {
+    return '$size free on $drive:';
+  }
+
+  @override
+  String clDiskLeftAny(String size) {
+    return '$size free on disk';
+  }
+
+  @override
+  String get clDiskSize => 'Storage capacity';
+
+  @override
+  String get clDiskMax => 'Limit';
+
+  @override
+  String get clDiskEnc => 'Data encryption';
+
+  @override
+  String get clDiskEncNote => 'Set at creation; cannot be changed';
+
+  @override
+  String get clDiskAuto => 'Auto-expand';
+
+  @override
+  String get clDiskAutoTip => 'Uses actual disk space up to 256 GB';
+
+  @override
+  String get clDiskFix => 'Set limit';
+
+  @override
+  String get clDiskMaxAria => 'Storage limit in GB';
+
+  @override
+  String clDiskBad(int min) {
+    return 'Enter $min–512';
+  }
+
+  @override
+  String get clDiskGrowOnly => 'Can only increase';
+
+  @override
+  String get clDiskOff => 'Shut down to modify';
+
+  @override
+  String get clDiskTidy => 'Free space';
+
+  @override
+  String get clDiskTidyNote =>
+      'Reclaim space from deleted files inside instance';
+
+  @override
+  String get clDiskTidyAsk =>
+      'Requires shutting down (takes a few minutes) and restarts automatically. Save game progress first.';
+
+  @override
+  String get clDiskTidyYes => 'Shut down and free space';
+
+  @override
+  String clDiskFreed(String size) {
+    return 'Freed $size';
+  }
+
+  @override
+  String get clDiskFreedNone => 'No space available to free';
+
+  @override
+  String get clInfoRun => 'Status';
+
+  @override
+  String get clInfoState => 'State';
+
+  @override
+  String clInfoUp(String time) {
+    return 'Running for $time';
+  }
+
+  @override
+  String clInfoUpBare(String time) {
+    return 'Running headless for $time';
+  }
+
+  @override
+  String get clInfoNow => 'Less than 1 minute';
+
+  @override
+  String clInfoMin(int n) {
+    return '$n min';
+  }
+
+  @override
+  String clInfoHour(int h, int m) {
+    return '${h}h ${m}m';
+  }
+
+  @override
+  String get clInfoPid => 'Process';
+
+  @override
+  String get clInfoNo => 'Slot';
+
+  @override
+  String get clInfoLink => 'Connection';
+
+  @override
+  String get clInfoAdb => 'ADB address';
+
+  @override
+  String get clInfoSerial => 'Serial';
+
+  @override
+  String get clInfoPort => 'Ports';
+
+  @override
+  String clInfoPorts(String console, String grpc) {
+    return 'Console $console, gRPC $grpc';
+  }
+
+  @override
+  String get clInfoServer => 'ADB server port';
+
+  @override
+  String get clInfoOs => 'Android version';
+
+  @override
+  String clInfoScreen(int w, int h, int dpi) {
+    return '$w × $h, DPI $dpi';
+  }
+
+  @override
+  String get clInfoGpu => 'Graphics renderer';
+
+  @override
+  String get clInfoLater => 'Available after starting';
+
+  @override
+  String get clInfoUnknown => 'Unknown';
+
+  @override
+  String get clInfoStale => 'Re-checked on next start';
+
+  @override
+  String get clInfoSoft => 'Configured to run without GPU acceleration';
+
+  @override
+  String get clInfoShm => 'Shared memory capture';
+
+  @override
+  String get clInfoYes => 'Available';
+
+  @override
+  String get clInfoLaterHas => 'Available after starting';
+
+  @override
+  String get clInfoWhere => 'Storage location';
+
+  @override
+  String get clInfoUsed => 'Used space';
+
+  @override
+  String get clInfoSize => 'Logical size';
+
+  @override
+  String get clInfoReal => 'Actual size';
+
+  @override
+  String get clInfoSparse => 'Sparse file';
+
+  @override
+  String get clInfoBacking => 'Backing file';
+
+  @override
+  String get clInfoIsYes => 'Yes';
+
+  @override
+  String get clInfoIsNo => 'No';
+
+  @override
+  String get clInfoPath => 'File path';
+
+  @override
+  String get clInfoCopyAdb => 'Copy ADB address';
+
+  @override
+  String get clInfoCopySerial => 'Copy serial';
+
+  @override
+  String get clInfoCopyPath => 'Copy file path';
+
+  @override
+  String get clInfoFilesBad => 'Could not read storage info; retry later';
+
+  @override
+  String get clInfoRegional => 'Invalid language and time zone config';
+
+  @override
+  String get clInfoRegionalDo =>
+      'Fix regional settings in mas-avd.json and restart';
+
+  @override
+  String get clCloneOff => 'Shut down before cloning';
+
+  @override
+  String get clCloneName => 'New instance name';
+
+  @override
+  String clCloneIng(String name) {
+    return 'Cloning as “$name”';
+  }
+
+  @override
+  String get clCloneFull => 'Delete unneeded instances before cloning';
+
+  @override
+  String clCloneNote(String size) {
+    return 'Copies games, logins, and settings ($size needed). Do not sign in to the same account simultaneously.';
+  }
+
+  @override
+  String clCardCfg(String cpu, String mem, String fps) {
+    return '$cpu cores · $mem GB · $fps FPS';
+  }
+
+  @override
+  String clCardLine(String state, String cpu, String mem) {
+    return '$state · $cpu cores $mem GB';
+  }
+
+  @override
+  String clCardDisk(String size) {
+    return 'Used $size';
+  }
+
+  @override
+  String clCardLimit(String gb) {
+    return 'Storage limit $gb GB';
+  }
+
+  @override
+  String get clCardProxy => 'Using app proxy';
+
+  @override
+  String clCardProxyOf(String state) {
+    return 'App proxy: $state';
+  }
+
+  @override
+  String get clCardA14 => 'Android 14';
+
+  @override
+  String get clCardEngine => 'Unrecognized Android version for this instance';
+
+  @override
+  String get clCardKsu => 'KernelSU enabled';
+
+  @override
+  String get clCardBare => 'Running headless without window';
+
+  @override
+  String get clCardBareBoot => 'Starting headless';
+
+  @override
+  String get clCardBareWhy => 'Start without showing emulator window';
+
+  @override
+  String clCardAdb(String address) {
+    return 'Copy ADB address $address for scripts and tools';
+  }
+
+  @override
+  String clCardBootOf(String name) {
+    return 'Start “$name”';
+  }
+
+  @override
+  String clCardViewOf(String name) {
+    return 'View screen of “$name”';
+  }
+
+  @override
+  String clCardSwap(String name, String state) {
+    return 'Switch to “$name”, $state';
+  }
+
+  @override
+  String clCardMoreOf(String name) {
+    return 'Settings for “$name”';
+  }
+
+  @override
+  String get clCardMoreOff => 'Settings available after creation completes';
+
+  @override
+  String get clCardViewOff => 'Start instance to view screen';
+
+  @override
+  String get clCardFirst => 'First start initializes Android (~1–2 minutes)';
+
+  @override
+  String get clCardOld =>
+      'From an early preview build and no longer supported or migratable. Create a new instance; open folder to back up files before deleting.';
+
+  @override
+  String get clCardCant => 'Unsupported in this version';
+
+  @override
+  String get clCardHalf =>
+      'Creation interrupted on first start. Continue creating or delete this instance.';
+
+  @override
+  String clCardLog(String path) {
+    return 'Log: $path';
+  }
+
+  @override
+  String get clCardUnknown => 'Unknown reason';
+
+  @override
+  String get clCardDiag => 'Diagnostics mode';
+
+  @override
+  String get clCardSoft =>
+      'GPU acceleration unavailable; games may stutter. Update GPU driver and restart.';
+
+  @override
+  String get clCardSoftSet =>
+      'Configured without GPU acceleration; games may stutter';
+
+  @override
+  String get clCardApps => 'Show on card';
+
+  @override
+  String clCardAppMax(int n) {
+    return 'Up to $n';
+  }
+
+  @override
+  String get clCardAppOut => 'Not shown';
+
+  @override
+  String get clCardAppFull =>
+      'Card slots full. Uncheck other apps or resize card larger.';
+
+  @override
+  String clCardAppOpen(String name, String app) {
+    return 'Opened “$app” in “$name”';
+  }
+
+  @override
+  String clCardAppBoot(String app) {
+    return 'Starting; will open “$app” when ready';
+  }
+
+  @override
+  String get clCardApkOff => 'Start instance before installing apps';
+
+  @override
+  String get clStagePreviewFps => 'Preview FPS limit';
+
+  @override
+  String get clStagePreviewFpsNote =>
+      'Preview FPS cap (actual rate depends on resolution and hardware; background uses 5 FPS)';
+
+  @override
+  String clStageFpsCap(int n) {
+    return 'Cap $n FPS';
+  }
+
+  @override
+  String get clStageHome => 'Home';
+
+  @override
+  String get clStageWaitingRotation =>
+      'Confirming screen orientation; try again shortly';
+
+  @override
+  String get clStageRecents => 'Recents';
+
+  @override
+  String get clStageShot => 'Screenshot';
+
+  @override
+  String get clStageKeyboard => 'On-screen keyboard';
+
+  @override
+  String get clStageTyping => 'Type text to Android';
+
+  @override
+  String get clStageNoField => 'Tap an input field on screen first';
+
+  @override
+  String get clStageUnsent =>
+      'Last text may not have been sent; check screen before continuing';
+
+  @override
+  String clStagePicture(String name) {
+    return '“$name” screen';
+  }
+
+  @override
+  String clStageWinTo(String name) {
+    return 'Switched to “$name” window';
+  }
+
+  @override
+  String clStageWinOpen(String name) {
+    return 'Opened “$name” window';
+  }
+
+  @override
+  String clStageWinOff(String name) {
+    return '“$name” moved to background';
+  }
+
+  @override
+  String get clStageWinOffWhy =>
+      'Close emulator window while instance keeps running';
+
+  @override
+  String get clStageWinOnWhy => 'Show emulator window without restarting';
+
+  @override
+  String get clStageShotOk => 'Screenshot saved to Pictures folder';
+
+  @override
+  String get clEmptyNone => 'Create first instance';
+
+  @override
+  String get clEmptyWhat =>
+      'Each instance works like a separate Android phone for its own apps and games';
+
+  @override
+  String get clEmptyBad => 'Could not load instances';
+
+  @override
+  String get clEmptyBadNote =>
+      'ModAVD background service did not respond; retry';
+
+  @override
+  String get clStepBoot1 => 'Start emulator';
+
+  @override
+  String get clStepBoot2 => 'Boot Android';
+
+  @override
+  String get clStepBoot3 => 'Finish system setup';
+
+  @override
+  String get clStepWait => 'Queued to create';
+
+  @override
+  String get clStepNew1 => 'Prepare storage';
+
+  @override
+  String get clStepNew2 => 'First start';
+
+  @override
+  String get clStepNew3 => 'Initialize system';
+
+  @override
+  String get clStepNew4 => 'Finish and shut down';
+
+  @override
+  String get clStepSend => 'Transfer file';
+
+  @override
+  String get clStepSetup => 'Install';
+
+  @override
+  String get clStepPrep => 'Prepare import';
+
+  @override
+  String get clStepCopy => 'Copy game data';
+
+  @override
+  String get clStepInstall => 'Install app';
+
+  @override
+  String get clStepData => 'Copy data';
+
+  @override
+  String get clStepRebuild => 'Rebuild disk';
+
+  @override
+  String get clStepTrim => 'Reclaim space';
+
+  @override
+  String get clStepPack => 'Compact storage';
+
+  @override
+  String get clStepLast => 'Finalize';
+
+  @override
+  String get clStepGet => 'Download';
+
+  @override
+  String get clStepVerify => 'Verify files';
+
+  @override
+  String get clStepUnzip => 'Extract';
+
+  @override
+  String get clStepReplace => 'Update app';
+
+  @override
+  String get clArchiveOff => 'Available when stopped';
+
+  @override
+  String get clArchiveCancel => 'Cancel import';
+
+  @override
+  String clArchiveExported(String who) {
+    return 'Exported $who';
+  }
+
+  @override
+  String clArchivePath(String path) {
+    return 'Backup file: $path';
+  }
+
+  @override
+  String clArchiveImported(String name) {
+    return 'Imported as “$name”';
+  }
+
+  @override
+  String get clArchiveNote =>
+      'New instance stays stopped; start to verify games and logins';
+
+  @override
+  String clArchiveTitleExport(String who) {
+    return 'Export $who';
+  }
+
+  @override
+  String get clArchiveWarnShare =>
+      'Backup contains games and guest data (including logins); do not share publicly.';
+
+  @override
+  String get clArchiveWarnTrusted =>
+      'Only import trusted backups. Creates a new instance in a free slot without overwriting existing ones.';
+
+  @override
+  String get clArchiveImageNote =>
+      'Requires the same base system image; new instance stays stopped.';
+
+  @override
+  String get clArchiveNewName => 'New instance name (optional)';
+
+  @override
+  String get clArchivePathLabel => 'Local .modavd path';
+
+  @override
+  String get clArchiveSaveAs => 'Save as…';
+
+  @override
+  String get clArchiveChooseFile => 'Choose backup file…';
+
+  @override
+  String clJobOf(String name, String job) {
+    return '$name: $job';
+  }
+
+  @override
+  String get clJobExportInstance => 'Export instance';
+
+  @override
+  String get clJobImportInstance => 'Import instance';
+
+  @override
+  String get clJobImportGame => 'Import game';
+
+  @override
+  String get clJobInstall => 'Install APK';
+
+  @override
+  String get clJobClone => 'Clone instance';
+
+  @override
+  String get clJobStart => 'Start';
+
+  @override
+  String get clJobStop => 'Shut down';
+
+  @override
+  String get clJobCreate => 'Create';
+
+  @override
+  String get clJobDiskCompact => 'Free space';
+
+  @override
+  String get clJobDiskReclaim => 'Free space';
+
+  @override
+  String get clJobAppRoot => 'Change app root access';
+
+  @override
+  String get clJobPlayInstall => 'Install Play Store';
+
+  @override
+  String get clJobPlayUninstall => 'Uninstall Play Store';
+
+  @override
+  String get clJobPlayImport => 'Import Play Store files';
+
+  @override
+  String get clJobKsuInstall => 'Enable KernelSU';
+
+  @override
+  String get clJobKsuUninstall => 'Disable KernelSU';
+
+  @override
+  String get clJobKsuImport => 'Import KernelSU files';
+
+  @override
+  String get clJobFramegenFetch => 'Download frame generation';
+
+  @override
+  String get clJobKsuModInstall => 'Install modules';
+
+  @override
+  String get clJobKsuModRemove => 'Uninstall module';
+
+  @override
+  String get clJobBridgeRestore => 'Restore execution bridge';
+
+  @override
+  String get clJobBridgeOff => 'Disable execution bridge';
+
+  @override
+  String get clJobGles32 => 'Change OpenGL ES version';
+
+  @override
+  String get clJobComponents => 'Download components';
+
+  @override
+  String get clJobCollectInfo => 'Export logs';
+
+  @override
+  String get clJobUpdate => 'Update ModAVD';
+
+  @override
+  String get clDoingExportInstance => 'Exporting instance';
+
+  @override
+  String get clDoingImportInstance => 'Importing instance';
+
+  @override
+  String get clDoingImportGame => 'Importing game';
+
+  @override
+  String get clDoingInstall => 'Installing APK';
+
+  @override
+  String get clDoingClone => 'Cloning instance';
+
+  @override
+  String get clDoingDisk => 'Freeing space';
+
+  @override
+  String get clDoingAppRoot => 'Changing app root access';
+
+  @override
+  String get clDoingPlayInstall => 'Installing Play Store';
+
+  @override
+  String get clDoingPlayUninstall => 'Uninstalling Play Store';
+
+  @override
+  String get clDoingKsuInstall => 'Enabling KernelSU';
+
+  @override
+  String get clDoingKsuUninstall => 'Disabling KernelSU';
+
+  @override
+  String get clDoingKsuModInstall => 'Installing modules';
+
+  @override
+  String get clDoingKsuModRemove => 'Uninstalling module';
+
+  @override
+  String get clDoingBridgeRestore => 'Restoring execution bridge';
+
+  @override
+  String get clDoingBridgeOff => 'Disabling execution bridge';
+
+  @override
+  String get clDoingLog => 'Exporting logs';
+
+  @override
+  String get clDoingLogOther => 'Exporting other logs; retry when finished';
+
+  @override
+  String get clDoingGles32 => 'Changing OpenGL ES version';
+
+  @override
+  String get clPalTitle => 'Color';
+
+  @override
+  String get clPalMore => 'More colors';
+
+  @override
+  String get clPalCoral => 'Coral';
+
+  @override
+  String get clPalAmber => 'Amber';
+
+  @override
+  String get clPalPine => 'Pine';
+
+  @override
+  String get clPalLake => 'Lake';
+
+  @override
+  String get clPalSea => 'Sea';
+
+  @override
+  String get clPalWist => 'Wisteria';
+
+  @override
+  String get clPalSakura => 'Sakura';
+
+  @override
+  String get clPalGraphite => 'Graphite';
+
+  @override
+  String get clPalOwn => 'Custom';
+
+  @override
+  String clPalVivid(int n) {
+    return 'Vivid #$n';
+  }
+
+  @override
+  String clPalSoft(int n) {
+    return 'Soft #$n';
+  }
+
+  @override
+  String clPalPlain(int n) {
+    return 'Muted #$n';
+  }
+
+  @override
+  String get clPalCode => 'Hex code';
+
+  @override
+  String get clStripLinking => 'Reconnecting';
+
+  @override
+  String get clStripDead => 'ModAVD background service unresponsive';
+
+  @override
+  String get clStripLost => 'Connection lost';
+
+  @override
+  String get clStripLostDo => 'Close window and reopen ModAVD';
+
+  @override
+  String get clStripStale => 'Showing screen and status from before disconnect';
+
+  @override
+  String get clStripStaleOff =>
+      'Lost connection to ModAVD background service; showing prior state';
+
+  @override
+  String get clStripComp => 'Missing components';
+
+  @override
+  String get clStripCompCant => 'Cannot create or start instances';
+
+  @override
+  String get clStripCompWhy => 'Download to create and start instances';
+
+  @override
+  String get clStripCompImage =>
+      'Download system image (2.2 GB) to create and start';
+
+  @override
+  String get clStripCompVirt =>
+      'Hardware virtualization is also off; see Components for steps';
+
+  @override
+  String get clStripNoVirt => 'Hardware virtualization is off';
+
+  @override
+  String get clStripVirtWhy =>
+      'Enable virtualization first; see Components for steps';
+
+  @override
+  String get clStripNotReady => 'Cannot start right now';
+
+  @override
+  String get clStripCant => 'Cannot start';
+
+  @override
+  String get clStripCantTail => ', cannot start';
+
+  @override
+  String get clStripBridge =>
+      'Execution bridge update failed. Restore previous version to start; apps and data are safe.';
+
+  @override
+  String get clStripBridgeNext =>
+      'Execution bridge update failed. Disable to use built-in version; apps and data are safe. Reinstalling requires command line.';
+
+  @override
+  String get clStripMemTail => ', low memory';
+
+  @override
+  String get clStripMemWhy =>
+      'Not enough free host memory. Close other apps or lower memory in settings.';
+
+  @override
+  String get clStripSlowUp =>
+      'Android boot timed out while emulator is still running. Retry or shut down and restart.';
+
+  @override
+  String clStripDriverWithHave(String gpu, String have, String need) {
+    return 'GPU driver outdated ($have); requires $need+. Update $gpu driver and reboot PC.';
+  }
+
+  @override
+  String clStripDriverNoHave(String gpu, String need) {
+    return 'GPU driver outdated; requires $need+. Update $gpu driver and reboot PC.';
+  }
+
+  @override
+  String clStripCard(String gpu) {
+    return 'GPU $gpu is too old. Upgrade GPU or switch to software rendering (see FAQ).';
+  }
+
+  @override
+  String get clStripDenied =>
+      'Windows denied VM start (often due to anti-cheat games). Close that game or check security software.';
+
+  @override
+  String get clStripLogTip =>
+      'Ensure free disk space and retry; export logs if it persists';
+
+  @override
+  String get clStripHalfMem =>
+      'Insufficient memory during first start. Close other apps and continue creation.';
+
+  @override
+  String get clStripGetBad => 'Download incomplete';
+
+  @override
+  String get clStripGetOn => 'Continue download';
+
+  @override
+  String get clStripApkBad => 'Install failed';
+
+  @override
+  String get clStripBad => 'Operation failed';
+
+  @override
+  String get clStripNoInst => 'Create failed';
+
+  @override
+  String get clStripStuck => 'May be unresponsive';
+
+  @override
+  String get clStripStuckWhy =>
+      'Android stopped responding. Keep waiting, or force stop (may lose recent seconds).';
+
+  @override
+  String get clStripStuckWait => 'Android stopped responding; keep waiting';
+
+  @override
+  String get clStripWait => 'Keep waiting';
+
+  @override
+  String get clStripSoft => 'No GPU acceleration';
+
+  @override
+  String get clStripSoftTail => ', games may stutter';
+
+  @override
+  String get clStripSoftWhy =>
+      'GPU acceleration unavailable. Update GPU driver and restart instance.';
+
+  @override
+  String get clStripUsage => 'Check usage';
+
+  @override
+  String clStripDriveUp(String drive) {
+    return '$drive: drive is full; operation stopped. Free space on $drive: and retry.';
+  }
+
+  @override
+  String get clStripDiskUp =>
+      'Disk is full; operation stopped. Free disk space and retry.';
+
+  @override
+  String clStripGroupStarting(int n) {
+    return '$n starting';
+  }
+
+  @override
+  String clStripGroupCreating(int n) {
+    return '$n creating';
+  }
+
+  @override
+  String clStripGroupStopping(int n) {
+    return '$n shutting down';
+  }
+
+  @override
+  String clStripSoon(int n) {
+    return '$n shutting down soon';
+  }
+
+  @override
+  String get clStripVerbStarting => 'Starting';
+
+  @override
+  String get clStripVerbCreating => 'Creating';
+
+  @override
+  String get clStripVerbStopping => 'Shutting down';
+
+  @override
+  String clStripRunning(int n) {
+    return '$n running';
+  }
+
+  @override
+  String get clStripAllOff => 'All stopped';
+
+  @override
+  String clStripRam(String used, String total) {
+    return 'Memory $used / $total GB';
+  }
+
+  @override
+  String clStripRest(int n) {
+    return '$n more';
+  }
+
+  @override
+  String clStripRestBad(int n) {
+    return '$n more to review';
+  }
+
+  @override
+  String get clAdviceLogsSlow =>
+      'Android boot timed out. Start again; if it fails, export logs and report feedback.';
+
+  @override
+  String get clAdviceLogsQuit =>
+      'Emulator exited unexpectedly. Start again; if it fails, export logs and report feedback.';
+
+  @override
+  String get clAdviceLogsHalfSlow =>
+      'Android boot timed out. Continue create; if it fails, export logs and report feedback.';
+
+  @override
+  String get clAdviceLogsHalfQuit =>
+      'Emulator exited unexpectedly. Continue create; if it fails, export logs and report feedback.';
+
+  @override
+  String get clAdviceLogsUnknown =>
+      'Retry; if it still fails, export logs and report feedback';
+
+  @override
+  String get clAdviceNoneSlow =>
+      'Android boot timed out. Start again; if it fails, report feedback.';
+
+  @override
+  String get clAdviceNoneQuit =>
+      'Emulator exited unexpectedly. Start again; if it fails, report feedback.';
+
+  @override
+  String get clAdviceNoneHalfSlow =>
+      'Android boot timed out. Continue create; if it fails, report feedback.';
+
+  @override
+  String get clAdviceNoneHalfQuit =>
+      'Emulator exited unexpectedly. Continue create; if it fails, report feedback.';
+
+  @override
+  String get clAdviceNoneUnknown => 'Retry; if it still fails, report feedback';
+
+  @override
+  String get clBatchCreateKeeps =>
+      'Completed instances are kept; queued ones will not start';
+
+  @override
+  String get clBatchCreateStopping => 'Canceling';
+
+  @override
+  String get clBatchCreateReading => 'Loading batch details';
+
+  @override
+  String get clBatchCreateUnread => 'Could not load batch details';
+
+  @override
+  String get clBatchCreateOver => 'Batch creation finished';
+
+  @override
+  String clBatchCreateDone(int n) {
+    return '$n completed';
+  }
+
+  @override
+  String clBatchCreateCanceled(int n) {
+    return '$n canceled';
+  }
+
+  @override
+  String clBatchCreateSkipped(int n) {
+    return '$n not started';
+  }
+
+  @override
+  String clBatchCreateFailed(int n) {
+    return '$n failed';
+  }
+
+  @override
+  String get clApkSigned =>
+      'Incompatible signature with installed app. Uninstall the app inside the instance first (its data will be deleted), then install again.';
+
+  @override
+  String get clApkOlder =>
+      'A newer version is already installed. Uninstall it inside the instance first (its data will be deleted), then install again.';
+
+  @override
+  String get clApkBroken =>
+      'APK file is incomplete or corrupted. Download again and retry.';
+
+  @override
+  String clApkAndroid(int v) {
+    return 'This app does not support Android $v; choose another version.';
+  }
+
+  @override
+  String get clApkRoom =>
+      'Insufficient storage in this instance. Uninstall unneeded apps and retry.';
+
+  @override
+  String get clRefusedUnknownFile =>
+      'Select official Google image zip x86_64-34_r14.zip or the 5 extracted files';
+
+  @override
+  String get clRefusedMismatch =>
+      'Files do not match Google\'s release (incomplete or modified). Redownload and retry.';
+
+  @override
+  String get clRefusedIncomplete =>
+      'Select all 5 files together or just the image zip archive';
+
+  @override
+  String clLowOwn(String n) {
+    return 'Only $n GB storage left';
+  }
+
+  @override
+  String get clLowSoon => 'Storage capacity will auto-expand on next start';
+
+  @override
+  String get clLowMore =>
+      'Once full, apps cannot save data. Increase limit in settings or remove unused apps.';
+
+  @override
+  String get clLowFull =>
+      'Once full, apps cannot save data. Remove unused apps and games.';
+
+  @override
+  String clLowDrive(String drive, String n) {
+    return 'Only $n GB free on $drive:';
+  }
+
+  @override
+  String clLowDriveWhy(String drive) {
+    return 'When $drive: is full, instances cannot save data. Free space on $drive:.';
+  }
+
+  @override
+  String clLowDisk(String n) {
+    return 'Only $n GB free on disk';
+  }
+
+  @override
+  String get clLowDiskWhy =>
+      'When disk is full, instances cannot save data. Free disk space.';
+
+  @override
+  String get clCompChecking => 'Checking';
+
+  @override
+  String get clCompOk => 'Components ready';
+
+  @override
+  String get clCompCant => 'Cannot start right now';
+
+  @override
+  String get clCompBad => 'Check failed';
+
+  @override
+  String clCompMissing(String names) {
+    return 'Missing $names';
+  }
+
+  @override
+  String clCompFailed(String name) {
+    return '“$name” check failed';
+  }
+
+  @override
+  String get clCompHow => 'How to fix';
+
+  @override
+  String get clCompWay1 =>
+      'Open Windows Features, check “Windows Hypervisor Platform”, and click OK';
+
+  @override
+  String get clCompWay2 => 'Restart PC, then click Recheck';
+
+  @override
+  String get clCompBios =>
+      'If it still fails, enable virtualization (Intel VT-x or AMD SVM) in BIOS/UEFI.';
+
+  @override
+  String get clCompOpened => 'Opened Windows Features';
+
+  @override
+  String clCompGet(String size) {
+    return 'Total $size; accept license before downloading';
+  }
+
+  @override
+  String get clCompMirror => 'Change download source';
+
+  @override
+  String clCompPass(int n) {
+    return 'All $n checks passed';
+  }
+
+  @override
+  String clCompRest(int n) {
+    return 'Remaining $n checks passed';
+  }
+
+  @override
+  String get clCompItemPath => 'Install folder';
+
+  @override
+  String get clCompItemComponents => 'Components';
+
+  @override
+  String get clCompItemEmulator => 'Emulator';
+
+  @override
+  String get clCompItemAcceleration => 'Hardware virtualization';
+
+  @override
+  String get clCompItemVulkan => 'Graphics';
+
+  @override
+  String get clCompItemDisk => 'Disk';
+
+  @override
+  String get clCompItemClock => 'System clock';
+
+  @override
+  String get clCompCan => 'Available';
+
+  @override
+  String get clCompFull => 'Complete';
+
+  @override
+  String clCompLeft(String drive, String n) {
+    return '$n GB free on $drive:';
+  }
+
+  @override
+  String get clCompNeed => 'Required components';
+
+  @override
+  String get clCompPartTools => 'ADB tools';
+
+  @override
+  String get clCompPartEmulator => 'Emulator';
+
+  @override
+  String get clCompPartImage => 'System image';
+
+  @override
+  String get clCompPartClassicImage => 'Android 14 system image';
+
+  @override
+  String get clCompGetting => 'Downloading';
+
+  @override
+  String get clCompNo => 'Not downloaded';
+
+  @override
+  String get clCompLater => 'Required for new instances';
+
+  @override
+  String get clCompOpt => 'Optional components';
+
+  @override
+  String get clCompOptBad => 'Could not load optional components';
+
+  @override
+  String get clCompOwnLauncherName => 'Light launcher';
+
+  @override
+  String get clCompOwnLauncherDesc => 'Lower-overhead home screen';
+
+  @override
+  String get clCompOwnImeName => 'PC input method';
+
+  @override
+  String get clCompOwnImeDesc => 'Type into Android using your PC IME';
+
+  @override
+  String get clCompOwnInstallerName => 'App installer';
+
+  @override
+  String get clCompOwnInstallerDesc =>
+      'Install and uninstall apps using InstallerX';
+
+  @override
+  String clCompUsed(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'instances',
+      one: 'instance',
+    );
+    return 'Used by $n $_temp0';
+  }
+
+  @override
+  String get clCompUnused => 'Not used by any instance';
+
+  @override
+  String get clCompA14 => 'Android 14 instances only';
+
+  @override
+  String get clCompFramesFsr => 'For frame generation (Beta)';
+
+  @override
+  String get clCompFramesXess => 'For frame generation (Beta)';
+
+  @override
+  String get clCompFramesDlss =>
+      'For frame generation (Beta); requires NVIDIA RTX 40 series or newer';
+
+  @override
+  String clCompFramesFrom(String size) {
+    return 'Total $size, downloaded from official vendor release';
+  }
+
+  @override
+  String clCompFramesDrop(String name) {
+    return 'After uninstalling, instances set to $name stop frame generation. You can redownload anytime.';
+  }
+
+  @override
+  String clCompFramesGone(String name) {
+    return 'Uninstalled $name';
+  }
+
+  @override
+  String get clCompFile => 'Choose files…';
+
+  @override
+  String get clCompDown => 'Download';
+
+  @override
+  String get clCompFiles => 'Required files';
+
+  @override
+  String clCompPack(String file) {
+    return 'Select image archive $file or the extracted files below';
+  }
+
+  @override
+  String clCompKernel(String version) {
+    return 'KernelSU module must match kernel $version';
+  }
+
+  @override
+  String get clCompOfficial => 'Kernel module matches official release';
+
+  @override
+  String get clCompTrusted =>
+      'Kernel module verified against local checksum only';
+
+  @override
+  String get clCompUnreleased => 'KernelSU component not released yet';
+
+  @override
+  String clCompSending(int n, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'files',
+      one: 'file',
+    );
+    return 'Transferring $n $_temp0 ($size)';
+  }
+
+  @override
+  String get clCompWait =>
+      'Downloading or importing components; retry when done';
+
+  @override
+  String clCompTooMany(int n) {
+    return 'Select at most $n files at once';
+  }
+
+  @override
+  String clCompEmpty(String name) {
+    return '“$name” is empty; choose another file';
+  }
+
+  @override
+  String get clCompAgain => 'Recheck';
+
+  @override
+  String get clLicSrc => 'Download source';
+
+  @override
+  String get clLicAuto => 'Auto';
+
+  @override
+  String get clLicCn => 'Google China';
+
+  @override
+  String get clLicTx => 'Tencent';
+
+  @override
+  String get clLicOwn => 'Custom';
+
+  @override
+  String get clLicUrl => 'Download URL';
+
+  @override
+  String get clLicMany => 'Multiple URLs can be separated by commas';
+
+  @override
+  String get clLicWait => 'License text will appear after entering a URL';
+
+  @override
+  String clLicIng(String name) {
+    return 'Loading license from “$name”';
+  }
+
+  @override
+  String get clLicIngAuto => 'Loading license';
+
+  @override
+  String get clLicBad => 'Could not load license';
+
+  @override
+  String get clLicBadNote => 'Switch download source or retry later';
+
+  @override
+  String clLicFrom(String source) {
+    return 'From “$source”';
+  }
+
+  @override
+  String get clLicText => 'Full license text';
+
+  @override
+  String get clLicShop => 'Also download Play Store files';
+
+  @override
+  String get clLicNo => 'Decline';
+
+  @override
+  String get clLicYes => 'Agree and download';
+
+  @override
+  String get clLicRefused => 'Could not start download';
+
+  @override
+  String get clLicVendor => 'Check network or retry later';
+
+  @override
+  String get clFeedCollect => 'Collect logs';
+
+  @override
+  String get clFeedBefore =>
+      'Logs stay on this PC and are never uploaded automatically';
+
+  @override
+  String get clFeedLocal =>
+      'Saved to Desktop (never uploaded automatically). Attach to feedback and review personal info before sharing publicly.';
+
+  @override
+  String clFeedLocalAt(String folder) {
+    return 'Saved to “$folder” (never uploaded automatically). Attach to feedback and review personal info first.';
+  }
+
+  @override
+  String get clFeedBig =>
+      'Exceeds GitHub 25 MB limit. Uncheck some instances under Included instances and export again.';
+
+  @override
+  String get clFeedBad => 'Export failed';
+
+  @override
+  String get clFeedAgain => 'Export again';
+
+  @override
+  String get clFeedInside => 'Contents and privacy note';
+
+  @override
+  String clFeedLeft(int n) {
+    return '$n items could not be collected; see summary.txt inside';
+  }
+
+  @override
+  String get clFeedNoMas =>
+      'AUTO-MAS not found. If used, attach logs from its debug folder separately.';
+
+  @override
+  String get clFeedWhich => 'Included instances';
+
+  @override
+  String get clFeedAll => 'All';
+
+  @override
+  String get clFeedNone => 'No instances';
+
+  @override
+  String get clFeedNoList =>
+      'Could not load instance list; export will omit instances';
+
+  @override
+  String get clFeedFull => 'Full system report';
+
+  @override
+  String get clFeedFullNote => 'Larger file containing more diagnostic info';
+
+  @override
+  String get clFeedFullNeed => 'Available when at least 1 instance is running';
+
+  @override
+  String get clFeedFullPick => 'Include at least 1 running instance to enable';
+
+  @override
+  String get clFeedCfg => 'Copy config info';
+
+  @override
+  String get clFeedDir => 'Open log folder';
+
+  @override
+  String get clFeedCopied => 'Copied';
+
+  @override
+  String get clFeedUncopied =>
+      'Could not copy automatically; select text below to copy';
+
+  @override
+  String get clFeedHow => 'Feedback guide';
+
+  @override
+  String get clFeedHis => 'Activity history';
+
+  @override
+  String get clFeedEmpty => 'No records';
+
+  @override
+  String get clFeedMore => 'Details';
+
+  @override
+  String get clFeedNow => 'Just now';
+
+  @override
+  String get clFeedYesterday => 'Yesterday';
+
+  @override
+  String clFeedSec(int sec) {
+    return '${sec}s';
+  }
+
+  @override
+  String get clFeedNoMem =>
+      'Insufficient host memory; instance could not start';
+
+  @override
+  String get clFeedMemTip =>
+      'Close other apps and start again, or lower memory in settings';
+
+  @override
+  String get clFeedLessMem => 'Reduce memory';
+
+  @override
+  String get clFeedHalf => 'Interrupted on first start';
+
+  @override
+  String get clFeedHalfMem =>
+      'Insufficient host memory; interrupted on first start';
+
+  @override
+  String get clFeedHalfMemTip => 'Close other apps, then continue create';
+
+  @override
+  String get clFeedUndone => 'Creation canceled';
+
+  @override
+  String get clFeedBadWhy =>
+      'Operation failed; export logs and report feedback';
+
+  @override
+  String clFeedFreed(String size) {
+    return 'Freed $size';
+  }
+
+  @override
+  String get clFeedCanceled => 'Canceled';
+
+  @override
+  String get clFeedTotal => 'Total time';
+
+  @override
+  String get clFeedWasOn =>
+      'Instance was already running; only reapplied system settings';
+
+  @override
+  String get clFeedUnwait => 'Stop waiting';
+
+  @override
+  String get clFeedUnwaitNote =>
+      'Stop waiting for startup; instance continues booting';
+
+  @override
+  String clFeedGameOk(String size) {
+    return 'Imported $size';
+  }
+
+  @override
+  String get clFeedGameBad => 'Import failed';
+
+  @override
+  String get clFeedGamePart => 'Import incomplete';
+
+  @override
+  String get clFeedGameOther => 'APK differs from source';
+
+  @override
+  String clFeedGameFiles(int n) {
+    return 'Skipped $n unreadable files';
+  }
+
+  @override
+  String clFeedGameDirs(String list) {
+    return 'Skipped unreadable folders: $list';
+  }
+
+  @override
+  String clFeedGameGot(String list) {
+    return 'Imported data: $list';
+  }
+
+  @override
+  String clFeedGameLeft(String list) {
+    return 'Not imported: $list';
+  }
+
+  @override
+  String get clFeedGameAgain => 'Retry directly; imported APK is kept';
+
+  @override
+  String get clFeedGameOver =>
+      'Enable Overwrite installed games before retrying; different APK exists';
+
+  @override
+  String get clFeedMsg => 'Messages';
+
+  @override
+  String get clFeedNoMsg => 'No messages';
+
+  @override
+  String get clUpdTitle => 'Updates';
+
+  @override
+  String get clUpdChecking => 'Checking for updates';
+
+  @override
+  String clUpdCur(String version) {
+    return 'Current version $version';
+  }
+
+  @override
+  String clUpdAhead(String version) {
+    return 'GitHub released $version; MirrorChyan not synced yet';
+  }
+
+  @override
+  String clUpdCurSize(String version, String size) {
+    return 'Current $version, update size $size';
+  }
+
+  @override
+  String clUpdSize(String size) {
+    return 'Update size $size';
+  }
+
+  @override
+  String clUpdHas(String version) {
+    return 'Update available: $version';
+  }
+
+  @override
+  String clUpdTo(String version) {
+    return 'Update to $version';
+  }
+
+  @override
+  String get clUpdLatest => 'Up to date';
+
+  @override
+  String clUpdDone(String version) {
+    return 'Updated to $version';
+  }
+
+  @override
+  String get clUpdCheck => 'Check for updates';
+
+  @override
+  String clUpdMin(String version) {
+    return 'Update to $version first';
+  }
+
+  @override
+  String clUpdMinNote(String version) {
+    return 'Afterward you can update to $version';
+  }
+
+  @override
+  String get clUpdPage => 'Open download page';
+
+  @override
+  String get clUpdCannot =>
+      'This manager does not support auto-update; update via CLI';
+
+  @override
+  String get clUpdManual => 'Manual update required on this platform';
+
+  @override
+  String get clUpdManualRoot => 'Manual update required for this installation';
+
+  @override
+  String get clUpdUnchecked => 'Could not check for updates';
+
+  @override
+  String get clUpdBad => 'Could not reach update source';
+
+  @override
+  String get clUpdBadGh =>
+      'Check network or set an update proxy. Public downloads need no GitHub token.';
+
+  @override
+  String get clUpdBadMir =>
+      'Check network and CDK, or switch update source to GitHub';
+
+  @override
+  String clUpdAsk(int n) {
+    return 'Updating requires shutting down $n running instances first (save game progress). Takes a few minutes and restarts manager.';
+  }
+
+  @override
+  String get clUpdYes => 'Shut down and update';
+
+  @override
+  String get clUpdLeave => 'Reopening manager';
+
+  @override
+  String get clUpdFail => 'Update failed';
+
+  @override
+  String clUpdFailNote(String version) {
+    return 'Still on $version; instance data unaffected';
+  }
+
+  @override
+  String get clUpdSrc => 'Update source';
+
+  @override
+  String get clUpdChannel => 'Update channel';
+
+  @override
+  String get clUpdChannelStable => 'Stable';
+
+  @override
+  String get clUpdChannelBeta => 'Preview';
+
+  @override
+  String get clUpdChannelBetaNote =>
+      'Preview builds release early and may not be fully tested; back up data first. Switching back waits for a newer stable release.';
+
+  @override
+  String clUpdChannelBack(String version) {
+    return 'Still on preview $version; will update when a newer stable releases';
+  }
+
+  @override
+  String get clUpdProxy => 'Update proxy';
+
+  @override
+  String get clUpdAddressAuto => 'Auto';
+
+  @override
+  String get clUpdProxySet => 'Custom';
+
+  @override
+  String get clUpdProxySave => 'Save proxy';
+
+  @override
+  String get clUpdAddressReset => 'Restore auto';
+
+  @override
+  String get clUpdProxyNote =>
+      'Used only for checking and downloading updates; does not affect instances. Supports HTTP, HTTPS, SOCKS5 without auth.';
+
+  @override
+  String get clUpdAddressWait =>
+      'Wait for current update check to finish before saving';
+
+  @override
+  String get clUpdProxyCheck =>
+      'Check proxy address or restore automatic proxy';
+
+  @override
+  String get clUpdGithubMirror => 'GitHub download mirror';
+
+  @override
+  String get clUpdMirrorOff => 'Official only';
+
+  @override
+  String get clUpdMirrorCustom => 'Custom first';
+
+  @override
+  String get clUpdMirrorSave => 'Save prefix';
+
+  @override
+  String get clUpdMirrorNotice =>
+      'Full GitHub update downloads try official first, then built-in mirrors. Third-party mirrors see download URL and IP, never credentials.';
+
+  @override
+  String get clUpdMirrorNote =>
+      'Saving an HTTPS prefix tries your custom mirror before official and built-in mirrors.';
+
+  @override
+  String get clUpdMirror => 'MirrorChyan';
+
+  @override
+  String get clUpdCdk => 'MirrorChyan CDK';
+
+  @override
+  String get clUpdToken => 'GitHub token (optional for public downloads)';
+
+  @override
+  String get clUpdCleared => 'Cleared';
+
+  @override
+  String get clGenTitle => 'General';
+
+  @override
+  String get clGenLang => 'Language';
+
+  @override
+  String clGenAuto(String name) {
+    return 'Follow system ($name)';
+  }
+
+  @override
+  String get clGenRoot => 'Install folder';
+
+  @override
+  String get clGenOpenRoot => 'Open install folder';
+
+  @override
+  String get clGenStat => 'Send usage stats';
+
+  @override
+  String get clGenStatNote =>
+      'Includes environment and a fixed random ID. Turning off clears the local ID.';
+
+  @override
+  String get clGenPrivacy => 'Privacy note';
+
+  @override
+  String clGenAbout(String version) {
+    return 'ModAVD Manager $version';
+  }
+
+  @override
+  String get clGenHome => 'GitHub homepage';
+
+  @override
+  String get clUsageIng => 'Scanning';
+
+  @override
+  String get clUsageAgain => 'Rescan';
+
+  @override
+  String get clUsageUsed => 'Used';
+
+  @override
+  String clUsageLeft(String n) {
+    return '$n GB free';
+  }
+
+  @override
+  String get clUsageInst => 'Instances';
+
+  @override
+  String get clUsageProg => 'Programs & components';
+
+  @override
+  String get clUsageCache => 'Downloads & cache';
+
+  @override
+  String get clUsageLog => 'Logs';
+
+  @override
+  String get clUsageOther => 'Other';
+
+  @override
+  String clUsageParts(String data, String system, String other) {
+    return 'Data $data, system $system, other $other';
+  }
+
+  @override
+  String clUsageUnread(int n) {
+    return '$n unreadable items excluded';
+  }
+
+  @override
+  String clUsageLinks(int n) {
+    return 'Skipped $n links';
+  }
+
+  @override
+  String get clUsageTip =>
+      'To free space, delete unneeded instances or click Free space under an instance\'s Storage';
+
+  @override
+  String clDoneStartOne(String name) {
+    return '“$name” started';
+  }
+
+  @override
+  String clDoneStartMany(int n) {
+    return '$n instances started';
+  }
+
+  @override
+  String clDoneCreateOne(String name) {
+    return '“$name” created';
+  }
+
+  @override
+  String clDoneCreateMany(int n) {
+    return '$n instances created';
+  }
+
+  @override
+  String clDoneForced(String name) {
+    return '“$name” force stopped';
+  }
+
+  @override
+  String get clDoneForcedSaved =>
+      'Android did not shut down normally; data was saved';
+
+  @override
+  String get clDoneForcedLost =>
+      'Android did not shut down normally; last few seconds may be lost';
+
+  @override
+  String clDoneStopped(String name) {
+    return '“$name” shut down';
+  }
+
+  @override
+  String get clDoneStoppedCrashed =>
+      'Android crashed during shutdown; latest changes may be unsaved';
+
+  @override
+  String clDoneSetupLeft(int n) {
+    return '$n system setup items incomplete';
+  }
+
+  @override
+  String clDoneNotes(int n) {
+    return '$n notices';
+  }
+
+  @override
+  String clDoneStartApp(String name, String app) {
+    return '“$name” started; opening “$app”';
+  }
+
+  @override
+  String clDoneAppBad(String name) {
+    return '“$name” started, but app failed to open';
+  }
+
+  @override
+  String clDoneAppNotInstalled(String app) {
+    return '“$app” is not installed in this instance. Install and retry.';
+  }
+
+  @override
+  String clDoneAppLaunchFailed(String app) {
+    return '“$app” failed to launch. Check screen or reinstall app.';
+  }
+
+  @override
+  String clDoneAppTimeout(String app) {
+    return '“$app” may still be starting or waiting for permissions/updates. Check screen.';
+  }
+
+  @override
+  String clDoneGame(String name) {
+    return '“$name” launched game';
+  }
+
+  @override
+  String clDoneGameEnd(String name) {
+    return '“$name” game session interrupted';
+  }
+
+  @override
+  String get clDoneGameWhyRebooted => 'Android rebooted';
+
+  @override
+  String get clDoneGameWhyStopped => 'Emulator exited';
+
+  @override
+  String get clDoneGameWhyDisconnected => 'Disconnected from instance';
+
+  @override
+  String get clDoneGameWhyCanceled => 'Canceled';
+
+  @override
+  String clDoneGameWait(String name) {
+    return '“$name” opened app; screen not drawn yet';
+  }
+
+  @override
+  String get clDoneGameLook => 'Check in the emulator window';
+
+  @override
+  String clDoneGoesOn(String name) {
+    return 'Stopped waiting; “$name” continues starting';
+  }
+
+  @override
+  String clDoneBridge(String name) {
+    return '“$name” restored bridge and started';
+  }
+
+  @override
+  String get clDoneBridgeNote =>
+      'Skipped this update; will auto-update on next release';
+
+  @override
+  String clDoneBridgeOff(String name) {
+    return '“$name” disabled bridge and started';
+  }
+
+  @override
+  String get clDoneComp => 'Components downloaded';
+
+  @override
+  String clDoneLog(String size) {
+    return 'Logs exported ($size)';
+  }
+
+  @override
+  String clDoneDeleted(String name) {
+    return 'Deleted “$name”';
+  }
+
+  @override
+  String clDoneImported(String name) {
+    return 'Games imported to “$name”; sign in again after opening';
+  }
+
+  @override
+  String clDoneImportPart(int ok, int failed) {
+    return 'Imported $ok, $failed failed';
+  }
+
+  @override
+  String clDoneImportSkip(String name) {
+    return 'Games imported to “$name”; some files unreadable';
+  }
+
+  @override
+  String clDoneApp(String app, String name) {
+    return 'Installed “$app” to “$name”';
+  }
+
+  @override
+  String clDoneFreed(String name, String size) {
+    return '“$name” freed $size';
+  }
+
+  @override
+  String clDoneFreedNone(String name) {
+    return '“$name” has no space to free';
+  }
+
+  @override
+  String clDoneFreedNot(String name) {
+    return '“$name” could not reclaim deleted file space';
+  }
+
+  @override
+  String get clDoneFreedRoot =>
+      'Instance lacks root access; compacted storage only. Enable KernelSU and restart to reclaim.';
+
+  @override
+  String get clDoneFreedLater => 'Reclaim incomplete; try again later';
+
+  @override
+  String clDoneClone(String name) {
+    return 'Cloned as “$name”';
+  }
+
+  @override
+  String get clDoneCloneNote =>
+      'Cloned and original instances share device identity; do not sign in to the same account simultaneously';
+
+  @override
+  String clDoneRoot(String name) {
+    return '“$name” allowed app root requests';
+  }
+
+  @override
+  String get clDoneRootNote =>
+      'Choose authorized apps in KernelSU inside the instance';
+
+  @override
+  String clDoneRootOff(String name) {
+    return '“$name” revoked root access';
+  }
+
+  @override
+  String clDoneRootLater(String name) {
+    return '“$name” will revoke root access on next start';
+  }
+
+  @override
+  String clDoneRootLeft(String name) {
+    return '“$name” root access not yet revoked';
+  }
+
+  @override
+  String clDoneShop(String name) {
+    return '“$name” installed Play Store';
+  }
+
+  @override
+  String get clDoneShopNote =>
+      'If sign-in says Device not certified, open Play Store in instance settings and copy GSF ID';
+
+  @override
+  String clDoneShopPart(String name) {
+    return '“$name” Play Store install incomplete';
+  }
+
+  @override
+  String get clDoneShopPartNote => 'Reinstall or uninstall';
+
+  @override
+  String clDoneShopGone(String name) {
+    return '“$name” uninstalled Play Store';
+  }
+
+  @override
+  String clDoneShopLeft(String name) {
+    return '“$name” Play Store uninstall incomplete';
+  }
+
+  @override
+  String get clDoneFiles => 'Component files imported';
+
+  @override
+  String get clDoneFilesSame =>
+      'Component files already complete; no changes made';
+
+  @override
+  String clDoneKsu(String name) {
+    return '“$name” enabled KernelSU';
+  }
+
+  @override
+  String clDoneKsuPart(String name) {
+    return '“$name” KernelSU partially enabled';
+  }
+
+  @override
+  String clDoneKsuOff(String name) {
+    return '“$name” disabled KernelSU';
+  }
+
+  @override
+  String clDoneMods(String name, int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'modules',
+      one: 'module',
+    );
+    return '“$name” installed $n $_temp0';
+  }
+
+  @override
+  String clDoneModGone(String name) {
+    return '“$name” uninstalled module';
+  }
+
+  @override
+  String clDoneGles(String name, String v) {
+    return '“$name” OpenGL ES version set to $v';
+  }
+
+  @override
+  String clDoneGlesNot(String name) {
+    return '“$name” OpenGL ES version could not be changed';
+  }
+
+  @override
+  String get clDoneAgain => 'Retry';
+
+  @override
+  String get clDoneLinked => 'Reconnected';
+
+  @override
+  String get clUiDismiss => 'Dismiss';
+
+  @override
+  String get clUiTimeout => 'ModAVD background service timed out';
+
+  @override
+  String get clUiRetryLater => 'Retry later';
+
+  @override
+  String get clUiCopied => 'Copied';
+
+  @override
+  String get clUiCopyFailed => 'Could not copy';
+
+  @override
+  String get clUiFrameIncomplete => 'Incomplete screen pixel data';
+
+  @override
+  String get clUiStep => 'Step';
+
+  @override
+  String get clUiAction => 'Action';
+
+  @override
+  String get clUiSlot => 'Slot';
+
+  @override
+  String get clUiPositionPct => 'Position (%)';
+
+  @override
+  String get clUiMillis => 'ms';
+
+  @override
+  String get clUiAdjust => 'Adjust';
+
+  @override
+  String get clUiPreview => 'Preview';
+
+  @override
+  String get clUiPausePreview => 'Pause';
+
+  @override
+  String get clUiRedo => 'Redo';
+
+  @override
+  String get clUiEditCommands => 'Edit commands…';
+
+  @override
+  String get clUiSaveToInstance => 'Save to instance';
+
+  @override
+  String get clUiExportSelectedMacro => 'Export selected macro';
+
+  @override
+  String get clUiExportAllDraft => 'Export all drafts';
+
+  @override
+  String get clUiImportMacro => 'Import macro…';
+
+  @override
+  String get clUiRecoverBackup => 'From backup…';
+
+  @override
+  String get clUiExtractSeq => 'Extract sequences…';
+
+  @override
+  String get clUiCopyMacro => 'Duplicate macro';
+
+  @override
+  String get clUiDeleteMacro => 'Delete macro…';
+
+  @override
+  String get clUiBind => 'Bind';
+
+  @override
+  String get clUiUnbind => 'Unbind';
+
+  @override
+  String get clUiAddReleasePhase => 'Add release phase';
+
+  @override
+  String get clUiRemoveReleasePhase => 'Remove release phase…';
+
+  @override
+  String get clUiPreviewConversion => 'Preview conversion';
+
+  @override
+  String get clUiCheckMacro => 'Check macro';
+
+  @override
+  String get clUiImportProfile => 'Import profile';
+
+  @override
+  String get clUiSaveRewrittenProfile => 'Save rewritten profile';
+
+  @override
+  String get clUiSaveRewrittenMacros => 'Save rewritten macros';
+
+  @override
+  String get clUiExportReport => 'Export report';
+
+  @override
+  String get clUiInspectPositions => 'View convertible points…';
+
+  @override
+  String get clUiSpace => 'Space';
+
+  @override
+  String get clUiMouseLeft => 'Left click';
+
+  @override
+  String get clUiMouseRight => 'Right click';
+
+  @override
+  String get clUiMouseMiddle => 'Middle click';
+
+  @override
+  String get clUiMouseBack => 'Mouse back';
+
+  @override
+  String get clUiMouseForward => 'Mouse forward';
 }

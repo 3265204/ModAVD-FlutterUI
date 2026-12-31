@@ -1285,6 +1285,104 @@
   "simplifiedChinese": "Simplified Chinese",
   "theme": "Theme",
   "themeHint": "Shared with the emulator. Running emulators pick up changes after restart.",
+  "themeStyle": "Interface style",
+  "themeStyleHint": "Switch between the default Fluent style and the original ModAVDManager warm theme.",
+  "themeStyleFluent": "Fluent (Default)",
+  "themeStyleClassic": "ModAVDManager Classic",
+  "classicInstances": "Instances",
+  "classicNewInstance": "New instance",
+  "classicNewFirstInstance": "Create first instance",
+  "classicEmptyTitle": "No instances yet",
+  "classicEmptyDesc": "Each instance is an independent Android emulator that can sign in to its own game account.",
+  "classicEmptyHint": "Creating an instance boots and initializes it in the background, which usually takes a few minutes.",
+  "classicFeedback": "Feedback",
+  "classicSettings": "Settings",
+  "classicShow": "Show",
+  "classicCardView": "Cards",
+  "classicListView": "List",
+  "classicCopyAdb": "Copy ADB address",
+  "classicNotBooted": "Not started",
+  "classicBoot": "Start",
+  "classicShutDown": "Shut down",
+  "classicBooting": "Starting",
+  "classicCreating": "Creating",
+  "classicCreateFailed": "Create failed",
+  "classicBootFailed": "Start failed",
+  "classicCores": "{count} cores",
+  "@classicCores": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "classicDiskShort": "Disk {gb} GB",
+  "@classicDiskShort": {
+    "placeholders": {
+      "gb": {
+        "type": "String"
+      }
+    }
+  },
+  "classicDiskFull": "Data disk {gb} GB",
+  "@classicDiskFull": {
+    "placeholders": {
+      "gb": {
+        "type": "String"
+      }
+    }
+  },
+  "classicUsedShort": "Used {size}",
+  "@classicUsedShort": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "classicUsedFull": "Disk usage {size}",
+  "@classicUsedFull": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "classicCfgFull": "{cpu} CPU cores · Memory {mem} · {fps} Hz",
+  "@classicCfgFull": {
+    "placeholders": {
+      "cpu": {
+        "type": "String"
+      },
+      "mem": {
+        "type": "String"
+      },
+      "fps": {
+        "type": "String"
+      }
+    }
+  },
+  "classicViewLogs": "View logs",
+  "classicSettingsEllipsis": "Settings…",
+  "classicProxyEllipsis": "App proxy…",
+  "classicKeymapEllipsis": "Key mappings…",
+  "classicHeadlessTip": "Headless: started from CLI with no window; can be shut down here",
+  "classicKernelSUTip": "KernelSU configured",
+  "classicAndroidNewEngine": "Android {version} · New engine (preview)",
+  "@classicAndroidNewEngine": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "classicEngineUnknown": "Unknown engine",
+  "classicOpenViewerTip": "Live screen; click to interact",
+  "classicStartToViewTip": "Start the instance to view its screen",
+  "classicFetchingFrame": "Fetching screen…",
+  "classicSoftwareRenderer": "Software rendering: GPU driver unavailable, games may stutter",
+  "classicSoftwareRendererSetting": "Software rendering: games may stutter",
+  "classicDiagnosticsMode": "Diagnostics mode",
   "language": "Language",
   "activeLanguage": "Current language: ",
   "languageFallback": " (English is used here for the currently selected language)",
@@ -1446,7 +1544,6 @@
       }
     }
   },
-  "acceptAndDownload": "Accept and download",
   "removeFrameGenTitle": "Uninstall {name}",
   "@removeFrameGenTitle": {
     "placeholders": {
@@ -1521,5 +1618,3409 @@
         "type": "String"
       }
     }
-  }
+  },
+  "clUnitSets": "{n}",
+  "@clUnitSets": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clUnitSetsCount": "{n} {n, plural, one{instance} other{instances}}",
+  "@clUnitSetsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clUnitApps": "{n} {n, plural, one{app} other{apps}}",
+  "@clUnitApps": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clUnitCore": "{n} {n, plural, one{core} other{cores}}",
+  "@clUnitCore": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clUnitFps": "{n} FPS",
+  "@clUnitFps": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clUnitDef": "Default",
+  "clUnitMemLow": "Below 4 GB (may affect games)",
+  "clUnitMemStd": "4 GB and above",
+  "clUnitStd": "Standard",
+  "clUnitHigh": "High frame rate",
+  "clTimeSec": "About {n}s left",
+  "@clTimeSec": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clTimeMin": "About {n}m left",
+  "@clTimeMin": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clTimeNeedSec": "About {n}s",
+  "@clTimeNeedSec": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clTimeNeedMin": "About {n}m",
+  "@clTimeNeedMin": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clDurSec": "{sec} s",
+  "@clDurSec": {
+    "placeholders": {
+      "sec": {
+        "type": "int"
+      }
+    }
+  },
+  "clDurMinSec": "{m}m {s}s",
+  "@clDurMinSec": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      },
+      "s": {
+        "type": "int"
+      }
+    }
+  },
+  "clDurMin": "{m} min",
+  "@clDurMin": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "clDurHourMin": "{h}h {m}m",
+  "@clDurHourMin": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "clActBoot": "Start",
+  "clActStop": "Shut down",
+  "clActReboot": "Start again",
+  "clActBare": "Start headless",
+  "clActCancel": "Cancel",
+  "clActCancelBoot": "Cancel start",
+  "clActCancelNew": "Cancel create",
+  "clActView": "View screen",
+  "clActResume": "Continue create",
+  "clActMend": "Restore and start",
+  "clActUnbridge": "Disable and start",
+  "clActDel": "Delete",
+  "clActFolder": "Open folder",
+  "clActLog": "Export logs",
+  "clActGetComp": "Download components",
+  "clActHow": "View help",
+  "clActWhy": "View reason",
+  "clActRetry": "Retry",
+  "clActRelink": "Reconnect",
+  "clActMore": "More",
+  "clActForce": "Force stop",
+  "clActDetail": "View details",
+  "clActGot": "Dismiss",
+  "clActUndo": "Undo",
+  "clActDone": "Done",
+  "clActSave": "Save",
+  "clActDiscard": "Discard",
+  "clActBack": "Back",
+  "clActFold": "Collapse",
+  "clActWin": "Open window",
+  "clActWinOff": "Run in background",
+  "clActAdd": "Add",
+  "clActOpen": "Open",
+  "clActRename": "Rename",
+  "clActClear": "Clear",
+  "clActCopy": "Copy",
+  "clActStopBoot": "Stop starting",
+  "clValOn": "On",
+  "clValOff": "Off",
+  "clValEnabled": "Enabled",
+  "clValDisabled": "Disabled",
+  "clValYes": "Installed",
+  "clValPart": "Incomplete",
+  "clValNo": "Not installed",
+  "clValBroken": "Unreachable",
+  "clValFailed": "Update failed",
+  "clValUnused": "Disabled",
+  "clValNoKey": "Not set",
+  "clStOn": "Running",
+  "clStOff": "Stopped",
+  "clStBoot": "Starting",
+  "clStStop": "Shutting down",
+  "clStGrace": "Shutting down in 3s",
+  "clStCreate": "Creating",
+  "clStCreateN": "Create incomplete",
+  "clStFail": "Start failed",
+  "clStBootPart": "Start incomplete",
+  "clStOld": "Outdated version",
+  "clStBridge": "Bridge update failed",
+  "clStBusy": "Processing",
+  "clStLoading": "Loading screen",
+  "clStLoadBad": "Screen failed to load",
+  "clPageComp": "Components",
+  "clPageLic": "License",
+  "clPageFeed": "Feedback",
+  "clPageSet": "Settings",
+  "clPageCreate": "New instance",
+  "clPageBatch": "Batch settings",
+  "clPageApps": "Apps",
+  "clPageImport": "Import games",
+  "clPageKeymap": "Key mapping",
+  "clPageProxy": "App proxy",
+  "clPageDisk": "Storage",
+  "clPageBoss": "Boss key",
+  "clPageModel": "Device model",
+  "clPageClone": "Clone instance",
+  "clPageRoot": "App root access",
+  "clPageKsu": "KernelSU",
+  "clPagePlay": "Play Store",
+  "clPageGles": "OpenGL ES version",
+  "clPageBridge": "Execution bridge",
+  "clPageTranslator": "ARM64 translator",
+  "clPageInstaller": "App installer",
+  "clPageInfo": "Instance info",
+  "clPageVendor": "Import from emulator",
+  "clPageMacro": "Macros",
+  "clTopUpdate": "Update ready",
+  "clTopNewer": "ModAVD {version} available",
+  "@clTopNewer": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "clTopLook": "Appearance",
+  "clTopSys": "System",
+  "clTopLight": "Light",
+  "clTopDark": "Dark",
+  "clTopWindow": "Window controls",
+  "clTopMin": "Minimize",
+  "clTopMax": "Maximize",
+  "clTopRestore": "Restore",
+  "clTopClose": "Close",
+  "clTopHome": "Open project homepage in browser",
+  "clTopInst": "Instances",
+  "clTopLayout": "Layout",
+  "clTopArrange": "Arrange windows",
+  "clTopPick": "Select",
+  "clTopFull": "Instance limit reached (9)",
+  "clTopFullWhy": "Instance limit reached (9). Delete an unneeded instance first.",
+  "clLayoutAuto": "Auto layout",
+  "clLayoutAutoNote": "Automatically adjust card sizes",
+  "clLayoutFree": "Custom layout",
+  "clLayoutFreeNote": "Drag cards to reorder and resize",
+  "clLayoutList": "List",
+  "clLayoutListNote": "One instance per row",
+  "clLayoutAll": "Set all card sizes",
+  "clLayoutGrip": "Drag to resize",
+  "clLayoutSized": "“{name}” card size changed to “{size}”",
+  "@clLayoutSized": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clLayoutMoved": "“{name}” moved to position {n}",
+  "@clLayoutMoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clLayoutAllSized": "All card sizes changed to “{size}”",
+  "@clLayoutAllSized": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clLayoutWindows": "Arranged {n} {n, plural, one{window} other{windows}}",
+  "@clLayoutWindows": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clLayoutWindows2": "Open at least 2 windows on the same monitor to arrange them",
+  "clSizeTitle": "Card size",
+  "clSizeS": "Small",
+  "clSizeM": "Medium",
+  "clSizeL": "Large",
+  "clSizeX": "Extra large",
+  "clMultiPicked": "{n} selected",
+  "@clMultiPicked": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clMultiAll": "Select all",
+  "clMultiNone": "Deselect all",
+  "clMultiDelOn": "Shut down before deleting",
+  "clMultiDelBusy": "Wait for current operation to finish",
+  "clMultiUnsaved": "Unsaved changes",
+  "clMultiAskOne": "Delete “{name}”?",
+  "@clMultiAskOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clMultiAskTwo": "Delete “{a}” and “{b}”?",
+  "@clMultiAskTwo": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "clMultiAskMany": "Delete “{name}” and {n} instances?",
+  "@clMultiAskMany": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clMultiAsk": "All data in the instance will be deleted and cannot be recovered",
+  "clMultiAskLive": "All data will be deleted and cannot be recovered. {n} running will be skipped.",
+  "@clMultiAskLive": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clMultiAskBusy": "All data will be deleted and cannot be recovered. {n} busy will be skipped.",
+  "@clMultiAskBusy": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clMultiAskBoth": "All data will be deleted and cannot be recovered. {n} unavailable will be skipped.",
+  "@clMultiAskBoth": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clMultiDeleting": "Deleting",
+  "clMultiDeleted": "Deleted {n} {n, plural, one{instance} other{instances}}",
+  "@clMultiDeleted": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clMultiFailedOne": "Could not delete “{name}”",
+  "@clMultiFailedOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clMultiFailedMany": "Could not delete {n} instances",
+  "@clMultiFailedMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clMultiAllOn": "All selected instances are already running",
+  "clMultiAllOff": "All selected instances are already stopped",
+  "clMultiCantOn": "Selected instances cannot start right now; check each status",
+  "clMultiCantOff": "Selected instances cannot shut down right now; check each status",
+  "clMultiOnSame": "{n} starting; {rest} already running",
+  "@clMultiOnSame": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "rest": {
+        "type": "int"
+      }
+    }
+  },
+  "clMultiOnSkip": "{n} starting; {rest} skipped",
+  "@clMultiOnSkip": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "rest": {
+        "type": "int"
+      }
+    }
+  },
+  "clMultiOffSame": "{n} shutting down; {rest} already stopped",
+  "@clMultiOffSame": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "rest": {
+        "type": "int"
+      }
+    }
+  },
+  "clMultiOffSkip": "{n} shutting down; {rest} skipped",
+  "@clMultiOffSkip": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "rest": {
+        "type": "int"
+      }
+    }
+  },
+  "clGateAny": "Cannot start right now; check Components for details",
+  "clGateGet": "Required components missing; download first",
+  "clGateImage": "Android 14 system image missing and no longer available for download",
+  "clGateEngine": "Emulator files incomplete; reinstall or update ModAVD",
+  "clGateEngineT": "Emulator files incomplete",
+  "clGateEngineX": "Reinstall or update ModAVD; downloading components alone will not fix this",
+  "clSetName": "Name",
+  "clSetPerf": "Performance",
+  "clSetMem": "Memory",
+  "clSetCpu": "Processor",
+  "clSetFps": "Frame rate",
+  "clSetFpsBad": "Saved frame rate is invalid; choose another",
+  "clSetGpu": "GPU",
+  "clSetGpuLoading": "Loading GPU list",
+  "clSetGpuLoadingItem": "Saved GPU (checking)",
+  "clSetGpuMissingItem": "Saved GPU (unavailable)",
+  "clSetGpuMissing": "Saved GPU is unavailable; next start will use Auto. Switch to Auto or choose another.",
+  "clSetGpuNone": "No physical GPU found; next start will use Auto",
+  "clSetGpuReadFailed": "Failed to read GPU list; next start will use Auto",
+  "clSetGpuReadFailedDetail": "{error}. Next start will use Auto.",
+  "@clSetGpuReadFailedDetail": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "clSetDisp": "Display",
+  "clSetRes": "Resolution",
+  "clSetCustom": "Custom",
+  "clSetWidth": "Width",
+  "clSetHeight": "Height",
+  "clSetDimensions": "Width × Height",
+  "clSetBadDimensions": "Width and height must be even integers from 160 to 4096, width >= height",
+  "clSetResTip": "If using automation tools, set the same resolution in those tools",
+  "clSetDpi": "Display size (DPI)",
+  "clSetDir": "Orientation",
+  "clSetLand": "Landscape",
+  "clSetPort": "Portrait",
+  "clSetSnd": "Sound",
+  "clSetSndOn": "Always on",
+  "clSetSndWin": "When window is open",
+  "clSetSndOff": "Off",
+  "clSetSndTip": "No audio when running headless",
+  "clSetRun": "Runtime",
+  "clSetKeep": "Keep apps running",
+  "clSetKeepNote": "Previous apps stay running instead of closing 1 minute after switching away",
+  "clSetSmart": "Smart memory optimization",
+  "clSetSmartNote": "Reduces memory usage, but games may stutter",
+  "clSetShowFps": "Show frame rate",
+  "clSetPicture": "Window picture",
+  "clSetFrames": "Frame generation (Beta)",
+  "clSetFramesNote": "Frame generation smooths motion; super resolution upscales display. Affects window only, not Android FPS, screenshots, or scripts.",
+  "clSetFramesDlss": "DLSS uses ~1.4 GB extra memory and only generates frames while the window is active",
+  "clSetFramesMiss": "Download {name} component first",
+  "@clSetFramesMiss": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clSetFramesCant": "This GPU does not support {name}",
+  "@clSetFramesCant": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clSetTimes": "Frame multiplier",
+  "clSetTimesOf": "{n}×",
+  "@clSetTimesOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clSetLarger": "Super resolution (Beta)",
+  "clSetDiag": "Diagnostics mode",
+  "clSetDiagNote": "Records detailed logs that may contain account info",
+  "clSetDiagAsk": "Turning off will clean {n} log files ({size}) and cannot be undone",
+  "@clSetDiagAsk": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clSetDiagYes": "Turn off and clean",
+  "clSetDiagDone": "Diagnostics off; cleaned {size} of logs",
+  "@clSetDiagDone": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clSetDiagOff": "Diagnostics off",
+  "clSetDiagBad": "Could not read logs to clean; try again later",
+  "clSetSys": "System",
+  "clSetGfx": "Graphics backend",
+  "clSetGfxNote": "Choosing OpenGL loads KernelSU and grants adb shell root access",
+  "clSetAuto": "Auto",
+  "clSetForceOff": "Available after starting",
+  "clSetForceAsk": "Force stop ends the instance immediately and may lose recent seconds of data. Use only if unresponsive.",
+  "clSetDelAsk": "“{name}” and all its games, logins, and data will be deleted and cannot be recovered",
+  "@clSetDelAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clSetDelBoot": "This instance is starting; stop starting before deleting",
+  "clSaveChanged": "{n} unsaved {n, plural, one{change} other{changes}}",
+  "@clSaveChanged": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clSaveOk": "Saved",
+  "clSaveNext": "Saved; applies on next start",
+  "clSaveTagNext": "Applies on next start",
+  "clSaveTagWin": "Applies on next window open",
+  "clInstallerOwn": "Android built-in",
+  "clInstallerOn": "Will install on next start; first boot restarts once extra",
+  "clInstallerOff": "Will uninstall InstallerX and its settings on next start; installed apps stay",
+  "clInstallerLater": "Will install on next start",
+  "clInstallerBack": "Will uninstall InstallerX on next start",
+  "clInstallerBoot": "Failed to start with InstallerX last time; reverted to built-in installer. Select InstallerX again to retry.",
+  "clInstallerBad": "InstallerX install failed; using built-in installer. Select InstallerX again to retry.",
+  "clInstallerWhyKsuOff": "Requires KernelSU; using built-in installer",
+  "clInstallerWhyMissing": "InstallerX component missing; using built-in installer",
+  "clInstallerWhyInvalid": "InstallerX component failed verification; using built-in installer",
+  "clInstallerWhyDisabled": "InstallerX module disabled in KernelSU; select InstallerX again to re-enable",
+  "clInstallerWhyBootUnfinished": "Repeated incomplete starts; using built-in installer this boot and retrying InstallerX next start",
+  "clInstallerWhyConflict": "InstallerX conflicts with another KernelSU module; using built-in installer",
+  "clMenuApk": "Install APK…",
+  "clMenuWait": "Available after start or shutdown completes",
+  "clMenuTaken": "Available after current operation finishes",
+  "clMenuMended": "Available after restoring execution bridge",
+  "clMenuKsu": "Requires KernelSU enabled",
+  "clMenuImportOff": "Start instance before importing",
+  "clPartWait": "Starting; available once ready",
+  "clPartSaving": "Saving data and shutting down",
+  "clPartCancel": "Cancel",
+  "clPartClose": "Close",
+  "clPartRoom": "Insufficient disk space",
+  "clPartRoomOn": "Needs {need}, only {left} left on {drive}:. Free space on {drive}: and retry.",
+  "@clPartRoomOn": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      },
+      "drive": {
+        "type": "String"
+      }
+    }
+  },
+  "clPartRoomAny": "Needs {need}, only {left} left on disk. Free disk space and retry.",
+  "@clPartRoomAny": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "clDraftTitle": "New instance",
+  "clDraftAll": "All options",
+  "clDraftName": "Enter name",
+  "clDraftMake": "Create",
+  "clDraftMakeN": "Create {n}",
+  "@clDraftMakeN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clDraftAuto": "Default name: {name}",
+  "@clDraftAuto": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDraftLimit": "Limit {n} GB",
+  "@clDraftLimit": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clDraftEnc": "Encrypted",
+  "clStorageName": "Instance location",
+  "clStoragePlaceholder": "Leave blank for default location",
+  "clStorageTip": "Full path to an existing folder on a local NTFS or ReFS drive outside the ModAVD folder. Each instance uses its own subfolder.",
+  "clStorageKeys": "On Windows, instances stored outside the installation folder cannot use or edit key mappings yet",
+  "clStorageMoved": "Installation location changed",
+  "clStorageOriginal": "Open ModAVD from the original installation folder",
+  "clStorageUnfinished": "Delete incomplete",
+  "clStorageResume": "Continue delete",
+  "clStorageRetry": "Close programs using the instance folder and retry",
+  "clStorageResumeAsk": "Will delete “{name}” folder and free its slot; cannot be recovered",
+  "@clStorageResumeAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clStorageForget": "Remove entry",
+  "clStorageAsk": "Removes “{name}” entry on this PC and frees its slot without touching external files. Cannot auto-restore.",
+  "@clStorageAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clStorageForgetting": "Removing entry",
+  "clStorageForgotten": "Removed “{name}” entry",
+  "@clStorageForgotten": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clStorageOff": "Cannot access instance folder",
+  "clStorageCheck": "Check the disk and restore the instance folder to its original location",
+  "clStorageTotal": "Used space includes external instances; free space is for the installation drive only",
+  "clCreateCant": "Cannot create right now",
+  "clCreateImage": "Download the system image (2.2 GB) before creating",
+  "clCreateVirt": "Enable virtualization before creating",
+  "clCreateFull": "Delete unneeded instances before creating",
+  "clCreateCount": "Count",
+  "clCreateLess": "Decrease by 1",
+  "clCreatePlus": "Increase by 1",
+  "clCreateSeveral": "Created sequentially with numbers appended to the name",
+  "clCreateMax": "Limit",
+  "clCreateGrow": "Can only increase after creation",
+  "clCreateFixed": "Cannot be changed after creation",
+  "clCreateEnc": "Data encryption",
+  "clCreateEncNote": "Encrypt instance data; cannot be changed after creation",
+  "clCreateTip": "Performance and display settings can be changed later. Closing the manager window does not interrupt creation.",
+  "clBatchEmpty": "Select instances on the left first",
+  "clBatchCant": "Selected instances cannot be edited right now; check each status",
+  "clBatchMixed": "Multiple values",
+  "clBatchLost": "Choose again",
+  "clBatchLostWhy": "Some selected instances do not support the chosen values; choose again: {names}",
+  "@clBatchLostWhy": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "clBatchUndo": "Undo changes to “{name}”",
+  "@clBatchUndo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clBatchNotOld": "Not available for Android 14 instances",
+  "clBatchSum": "{n} {n, plural, one{instance} other{instances}}: {said}",
+  "@clBatchSum": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "said": {
+        "type": "String"
+      }
+    }
+  },
+  "clBatchMem": "Memory {n} GB",
+  "@clBatchMem": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "clBatchCpu": "Processor {n} cores",
+  "@clBatchCpu": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clBatchFps": "Frame rate {n} FPS",
+  "@clBatchFps": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clBatchRes": "Resolution {n}p",
+  "@clBatchRes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clBatchDpi": "Display size {n}",
+  "@clBatchDpi": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clBatchLater": "{n} running; applies on next start",
+  "@clBatchLater": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clBatchDone": "Updated {n} {n, plural, one{instance} other{instances}}",
+  "@clBatchDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clBatchDoneOn": "Updated {n}, {on} apply after restart",
+  "@clBatchDoneOn": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "on": {
+        "type": "int"
+      }
+    }
+  },
+  "clBatchFailedOne": "Could not save settings for “{name}”",
+  "@clBatchFailedOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clBatchFailedMany": "Could not save settings for {n} instances",
+  "@clBatchFailedMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clBatchSized": "{n} cards resized to “{size}”",
+  "@clBatchSized": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clBatchAgain": "Restart now",
+  "clBatchAsk": "Restart {n} {n, plural, one{instance} other{instances}}",
+  "@clBatchAsk": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clBatchAskSave": "Save game progress first",
+  "clBatchAskTime": "Takes a few minutes",
+  "clBatchYes": "Restart",
+  "clBatchRestartUnknown": "Could not confirm shutdown for “{name}”",
+  "@clBatchRestartUnknown": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clBatchRestartByHand": "Did not auto-start. Check status and start manually once stopped.",
+  "clRootOn": "Apps can request root access",
+  "clRootOnNote": "Choose authorized apps in the KernelSU app inside the instance",
+  "clRootOff": "Apps cannot obtain root access",
+  "clRootSw": "Allow apps to request root access",
+  "clRootWarn": "Apps with root access can read and modify all data in this instance",
+  "clRootAskOn": "Will revoke all granted root permissions and restart this instance (takes a few minutes). Save game progress first.",
+  "clRootAskOff": "Will revoke all granted root permissions",
+  "clRootYesOn": "Revoke and restart",
+  "clRootYesOff": "Revoke",
+  "clRootApp": "KernelSU app",
+  "clRootAppNote": "Used to manage root permissions inside the instance",
+  "clRootAppBad": "Unable to verify",
+  "clRootUnread": "Could not read config file; current permissions unchanged",
+  "clRootWrong": "Invalid config; current permissions unchanged",
+  "clRootWrongLeft": "Invalid config; cannot auto-revoke permissions",
+  "clRootFix": "Check next_app_root under [guest] in modavd.toml",
+  "clRootLeft": "Root permissions not yet revoked",
+  "clRootLeftNote": "Will be revoked on next start",
+  "clRootAgain": "Revoke root access",
+  "clRootBlocked": "Requires KernelSU. Set next_kernelsu to on or auto in modavd.toml and restart.",
+  "clKsuWarn": "Some games detect root and may fail to run or ban accounts. Enabling slightly reduces performance.",
+  "clKsuYes": "Enable",
+  "clKsuNote": "Requires 2 restarts, takes a few minutes",
+  "clKsuAsk": "Requires shutting down and 2 restarts, takes a few minutes. Save game progress first.",
+  "clKsuAskYes": "Shut down and enable",
+  "clKsuAfter": "When done, this instance will return to its previous state",
+  "clKsuFail": "Enable failed",
+  "clKsuFailNote": "Reverted to previous state; data unaffected",
+  "clKsuNeed": "KernelSU component not downloaded",
+  "clKsuLeft": "KernelSU app and authorization records remain in this instance",
+  "clKsuMods": "Modules",
+  "clKsuModNone": "No modules",
+  "clKsuModLater": "Start instance to view installed modules",
+  "clKsuModRead": "Loading modules",
+  "clKsuModBad": "Could not load installed modules",
+  "clKsuModAdd": "Install modules…",
+  "clKsuModTip": "Supports multiple .zip files; requires 1 restart. Modules have root access; only install trusted ones.",
+  "clKsuModAddOn": "Will install {n} {n, plural, one{module} other{modules}} and restart once (takes a few minutes). Save game progress first.",
+  "@clKsuModAddOn": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clKsuModAddOff": "Will install {n} {n, plural, one{module} other{modules}} in headless mode and shut down automatically (takes a few minutes).",
+  "@clKsuModAddOff": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clKsuModAddYes": "Install and restart",
+  "clKsuModDel": "Uninstall {name}",
+  "@clKsuModDel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clKsuModAsk": "Requires 1 restart after uninstall (takes a few minutes). Save game progress first.",
+  "clKsuModYes": "Uninstall and restart",
+  "clKsuStop": "Disable KernelSU",
+  "clKsuOffOn": "Requires 1 restart (takes a few minutes); apps and data are kept. Save game progress first.",
+  "clKsuOffOff": "Apps and data are kept after disabling",
+  "clKsuOffClean": "Will run headless and shut down automatically (takes a few minutes). Apps and data are kept.",
+  "clKsuOffYes": "Disable",
+  "clKsuClean": "Also delete KernelSU app and authorization records (cannot be undone); modules stay",
+  "clKsuWipe": "Delete retained data",
+  "clKsuWipeOn": "Will delete KernelSU app and records (cannot be undone). Requires 1 restart (takes a few minutes). Save game progress first.",
+  "clKsuWipeOff": "Will delete KernelSU app and records in headless mode and shut down (takes a few minutes).",
+  "clPlayNeed": "Play Store component not downloaded",
+  "clPlayGet": "Go to Components to download",
+  "clPlayNeedOwn": "Play Store component not imported",
+  "clPlayOwn": "Go to Components to import",
+  "clPlayInstall": "Install",
+  "clPlayAgain": "Reinstall",
+  "clPlayRemove": "Uninstall",
+  "clPlayPartNote": "Reinstall or uninstall",
+  "clPlayAskOn": "Requires 1 restart (takes a few minutes); instance unavailable meanwhile. Save game progress first.",
+  "clPlayAskOff": "Will run headless and shut down automatically (takes a few minutes)",
+  "clPlayGoneOn": "Will uninstall Play Store, Play Services and updates; dependent apps may stop working. Requires 1 restart. Save game progress first.",
+  "clPlayGoneOff": "Will uninstall Play Store, Play Services and updates in headless mode and shut down (takes a few minutes).",
+  "clGsfTitle": "“Device is not certified” on sign-in",
+  "clGsfNeed": "Start instance to get device ID",
+  "clGsfWay1": "Copy this instance's device ID (GSF ID)",
+  "clGsfWay2": "Open Google registration page and submit this ID with your account",
+  "clGsfWay3": "Wait a few minutes, restart this instance, then sign in",
+  "clGsfTip": "Each instance has a unique ID and must be registered separately",
+  "clGsfCopied": "Copied",
+  "clGsfDec": "Decimal",
+  "clGsfHex": "Hexadecimal",
+  "clGsfHexCopy": "Copy hex ID",
+  "clGsfNone": "Device ID not obtained yet. Keep network connected and retry in 1–2 minutes.",
+  "clGsfByHand": "Could not write to clipboard; copy the ID below manually",
+  "clGsfOpened": "Registration page opened in browser",
+  "clGlesNow": "Current version {v}",
+  "@clGlesNow": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "clGlesTip31": "Only switch to 3.2 if Play Store says a game is incompatible. Rendering still uses 3.1: Vulkan games work, while strict 3.2 games may not launch.",
+  "clGlesTip32": "If Play Store still shows incompatible, clear storage under Settings > Apps > Google Play Store > Storage & cache inside the instance (won't sign out).",
+  "clGlesAskOn": "Requires 1 restart (takes a few minutes). Save game progress first.",
+  "clGlesAskOff": "Will apply headless and shut down automatically (takes a few minutes)",
+  "clGlesTo32": "Change to 3.2",
+  "clGlesTo31": "Restore to 3.1",
+  "clBridgeOffNote": "Using built-in system version",
+  "clBridgeOffTip": "To reinstall, run modavd bridge from command line",
+  "clBridgeFirst": "Execution bridge required; run modavd bridge from command line",
+  "clBridgeBad": "Update failed; this instance cannot start",
+  "clBridgeBadNote": "Restore previous version to start; apps and data are unaffected",
+  "clBridgeBadNext": "Disable and switch to built-in version to start; apps and data are unaffected",
+  "clBridgeBadRetry": "Restart to retry update, or restore previous version. Apps and data are unaffected.",
+  "clBridgeTip": "Execution bridge runs mobile apps on PC. If games fail to launch or crash often, disable to use built-in version.",
+  "clBridgeNeed": "Shut down before disabling",
+  "clBridgeNeedMend": "Shut down before restoring",
+  "clBridgeAsk": "Once disabled, reinstalling requires command line",
+  "clKeymapNone": "Disabled",
+  "clKeymapOff": "Disabled",
+  "clKeymapUsing": "Using “{name}”",
+  "@clKeymapUsing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clKeymapKeys": "{n} {n, plural, one{key} other{keys}}",
+  "@clKeymapKeys": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clKeymapBoot": "Applies after start",
+  "clKeymapWinLater": "Applies when window opens",
+  "clKeymapNeed": "Start instance to edit keys in emulator window",
+  "clKeymapBareOld": "Running headless. Shut down and click Start to show window.",
+  "clKeymapEdit": "Edit keys in window",
+  "clKeymapEditing": "Switched to emulator window; drag keys on screen",
+  "clKeymapMapOf": "Positions of {n} keys on screen",
+  "@clKeymapMapOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clKeymapStill": "Window still uses “{name}”; reopen window to switch",
+  "@clKeymapStill": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clKeymapLater": "Window still uses previous profile; reopen window to update",
+  "clKeymapUnsure": "Check Key Mapping inside the emulator window to verify",
+  "clKeymapOldWin": "Current window does not support this profile. Update ModAVD and reopen window.",
+  "clKeymapRunLoading": "Window is loading profile",
+  "clKeymapRunDisabled": "Window has not enabled this profile yet",
+  "clKeymapRunPaused": "Mapping paused; resume in emulator window",
+  "clKeymapRunGuestStopped": "Emulator paused or disconnected",
+  "clKeymapRunEditing": "Editing keys in emulator window",
+  "clKeymapRunText": "Typing text; mapping resumes when done",
+  "clKeymapRunIncompatible": "Profile viewport differs from instance; click Adapt to Screen in window editor",
+  "clKeymapRunUnavailable": "Window could not read profile; reopen window",
+  "clKeymapWhich": "Active profile",
+  "clKeymapName": "Profile name",
+  "clKeymapReplace": "Replace from file…",
+  "clKeymapUnreplace": "Undo replace",
+  "clKeymapPoints": "View points",
+  "clKeymapFrame": "Reference viewport",
+  "clKeymapWidth": "Reference width",
+  "clKeymapHeight": "Reference height",
+  "clKeymapTurn": "Reference rotation",
+  "clKeymapFrameBad": "Width and height must be integers from 1 to 16384",
+  "clKeymapExp": "Export",
+  "clKeymapAdd": "New profile",
+  "clKeymapBlank": "Blank profile",
+  "clKeymapFile": "Import from file…",
+  "clKeymapCopyFrom": "Copy from instance",
+  "clKeymapSource": "Source instance",
+  "clKeymapScheme": "Profile",
+  "clKeymapNoScheme": "No profiles on source instance",
+  "clKeymapDup": "A profile with this name already exists",
+  "clKeymapEmpty": "Name cannot be empty",
+  "clKeymapFull": "Profile limit reached (128)",
+  "clKeymapOff1": "Key mapping disabled",
+  "clKeymapSwitched": "Switched to “{name}”",
+  "@clKeymapSwitched": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clKeymapAdded": "Created profile “{name}”",
+  "@clKeymapAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clKeymapHas": "This profile already exists",
+  "clKeymapReplaced": "Replaced “{name}” from file",
+  "@clKeymapReplaced": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clKeymapReplacedUse": "Replaced “{name}” and disabled key mapping",
+  "@clKeymapReplacedUse": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clKeymapReplaceBack": "Restored previous “{name}”",
+  "@clKeymapReplaceBack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clKeymapDeletedUse": "Deleted “{name}” and disabled key mapping",
+  "@clKeymapDeletedUse": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clKeymapExported": "Exported “{name}”",
+  "@clKeymapExported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clKeymapNewName": "New profile",
+  "clKeymapBack": "Escape action in this profile performs Back on Android 17",
+  "clKeymapCursorSwipe": "Swipe to cursor",
+  "clKeymapCursorHint": "Swipes from the start point to the cursor position on key press",
+  "clKeymapFit": "Profile viewport differs from this instance; check key positions in window",
+  "clKeymapOmitted": "Skipped {n} keys when importing from another emulator",
+  "@clKeymapOmitted": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clKeymapLocked": "Open emulator window to enable or change",
+  "clKeymapLockedOld": "Current emulator version does not support this profile",
+  "clKeymapClearWhy": "Older window may not read the last profile. Clear selection and reopen window; profiles are kept.",
+  "clKeymapClear": "Clear selection",
+  "clKeymapDelAsk": "“{name}” will be deleted and cannot be recovered",
+  "@clKeymapDelAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clKeymapDelAskUse": "“{name}” will be deleted and key mapping disabled; cannot be recovered",
+  "@clKeymapDelAskUse": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clKeymapCheckNew": "File contents",
+  "clKeymapCheckOver": "Profile to replace “{name}”",
+  "@clKeymapCheckOver": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clKeymapCheckUse": "Replacing will disable key mapping; reselect to enable",
+  "clKeymapSize": "{n} keys, {w} × {h}",
+  "@clKeymapSize": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "w": {
+        "type": "int"
+      },
+      "h": {
+        "type": "int"
+      }
+    }
+  },
+  "clKeymapUpgrade": "Using macros requires upgrading the profile file; existing profiles are backed up. Older ModAVD cannot read upgraded files.",
+  "clKeymapUpgradeYes": "Back up and upgrade",
+  "clKeymapOpenMacro": "Contains macros; open emulator window to import",
+  "clKeymapOpenBack": "Contains Back action; open emulator window to import",
+  "clKeymapOpenCursor": "Contains Swipe to cursor; open emulator window to import",
+  "clKeymapNoMacro": "Android 14 instances do not support macros",
+  "clKeymapTake": "Import",
+  "clKeymapOver": "Replace",
+  "clKeymapBig": "Profile file cannot exceed 8 MB",
+  "clKeymapOneOnly": "Replacement file must contain exactly 1 profile",
+  "clKeymapImported": "Imported {n} {n, plural, one{profile} other{profiles}}",
+  "@clKeymapImported": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clKeymapMacrosCount": "{n}",
+  "@clKeymapMacrosCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clKeymapV1": "Restore pre-upgrade profiles",
+  "clKeymapV1Ask": "Restores profiles from before first macro use. Current profiles and macros are backed up.",
+  "clKeymapV1Yes": "Back up and restore",
+  "clKeymapV1Off": "Cannot verify window support. Disable key mapping and restore, or open emulator window and retry.",
+  "clKeymapV1OffYes": "Disable and restore",
+  "clKeymapV1Done": "Restored pre-upgrade profiles",
+  "clKeymapV1DoneOff": "Restored pre-upgrade profiles; key mapping disabled",
+  "clKeymapMoved": "Profiles changed elsewhere and reloaded. Retry.",
+  "clKeymapUnmoved": "Profiles changed elsewhere; cannot undo",
+  "clKeymapBad": "Could not read key mapping profiles",
+  "clVendorLd": "LDPlayer",
+  "clVendorSource": "{brand} · {name}",
+  "@clVendorSource": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clVendorNr": "Instance {n}",
+  "@clVendorNr": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clVendorFrom": "Import source",
+  "clVendorAgain": "Refresh",
+  "clVendorReading": "Loading import sources",
+  "clVendorFile": "Choose profile file…",
+  "clVendorFileTip": "Preview appears below after choosing a file",
+  "clVendorNoSrc": "No MuMu or LDPlayer detected; choose a profile file directly",
+  "clVendorWhich": "Profile to import",
+  "clVendorDef": "Default",
+  "clVendorNoScheme": "No profiles found in this source",
+  "clVendorLooking": "Reading profile",
+  "clVendorMumu": "MuMu profile import is not supported yet; preview only",
+  "clVendorOk": "{n} {n, plural, one{key} other{keys}} ready to import",
+  "@clVendorOk": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clVendorNone": "No importable keys in this profile",
+  "clVendorSkip": "{n} unsupported {n, plural, one{key} other{keys}} will be skipped",
+  "@clVendorSkip": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clVendorQwerty": "Use US QWERTY layout",
+  "clVendorQwertyNote": "Enable when both source and this PC use US QWERTY to import letter and digit keys",
+  "clVendorBadT": "Unsupported keys ({n})",
+  "@clVendorBadT": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clVendorWhyNone": "Not supported yet",
+  "clVendorDetail": "Conversion details",
+  "clVendorDetailNote": "Review items, rewrite actions, or inspect LDPlayer macro text",
+  "clVendorDetailOnly": "Inspect conversion results",
+  "clVendorFoot": "Added as a new profile; active profile stays unchanged",
+  "clVendorYes": "Import {n} {n, plural, one{key} other{keys}}",
+  "@clVendorYes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clVendorDone": "Imported as “{name}”",
+  "@clVendorDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clVendorChanged": "Profile file or emulator window changed and reloaded. Confirm and import again.",
+  "clMacroNone": "No macros",
+  "clMacroInfo": "{n} steps, {s}s",
+  "@clMacroInfo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "clMacroMs": "{n} ms",
+  "@clMacroMs": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clMacroBind": "Bind key",
+  "clMacroRec": "Press a key",
+  "clMacroKeyOf": "Trigger for “{name}”: {key}",
+  "@clMacroKeyOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "clMacroTap": "Tap",
+  "clMacroWait": "Wait",
+  "clMacroHold": "Hold",
+  "clMacroSwipe": "Swipe",
+  "clMacroTouchDown": "Touch down",
+  "clMacroTouchMove": "Touch move",
+  "clMacroTouchUp": "Touch up",
+  "clMacroReleaseAll": "Release all",
+  "clMacroFinger": "Slot {n}",
+  "@clMacroFinger": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clMacroOnPress": "On key press",
+  "clMacroOnRelease": "On key release",
+  "clMacroDrop": "Remove step",
+  "clMacroDropped": "Removed step {n}",
+  "@clMacroDropped": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clMacroAddStep": "Add step",
+  "clMacroEditor": "Macro editor",
+  "clMacroEditorNote": "Edit step positions, preview, scrub timeline, or recover from backup",
+  "clMacroEditIn": "Edit steps",
+  "clMacroUnbind": "Clear key",
+  "clMacroUnbound": "Cleared trigger key for “{name}”",
+  "@clMacroUnbound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clMacroBound": "Set trigger key for “{name}” to {key}",
+  "@clMacroBound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "clMacroAdd": "New macro",
+  "clMacroBlank": "Blank macro",
+  "clMacroNewName": "Macro {n}",
+  "@clMacroNewName": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clMacroMade": "Created macro “{name}”",
+  "@clMacroMade": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clMacroAdded": "Macro imported; assign a trigger key",
+  "clMacroFull": "Macro limit reached (128)",
+  "clMacroUsed": "{key} is already used by another macro",
+  "@clMacroUsed": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "clMacroUsedKey": "{key} is already used in this profile",
+  "@clMacroUsedKey": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "clMacroReserved": "This shortcut is reserved by Windows",
+  "clMacroBadKey": "Cannot use this key; choose letter, digit, arrow, or space",
+  "clMacroNoScheme": "Select an active profile in Key Mapping before assigning a trigger",
+  "clMacroOtherView": "Macro viewport differs from profile “{name}”",
+  "@clMacroOtherView": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clMacroFullKeys": "This profile already has 256 keys",
+  "clMacroAlso": "Changes affect other profiles using this macro: {names}",
+  "@clMacroAlso": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "clMacroNeedWin": "Open emulator window to modify macros",
+  "clMacroOldWin": "Current window does not support editing macros. Update ModAVD and reopen window.",
+  "clMacroTip": "Press one key to run a sequence of touch steps",
+  "clMacroTipOf": "Press one key to run a sequence of steps. Trigger is saved in “{name}” and must be reassigned if you switch profiles.",
+  "@clMacroTipOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clAppIng": "Installing “{name}”",
+  "@clAppIng": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clAppOwn": "Installed apps",
+  "clAppCount": "{n}",
+  "@clAppCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clAppPin": "Show on card",
+  "clAppUnpin": "Remove from card",
+  "clAppNone": "No installed apps. Install an APK or import games from MuMu or LDPlayer.",
+  "clAppNoneHere": "No installed apps",
+  "clAppLater": "Start instance to view installed apps",
+  "clAppReading": "Loading app list",
+  "clAppBad": "Could not load app list",
+  "clAppSys": "System apps",
+  "clAppByPkg": "Open by package name",
+  "clAppPkg": "Package name",
+  "clAppPkgBad": "Invalid package format; expected like com.example.game",
+  "clAppBootTip": "Clicking Open on a stopped instance will start it first",
+  "clImpChooseFolder": "Choose folder",
+  "clImpManual": "Find emulator manually",
+  "clImpFolderNote": "Supports MuMu and LDPlayer only. Choose a trusted installation folder; the manager runs its controller. Raw game folders or backups are not supported.",
+  "clImpAdb": "Connect via ADB",
+  "clImpPort": "Device debug port",
+  "clImpConnect": "Connect device",
+  "clImpConnecting": "Connecting",
+  "clImpPortHelp": "Start source device with ADB debugging enabled, then enter its local port. Primary Android user apps only.",
+  "clImpAdbData": "Game data is copied as-is. Incompatible formats may require re-downloading resources or lose saves. Back up first.",
+  "clImpPortRange": "Enter a port from 1 to 65535 (excluding 5037)",
+  "clImpConnectFailed": "Could not connect to source device",
+  "clImpCheckFailed": "Could not read game data; check source device permissions",
+  "clImpFrom": "Import source",
+  "clImpRefresh": "Refresh",
+  "clImpOn": "Running",
+  "clImpOff": "Stopped; will auto-start when selected",
+  "clImpNo": "Cannot read; enable ADB debugging in source emulator settings and click Refresh",
+  "clImpOwn": "ModAVD instance",
+  "clImpLd": "LDPlayer",
+  "clImpReading": "Loading import sources",
+  "clImpNoFrom": "No sources detected automatically. Connect a running device via ADB.",
+  "clImpBadFrom": "Could not load import sources",
+  "clImpGames": "Games",
+  "clImpNoGame": "No importable games found in this source",
+  "clImpSizeOf": "APK and data {size}",
+  "@clImpSizeOf": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clImpDirs": "Data to import",
+  "clImpFiles": "Game resources (files)",
+  "clImpCache": "Cache (cache)",
+  "clImpNoDir": "Skip data",
+  "clImpReadingDir": "Loading folder",
+  "clImpBadDir": "Could not read folder",
+  "clImpEmptyDir": "No files",
+  "clImpUnfold": "Expand “{name}”",
+  "@clImpUnfold": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clImpOver": "Overwrite installed games",
+  "clImpOverNote": "Same-named files for this game in the instance will be replaced and cannot be undone",
+  "clImpTip": "Exit the game in both source and target first. Sign-in sessions are not imported.",
+  "clImpCounting": "Calculating size",
+  "clImpFootSec": "{size}, about {n}s",
+  "@clImpFootSec": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clImpFootMin": "{size}, about {n}m",
+  "@clImpFootMin": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clImpGo": "Import",
+  "clImpIng": "Importing from “{name}”",
+  "@clImpIng": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clImpBg": "You can continue using other features; progress shows at top",
+  "clImpOk": "Game imported",
+  "clImpOkNote": "Sign-in session not imported; sign in again after opening",
+  "clImpSkipped": "Some files could not be read and were skipped",
+  "clImpBad": "Import failed",
+  "clImpDiffers": "A different version or files already exist. Enable Overwrite installed games and retry.",
+  "clImpOpen": "Open game",
+  "clImpAgain": "Import more games",
+  "clImpFull": "Insufficient disk space",
+  "clProxyOn": "{n} {n, plural, one{app} other{apps}} using proxy",
+  "@clProxyOn": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clProxyLater": "Selected {n} {n, plural, one{app} other{apps}}; applies after start",
+  "@clProxyLater": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clProxyPicked": "Selected {n} {n, plural, one{app} other{apps}}",
+  "@clProxyPicked": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clProxyOff": "Off; all apps connect directly",
+  "clProxyNoApp": "No apps selected",
+  "clProxyNoAppNote": "Select apps below to route through proxy",
+  "clProxyBad": "Proxy unreachable",
+  "clProxyBadNote": "{n} {n, plural, one{app} other{apps}} cannot connect; check proxy",
+  "@clProxyBadNote": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clProxyOdd": "App proxy not working properly",
+  "clProxySw": "Enable proxy",
+  "clProxyAddr": "Proxy address",
+  "clProxySys": "Use system proxy",
+  "clProxyNoSys": "System proxy unavailable; enter address manually",
+  "clProxyTest": "Test connection",
+  "clProxyTesting": "Testing",
+  "clProxyAddrTip": "SOCKS5 or mixed port recommended. 127.0.0.1 refers to this PC.",
+  "clProxyGood": "Proxy works with UDP support",
+  "clProxyNoUdp": "Proxy works without UDP; some games may not connect",
+  "clProxyAddrBad": "Invalid proxy format; expected like socks5://127.0.0.1:7890",
+  "clProxyTestBad": "Could not connect; check address and ensure proxy is running",
+  "clProxyAuth": "Authenticated proxies are not supported",
+  "clProxyWhich": "Proxied apps ({n} selected)",
+  "@clProxyWhich": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clProxyNotIn": "Not installed; applies once installed",
+  "clProxyGms": "Games using Google sign-in also need “Google Play Services” selected",
+  "clProxyGmsYes": "Select",
+  "clProxyPkg": "Enter package name",
+  "clProxyMax": "Maximum 64 apps",
+  "clProxyNoList": "Could not load apps; enter package name manually",
+  "clProxyTip": "When proxy disconnects, selected apps cannot connect and will not fall back to direct",
+  "clProxyReading": "Loading proxy settings",
+  "clProxyChangedNext": "{n} unsaved {n, plural, one{change} other{changes}}; applies on next start",
+  "@clProxyChangedNext": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clProxyChangedNow": "{n} unsaved {n, plural, one{change} other{changes}}; applies immediately",
+  "@clProxyChangedNow": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clProxyOkNow": "Saved and applied",
+  "clProxyOkBoot": "Saved; applies after start",
+  "clProxyOkBad": "Saved, but failed to apply",
+  "clProxySummary": "{apps} apps → {server}, applies on next start",
+  "@clProxySummary": {
+    "placeholders": {
+      "apps": {
+        "type": "int"
+      },
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "clProxyBusy": "Instance starting or shutting down",
+  "clProxyReadingState": "Reading status",
+  "clBossPress": "Click here, then press shortcut",
+  "clBossNow": "Press shortcut now",
+  "clBossNote": "Press once to hide window, again to show. Multiple instances can share a shortcut.",
+  "clBossBad": "Shortcut must include Ctrl, Alt, or Shift",
+  "clBossWin": "Win key is reserved by system; choose another",
+  "clBossKey": "Key unsupported; use digits, letters, F1–F24, or numpad digits",
+  "clBossUsed": "Shortcut already taken by another program",
+  "clBossSameOne": "Shared with “{name}”; windows will hide or show together",
+  "@clBossSameOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clBossSameMany": "Shared with “{name}” and {n} instances; windows will hide or show together",
+  "@clBossSameMany": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clBossBare": "Running headless with no window; boss key inactive",
+  "clBossCleared": "Boss key cleared",
+  "clModelSocMfg": "SoC manufacturer",
+  "clModelSocModel": "CPU model (SoC)",
+  "clModelGlVendor": "GPU vendor",
+  "clModelGlRenderer": "GPU name (OpenGL ES)",
+  "clModelOriginal": "Use image default",
+  "clModelFill": "Fill selected model names",
+  "clModelClear": "Clear names",
+  "clModelNamesNote": "Changes names read by apps only; blank restores image default on cold start.",
+  "clModelSys": "System default",
+  "clModelFind": "Search models",
+  "clModelMiss": "No matching models",
+  "clModelNote": "Device model seen by apps and games. Changing may treat this instance as a new device.",
+  "clModelBad": "Could not load models; retry later",
+  "clModelNone": "Current system image does not support changing models",
+  "clDiskLeft": "{size} free on {drive}:",
+  "@clDiskLeft": {
+    "placeholders": {
+      "drive": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clDiskLeftAny": "{size} free on disk",
+  "@clDiskLeftAny": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clDiskSize": "Storage capacity",
+  "clDiskMax": "Limit",
+  "clDiskEnc": "Data encryption",
+  "clDiskEncNote": "Set at creation; cannot be changed",
+  "clDiskAuto": "Auto-expand",
+  "clDiskAutoTip": "Uses actual disk space up to 256 GB",
+  "clDiskFix": "Set limit",
+  "clDiskMaxAria": "Storage limit in GB",
+  "clDiskBad": "Enter {min}–512",
+  "@clDiskBad": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "clDiskGrowOnly": "Can only increase",
+  "clDiskOff": "Shut down to modify",
+  "clDiskTidy": "Free space",
+  "clDiskTidyNote": "Reclaim space from deleted files inside instance",
+  "clDiskTidyAsk": "Requires shutting down (takes a few minutes) and restarts automatically. Save game progress first.",
+  "clDiskTidyYes": "Shut down and free space",
+  "clDiskFreed": "Freed {size}",
+  "@clDiskFreed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clDiskFreedNone": "No space available to free",
+  "clInfoRun": "Status",
+  "clInfoState": "State",
+  "clInfoUp": "Running for {time}",
+  "@clInfoUp": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "clInfoUpBare": "Running headless for {time}",
+  "@clInfoUpBare": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "clInfoNow": "Less than 1 minute",
+  "clInfoMin": "{n} min",
+  "@clInfoMin": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clInfoHour": "{h}h {m}m",
+  "@clInfoHour": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "clInfoPid": "Process",
+  "clInfoNo": "Slot",
+  "clInfoLink": "Connection",
+  "clInfoAdb": "ADB address",
+  "clInfoSerial": "Serial",
+  "clInfoPort": "Ports",
+  "clInfoPorts": "Console {console}, gRPC {grpc}",
+  "@clInfoPorts": {
+    "placeholders": {
+      "console": {
+        "type": "String"
+      },
+      "grpc": {
+        "type": "String"
+      }
+    }
+  },
+  "clInfoServer": "ADB server port",
+  "clInfoOs": "Android version",
+  "clInfoScreen": "{w} × {h}, DPI {dpi}",
+  "@clInfoScreen": {
+    "placeholders": {
+      "w": {
+        "type": "int"
+      },
+      "h": {
+        "type": "int"
+      },
+      "dpi": {
+        "type": "int"
+      }
+    }
+  },
+  "clInfoGpu": "Graphics renderer",
+  "clInfoLater": "Available after starting",
+  "clInfoUnknown": "Unknown",
+  "clInfoStale": "Re-checked on next start",
+  "clInfoSoft": "Configured to run without GPU acceleration",
+  "clInfoShm": "Shared memory capture",
+  "clInfoYes": "Available",
+  "clInfoLaterHas": "Available after starting",
+  "clInfoWhere": "Storage location",
+  "clInfoUsed": "Used space",
+  "clInfoSize": "Logical size",
+  "clInfoReal": "Actual size",
+  "clInfoSparse": "Sparse file",
+  "clInfoBacking": "Backing file",
+  "clInfoIsYes": "Yes",
+  "clInfoIsNo": "No",
+  "clInfoPath": "File path",
+  "clInfoCopyAdb": "Copy ADB address",
+  "clInfoCopySerial": "Copy serial",
+  "clInfoCopyPath": "Copy file path",
+  "clInfoFilesBad": "Could not read storage info; retry later",
+  "clInfoRegional": "Invalid language and time zone config",
+  "clInfoRegionalDo": "Fix regional settings in mas-avd.json and restart",
+  "clCloneOff": "Shut down before cloning",
+  "clCloneName": "New instance name",
+  "clCloneIng": "Cloning as “{name}”",
+  "@clCloneIng": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clCloneFull": "Delete unneeded instances before cloning",
+  "clCloneNote": "Copies games, logins, and settings ({size} needed). Do not sign in to the same account simultaneously.",
+  "@clCloneNote": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clCardCfg": "{cpu} cores · {mem} GB · {fps} FPS",
+  "@clCardCfg": {
+    "placeholders": {
+      "cpu": {
+        "type": "String"
+      },
+      "mem": {
+        "type": "String"
+      },
+      "fps": {
+        "type": "String"
+      }
+    }
+  },
+  "clCardLine": "{state} · {cpu} cores {mem} GB",
+  "@clCardLine": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      },
+      "cpu": {
+        "type": "String"
+      },
+      "mem": {
+        "type": "String"
+      }
+    }
+  },
+  "clCardDisk": "Used {size}",
+  "@clCardDisk": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clCardLimit": "Storage limit {gb} GB",
+  "@clCardLimit": {
+    "placeholders": {
+      "gb": {
+        "type": "String"
+      }
+    }
+  },
+  "clCardProxy": "Using app proxy",
+  "clCardProxyOf": "App proxy: {state}",
+  "@clCardProxyOf": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "clCardA14": "Android 14",
+  "clCardEngine": "Unrecognized Android version for this instance",
+  "clCardKsu": "KernelSU enabled",
+  "clCardBare": "Running headless without window",
+  "clCardBareBoot": "Starting headless",
+  "clCardBareWhy": "Start without showing emulator window",
+  "clCardAdb": "Copy ADB address {address} for scripts and tools",
+  "@clCardAdb": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "clCardBootOf": "Start “{name}”",
+  "@clCardBootOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clCardViewOf": "View screen of “{name}”",
+  "@clCardViewOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clCardSwap": "Switch to “{name}”, {state}",
+  "@clCardSwap": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "clCardMoreOf": "Settings for “{name}”",
+  "@clCardMoreOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clCardMoreOff": "Settings available after creation completes",
+  "clCardViewOff": "Start instance to view screen",
+  "clCardFirst": "First start initializes Android (~1–2 minutes)",
+  "clCardOld": "From an early preview build and no longer supported or migratable. Create a new instance; open folder to back up files before deleting.",
+  "clCardCant": "Unsupported in this version",
+  "clCardHalf": "Creation interrupted on first start. Continue creating or delete this instance.",
+  "clCardLog": "Log: {path}",
+  "@clCardLog": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "clCardUnknown": "Unknown reason",
+  "clCardDiag": "Diagnostics mode",
+  "clCardSoft": "GPU acceleration unavailable; games may stutter. Update GPU driver and restart.",
+  "clCardSoftSet": "Configured without GPU acceleration; games may stutter",
+  "clCardApps": "Show on card",
+  "clCardAppMax": "Up to {n}",
+  "@clCardAppMax": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clCardAppOut": "Not shown",
+  "clCardAppFull": "Card slots full. Uncheck other apps or resize card larger.",
+  "clCardAppOpen": "Opened “{app}” in “{name}”",
+  "@clCardAppOpen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "clCardAppBoot": "Starting; will open “{app}” when ready",
+  "@clCardAppBoot": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "clCardApkOff": "Start instance before installing apps",
+  "clStagePreviewFps": "Preview FPS limit",
+  "clStagePreviewFpsNote": "Preview FPS cap (actual rate depends on resolution and hardware; background uses 5 FPS)",
+  "clStageFpsCap": "Cap {n} FPS",
+  "@clStageFpsCap": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clStageHome": "Home",
+  "clStageWaitingRotation": "Confirming screen orientation; try again shortly",
+  "clStageRecents": "Recents",
+  "clStageShot": "Screenshot",
+  "clStageKeyboard": "On-screen keyboard",
+  "clStageTyping": "Type text to Android",
+  "clStageNoField": "Tap an input field on screen first",
+  "clStageUnsent": "Last text may not have been sent; check screen before continuing",
+  "clStagePicture": "“{name}” screen",
+  "@clStagePicture": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clStageWinTo": "Switched to “{name}” window",
+  "@clStageWinTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clStageWinOpen": "Opened “{name}” window",
+  "@clStageWinOpen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clStageWinOff": "“{name}” moved to background",
+  "@clStageWinOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clStageWinOffWhy": "Close emulator window while instance keeps running",
+  "clStageWinOnWhy": "Show emulator window without restarting",
+  "clStageShotOk": "Screenshot saved to Pictures folder",
+  "clEmptyNone": "Create first instance",
+  "clEmptyWhat": "Each instance works like a separate Android phone for its own apps and games",
+  "clEmptyBad": "Could not load instances",
+  "clEmptyBadNote": "ModAVD background service did not respond; retry",
+  "clStepBoot1": "Start emulator",
+  "clStepBoot2": "Boot Android",
+  "clStepBoot3": "Finish system setup",
+  "clStepWait": "Queued to create",
+  "clStepNew1": "Prepare storage",
+  "clStepNew2": "First start",
+  "clStepNew3": "Initialize system",
+  "clStepNew4": "Finish and shut down",
+  "clStepSend": "Transfer file",
+  "clStepSetup": "Install",
+  "clStepPrep": "Prepare import",
+  "clStepCopy": "Copy game data",
+  "clStepInstall": "Install app",
+  "clStepData": "Copy data",
+  "clStepRebuild": "Rebuild disk",
+  "clStepTrim": "Reclaim space",
+  "clStepPack": "Compact storage",
+  "clStepLast": "Finalize",
+  "clStepGet": "Download",
+  "clStepVerify": "Verify files",
+  "clStepUnzip": "Extract",
+  "clStepReplace": "Update app",
+  "clArchiveOff": "Available when stopped",
+  "clArchiveCancel": "Cancel import",
+  "clArchiveExported": "Exported {who}",
+  "@clArchiveExported": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "clArchivePath": "Backup file: {path}",
+  "@clArchivePath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "clArchiveImported": "Imported as “{name}”",
+  "@clArchiveImported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clArchiveNote": "New instance stays stopped; start to verify games and logins",
+  "clArchiveTitleExport": "Export {who}",
+  "@clArchiveTitleExport": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "clArchiveWarnShare": "Backup contains games and guest data (including logins); do not share publicly.",
+  "clArchiveWarnTrusted": "Only import trusted backups. Creates a new instance in a free slot without overwriting existing ones.",
+  "clArchiveImageNote": "Requires the same base system image; new instance stays stopped.",
+  "clArchiveNewName": "New instance name (optional)",
+  "clArchivePathLabel": "Local .modavd path",
+  "clArchiveSaveAs": "Save as…",
+  "clArchiveChooseFile": "Choose backup file…",
+  "clJobOf": "{name}: {job}",
+  "@clJobOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "job": {
+        "type": "String"
+      }
+    }
+  },
+  "clJobExportInstance": "Export instance",
+  "clJobImportInstance": "Import instance",
+  "clJobImportGame": "Import game",
+  "clJobInstall": "Install APK",
+  "clJobClone": "Clone instance",
+  "clJobStart": "Start",
+  "clJobStop": "Shut down",
+  "clJobCreate": "Create",
+  "clJobDiskCompact": "Free space",
+  "clJobDiskReclaim": "Free space",
+  "clJobAppRoot": "Change app root access",
+  "clJobPlayInstall": "Install Play Store",
+  "clJobPlayUninstall": "Uninstall Play Store",
+  "clJobPlayImport": "Import Play Store files",
+  "clJobKsuInstall": "Enable KernelSU",
+  "clJobKsuUninstall": "Disable KernelSU",
+  "clJobKsuImport": "Import KernelSU files",
+  "clJobFramegenFetch": "Download frame generation",
+  "clJobKsuModInstall": "Install modules",
+  "clJobKsuModRemove": "Uninstall module",
+  "clJobBridgeRestore": "Restore execution bridge",
+  "clJobBridgeOff": "Disable execution bridge",
+  "clJobGles32": "Change OpenGL ES version",
+  "clJobComponents": "Download components",
+  "clJobCollectInfo": "Export logs",
+  "clJobUpdate": "Update ModAVD",
+  "clDoingExportInstance": "Exporting instance",
+  "clDoingImportInstance": "Importing instance",
+  "clDoingImportGame": "Importing game",
+  "clDoingInstall": "Installing APK",
+  "clDoingClone": "Cloning instance",
+  "clDoingDisk": "Freeing space",
+  "clDoingAppRoot": "Changing app root access",
+  "clDoingPlayInstall": "Installing Play Store",
+  "clDoingPlayUninstall": "Uninstalling Play Store",
+  "clDoingKsuInstall": "Enabling KernelSU",
+  "clDoingKsuUninstall": "Disabling KernelSU",
+  "clDoingKsuModInstall": "Installing modules",
+  "clDoingKsuModRemove": "Uninstalling module",
+  "clDoingBridgeRestore": "Restoring execution bridge",
+  "clDoingBridgeOff": "Disabling execution bridge",
+  "clDoingLog": "Exporting logs",
+  "clDoingLogOther": "Exporting other logs; retry when finished",
+  "clDoingGles32": "Changing OpenGL ES version",
+  "clPalTitle": "Color",
+  "clPalMore": "More colors",
+  "clPalCoral": "Coral",
+  "clPalAmber": "Amber",
+  "clPalPine": "Pine",
+  "clPalLake": "Lake",
+  "clPalSea": "Sea",
+  "clPalWist": "Wisteria",
+  "clPalSakura": "Sakura",
+  "clPalGraphite": "Graphite",
+  "clPalOwn": "Custom",
+  "clPalVivid": "Vivid #{n}",
+  "@clPalVivid": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clPalSoft": "Soft #{n}",
+  "@clPalSoft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clPalPlain": "Muted #{n}",
+  "@clPalPlain": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clPalCode": "Hex code",
+  "clStripLinking": "Reconnecting",
+  "clStripDead": "ModAVD background service unresponsive",
+  "clStripLost": "Connection lost",
+  "clStripLostDo": "Close window and reopen ModAVD",
+  "clStripStale": "Showing screen and status from before disconnect",
+  "clStripStaleOff": "Lost connection to ModAVD background service; showing prior state",
+  "clStripComp": "Missing components",
+  "clStripCompCant": "Cannot create or start instances",
+  "clStripCompWhy": "Download to create and start instances",
+  "clStripCompImage": "Download system image (2.2 GB) to create and start",
+  "clStripCompVirt": "Hardware virtualization is also off; see Components for steps",
+  "clStripNoVirt": "Hardware virtualization is off",
+  "clStripVirtWhy": "Enable virtualization first; see Components for steps",
+  "clStripNotReady": "Cannot start right now",
+  "clStripCant": "Cannot start",
+  "clStripCantTail": ", cannot start",
+  "clStripBridge": "Execution bridge update failed. Restore previous version to start; apps and data are safe.",
+  "clStripBridgeNext": "Execution bridge update failed. Disable to use built-in version; apps and data are safe. Reinstalling requires command line.",
+  "clStripMemTail": ", low memory",
+  "clStripMemWhy": "Not enough free host memory. Close other apps or lower memory in settings.",
+  "clStripSlowUp": "Android boot timed out while emulator is still running. Retry or shut down and restart.",
+  "clStripDriverWithHave": "GPU driver outdated ({have}); requires {need}+. Update {gpu} driver and reboot PC.",
+  "@clStripDriverWithHave": {
+    "placeholders": {
+      "gpu": {
+        "type": "String"
+      },
+      "have": {
+        "type": "String"
+      },
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "clStripDriverNoHave": "GPU driver outdated; requires {need}+. Update {gpu} driver and reboot PC.",
+  "@clStripDriverNoHave": {
+    "placeholders": {
+      "gpu": {
+        "type": "String"
+      },
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "clStripCard": "GPU {gpu} is too old. Upgrade GPU or switch to software rendering (see FAQ).",
+  "@clStripCard": {
+    "placeholders": {
+      "gpu": {
+        "type": "String"
+      }
+    }
+  },
+  "clStripDenied": "Windows denied VM start (often due to anti-cheat games). Close that game or check security software.",
+  "clStripLogTip": "Ensure free disk space and retry; export logs if it persists",
+  "clStripHalfMem": "Insufficient memory during first start. Close other apps and continue creation.",
+  "clStripGetBad": "Download incomplete",
+  "clStripGetOn": "Continue download",
+  "clStripApkBad": "Install failed",
+  "clStripBad": "Operation failed",
+  "clStripNoInst": "Create failed",
+  "clStripStuck": "May be unresponsive",
+  "clStripStuckWhy": "Android stopped responding. Keep waiting, or force stop (may lose recent seconds).",
+  "clStripStuckWait": "Android stopped responding; keep waiting",
+  "clStripWait": "Keep waiting",
+  "clStripSoft": "No GPU acceleration",
+  "clStripSoftTail": ", games may stutter",
+  "clStripSoftWhy": "GPU acceleration unavailable. Update GPU driver and restart instance.",
+  "clStripUsage": "Check usage",
+  "clStripDriveUp": "{drive}: drive is full; operation stopped. Free space on {drive}: and retry.",
+  "@clStripDriveUp": {
+    "placeholders": {
+      "drive": {
+        "type": "String"
+      }
+    }
+  },
+  "clStripDiskUp": "Disk is full; operation stopped. Free disk space and retry.",
+  "clStripGroupStarting": "{n} starting",
+  "@clStripGroupStarting": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clStripGroupCreating": "{n} creating",
+  "@clStripGroupCreating": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clStripGroupStopping": "{n} shutting down",
+  "@clStripGroupStopping": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clStripSoon": "{n} shutting down soon",
+  "@clStripSoon": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clStripVerbStarting": "Starting",
+  "clStripVerbCreating": "Creating",
+  "clStripVerbStopping": "Shutting down",
+  "clStripRunning": "{n} running",
+  "@clStripRunning": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clStripAllOff": "All stopped",
+  "clStripRam": "Memory {used} / {total} GB",
+  "@clStripRam": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "clStripRest": "{n} more",
+  "@clStripRest": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clStripRestBad": "{n} more to review",
+  "@clStripRestBad": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clAdviceLogsSlow": "Android boot timed out. Start again; if it fails, export logs and report feedback.",
+  "clAdviceLogsQuit": "Emulator exited unexpectedly. Start again; if it fails, export logs and report feedback.",
+  "clAdviceLogsHalfSlow": "Android boot timed out. Continue create; if it fails, export logs and report feedback.",
+  "clAdviceLogsHalfQuit": "Emulator exited unexpectedly. Continue create; if it fails, export logs and report feedback.",
+  "clAdviceLogsUnknown": "Retry; if it still fails, export logs and report feedback",
+  "clAdviceNoneSlow": "Android boot timed out. Start again; if it fails, report feedback.",
+  "clAdviceNoneQuit": "Emulator exited unexpectedly. Start again; if it fails, report feedback.",
+  "clAdviceNoneHalfSlow": "Android boot timed out. Continue create; if it fails, report feedback.",
+  "clAdviceNoneHalfQuit": "Emulator exited unexpectedly. Continue create; if it fails, report feedback.",
+  "clAdviceNoneUnknown": "Retry; if it still fails, report feedback",
+  "clBatchCreateKeeps": "Completed instances are kept; queued ones will not start",
+  "clBatchCreateStopping": "Canceling",
+  "clBatchCreateReading": "Loading batch details",
+  "clBatchCreateUnread": "Could not load batch details",
+  "clBatchCreateOver": "Batch creation finished",
+  "clBatchCreateDone": "{n} completed",
+  "@clBatchCreateDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clBatchCreateCanceled": "{n} canceled",
+  "@clBatchCreateCanceled": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clBatchCreateSkipped": "{n} not started",
+  "@clBatchCreateSkipped": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clBatchCreateFailed": "{n} failed",
+  "@clBatchCreateFailed": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clApkSigned": "Incompatible signature with installed app. Uninstall the app inside the instance first (its data will be deleted), then install again.",
+  "clApkOlder": "A newer version is already installed. Uninstall it inside the instance first (its data will be deleted), then install again.",
+  "clApkBroken": "APK file is incomplete or corrupted. Download again and retry.",
+  "clApkAndroid": "This app does not support Android {v}; choose another version.",
+  "@clApkAndroid": {
+    "placeholders": {
+      "v": {
+        "type": "int"
+      }
+    }
+  },
+  "clApkRoom": "Insufficient storage in this instance. Uninstall unneeded apps and retry.",
+  "clRefusedUnknownFile": "Select official Google image zip x86_64-34_r14.zip or the 5 extracted files",
+  "clRefusedMismatch": "Files do not match Google's release (incomplete or modified). Redownload and retry.",
+  "clRefusedIncomplete": "Select all 5 files together or just the image zip archive",
+  "clLowOwn": "Only {n} GB storage left",
+  "@clLowOwn": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "clLowSoon": "Storage capacity will auto-expand on next start",
+  "clLowMore": "Once full, apps cannot save data. Increase limit in settings or remove unused apps.",
+  "clLowFull": "Once full, apps cannot save data. Remove unused apps and games.",
+  "clLowDrive": "Only {n} GB free on {drive}:",
+  "@clLowDrive": {
+    "placeholders": {
+      "drive": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "clLowDriveWhy": "When {drive}: is full, instances cannot save data. Free space on {drive}:.",
+  "@clLowDriveWhy": {
+    "placeholders": {
+      "drive": {
+        "type": "String"
+      }
+    }
+  },
+  "clLowDisk": "Only {n} GB free on disk",
+  "@clLowDisk": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "clLowDiskWhy": "When disk is full, instances cannot save data. Free disk space.",
+  "clCompChecking": "Checking",
+  "clCompOk": "Components ready",
+  "clCompCant": "Cannot start right now",
+  "clCompBad": "Check failed",
+  "clCompMissing": "Missing {names}",
+  "@clCompMissing": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "clCompFailed": "“{name}” check failed",
+  "@clCompFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clCompHow": "How to fix",
+  "clCompWay1": "Open Windows Features, check “Windows Hypervisor Platform”, and click OK",
+  "clCompWay2": "Restart PC, then click Recheck",
+  "clCompBios": "If it still fails, enable virtualization (Intel VT-x or AMD SVM) in BIOS/UEFI.",
+  "clCompOpened": "Opened Windows Features",
+  "clCompGet": "Total {size}; accept license before downloading",
+  "@clCompGet": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clCompMirror": "Change download source",
+  "clCompPass": "All {n} checks passed",
+  "@clCompPass": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clCompRest": "Remaining {n} checks passed",
+  "@clCompRest": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clCompItemPath": "Install folder",
+  "clCompItemComponents": "Components",
+  "clCompItemEmulator": "Emulator",
+  "clCompItemAcceleration": "Hardware virtualization",
+  "clCompItemVulkan": "Graphics",
+  "clCompItemDisk": "Disk",
+  "clCompItemClock": "System clock",
+  "clCompCan": "Available",
+  "clCompFull": "Complete",
+  "clCompLeft": "{n} GB free on {drive}:",
+  "@clCompLeft": {
+    "placeholders": {
+      "drive": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "clCompNeed": "Required components",
+  "clCompPartTools": "ADB tools",
+  "clCompPartEmulator": "Emulator",
+  "clCompPartImage": "System image",
+  "clCompPartClassicImage": "Android 14 system image",
+  "clCompGetting": "Downloading",
+  "clCompNo": "Not downloaded",
+  "clCompLater": "Required for new instances",
+  "clCompOpt": "Optional components",
+  "clCompOptBad": "Could not load optional components",
+  "clCompOwnLauncherName": "Light launcher",
+  "clCompOwnLauncherDesc": "Lower-overhead home screen",
+  "clCompOwnImeName": "PC input method",
+  "clCompOwnImeDesc": "Type into Android using your PC IME",
+  "clCompOwnInstallerName": "App installer",
+  "clCompOwnInstallerDesc": "Install and uninstall apps using InstallerX",
+  "clCompUsed": "Used by {n} {n, plural, one{instance} other{instances}}",
+  "@clCompUsed": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clCompUnused": "Not used by any instance",
+  "clCompA14": "Android 14 instances only",
+  "clCompFramesFsr": "For frame generation (Beta)",
+  "clCompFramesXess": "For frame generation (Beta)",
+  "clCompFramesDlss": "For frame generation (Beta); requires NVIDIA RTX 40 series or newer",
+  "clCompFramesFrom": "Total {size}, downloaded from official vendor release",
+  "@clCompFramesFrom": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clCompFramesDrop": "After uninstalling, instances set to {name} stop frame generation. You can redownload anytime.",
+  "@clCompFramesDrop": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clCompFramesGone": "Uninstalled {name}",
+  "@clCompFramesGone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clCompFile": "Choose files…",
+  "clCompDown": "Download",
+  "clCompFiles": "Required files",
+  "clCompPack": "Select image archive {file} or the extracted files below",
+  "@clCompPack": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "clCompKernel": "KernelSU module must match kernel {version}",
+  "@clCompKernel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "clCompOfficial": "Kernel module matches official release",
+  "clCompTrusted": "Kernel module verified against local checksum only",
+  "clCompUnreleased": "KernelSU component not released yet",
+  "clCompSending": "Transferring {n} {n, plural, one{file} other{files}} ({size})",
+  "@clCompSending": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clCompWait": "Downloading or importing components; retry when done",
+  "clCompTooMany": "Select at most {n} files at once",
+  "@clCompTooMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clCompEmpty": "“{name}” is empty; choose another file",
+  "@clCompEmpty": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clCompAgain": "Recheck",
+  "clLicSrc": "Download source",
+  "clLicAuto": "Auto",
+  "clLicCn": "Google China",
+  "clLicTx": "Tencent",
+  "clLicOwn": "Custom",
+  "clLicUrl": "Download URL",
+  "clLicMany": "Multiple URLs can be separated by commas",
+  "clLicWait": "License text will appear after entering a URL",
+  "clLicIng": "Loading license from “{name}”",
+  "@clLicIng": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clLicIngAuto": "Loading license",
+  "clLicBad": "Could not load license",
+  "clLicBadNote": "Switch download source or retry later",
+  "clLicFrom": "From “{source}”",
+  "@clLicFrom": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "clLicText": "Full license text",
+  "clLicShop": "Also download Play Store files",
+  "clLicNo": "Decline",
+  "clLicYes": "Agree and download",
+  "clLicRefused": "Could not start download",
+  "clLicVendor": "Check network or retry later",
+  "clFeedCollect": "Collect logs",
+  "clFeedBefore": "Logs stay on this PC and are never uploaded automatically",
+  "clFeedLocal": "Saved to Desktop (never uploaded automatically). Attach to feedback and review personal info before sharing publicly.",
+  "clFeedLocalAt": "Saved to “{folder}” (never uploaded automatically). Attach to feedback and review personal info first.",
+  "@clFeedLocalAt": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "clFeedBig": "Exceeds GitHub 25 MB limit. Uncheck some instances under Included instances and export again.",
+  "clFeedBad": "Export failed",
+  "clFeedAgain": "Export again",
+  "clFeedInside": "Contents and privacy note",
+  "clFeedLeft": "{n} items could not be collected; see summary.txt inside",
+  "@clFeedLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clFeedNoMas": "AUTO-MAS not found. If used, attach logs from its debug folder separately.",
+  "clFeedWhich": "Included instances",
+  "clFeedAll": "All",
+  "clFeedNone": "No instances",
+  "clFeedNoList": "Could not load instance list; export will omit instances",
+  "clFeedFull": "Full system report",
+  "clFeedFullNote": "Larger file containing more diagnostic info",
+  "clFeedFullNeed": "Available when at least 1 instance is running",
+  "clFeedFullPick": "Include at least 1 running instance to enable",
+  "clFeedCfg": "Copy config info",
+  "clFeedDir": "Open log folder",
+  "clFeedCopied": "Copied",
+  "clFeedUncopied": "Could not copy automatically; select text below to copy",
+  "clFeedHow": "Feedback guide",
+  "clFeedHis": "Activity history",
+  "clFeedEmpty": "No records",
+  "clFeedMore": "Details",
+  "clFeedNow": "Just now",
+  "clFeedYesterday": "Yesterday",
+  "clFeedSec": "{sec}s",
+  "@clFeedSec": {
+    "placeholders": {
+      "sec": {
+        "type": "int"
+      }
+    }
+  },
+  "clFeedNoMem": "Insufficient host memory; instance could not start",
+  "clFeedMemTip": "Close other apps and start again, or lower memory in settings",
+  "clFeedLessMem": "Reduce memory",
+  "clFeedHalf": "Interrupted on first start",
+  "clFeedHalfMem": "Insufficient host memory; interrupted on first start",
+  "clFeedHalfMemTip": "Close other apps, then continue create",
+  "clFeedUndone": "Creation canceled",
+  "clFeedBadWhy": "Operation failed; export logs and report feedback",
+  "clFeedFreed": "Freed {size}",
+  "@clFeedFreed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clFeedCanceled": "Canceled",
+  "clFeedTotal": "Total time",
+  "clFeedWasOn": "Instance was already running; only reapplied system settings",
+  "clFeedUnwait": "Stop waiting",
+  "clFeedUnwaitNote": "Stop waiting for startup; instance continues booting",
+  "clFeedGameOk": "Imported {size}",
+  "@clFeedGameOk": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clFeedGameBad": "Import failed",
+  "clFeedGamePart": "Import incomplete",
+  "clFeedGameOther": "APK differs from source",
+  "clFeedGameFiles": "Skipped {n} unreadable files",
+  "@clFeedGameFiles": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clFeedGameDirs": "Skipped unreadable folders: {list}",
+  "@clFeedGameDirs": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "clFeedGameGot": "Imported data: {list}",
+  "@clFeedGameGot": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "clFeedGameLeft": "Not imported: {list}",
+  "@clFeedGameLeft": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "clFeedGameAgain": "Retry directly; imported APK is kept",
+  "clFeedGameOver": "Enable Overwrite installed games before retrying; different APK exists",
+  "clFeedMsg": "Messages",
+  "clFeedNoMsg": "No messages",
+  "clUpdTitle": "Updates",
+  "clUpdChecking": "Checking for updates",
+  "clUpdCur": "Current version {version}",
+  "@clUpdCur": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "clUpdAhead": "GitHub released {version}; MirrorChyan not synced yet",
+  "@clUpdAhead": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "clUpdCurSize": "Current {version}, update size {size}",
+  "@clUpdCurSize": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clUpdSize": "Update size {size}",
+  "@clUpdSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clUpdHas": "Update available: {version}",
+  "@clUpdHas": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "clUpdTo": "Update to {version}",
+  "@clUpdTo": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "clUpdLatest": "Up to date",
+  "clUpdDone": "Updated to {version}",
+  "@clUpdDone": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "clUpdCheck": "Check for updates",
+  "clUpdMin": "Update to {version} first",
+  "@clUpdMin": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "clUpdMinNote": "Afterward you can update to {version}",
+  "@clUpdMinNote": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "clUpdPage": "Open download page",
+  "clUpdCannot": "This manager does not support auto-update; update via CLI",
+  "clUpdManual": "Manual update required on this platform",
+  "clUpdManualRoot": "Manual update required for this installation",
+  "clUpdUnchecked": "Could not check for updates",
+  "clUpdBad": "Could not reach update source",
+  "clUpdBadGh": "Check network or set an update proxy. Public downloads need no GitHub token.",
+  "clUpdBadMir": "Check network and CDK, or switch update source to GitHub",
+  "clUpdAsk": "Updating requires shutting down {n} running instances first (save game progress). Takes a few minutes and restarts manager.",
+  "@clUpdAsk": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clUpdYes": "Shut down and update",
+  "clUpdLeave": "Reopening manager",
+  "clUpdFail": "Update failed",
+  "clUpdFailNote": "Still on {version}; instance data unaffected",
+  "@clUpdFailNote": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "clUpdSrc": "Update source",
+  "clUpdChannel": "Update channel",
+  "clUpdChannelStable": "Stable",
+  "clUpdChannelBeta": "Preview",
+  "clUpdChannelBetaNote": "Preview builds release early and may not be fully tested; back up data first. Switching back waits for a newer stable release.",
+  "clUpdChannelBack": "Still on preview {version}; will update when a newer stable releases",
+  "@clUpdChannelBack": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "clUpdProxy": "Update proxy",
+  "clUpdAddressAuto": "Auto",
+  "clUpdProxySet": "Custom",
+  "clUpdProxySave": "Save proxy",
+  "clUpdAddressReset": "Restore auto",
+  "clUpdProxyNote": "Used only for checking and downloading updates; does not affect instances. Supports HTTP, HTTPS, SOCKS5 without auth.",
+  "clUpdAddressWait": "Wait for current update check to finish before saving",
+  "clUpdProxyCheck": "Check proxy address or restore automatic proxy",
+  "clUpdGithubMirror": "GitHub download mirror",
+  "clUpdMirrorOff": "Official only",
+  "clUpdMirrorCustom": "Custom first",
+  "clUpdMirrorSave": "Save prefix",
+  "clUpdMirrorNotice": "Full GitHub update downloads try official first, then built-in mirrors. Third-party mirrors see download URL and IP, never credentials.",
+  "clUpdMirrorNote": "Saving an HTTPS prefix tries your custom mirror before official and built-in mirrors.",
+  "clUpdMirror": "MirrorChyan",
+  "clUpdCdk": "MirrorChyan CDK",
+  "clUpdToken": "GitHub token (optional for public downloads)",
+  "clUpdCleared": "Cleared",
+  "clGenTitle": "General",
+  "clGenLang": "Language",
+  "clGenAuto": "Follow system ({name})",
+  "@clGenAuto": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clGenRoot": "Install folder",
+  "clGenOpenRoot": "Open install folder",
+  "clGenStat": "Send usage stats",
+  "clGenStatNote": "Includes environment and a fixed random ID. Turning off clears the local ID.",
+  "clGenPrivacy": "Privacy note",
+  "clGenAbout": "ModAVD Manager {version}",
+  "@clGenAbout": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "clGenHome": "GitHub homepage",
+  "clUsageIng": "Scanning",
+  "clUsageAgain": "Rescan",
+  "clUsageUsed": "Used",
+  "clUsageLeft": "{n} GB free",
+  "@clUsageLeft": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "clUsageInst": "Instances",
+  "clUsageProg": "Programs & components",
+  "clUsageCache": "Downloads & cache",
+  "clUsageLog": "Logs",
+  "clUsageOther": "Other",
+  "clUsageParts": "Data {data}, system {system}, other {other}",
+  "@clUsageParts": {
+    "placeholders": {
+      "data": {
+        "type": "String"
+      },
+      "system": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "clUsageUnread": "{n} unreadable items excluded",
+  "@clUsageUnread": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clUsageLinks": "Skipped {n} links",
+  "@clUsageLinks": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clUsageTip": "To free space, delete unneeded instances or click Free space under an instance's Storage",
+  "clDoneStartOne": "“{name}” started",
+  "@clDoneStartOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneStartMany": "{n} instances started",
+  "@clDoneStartMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clDoneCreateOne": "“{name}” created",
+  "@clDoneCreateOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneCreateMany": "{n} instances created",
+  "@clDoneCreateMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clDoneForced": "“{name}” force stopped",
+  "@clDoneForced": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneForcedSaved": "Android did not shut down normally; data was saved",
+  "clDoneForcedLost": "Android did not shut down normally; last few seconds may be lost",
+  "clDoneStopped": "“{name}” shut down",
+  "@clDoneStopped": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneStoppedCrashed": "Android crashed during shutdown; latest changes may be unsaved",
+  "clDoneSetupLeft": "{n} system setup items incomplete",
+  "@clDoneSetupLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clDoneNotes": "{n} notices",
+  "@clDoneNotes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clDoneStartApp": "“{name}” started; opening “{app}”",
+  "@clDoneStartApp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneAppBad": "“{name}” started, but app failed to open",
+  "@clDoneAppBad": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneAppNotInstalled": "“{app}” is not installed in this instance. Install and retry.",
+  "@clDoneAppNotInstalled": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneAppLaunchFailed": "“{app}” failed to launch. Check screen or reinstall app.",
+  "@clDoneAppLaunchFailed": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneAppTimeout": "“{app}” may still be starting or waiting for permissions/updates. Check screen.",
+  "@clDoneAppTimeout": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneGame": "“{name}” launched game",
+  "@clDoneGame": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneGameEnd": "“{name}” game session interrupted",
+  "@clDoneGameEnd": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneGameWhyRebooted": "Android rebooted",
+  "clDoneGameWhyStopped": "Emulator exited",
+  "clDoneGameWhyDisconnected": "Disconnected from instance",
+  "clDoneGameWhyCanceled": "Canceled",
+  "clDoneGameWait": "“{name}” opened app; screen not drawn yet",
+  "@clDoneGameWait": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneGameLook": "Check in the emulator window",
+  "clDoneGoesOn": "Stopped waiting; “{name}” continues starting",
+  "@clDoneGoesOn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneBridge": "“{name}” restored bridge and started",
+  "@clDoneBridge": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneBridgeNote": "Skipped this update; will auto-update on next release",
+  "clDoneBridgeOff": "“{name}” disabled bridge and started",
+  "@clDoneBridgeOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneComp": "Components downloaded",
+  "clDoneLog": "Logs exported ({size})",
+  "@clDoneLog": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneDeleted": "Deleted “{name}”",
+  "@clDoneDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneImported": "Games imported to “{name}”; sign in again after opening",
+  "@clDoneImported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneImportPart": "Imported {ok}, {failed} failed",
+  "@clDoneImportPart": {
+    "placeholders": {
+      "ok": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "clDoneImportSkip": "Games imported to “{name}”; some files unreadable",
+  "@clDoneImportSkip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneApp": "Installed “{app}” to “{name}”",
+  "@clDoneApp": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneFreed": "“{name}” freed {size}",
+  "@clDoneFreed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneFreedNone": "“{name}” has no space to free",
+  "@clDoneFreedNone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneFreedNot": "“{name}” could not reclaim deleted file space",
+  "@clDoneFreedNot": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneFreedRoot": "Instance lacks root access; compacted storage only. Enable KernelSU and restart to reclaim.",
+  "clDoneFreedLater": "Reclaim incomplete; try again later",
+  "clDoneClone": "Cloned as “{name}”",
+  "@clDoneClone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneCloneNote": "Cloned and original instances share device identity; do not sign in to the same account simultaneously",
+  "clDoneRoot": "“{name}” allowed app root requests",
+  "@clDoneRoot": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneRootNote": "Choose authorized apps in KernelSU inside the instance",
+  "clDoneRootOff": "“{name}” revoked root access",
+  "@clDoneRootOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneRootLater": "“{name}” will revoke root access on next start",
+  "@clDoneRootLater": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneRootLeft": "“{name}” root access not yet revoked",
+  "@clDoneRootLeft": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneShop": "“{name}” installed Play Store",
+  "@clDoneShop": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneShopNote": "If sign-in says Device not certified, open Play Store in instance settings and copy GSF ID",
+  "clDoneShopPart": "“{name}” Play Store install incomplete",
+  "@clDoneShopPart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneShopPartNote": "Reinstall or uninstall",
+  "clDoneShopGone": "“{name}” uninstalled Play Store",
+  "@clDoneShopGone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneShopLeft": "“{name}” Play Store uninstall incomplete",
+  "@clDoneShopLeft": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneFiles": "Component files imported",
+  "clDoneFilesSame": "Component files already complete; no changes made",
+  "clDoneKsu": "“{name}” enabled KernelSU",
+  "@clDoneKsu": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneKsuPart": "“{name}” KernelSU partially enabled",
+  "@clDoneKsuPart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneKsuOff": "“{name}” disabled KernelSU",
+  "@clDoneKsuOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneMods": "“{name}” installed {n} {n, plural, one{module} other{modules}}",
+  "@clDoneMods": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "clDoneModGone": "“{name}” uninstalled module",
+  "@clDoneModGone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneGles": "“{name}” OpenGL ES version set to {v}",
+  "@clDoneGles": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneGlesNot": "“{name}” OpenGL ES version could not be changed",
+  "@clDoneGlesNot": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clDoneAgain": "Retry",
+  "clDoneLinked": "Reconnected",
+  "clUiDismiss": "Dismiss",
+  "clUiTimeout": "ModAVD background service timed out",
+  "clUiRetryLater": "Retry later",
+  "clUiCopied": "Copied",
+  "clUiCopyFailed": "Could not copy",
+  "clUiFrameIncomplete": "Incomplete screen pixel data",
+  "clUiStep": "Step",
+  "clUiAction": "Action",
+  "clUiSlot": "Slot",
+  "clUiPositionPct": "Position (%)",
+  "clUiMillis": "ms",
+  "clUiAdjust": "Adjust",
+  "clUiPreview": "Preview",
+  "clUiPausePreview": "Pause",
+  "clUiRedo": "Redo",
+  "clUiEditCommands": "Edit commands…",
+  "clUiSaveToInstance": "Save to instance",
+  "clUiExportSelectedMacro": "Export selected macro",
+  "clUiExportAllDraft": "Export all drafts",
+  "clUiImportMacro": "Import macro…",
+  "clUiRecoverBackup": "From backup…",
+  "clUiExtractSeq": "Extract sequences…",
+  "clUiCopyMacro": "Duplicate macro",
+  "clUiDeleteMacro": "Delete macro…",
+  "clUiBind": "Bind",
+  "clUiUnbind": "Unbind",
+  "clUiAddReleasePhase": "Add release phase",
+  "clUiRemoveReleasePhase": "Remove release phase…",
+  "clUiPreviewConversion": "Preview conversion",
+  "clUiCheckMacro": "Check macro",
+  "clUiImportProfile": "Import profile",
+  "clUiSaveRewrittenProfile": "Save rewritten profile",
+  "clUiSaveRewrittenMacros": "Save rewritten macros",
+  "clUiExportReport": "Export report",
+  "clUiInspectPositions": "View convertible points…",
+  "clUiSpace": "Space",
+  "clUiMouseLeft": "Left click",
+  "clUiMouseRight": "Right click",
+  "clUiMouseMiddle": "Middle click",
+  "clUiMouseBack": "Mouse back",
+  "clUiMouseForward": "Mouse forward"
 }

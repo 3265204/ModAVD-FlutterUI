@@ -942,83 +942,127 @@ extension Tools on ShellState {
     );
   }
 
+  void _selectThemeStyle(ModAvdThemeStyle style) {
+    m.setThemeStyle(style);
+    widget.onThemeStyleChanged?.call(style);
+    final files = m.welcomeFiles;
+    if (files != null) {
+      try {
+        files.saveThemeStyle(style.storageKey);
+      } on FileSystemException {
+        // Keep the in-memory selection on a read-only profile.
+      }
+    }
+  }
+
   Widget _appearanceControls({
     void Function(String, String)? save,
-  }) => ValueListenableBuilder<UiPreferences>(
-    valueListenable: m.uiPreferences,
-    builder: (context, preferences, _) {
-      final strings = context.strings;
-      final themeChoices = {
-        'system': strings.followSystem,
-        'light': strings.light,
-        'dark': strings.dark,
-      };
-      final languages = {
-        'auto': strings.followSystem,
-        'zh-CN': strings.simplifiedChinese,
-        'en': 'English',
-      };
-      final setting = preferences.languageChoice;
-      final unsupported = setting != null && !languages.containsKey(setting);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          line(
-            FluentIcons.color,
-            strings.theme,
-            save == null ? strings.themeHint : strings.nextMacWelcomeAppearance,
-            action: choice(
-              themeChoices,
-              preferences.theme ?? '',
-              (value) {
-                if (value == preferences.theme) return;
-                if (save != null) {
-                  save(value, preferences.languageChoice ?? 'auto');
-                  return;
-                }
-                unawaited(run(() => m.writeTheme(value), key: 'shared-theme'));
-              },
-              width: 164,
-              enabled:
-                  save != null || (m.live && !busy.contains('shared-theme')),
+  }) => ValueListenableBuilder<ModAvdThemeStyle>(
+    valueListenable: m.themeStyle,
+    builder: (context, activeStyle, _) => ValueListenableBuilder<UiPreferences>(
+      valueListenable: m.uiPreferences,
+      builder: (context, preferences, _) {
+        final strings = context.strings;
+        final themeChoices = {
+          'system': strings.followSystem,
+          'light': strings.light,
+          'dark': strings.dark,
+        };
+        final styleChoices = {
+          ModAvdThemeStyle.fluent.storageKey: strings.themeStyleFluent,
+          ModAvdThemeStyle.classic.storageKey: strings.themeStyleClassic,
+        };
+        final languages = {
+          'auto': strings.followSystem,
+          'zh-CN': strings.simplifiedChinese,
+          'en': 'English',
+        };
+        final setting = preferences.languageChoice;
+        final unsupported = setting != null && !languages.containsKey(setting);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            line(
+              FluentIcons.color,
+              strings.theme,
+              save == null
+                  ? strings.themeHint
+                  : strings.nextMacWelcomeAppearance,
+              action: choice(
+                themeChoices,
+                preferences.theme ?? '',
+                (value) {
+                  if (value == preferences.theme) return;
+                  if (save != null) {
+                    save(value, preferences.languageChoice ?? 'auto');
+                    return;
+                  }
+                  unawaited(run(() => m.writeTheme(value), key: 'shared-theme'));
+                },
+                width: 164,
+                enabled:
+                    save != null || (m.live && !busy.contains('shared-theme')),
+              ),
             ),
-          ),
-          line(
-            FluentIcons.globe,
-            strings.language,
-            strings.activeLanguage +
-                (resolveManagerLocale(
-                              preferences.language,
-                              WidgetsBinding.instance.platformDispatcher.locale,
-                            ).languageCode ==
-                            'zh' &&
-                        preferences.language != null
-                    ? strings.simplifiedChinese
-                    : preferences.language == null
-                    ? strings.reading
-                    : 'English') +
-                (unsupported ? strings.languageFallback : ''),
-            action: choice(
-              {...languages, if (unsupported) setting: strings.otherLanguage},
-              setting ?? '',
-              (value) {
-                if (value == setting || !languages.containsKey(value)) return;
-                if (save != null) {
-                  save(preferences.theme ?? 'system', value);
-                  return;
-                }
-                unawaited(
-                  run(() => m.writeLanguage(value), key: 'shared-language'),
-                );
-              },
-              width: 164,
-              enabled:
-                  save != null || (m.live && !busy.contains('shared-language')),
+            line(
+              FluentIcons.brush,
+              strings.themeStyle,
+              strings.themeStyleHint,
+              action: KeyedSubtree(
+                key: const ValueKey('theme-style-choice'),
+                child: choice(
+                  styleChoices,
+                  activeStyle.storageKey,
+                  (value) {
+                    final next = ModAvdThemeStyle.parse(value);
+                    if (next == activeStyle) return;
+                    _selectThemeStyle(next);
+                  },
+                  width: 184,
+                ),
+              ),
             ),
-          ),
-        ],
-      );
-    },
+            line(
+              FluentIcons.globe,
+              strings.language,
+              strings.activeLanguage +
+                  (resolveManagerLocale(
+                                preferences.language,
+                                WidgetsBinding
+                                    .instance
+                                    .platformDispatcher
+                                    .locale,
+                              ).languageCode ==
+                              'zh' &&
+                          preferences.language != null
+                      ? strings.simplifiedChinese
+                      : preferences.language == null
+                      ? strings.reading
+                      : 'English') +
+                  (unsupported ? strings.languageFallback : ''),
+              action: choice(
+                {...languages, if (unsupported) setting: strings.otherLanguage},
+                setting ?? '',
+                (value) {
+                  if (value == setting || !languages.containsKey(value)) return;
+                  if (save != null) {
+                    save(preferences.theme ?? 'system', value);
+                    return;
+                  }
+                  unawaited(
+                    run(() => m.writeLanguage(value), key: 'shared-language'),
+                  );
+                },
+                width: 164,
+                enabled:
+                    save != null ||
+                    (m.live && !busy.contains('shared-language')),
+              ),
+            ),
+          ],
+        );
+      },
+    ),
   );
 
   List<Widget> settings() => [

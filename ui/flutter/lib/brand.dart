@@ -3,6 +3,22 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'presentation/manager_typography.dart';
 
+/// Visual theme preset for ModAVD FlutterUI.
+///
+/// [fluent] is the default WinUI 3 / Fluent desktop appearance.
+/// [classic] is a 1:1 recreation of the original ModAVDManager web UI theme
+/// (`internal/ui/web/app.css`: warm cocoa, cream, and coral palette, 12/8/16px
+/// radii, warm shadows, and dotted cocoa thumbnail placeholders).
+enum ModAvdThemeStyle {
+  fluent,
+  classic;
+
+  static ModAvdThemeStyle parse(String? raw) =>
+      raw?.trim() == 'classic' ? classic : fluent;
+
+  String get storageKey => name;
+}
+
 /// Win32 `GetSysColor` values used for Windows High Contrast mode, with
 /// built-in WinUI 3 fallback palettes when native telemetry is absent.
 @immutable
@@ -116,14 +132,19 @@ class ModAvdSystemColors {
   );
 }
 
-/// Semantic WinUI 3 tokens resolved for Light, Dark, and High Contrast modes.
+/// Semantic tokens resolved for Light, Dark, High Contrast, and [ModAvdThemeStyle].
 @immutable
 class ModAvdTokens {
   const ModAvdTokens({
+    this.style = ModAvdThemeStyle.fluent,
     required this.dark,
     required this.highContrast,
     required this.backdropActive,
     required this.strokeWidth,
+    this.cardRadius = 8.0,
+    this.controlRadius = 4.0,
+    this.dialogRadius = 8.0,
+    this.cardShadows,
     required this.shellBackdrop,
     required this.paneCanvasFill,
     required this.paneCanvasBorder,
@@ -163,6 +184,12 @@ class ModAvdTokens {
     required this.thumbnailViewportFill,
     required this.thumbnailViewportBorder,
     required this.videoViewportFill,
+    required this.progressFill,
+    required this.progressTrack,
+    this.placeholderDot,
+    this.placeholderTileFill,
+    this.placeholderTileInk,
+    this.placeholderTileRing,
     required this.terminalBackground,
     required this.terminalForeground,
     required this.terminalSelection,
@@ -176,6 +203,7 @@ class ModAvdTokens {
 
   factory ModAvdTokens.resolve({
     required bool dark,
+    ModAvdThemeStyle style = ModAvdThemeStyle.fluent,
     bool backdropActive = false,
     bool highContrast = false,
     ModAvdSystemColors? systemColors,
@@ -183,10 +211,13 @@ class ModAvdTokens {
     AccentColor? accentColor,
   }) {
     final sys = systemColors ?? ModAvdSystemColors.fallback(dark: dark);
+    final isClassic = style == ModAvdThemeStyle.classic;
     final res =
         resources ??
         (highContrast
             ? ModAvdBrand.highContrastResources(sys)
+            : isClassic
+            ? ModAvdBrand.classicResources(dark)
             : dark
             ? const ResourceDictionary.dark()
             : const ResourceDictionary.light());
@@ -195,10 +226,15 @@ class ModAvdTokens {
 
     if (highContrast) {
       return ModAvdTokens(
+        style: style,
         dark: dark,
         highContrast: true,
         backdropActive: false,
         strokeWidth: 2.0,
+        cardRadius: isClassic ? 16.0 : 8.0,
+        controlRadius: isClassic ? 10.0 : 4.0,
+        dialogRadius: isClassic ? 20.0 : 8.0,
+        cardShadows: null,
         shellBackdrop: sys.window,
         paneCanvasFill: sys.window,
         paneCanvasBorder: sys.buttonText,
@@ -238,6 +274,8 @@ class ModAvdTokens {
         thumbnailViewportFill: sys.window,
         thumbnailViewportBorder: sys.buttonText,
         videoViewportFill: sys.window,
+        progressFill: sys.highlight,
+        progressTrack: sys.window,
         terminalBackground: sys.window,
         terminalForeground: sys.windowText,
         terminalSelection: sys.highlight,
@@ -250,11 +288,191 @@ class ModAvdTokens {
       );
     }
 
+    if (isClassic) {
+      // 1:1 copy of ModAVDManager 766df7c internal/ui/web/tokens.css light & dark tokens.
+      return ModAvdTokens(
+        style: ModAvdThemeStyle.classic,
+        dark: dark,
+        highContrast: false,
+        backdropActive: false,
+        strokeWidth: 1.0,
+        cardRadius: 16.0,
+        controlRadius: 10.0,
+        dialogRadius: 20.0,
+        cardShadows: dark
+            ? const [
+                BoxShadow(
+                  color: Color(0x66000000),
+                  blurRadius: 2,
+                  offset: Offset(0, 1),
+                ),
+              ]
+            : const [
+                BoxShadow(
+                  color: Color(0x123C2016),
+                  blurRadius: 2,
+                  offset: Offset(0, 1),
+                ),
+                BoxShadow(
+                  color: Color(0x383C2016),
+                  blurRadius: 18,
+                  spreadRadius: -10,
+                  offset: Offset(0, 6),
+                ),
+              ],
+        shellBackdrop: dark ? const Color(0xFF15110F) : const Color(0xFFEAE4DF),
+        paneCanvasFill: dark
+            ? const Color(0xFF15110F)
+            : const Color(0xFFEAE4DF),
+        paneCanvasBorder: dark
+            ? const Color(0x1AFFE9DB)
+            : const Color(0x1C3E2218),
+        titleBarActiveInk: dark
+            ? const Color(0xFFF7EEE8)
+            : const Color(0xFF2A1B16),
+        titleBarInactiveInk: dark
+            ? const Color(0xFFA39187)
+            : const Color(0xFF76625A),
+        captionCloseHoverFill: dark
+            ? const Color(0xFFFF6C86)
+            : const Color(0xFFB5102E),
+        captionClosePressedFill: dark
+            ? const Color(0xFFE0526E)
+            : const Color(0xFF930D25),
+        captionCloseHoverInk: dark
+            ? const Color(0xFF2D0710)
+            : const Color(0xFFFFFFFF),
+        captionNeutralHoverFill: dark
+            ? const Color(0x33FFE9DB)
+            : const Color(0x333E2218),
+        captionNeutralPressedFill: dark
+            ? const Color(0x1FFFE9DB)
+            : const Color(0x1C3E2218),
+        captionNeutralHoverInk: dark
+            ? const Color(0xFFF7EEE8)
+            : const Color(0xFF2A1B16),
+        cardFill: dark ? const Color(0xFF231C19) : const Color(0xFFFFFFFF),
+        cardSecondaryFill: dark
+            ? const Color(0xFF2C2420)
+            : const Color(0xFFF3EEEA),
+        cardStroke: dark ? const Color(0x1AFFE9DB) : const Color(0x1C3E2218),
+        flyoutFill: dark ? const Color(0xFF1D1715) : const Color(0xFFFCFAF8),
+        flyoutStroke: dark ? const Color(0x33FFE9DB) : const Color(0x333E2218),
+        flyoutShadows: dark
+            ? const [
+                BoxShadow(
+                  color: Color(0x66000000),
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
+                ),
+                BoxShadow(
+                  color: Color(0xB3000000),
+                  blurRadius: 44,
+                  spreadRadius: -14,
+                  offset: Offset(0, 20),
+                ),
+              ]
+            : const [
+                BoxShadow(
+                  color: Color(0x143C2016),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
+                BoxShadow(
+                  color: Color(0x573C2016),
+                  blurRadius: 40,
+                  spreadRadius: -16,
+                  offset: Offset(0, 18),
+                ),
+              ],
+        dividerStroke: dark ? const Color(0x1AFFE9DB) : const Color(0x1C3E2218),
+        dialogBarrier: dark
+            ? const Color(0x8C000000)
+            : const Color(0x57281813),
+        infoFill: dark ? const Color(0xFF2C2420) : const Color(0xFFF3EEEA),
+        infoStroke: dark ? const Color(0x1AFFE9DB) : const Color(0x1C3E2218),
+        infoInk: dark ? const Color(0xFFFF9D8E) : const Color(0xFFAE321F),
+        successFill: dark ? const Color(0x294FB883) : const Color(0xFFE1F2E8),
+        successInk: dark ? const Color(0xFF7FD3A4) : const Color(0xFF23764A),
+        cautionFill: dark ? const Color(0x29E0A33F) : const Color(0xFFFBF0DA),
+        cautionInk: dark ? const Color(0xFFEDBB68) : const Color(0xFF875509),
+        criticalFill: dark ? const Color(0x29FF6C86) : const Color(0xFFFBE4E8),
+        criticalInk: dark ? const Color(0xFFFF6C86) : const Color(0xFFB5102E),
+        neutralBadgeFill: dark
+            ? const Color(0xFF2C2420)
+            : const Color(0xFFF3EEEA),
+        neutralBadgeInk: dark
+            ? const Color(0xFFA39187)
+            : const Color(0xFF76625A),
+        brandGradientStart: dark
+            ? const Color(0xFF5A372E)
+            : const Color(0xFF40261E),
+        brandGradientEnd: dark
+            ? const Color(0xFF3A2E29)
+            : const Color(0xFF2A1B16),
+        storageSystemSeries: dark
+            ? const Color(0xFF4FB883)
+            : const Color(0xFF35A169),
+        storageImagesSeries: dark
+            ? const Color(0xFFFF7C69)
+            : const Color(0xFFD6412D),
+        storageAvdSeries: dark
+            ? const Color(0xFFE0A33F)
+            : const Color(0xFFD9962A),
+        storageFreeTrack: dark
+            ? const Color(0xFF372D28)
+            : const Color(0xFFE9E1DB),
+        thumbnailViewportFill: dark
+            ? const Color(0xFF1F1816)
+            : const Color(0xFFE8DDD5),
+        thumbnailViewportBorder: dark
+            ? const Color(0x1AFFE9DB)
+            : const Color(0x1C3E2218),
+        videoViewportFill: dark
+            ? const Color(0xFF0B0807)
+            : const Color(0xFF120D0B),
+        progressFill: dark ? const Color(0xFFFF7C69) : const Color(0xFFD6412D),
+        progressTrack: dark ? const Color(0xFF372D28) : const Color(0xFFE9E1DB),
+        placeholderDot: dark
+            ? const Color(0x12FFE9DB)
+            : const Color(0x0F3E2218),
+        placeholderTileFill: dark
+            ? const Color(0xFF3B302B)
+            : const Color(0xFF40261E),
+        placeholderTileInk: dark
+            ? const Color(0xFFE9DAD0)
+            : const Color(0xFFFFF6F0),
+        placeholderTileRing: dark
+            ? const Color(0x1AFFE9DB)
+            : Colors.transparent,
+        terminalBackground: dark
+            ? const Color(0xFF1D1715)
+            : const Color(0xFFFCFAF8),
+        terminalForeground: dark
+            ? const Color(0xFFF7EEE8)
+            : const Color(0xFF2A1B16),
+        terminalSelection: dark
+            ? const Color(0x40FF7C69)
+            : const Color(0xFFF9D9D1),
+        logVerboseInk: dark ? const Color(0xFFA39187) : const Color(0xFF76625A),
+        logDebugInk: dark ? const Color(0xFFCDBCB1) : const Color(0xFF66524A),
+        logInfoInk: dark ? const Color(0xFF7FD3A4) : const Color(0xFF23764A),
+        logWarningInk: dark ? const Color(0xFFEDBB68) : const Color(0xFF875509),
+        logErrorInk: dark ? const Color(0xFFFF6C86) : const Color(0xFFB5102E),
+        logFatalInk: dark ? const Color(0xFFFF7C69) : const Color(0xFFD6412D),
+      );
+    }
+
     return ModAvdTokens(
+      style: ModAvdThemeStyle.fluent,
       dark: dark,
       highContrast: false,
       backdropActive: backdropActive,
       strokeWidth: 1.0,
+      cardRadius: 8.0,
+      controlRadius: 4.0,
+      dialogRadius: 8.0,
+      cardShadows: null,
       shellBackdrop: backdropActive
           ? Colors.transparent
           : res.solidBackgroundFillColorBase,
@@ -309,6 +527,8 @@ class ModAvdTokens {
       thumbnailViewportFill: res.solidBackgroundFillColorQuarternary,
       thumbnailViewportBorder: res.cardStrokeColorDefault,
       videoViewportFill: const Color(0xFF161616),
+      progressFill: ModAvdBrand.coral,
+      progressTrack: res.controlStrongFillColorDisabled,
       terminalBackground: dark
           ? const Color(0xFF1D1D1D)
           : const Color(0xFFF6F7F9),
@@ -325,11 +545,13 @@ class ModAvdTokens {
 
   factory ModAvdTokens.fromTheme(
     FluentThemeData theme, {
+    ModAvdThemeStyle style = ModAvdThemeStyle.fluent,
     bool backdropActive = false,
     bool highContrast = false,
     ModAvdSystemColors? systemColors,
   }) => ModAvdTokens.resolve(
     dark: theme.brightness == Brightness.dark,
+    style: style,
     backdropActive: backdropActive,
     highContrast: highContrast,
     systemColors: systemColors,
@@ -337,10 +559,17 @@ class ModAvdTokens {
     accentColor: theme.accentColor,
   );
 
+  final ModAvdThemeStyle style;
   final bool dark;
   final bool highContrast;
   final bool backdropActive;
   final double strokeWidth;
+  final double cardRadius;
+  final double controlRadius;
+  final double dialogRadius;
+  final List<BoxShadow>? cardShadows;
+
+  bool get isClassic => style == ModAvdThemeStyle.classic && !highContrast;
 
   final Color shellBackdrop;
   final Color paneCanvasFill;
@@ -384,6 +613,12 @@ class ModAvdTokens {
   final Color thumbnailViewportFill;
   final Color thumbnailViewportBorder;
   final Color videoViewportFill;
+  final Color progressFill;
+  final Color progressTrack;
+  final Color? placeholderDot;
+  final Color? placeholderTileFill;
+  final Color? placeholderTileInk;
+  final Color? placeholderTileRing;
 
   final Color terminalBackground;
   final Color terminalForeground;
@@ -413,10 +648,14 @@ class ModAvdTokens {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ModAvdTokens &&
+          style == other.style &&
           dark == other.dark &&
           highContrast == other.highContrast &&
           backdropActive == other.backdropActive &&
           strokeWidth == other.strokeWidth &&
+          cardRadius == other.cardRadius &&
+          controlRadius == other.controlRadius &&
+          dialogRadius == other.dialogRadius &&
           shellBackdrop == other.shellBackdrop &&
           paneCanvasFill == other.paneCanvasFill &&
           paneCanvasBorder == other.paneCanvasBorder &&
@@ -455,6 +694,12 @@ class ModAvdTokens {
           thumbnailViewportFill == other.thumbnailViewportFill &&
           thumbnailViewportBorder == other.thumbnailViewportBorder &&
           videoViewportFill == other.videoViewportFill &&
+          progressFill == other.progressFill &&
+          progressTrack == other.progressTrack &&
+          placeholderDot == other.placeholderDot &&
+          placeholderTileFill == other.placeholderTileFill &&
+          placeholderTileInk == other.placeholderTileInk &&
+          placeholderTileRing == other.placeholderTileRing &&
           terminalBackground == other.terminalBackground &&
           terminalForeground == other.terminalForeground &&
           terminalSelection == other.terminalSelection &&
@@ -467,10 +712,14 @@ class ModAvdTokens {
 
   @override
   int get hashCode => Object.hashAll([
+    style,
     dark,
     highContrast,
     backdropActive,
     strokeWidth,
+    cardRadius,
+    controlRadius,
+    dialogRadius,
     shellBackdrop,
     paneCanvasFill,
     paneCanvasBorder,
@@ -509,6 +758,12 @@ class ModAvdTokens {
     thumbnailViewportFill,
     thumbnailViewportBorder,
     videoViewportFill,
+    progressFill,
+    progressTrack,
+    placeholderDot,
+    placeholderTileFill,
+    placeholderTileInk,
+    placeholderTileRing,
     terminalBackground,
     terminalForeground,
     terminalSelection,
@@ -568,6 +823,179 @@ abstract final class ModAvdBrand {
   });
 
   static Color ink(bool dark) => dark ? darkInk : lightInk;
+
+  /// 1:1 `ResourceDictionary` for ModAVDManager 766df7c (`internal/ui/web/tokens.css`).
+  static ResourceDictionary classicResources(bool dark) => dark
+      ? ResourceDictionary.raw(
+          textFillColorPrimary: const Color(0xFFF7EEE8),
+          textFillColorSecondary: const Color(0xFFCDBCB1),
+          textFillColorTertiary: const Color(0xFFA39187),
+          textFillColorDisabled: const Color(0x6BF7EEE8),
+          textFillColorInverse: const Color(0xFF2A1B16),
+          accentTextFillColorDisabled: const Color(0x6BF7EEE8),
+          textOnAccentFillColorSelectedText: const Color(0xFF2B0F09),
+          textOnAccentFillColorPrimary: const Color(0xFF2B0F09),
+          textOnAccentFillColorSecondary: const Color(0xB32B0F09),
+          textOnAccentFillColorDisabled: const Color(0x802B0F09),
+          controlFillColorDefault: const Color(0xFF231C19),
+          controlFillColorSecondary: const Color(0xFF2C2420),
+          controlFillColorTertiary: const Color(0xFF372D28),
+          controlFillColorQuarternary: const Color(0xFF1D1715),
+          controlFillColorDisabled: const Color(0xFF1D1715),
+          controlFillColorTransparent: Colors.transparent,
+          controlFillColorInputActive: const Color(0xFF1D1715),
+          controlStrongFillColorDefault: const Color(0xFF7A685C),
+          controlStrongFillColorDisabled: const Color(0xFF372D28),
+          controlSolidFillColorDefault: const Color(0xFF1D1715),
+          subtleFillColorTransparent: Colors.transparent,
+          subtleFillColorSecondary: const Color(0x12FFE9DB),
+          subtleFillColorTertiary: const Color(0x1FFFE9DB),
+          subtleFillColorDisabled: Colors.transparent,
+          controlAltFillColorTransparent: Colors.transparent,
+          controlAltFillColorSecondary: const Color(0xFF1D1715),
+          controlAltFillColorTertiary: const Color(0xFF2C2420),
+          controlAltFillColorQuarternary: const Color(0xFF372D28),
+          controlAltFillColorDisabled: const Color(0xFF15110F),
+          controlOnImageFillColorDefault: const Color(0xCC231C19),
+          controlOnImageFillColorSecondary: const Color(0xFF2C2420),
+          controlOnImageFillColorTertiary: const Color(0xFF15110F),
+          controlOnImageFillColorDisabled: const Color(0x66231C19),
+          accentFillColorDisabled: const Color(0x4DFF7C69),
+          controlStrokeColorDefault: const Color(0x33FFE9DB),
+          controlStrokeColorSecondary: const Color(0xFF7A685C),
+          controlStrokeColorOnAccentDefault: const Color(0x1AFFE9DB),
+          controlStrokeColorOnAccentSecondary: const Color(0x4D000000),
+          controlStrokeColorOnAccentTertiary: const Color(0x332B0F09),
+          controlStrokeColorOnAccentDisabled: const Color(0x1FFFE9DB),
+          controlStrokeColorForStrongFillWhenOnImage: const Color(0x66000000),
+          cardStrokeColorDefault: const Color(0x1AFFE9DB),
+          cardStrokeColorDefaultSolid: const Color(0xFF2C2420),
+          controlStrongStrokeColorDefault: const Color(0xFF7A685C),
+          controlStrongStrokeColorDisabled: const Color(0xFF372D28),
+          surfaceStrokeColorDefault: const Color(0x33FFE9DB),
+          surfaceStrokeColorFlyout: const Color(0x33FFE9DB),
+          surfaceStrokeColorInverse: const Color(0x333E2218),
+          dividerStrokeColorDefault: const Color(0x1AFFE9DB),
+          focusStrokeColorOuter: const Color(0xFFFF9D8E),
+          focusStrokeColorInner: const Color(0xFF15110F),
+          cardBackgroundFillColorDefault: const Color(0xFF231C19),
+          cardBackgroundFillColorSecondary: const Color(0xFF2C2420),
+          cardBackgroundFillColorTertiary: const Color(0xFF372D28),
+          smokeFillColorDefault: const Color(0x8C000000),
+          layerFillColorDefault: const Color(0xFF231C19),
+          layerFillColorAlt: const Color(0xFF2C2420),
+          layerOnAcrylicFillColorDefault: const Color(0xFF1D1715),
+          layerOnAccentAcrylicFillColorDefault: const Color(0xFF1D1715),
+          layerOnMicaBaseAltFillColorDefault: const Color(0xFF15110F),
+          layerOnMicaBaseAltFillColorSecondary: const Color(0xFF231C19),
+          layerOnMicaBaseAltFillColorTertiary: const Color(0xFF1D1715),
+          layerOnMicaBaseAltFillColorTransparent: Colors.transparent,
+          solidBackgroundFillColorBase: const Color(0xFF15110F),
+          solidBackgroundFillColorSecondary: const Color(0xFF1D1715),
+          solidBackgroundFillColorTertiary: const Color(0xFF2C2420),
+          solidBackgroundFillColorQuarternary: const Color(0xFF1D1715),
+          solidBackgroundFillColorQuinary: const Color(0xFF372D28),
+          solidBackgroundFillColorSenary: const Color(0xFF4A3D36),
+          solidBackgroundFillColorTransparent: Colors.transparent,
+          solidBackgroundFillColorBaseAlt: const Color(0xFF1D1715),
+          systemFillColorSuccess: const Color(0xFF7FD3A4),
+          systemFillColorCaution: const Color(0xFFEDBB68),
+          systemFillColorCritical: const Color(0xFFFF6C86),
+          systemFillColorNeutral: const Color(0xFFA39187),
+          systemFillColorSolidNeutral: const Color(0xFF7A685C),
+          systemFillColorAttentionBackground: const Color(0xFF2C2420),
+          systemFillColorSuccessBackground: const Color(0x294FB883),
+          systemFillColorCautionBackground: const Color(0x29E0A33F),
+          systemFillColorCriticalBackground: const Color(0x29FF6C86),
+          systemFillColorNeutralBackground: const Color(0xFF2C2420),
+          systemFillColorSolidAttentionBackground: const Color(0xFF2C2420),
+          systemFillColorSolidNeutralBackground: const Color(0xFF1D1715),
+        )
+      : ResourceDictionary.raw(
+          textFillColorPrimary: const Color(0xFF2A1B16),
+          textFillColorSecondary: const Color(0xFF66524A),
+          textFillColorTertiary: const Color(0xFF76625A),
+          textFillColorDisabled: const Color(0x6B2A1B16),
+          textFillColorInverse: const Color(0xFFFFFFFF),
+          accentTextFillColorDisabled: const Color(0x6B2A1B16),
+          textOnAccentFillColorSelectedText: const Color(0xFFFFFFFF),
+          textOnAccentFillColorPrimary: const Color(0xFFFFFFFF),
+          textOnAccentFillColorSecondary: const Color(0xCCFFFFFF),
+          textOnAccentFillColorDisabled: const Color(0x80FFFFFF),
+          controlFillColorDefault: const Color(0xFFFFFFFF),
+          controlFillColorSecondary: const Color(0xFFF3EEEA),
+          controlFillColorTertiary: const Color(0xFFE9E1DB),
+          controlFillColorQuarternary: const Color(0xFFFCFAF8),
+          controlFillColorDisabled: const Color(0xFFF3EEEA),
+          controlFillColorTransparent: Colors.transparent,
+          controlFillColorInputActive: const Color(0xFFFFFFFF),
+          controlStrongFillColorDefault: const Color(0xFFA28D7F),
+          controlStrongFillColorDisabled: const Color(0xFFE9E1DB),
+          controlSolidFillColorDefault: const Color(0xFFFCFAF8),
+          subtleFillColorTransparent: Colors.transparent,
+          subtleFillColorSecondary: const Color(0x0F3E2218),
+          subtleFillColorTertiary: const Color(0x1C3E2218),
+          subtleFillColorDisabled: Colors.transparent,
+          controlAltFillColorTransparent: Colors.transparent,
+          controlAltFillColorSecondary: const Color(0xFFFCFAF8),
+          controlAltFillColorTertiary: const Color(0xFFF3EEEA),
+          controlAltFillColorQuarternary: const Color(0xFFE9E1DB),
+          controlAltFillColorDisabled: const Color(0xFFF3EEEA),
+          controlOnImageFillColorDefault: const Color(0xCCFFFFFF),
+          controlOnImageFillColorSecondary: const Color(0xFFFFFFFF),
+          controlOnImageFillColorTertiary: const Color(0xFFF3EEEA),
+          controlOnImageFillColorDisabled: const Color(0x66FFFFFF),
+          accentFillColorDisabled: const Color(0x66D6412D),
+          controlStrokeColorDefault: const Color(0x333E2218),
+          controlStrokeColorSecondary: const Color(0xFFA28D7F),
+          controlStrokeColorOnAccentDefault: const Color(0x3DFFFFFF),
+          controlStrokeColorOnAccentSecondary: const Color(0x3378281E),
+          controlStrokeColorOnAccentTertiary: const Color(0x262A1B16),
+          controlStrokeColorOnAccentDisabled: const Color(0x1C3E2218),
+          controlStrokeColorForStrongFillWhenOnImage: const Color(0x4D2A1B16),
+          cardStrokeColorDefault: const Color(0x1C3E2218),
+          cardStrokeColorDefaultSolid: const Color(0xFFE9E1DB),
+          controlStrongStrokeColorDefault: const Color(0xFFA28D7F),
+          controlStrongStrokeColorDisabled: const Color(0x333E2218),
+          surfaceStrokeColorDefault: const Color(0x333E2218),
+          surfaceStrokeColorFlyout: const Color(0x333E2218),
+          surfaceStrokeColorInverse: const Color(0x33FFE9DB),
+          dividerStrokeColorDefault: const Color(0x1C3E2218),
+          focusStrokeColorOuter: const Color(0xFFD6412D),
+          focusStrokeColorInner: const Color(0xFFFFFFFF),
+          cardBackgroundFillColorDefault: const Color(0xFFFFFFFF),
+          cardBackgroundFillColorSecondary: const Color(0xFFF3EEEA),
+          cardBackgroundFillColorTertiary: const Color(0xFFE9E1DB),
+          smokeFillColorDefault: const Color(0x57281813),
+          layerFillColorDefault: const Color(0xFFFFFFFF),
+          layerFillColorAlt: const Color(0xFFF3EEEA),
+          layerOnAcrylicFillColorDefault: const Color(0xFFFCFAF8),
+          layerOnAccentAcrylicFillColorDefault: const Color(0xFFFCFAF8),
+          layerOnMicaBaseAltFillColorDefault: const Color(0xFFEAE4DF),
+          layerOnMicaBaseAltFillColorSecondary: const Color(0xFFFFFFFF),
+          layerOnMicaBaseAltFillColorTertiary: const Color(0xFFFCFAF8),
+          layerOnMicaBaseAltFillColorTransparent: Colors.transparent,
+          solidBackgroundFillColorBase: const Color(0xFFEAE4DF),
+          solidBackgroundFillColorSecondary: const Color(0xFFFCFAF8),
+          solidBackgroundFillColorTertiary: const Color(0xFFF3EEEA),
+          solidBackgroundFillColorQuarternary: const Color(0xFFFCFAF8),
+          solidBackgroundFillColorQuinary: const Color(0xFFE9E1DB),
+          solidBackgroundFillColorSenary: const Color(0xFFFFFFFF),
+          solidBackgroundFillColorTransparent: Colors.transparent,
+          solidBackgroundFillColorBaseAlt: const Color(0xFFF3EEEA),
+          systemFillColorSuccess: const Color(0xFF23764A),
+          systemFillColorCaution: const Color(0xFF875509),
+          systemFillColorCritical: const Color(0xFFB5102E),
+          systemFillColorNeutral: const Color(0xFF76625A),
+          systemFillColorSolidNeutral: const Color(0xFFA28D7F),
+          systemFillColorAttentionBackground: const Color(0xFFF3EEEA),
+          systemFillColorSuccessBackground: const Color(0xFFE1F2E8),
+          systemFillColorCautionBackground: const Color(0xFFFBF0DA),
+          systemFillColorCriticalBackground: const Color(0xFFFBE4E8),
+          systemFillColorNeutralBackground: const Color(0xFFF3EEEA),
+          systemFillColorSolidAttentionBackground: const Color(0xFFF3EEEA),
+          systemFillColorSolidNeutralBackground: const Color(0xFFFCFAF8),
+        );
 
   static ResourceDictionary highContrastResources(ModAvdSystemColors sys) =>
       ResourceDictionary.raw(
@@ -669,15 +1097,19 @@ abstract final class ModAvdBrand {
 
   static FluentThemeData theme({
     required bool dark,
+    ModAvdThemeStyle style = ModAvdThemeStyle.fluent,
     bool backdropActive = false,
     bool highContrast = false,
     ModAvdSystemColors? systemColors,
   }) {
+    final isClassic = !highContrast && style == ModAvdThemeStyle.classic;
     final sys = highContrast
         ? (systemColors ?? ModAvdSystemColors.fallback(dark: dark))
         : null;
     final res = highContrast
         ? highContrastResources(sys!)
+        : isClassic
+        ? classicResources(dark)
         : dark
         ? const ResourceDictionary.dark()
         : const ResourceDictionary.light();
@@ -691,10 +1123,17 @@ abstract final class ModAvdBrand {
       inactiveBackgroundColor: highContrast
           ? sys!.grayText
           : res.controlStrongFillColorDisabled,
-      buttonTheme: buttons(dark, highContrast: highContrast, sys: sys),
+      buttonTheme: buttons(
+        dark,
+        style: style,
+        resources: res,
+        highContrast: highContrast,
+        sys: sys,
+      ),
       checkboxTheme: checkboxes(
         res,
         dark,
+        style: style,
         highContrast: highContrast,
         sys: sys,
       ),
@@ -705,15 +1144,28 @@ abstract final class ModAvdBrand {
         sys: sys,
       ),
       sliderTheme: sliders(res, dark, highContrast: highContrast, sys: sys),
-      tooltipTheme: tooltips(res, dark, highContrast: highContrast, sys: sys),
+      tooltipTheme: tooltips(
+        res,
+        dark,
+        style: style,
+        highContrast: highContrast,
+        sys: sys,
+      ),
       infoBarTheme: infoBars(
         res,
         effectiveAccent,
         brightness,
+        style: style,
         highContrast: highContrast,
         sys: sys,
       ),
-      scrollbarTheme: scrollbars(res, highContrast: highContrast, sys: sys),
+      scrollbarTheme: scrollbars(
+        res,
+        dark: dark,
+        style: style,
+        highContrast: highContrast,
+        sys: sys,
+      ),
       dividerTheme: dividers(res, highContrast: highContrast, sys: sys),
       commandBarTheme: const CommandBarThemeData(
         padding: EdgeInsetsDirectional.zero,
@@ -722,12 +1174,15 @@ abstract final class ModAvdBrand {
       ),
       focusTheme: focus(
         dark,
+        style: style,
         resources: res,
         highContrast: highContrast,
         sys: sys,
       ),
       shadowColor: highContrast
           ? Colors.transparent
+          : isClassic
+          ? (dark ? const Color(0x80000000) : const Color(0x383C2016))
           : dark
           ? Colors.grey[130]
           : Colors.black,
@@ -736,11 +1191,15 @@ abstract final class ModAvdBrand {
           : res.solidBackgroundFillColorBase,
       scaffoldBackgroundColor: highContrast
           ? sys!.window
+          : isClassic
+          ? (dark ? const Color(0xFF15110F) : const Color(0xFFEAE4DF))
           : dark
           ? const Color(0xff282828)
           : const Color(0xfffafafa),
       menuColor: highContrast
           ? sys!.window
+          : isClassic
+          ? (dark ? const Color(0xFF1D1715) : const Color(0xFFFCFAF8))
           : dark
           ? const Color(0xff2c2c2c)
           : const Color(0xfff9f9f9),
@@ -749,7 +1208,13 @@ abstract final class ModAvdBrand {
           : res.cardBackgroundFillColorDefault,
     );
     return base.copyWith(
-      dialogTheme: dialogs(base, dark, highContrast: highContrast, sys: sys),
+      dialogTheme: dialogs(
+        base,
+        dark,
+        style: style,
+        highContrast: highContrast,
+        sys: sys,
+      ),
       typography: ManagerTypography.apply(base.typography),
     );
   }
@@ -757,16 +1222,24 @@ abstract final class ModAvdBrand {
   static CheckboxThemeData checkboxes(
     ResourceDictionary res,
     bool dark, {
+    ModAvdThemeStyle style = ModAvdThemeStyle.fluent,
     bool highContrast = false,
     ModAvdSystemColors? sys,
   }) {
-    final radius = BorderRadius.circular(4);
+    final isClassic = !highContrast && style == ModAvdThemeStyle.classic;
+    final radius = BorderRadius.circular(isClassic ? 7 : 4);
     final hcSys = sys ?? ModAvdSystemColors.fallback(dark: dark);
     Color checkedFill(Set<WidgetState> states) {
       if (highContrast) {
         return states.isDisabled ? hcSys.window : hcSys.highlight;
       }
       if (states.isDisabled) return res.accentFillColorDisabled;
+      if (isClassic) {
+        if (states.isHovered || states.isPressed) {
+          return dark ? const Color(0xFFFF9282) : const Color(0xFFC03622);
+        }
+        return dark ? const Color(0xFFFF7C69) : const Color(0xFFD6412D);
+      }
       if (states.isHovered || states.isPressed) {
         return dark ? darkHover : lightHover;
       }
@@ -793,7 +1266,7 @@ abstract final class ModAvdBrand {
           borderRadius: radius,
           border: Border.all(
             color: checkedBorder(states),
-            width: highContrast ? 2 : 1,
+            width: highContrast ? 2 : (isClassic ? 1.5 : 1),
           ),
           color: checkedFill(states),
         ),
@@ -803,7 +1276,7 @@ abstract final class ModAvdBrand {
           borderRadius: radius,
           border: Border.all(
             color: checkedBorder(states),
-            width: highContrast ? 2 : 1,
+            width: highContrast ? 2 : (isClassic ? 1.5 : 1),
           ),
           color: checkedFill(states),
         ),
@@ -821,7 +1294,7 @@ abstract final class ModAvdBrand {
                 : (states.isDisabled || states.isPressed
                       ? res.controlStrongStrokeColorDisabled
                       : res.controlStrongStrokeColorDefault),
-            width: highContrast ? 2 : 1,
+            width: highContrast ? 2 : (isClassic ? 1.5 : 1),
           ),
           color: highContrast
               ? hcSys.window
@@ -837,6 +1310,10 @@ abstract final class ModAvdBrand {
       checkedIconColor: WidgetStateProperty.resolveWith(
         (states) => highContrast
             ? (states.isDisabled ? hcSys.grayText : hcSys.highlightText)
+            : isClassic
+            ? (states.isDisabled
+                  ? res.textOnAccentFillColorDisabled
+                  : (dark ? const Color(0xFF2B0F09) : Colors.white))
             : (states.isDisabled
                   ? res.textOnAccentFillColorDisabled
                   : (dark ? onDark : Colors.white)),
@@ -844,6 +1321,10 @@ abstract final class ModAvdBrand {
       thirdstateIconColor: WidgetStateProperty.resolveWith(
         (states) => highContrast
             ? (states.isDisabled ? hcSys.grayText : hcSys.highlightText)
+            : isClassic
+            ? (states.isDisabled
+                  ? res.textOnAccentFillColorDisabled
+                  : (dark ? const Color(0xFF2B0F09) : Colors.white))
             : (states.isDisabled
                   ? res.textOnAccentFillColorDisabled
                   : (dark ? onDark : Colors.white)),
@@ -997,9 +1478,11 @@ abstract final class ModAvdBrand {
   static TooltipThemeData tooltips(
     ResourceDictionary res,
     bool dark, {
+    ModAvdThemeStyle style = ModAvdThemeStyle.fluent,
     bool highContrast = false,
     ModAvdSystemColors? sys,
   }) {
+    final isClassic = !highContrast && style == ModAvdThemeStyle.classic;
     final hcSys = sys ?? ModAvdSystemColors.fallback(dark: dark);
     return TooltipThemeData(
       waitDuration: const Duration(milliseconds: 500),
@@ -1019,7 +1502,7 @@ abstract final class ModAvdBrand {
         color: highContrast
             ? hcSys.window
             : res.solidBackgroundFillColorQuarternary,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(isClassic ? 10 : 4),
         border: Border.all(
           color: highContrast ? hcSys.buttonText : res.surfaceStrokeColorFlyout,
           width: highContrast ? 2 : 1,
@@ -1028,10 +1511,14 @@ abstract final class ModAvdBrand {
             ? null
             : [
                 BoxShadow(
-                  color: dark
+                  color: isClassic
+                      ? (dark
+                            ? const Color(0x66000000)
+                            : const Color(0x143C2016))
+                      : dark
                       ? const Color(0x42000000)
                       : const Color(0x24000000),
-                  blurRadius: 8,
+                  blurRadius: isClassic ? 8 : 8,
                   offset: const Offset(0, 4),
                 ),
               ],
@@ -1043,9 +1530,11 @@ abstract final class ModAvdBrand {
     ResourceDictionary res,
     AccentColor accentColor,
     Brightness brightness, {
+    ModAvdThemeStyle style = ModAvdThemeStyle.fluent,
     bool highContrast = false,
     ModAvdSystemColors? sys,
   }) {
+    final isClassic = !highContrast && style == ModAvdThemeStyle.classic;
     final hcSys =
         sys ?? ModAvdSystemColors.fallback(dark: brightness == Brightness.dark);
     return InfoBarThemeData(
@@ -1066,7 +1555,7 @@ abstract final class ModAvdBrand {
               };
         return BoxDecoration(
           color: fill,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(isClassic ? 10 : 4),
           border: Border.all(
             color: highContrast ? hcSys.buttonText : res.cardStrokeColorDefault,
             width: highContrast ? 2 : 1,
@@ -1104,13 +1593,18 @@ abstract final class ModAvdBrand {
 
   static ScrollbarThemeData scrollbars(
     ResourceDictionary res, {
+    bool dark = false,
+    ModAvdThemeStyle style = ModAvdThemeStyle.fluent,
     bool highContrast = false,
     ModAvdSystemColors? sys,
   }) {
+    final isClassic = !highContrast && style == ModAvdThemeStyle.classic;
     final hcSys = sys ?? ModAvdSystemColors.highContrastDark;
     return ScrollbarThemeData(
       scrollbarColor: highContrast
           ? hcSys.buttonText
+          : isClassic
+          ? (dark ? const Color(0x33FFE9DB) : const Color(0x333E2218))
           : res.controlStrongFillColorDefault,
       scrollbarPressingColor: highContrast
           ? hcSys.highlight
@@ -1146,19 +1640,23 @@ abstract final class ModAvdBrand {
 
   static FocusThemeData focus(
     bool dark, {
+    ModAvdThemeStyle style = ModAvdThemeStyle.fluent,
     ResourceDictionary? resources,
     bool highContrast = false,
     ModAvdSystemColors? sys,
   }) {
+    final isClassic = !highContrast && style == ModAvdThemeStyle.classic;
     final res =
         resources ??
-        (dark
+        (isClassic
+            ? classicResources(dark)
+            : dark
             ? const ResourceDictionary.dark()
             : const ResourceDictionary.light());
     final hcSys = sys ?? ModAvdSystemColors.fallback(dark: dark);
     return FocusThemeData(
       glowFactor: 0,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(isClassic ? 10 : 6),
       primaryBorder: BorderSide(
         width: 2,
         color: highContrast ? hcSys.windowText : res.focusStrokeColorOuter,
@@ -1173,27 +1671,65 @@ abstract final class ModAvdBrand {
   static ContentDialogThemeData dialogs(
     FluentThemeData theme,
     bool dark, {
+    ModAvdThemeStyle style = ModAvdThemeStyle.fluent,
     bool highContrast = false,
     ModAvdSystemColors? sys,
   }) {
     const actionPadding = WidgetStatePropertyAll(
       EdgeInsets.symmetric(horizontal: 24, vertical: 6),
     );
+    final isClassic = !highContrast && style == ModAvdThemeStyle.classic;
+    final dialogRadius = isClassic ? 20.0 : 8.0;
     final hcSys = sys ?? ModAvdSystemColors.fallback(dark: dark);
+    final classicShadows = dark
+        ? const [
+            BoxShadow(
+              color: Color(0x80000000),
+              blurRadius: 26,
+              offset: Offset(0, 8),
+            ),
+            BoxShadow(
+              color: Color(0xCC000000),
+              blurRadius: 80,
+              spreadRadius: -18,
+              offset: Offset(0, 34),
+            ),
+          ]
+        : const [
+            BoxShadow(
+              color: Color(0x243C2016),
+              blurRadius: 20,
+              offset: Offset(0, 6),
+            ),
+            BoxShadow(
+              color: Color(0x6B3C2016),
+              blurRadius: 70,
+              spreadRadius: -20,
+              offset: Offset(0, 30),
+            ),
+          ];
     return ContentDialogThemeData(
       decoration: BoxDecoration(
         color: highContrast ? hcSys.window : theme.menuColor,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(dialogRadius),
         border: Border.all(
           color: highContrast
               ? hcSys.buttonText
               : theme.resources.surfaceStrokeColorFlyout,
           width: highContrast ? 2 : 1,
         ),
-        boxShadow: highContrast ? null : kElevationToShadow[6],
+        boxShadow: highContrast
+            ? null
+            : isClassic
+            ? classicShadows
+            : kElevationToShadow[6],
       ),
       actionsDecoration: BoxDecoration(
-        color: highContrast ? hcSys.window : theme.micaBackgroundColor,
+        color: highContrast
+            ? hcSys.window
+            : isClassic
+            ? theme.resources.cardBackgroundFillColorSecondary
+            : theme.micaBackgroundColor,
         border: Border(
           top: BorderSide(
             color: highContrast
@@ -1202,7 +1738,9 @@ abstract final class ModAvdBrand {
             width: highContrast ? 2 : 1,
           ),
         ),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(dialogRadius),
+        ),
       ),
       barrierColor: highContrast
           ? const Color(0xCC000000)
@@ -1215,12 +1753,16 @@ abstract final class ModAvdBrand {
         defaultButtonStyle:
             buttons(
               dark,
+              style: style,
+              resources: theme.resources,
               highContrast: highContrast,
               sys: hcSys,
             ).defaultButtonStyle?.copyWith(padding: actionPadding) ??
             const ButtonStyle(padding: actionPadding),
         filledButtonStyle: buttons(
           dark,
+          style: style,
+          resources: theme.resources,
           highContrast: highContrast,
           sys: hcSys,
         ).filledButtonStyle?.copyWith(padding: actionPadding),
@@ -1252,11 +1794,14 @@ abstract final class ModAvdBrand {
 
   static ButtonThemeData buttons(
     bool dark, {
+    ModAvdThemeStyle style = ModAvdThemeStyle.fluent,
+    ResourceDictionary? resources,
     bool highContrast = false,
     ModAvdSystemColors? sys,
   }) {
     if (highContrast) {
       final hcSys = sys ?? ModAvdSystemColors.fallback(dark: dark);
+      final hcRadius = style == ModAvdThemeStyle.classic ? 10.0 : 4.0;
       return ButtonThemeData(
         defaultButtonStyle: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith(
@@ -1275,7 +1820,7 @@ abstract final class ModAvdBrand {
           ),
           shape: WidgetStateProperty.resolveWith(
             (states) => RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(hcRadius),
               side: BorderSide(
                 color: states.isDisabled
                     ? hcSys.grayText
@@ -1297,12 +1842,70 @@ abstract final class ModAvdBrand {
           ),
           shape: WidgetStateProperty.resolveWith(
             (states) => RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(hcRadius),
               side: BorderSide(
                 color: states.isDisabled ? hcSys.grayText : hcSys.highlight,
                 width: 2,
               ),
             ),
+          ),
+        ),
+      );
+    }
+
+    if (style == ModAvdThemeStyle.classic) {
+      final res = resources ?? classicResources(dark);
+      return ButtonThemeData(
+        defaultButtonStyle: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.isDisabled
+                ? res.controlFillColorDisabled
+                : states.isPressed
+                ? res.controlFillColorTertiary
+                : states.isHovered
+                ? res.controlFillColorSecondary
+                : res.controlFillColorDefault,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.isDisabled
+                ? res.textFillColorDisabled
+                : res.textFillColorPrimary,
+          ),
+          shape: WidgetStateProperty.resolveWith(
+            (states) => RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: BorderSide(
+                color: states.isDisabled
+                    ? res.cardStrokeColorDefault
+                    : (states.isHovered || states.isPressed)
+                    ? res.controlStrokeColorSecondary
+                    : res.controlStrokeColorDefault,
+              ),
+            ),
+          ),
+        ),
+        filledButtonStyle: ButtonStyle(
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? null
+                : dark
+                ? const Color(0xFF2B0F09)
+                : const Color(0xFFFFFFFF),
+          ),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.disabled)
+                ? null
+                : states.contains(WidgetState.hovered) ||
+                      states.contains(WidgetState.pressed)
+                ? dark
+                      ? const Color(0xFFFF9282)
+                      : const Color(0xFFC03622)
+                : dark
+                ? const Color(0xFFFF7C69)
+                : const Color(0xFFD6412D),
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
         ),
       );

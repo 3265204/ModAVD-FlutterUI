@@ -91,6 +91,7 @@ import 'pane_motion.dart';
 import 'motion_overlays.dart';
 import 'motion_presence.dart';
 import 'manager_focus_mode.dart';
+import 'classic_layout.dart';
 
 part 'common.dart';
 part 'features/next/next_tools.dart';
@@ -153,7 +154,13 @@ Future<void> main(List<String> args) async {
     arguments: args,
   );
   final manager = Manager.forLaunch(entry);
-  if (Platform.isMacOS) manager.loadWelcome(ViewPreference.local);
+  if (Platform.isMacOS) {
+    manager.loadWelcome(ViewPreference.local);
+  } else {
+    manager.setThemeStyle(
+      ModAvdThemeStyle.parse(await ViewPreference.readThemeStyle()),
+    );
+  }
   final tiles = await ViewPreference.read();
   final lastRoot = await ViewPreference.readLastRoot();
   final initialRoot = entry.initialRoot ?? lastRoot;
@@ -175,6 +182,8 @@ Future<void> main(List<String> args) async {
       initialTiles: tiles,
       initialRoot: initialRoot,
       onViewChanged: ViewPreference.save,
+      onThemeStyleChanged: (style) =>
+          ViewPreference.saveThemeStyle(style.storageKey),
     ),
   );
 }
@@ -263,6 +272,7 @@ class Launcher extends StatefulWidget {
   final bool initialTiles;
   final String? initialRoot;
   final ValueChanged<bool>? onViewChanged;
+  final ValueChanged<ModAvdThemeStyle>? onThemeStyleChanged;
   final bool? customFrame;
   const Launcher({
     super.key,
@@ -272,6 +282,7 @@ class Launcher extends StatefulWidget {
     this.initialTiles = false,
     this.initialRoot,
     this.onViewChanged,
+    this.onThemeStyleChanged,
   });
 
   @override
@@ -410,8 +421,8 @@ class _LauncherState extends State<Launcher> {
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<UiPreferences>(
-    valueListenable: widget.manager.uiPreferences,
+  Widget build(BuildContext context) => ValueListenableBuilder<ModAvdThemeStyle>(
+    valueListenable: widget.manager.themeStyle,
     child: Shell(
       key: widget.shell,
       customFrame:
@@ -420,137 +431,146 @@ class _LauncherState extends State<Launcher> {
       initialTiles: widget.initialTiles,
       initialRoot: widget.initialRoot,
       onViewChanged: widget.onViewChanged,
+      onThemeStyleChanged: widget.onThemeStyleChanged,
     ),
-    builder: (_, appearance, child) => FluentApp(
-      title: 'ModAVD',
-      debugShowCheckedModeBanner: false,
-      navigatorObservers: [_modalObserver],
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        FluentLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: const [Locale('zh', 'CN'), Locale('en')],
-      locale: resolveManagerLocale(
-        appearance.language,
-        WidgetsBinding.instance.platformDispatcher.locale,
-      ),
-      themeMode: switch (appearance.theme) {
-        'dark' => ThemeMode.dark,
-        'light' => ThemeMode.light,
-        _ => ThemeMode.system,
-      },
-      theme: ModAvdBrand.theme(dark: false),
-      darkTheme: ModAvdBrand.theme(dark: true),
-      builder: (context, navigator) => ValueListenableBuilder<bool>(
-        valueListenable: _windowsMotionDisabled,
-        child: ManagerFocusMode(child: navigator ?? const SizedBox.shrink()),
-        builder: (context, _, focusManagedNavigator) {
-          final dark = FluentTheme.of(context).brightness == Brightness.dark;
-          final highContrast =
-              MediaQuery.highContrastOf(context) || _osHighContrast;
-          final systemColors = ModAvdSystemColors.tryParse(
-            _rawSystemColors,
-            dark: dark,
-          );
-          if ((Platform.isWindows || Platform.isMacOS) &&
-              (_lastAppearanceDark != dark ||
-                  _lastAppearanceHc != highContrast)) {
-            _lastAppearanceDark = dark;
-            _lastAppearanceHc = highContrast;
-            scheduleMicrotask(
-              () => _syncAppearance(dark: dark, highContrast: highContrast),
+    builder: (_, style, child) => ValueListenableBuilder<UiPreferences>(
+      valueListenable: widget.manager.uiPreferences,
+      child: child,
+      builder: (_, appearance, shellChild) => FluentApp(
+        title: 'ModAVD',
+        debugShowCheckedModeBanner: false,
+        navigatorObservers: [_modalObserver],
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          FluentLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [Locale('zh', 'CN'), Locale('en')],
+        locale: resolveManagerLocale(
+          appearance.language,
+          WidgetsBinding.instance.platformDispatcher.locale,
+        ),
+        themeMode: switch (appearance.theme) {
+          'dark' => ThemeMode.dark,
+          'light' => ThemeMode.light,
+          _ => ThemeMode.system,
+        },
+        theme: ModAvdBrand.theme(dark: false, style: style),
+        darkTheme: ModAvdBrand.theme(dark: true, style: style),
+        builder: (context, navigator) => ValueListenableBuilder<bool>(
+          valueListenable: _windowsMotionDisabled,
+          child: ManagerFocusMode(child: navigator ?? const SizedBox.shrink()),
+          builder: (context, _, focusManagedNavigator) {
+            final dark = FluentTheme.of(context).brightness == Brightness.dark;
+            final highContrast =
+                MediaQuery.highContrastOf(context) || _osHighContrast;
+            final systemColors = ModAvdSystemColors.tryParse(
+              _rawSystemColors,
+              dark: dark,
             );
-          }
-          final effectiveBackdrop =
-              !highContrast && (_backdropActive || _wallpaperPath != null);
-          final resolvedBase = ModAvdBrand.theme(
-            dark: dark,
-            backdropActive: effectiveBackdrop,
-            highContrast: highContrast,
-            systemColors: systemColors,
-          );
-          final tokens = ModAvdTokens.resolve(
-            dark: dark,
-            backdropActive: effectiveBackdrop,
-            highContrast: highContrast,
-            systemColors: systemColors,
-            resources: resolvedBase.resources,
-            accentColor: resolvedBase.accentColor,
-          );
-          final reduce = _reducedMotion(context);
-          final resolvedTheme = reduce
-              ? resolvedBase.copyWith(
-                  fasterAnimationDuration: Duration.zero,
-                  fastAnimationDuration: Duration.zero,
-                  mediumAnimationDuration: Duration.zero,
-                  slowAnimationDuration: Duration.zero,
-                )
-              : resolvedBase.copyWith(
-                  fasterAnimationDuration: const Duration(
-                    milliseconds: MotionSpec.press,
-                  ),
-                  fastAnimationDuration: const Duration(
-                    milliseconds: MotionSpec.response,
-                  ),
-                  mediumAnimationDuration: const Duration(
-                    milliseconds: MotionSpec.flyoutIn,
-                  ),
-                  slowAnimationDuration: const Duration(
-                    milliseconds: MotionSpec.disclosure,
-                  ),
-                );
-          final shell = effectiveBackdrop
-              ? MicaBackdrop(
-                  path: _wallpaperPath,
-                  geometry: _micaGeometry,
-                  base: resolvedBase.micaBackgroundColor,
-                  dark: dark,
-                  active: _windowActive,
-                  child: focusManagedNavigator!,
-                )
-              : focusManagedNavigator!;
-          final framed = Platform.isLinux && !_zoomed
-              ? ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: DecoratedBox(
-                    position: DecorationPosition.foreground,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: tokens.highContrast
-                            ? tokens.titleBarActiveInk
-                            : dark
-                            ? const Color(0x2effffff)
-                            : const Color(0x1f000000),
-                      ),
+            if ((Platform.isWindows || Platform.isMacOS) &&
+                (_lastAppearanceDark != dark ||
+                    _lastAppearanceHc != highContrast)) {
+              _lastAppearanceDark = dark;
+              _lastAppearanceHc = highContrast;
+              scheduleMicrotask(
+                () => _syncAppearance(dark: dark, highContrast: highContrast),
+              );
+            }
+            final effectiveBackdrop =
+                !highContrast &&
+                style != ModAvdThemeStyle.classic &&
+                (_backdropActive || _wallpaperPath != null);
+            final resolvedBase = ModAvdBrand.theme(
+              dark: dark,
+              style: style,
+              backdropActive: effectiveBackdrop,
+              highContrast: highContrast,
+              systemColors: systemColors,
+            );
+            final tokens = ModAvdTokens.resolve(
+              dark: dark,
+              style: style,
+              backdropActive: effectiveBackdrop,
+              highContrast: highContrast,
+              systemColors: systemColors,
+              resources: resolvedBase.resources,
+              accentColor: resolvedBase.accentColor,
+            );
+            final reduce = _reducedMotion(context);
+            final resolvedTheme = reduce
+                ? resolvedBase.copyWith(
+                    fasterAnimationDuration: Duration.zero,
+                    fastAnimationDuration: Duration.zero,
+                    mediumAnimationDuration: Duration.zero,
+                    slowAnimationDuration: Duration.zero,
+                  )
+                : resolvedBase.copyWith(
+                    fasterAnimationDuration: const Duration(
+                      milliseconds: MotionSpec.press,
                     ),
-                    child: shell,
+                    fastAnimationDuration: const Duration(
+                      milliseconds: MotionSpec.response,
+                    ),
+                    mediumAnimationDuration: const Duration(
+                      milliseconds: MotionSpec.flyoutIn,
+                    ),
+                    slowAnimationDuration: const Duration(
+                      milliseconds: MotionSpec.disclosure,
+                    ),
+                  );
+            final shell = effectiveBackdrop
+                ? MicaBackdrop(
+                    path: _wallpaperPath,
+                    geometry: _micaGeometry,
+                    base: resolvedBase.micaBackgroundColor,
+                    dark: dark,
+                    active: _windowActive,
+                    child: focusManagedNavigator!,
+                  )
+                : focusManagedNavigator!;
+            final framed = Platform.isLinux && !_zoomed
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: DecoratedBox(
+                      position: DecorationPosition.foreground,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: tokens.highContrast
+                              ? tokens.titleBarActiveInk
+                              : dark
+                              ? const Color(0x2effffff)
+                              : const Color(0x1f000000),
+                        ),
+                      ),
+                      child: shell,
+                    ),
+                  )
+                : shell;
+            return MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: reduce),
+              child: FluentTheme(
+                data: resolvedTheme,
+                child: ModAvdTokensTheme(
+                  tokens: tokens,
+                  child: _FrameShellScope(
+                    zoomed: _zoomed,
+                    maxHover: _maxHover,
+                    maxPressed: _maxPressed,
+                    windowActive: _windowActive,
+                    hasModalBarrier: _hasModalBarrier,
+                    child: framed,
                   ),
-                )
-              : shell;
-          return MediaQuery(
-            data: MediaQuery.of(context).copyWith(disableAnimations: reduce),
-            child: FluentTheme(
-              data: resolvedTheme,
-              child: ModAvdTokensTheme(
-                tokens: tokens,
-                child: _FrameShellScope(
-                  zoomed: _zoomed,
-                  maxHover: _maxHover,
-                  maxPressed: _maxPressed,
-                  windowActive: _windowActive,
-                  hasModalBarrier: _hasModalBarrier,
-                  child: framed,
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
+        home: shellChild,
       ),
-      home: child,
     ),
   );
 }
@@ -560,6 +580,7 @@ class Shell extends StatefulWidget {
   final bool initialTiles;
   final String? initialRoot;
   final ValueChanged<bool>? onViewChanged;
+  final ValueChanged<ModAvdThemeStyle>? onThemeStyleChanged;
   final bool customFrame;
   const Shell({
     required this.customFrame,
@@ -568,6 +589,7 @@ class Shell extends StatefulWidget {
     required this.initialTiles,
     this.initialRoot,
     this.onViewChanged,
+    this.onThemeStyleChanged,
   });
   @override
   State<Shell> createState() => ShellState();
@@ -1415,6 +1437,30 @@ class ShellState extends State<Shell>
     );
   }
 
+  Widget _classicShell(
+    BuildContext context, {
+    required Widget scene,
+    bool editing = false,
+  }) => ClassicShell(
+    manager: m,
+    customFrame: widget.customFrame,
+    zoomed: zoomed,
+    maxHover: maxHover,
+    maxPressed: maxPressed,
+    windowActive: _windowActive,
+    hasModalBarrier: _modalBarrierSource,
+    titleBarKey: _titleBarKey,
+    leftHeaderKey: _leftHeaderKey,
+    endHeaderKey: _endHeaderKey,
+    minCaptionKey: _minCaptionKey,
+    maxCaptionKey: _maxCaptionKey,
+    closeCaptionKey: _closeCaptionKey,
+    onWindowCommand: window,
+    onThemeStyleChanged: widget.onThemeStyleChanged,
+    connectBuilder: (_) => WorkspaceBody(child: connectPage()),
+    activeEditor: editing ? scene : null,
+  );
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: page == 0 && chosen == null && _editor == null
@@ -1511,6 +1557,10 @@ class ShellState extends State<Shell>
         : m.connected
         ? _pageBody()
         : WorkspaceBody(child: connectPage());
+
+    if (tokens.isClassic) {
+      return _classicShell(context, scene: scene, editing: editing);
+    }
 
     // One shell, even for an editor or the connection screen. The content
     // outlet never hosts two live pages; the title bar never enters the scene.
@@ -1851,7 +1901,9 @@ class ShellState extends State<Shell>
                       color: context.tokens.flyoutStroke,
                       width: context.tokens.strokeWidth,
                     ),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(
+                      context.tokens.cardRadius,
+                    ),
                     boxShadow: context.tokens.flyoutShadows,
                   ),
                   child: Padding(

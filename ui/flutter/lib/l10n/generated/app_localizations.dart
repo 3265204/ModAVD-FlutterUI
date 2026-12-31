@@ -4186,6 +4186,264 @@ abstract class AppLocalizations {
   /// **'Shared with the emulator. Running emulators pick up changes after restart.'**
   String get themeHint;
 
+  /// No description provided for @themeStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Interface style'**
+  String get themeStyle;
+
+  /// No description provided for @themeStyleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch between the default Fluent style and the original ModAVDManager warm theme.'**
+  String get themeStyleHint;
+
+  /// No description provided for @themeStyleFluent.
+  ///
+  /// In en, this message translates to:
+  /// **'Fluent (Default)'**
+  String get themeStyleFluent;
+
+  /// No description provided for @themeStyleClassic.
+  ///
+  /// In en, this message translates to:
+  /// **'ModAVDManager Classic'**
+  String get themeStyleClassic;
+
+  /// No description provided for @classicInstances.
+  ///
+  /// In en, this message translates to:
+  /// **'Instances'**
+  String get classicInstances;
+
+  /// No description provided for @classicNewInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'New instance'**
+  String get classicNewInstance;
+
+  /// No description provided for @classicNewFirstInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Create first instance'**
+  String get classicNewFirstInstance;
+
+  /// No description provided for @classicEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No instances yet'**
+  String get classicEmptyTitle;
+
+  /// No description provided for @classicEmptyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Each instance is an independent Android emulator that can sign in to its own game account.'**
+  String get classicEmptyDesc;
+
+  /// No description provided for @classicEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating an instance boots and initializes it in the background, which usually takes a few minutes.'**
+  String get classicEmptyHint;
+
+  /// No description provided for @classicFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback'**
+  String get classicFeedback;
+
+  /// No description provided for @classicSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get classicSettings;
+
+  /// No description provided for @classicShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get classicShow;
+
+  /// No description provided for @classicCardView.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards'**
+  String get classicCardView;
+
+  /// No description provided for @classicListView.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get classicListView;
+
+  /// No description provided for @classicCopyAdb.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy ADB address'**
+  String get classicCopyAdb;
+
+  /// No description provided for @classicNotBooted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get classicNotBooted;
+
+  /// No description provided for @classicBoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get classicBoot;
+
+  /// No description provided for @classicShutDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down'**
+  String get classicShutDown;
+
+  /// No description provided for @classicBooting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting'**
+  String get classicBooting;
+
+  /// No description provided for @classicCreating.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating'**
+  String get classicCreating;
+
+  /// No description provided for @classicCreateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Create failed'**
+  String get classicCreateFailed;
+
+  /// No description provided for @classicBootFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Start failed'**
+  String get classicBootFailed;
+
+  /// No description provided for @classicCores.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} cores'**
+  String classicCores(int count);
+
+  /// No description provided for @classicDiskShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Disk {gb} GB'**
+  String classicDiskShort(String gb);
+
+  /// No description provided for @classicDiskFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Data disk {gb} GB'**
+  String classicDiskFull(String gb);
+
+  /// No description provided for @classicUsedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Used {size}'**
+  String classicUsedShort(String size);
+
+  /// No description provided for @classicUsedFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Disk usage {size}'**
+  String classicUsedFull(String size);
+
+  /// No description provided for @classicCfgFull.
+  ///
+  /// In en, this message translates to:
+  /// **'{cpu} CPU cores · Memory {mem} · {fps} Hz'**
+  String classicCfgFull(String cpu, String mem, String fps);
+
+  /// No description provided for @classicViewLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'View logs'**
+  String get classicViewLogs;
+
+  /// No description provided for @classicSettingsEllipsis.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings…'**
+  String get classicSettingsEllipsis;
+
+  /// No description provided for @classicProxyEllipsis.
+  ///
+  /// In en, this message translates to:
+  /// **'App proxy…'**
+  String get classicProxyEllipsis;
+
+  /// No description provided for @classicKeymapEllipsis.
+  ///
+  /// In en, this message translates to:
+  /// **'Key mappings…'**
+  String get classicKeymapEllipsis;
+
+  /// No description provided for @classicHeadlessTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Headless: started from CLI with no window; can be shut down here'**
+  String get classicHeadlessTip;
+
+  /// No description provided for @classicKernelSUTip.
+  ///
+  /// In en, this message translates to:
+  /// **'KernelSU configured'**
+  String get classicKernelSUTip;
+
+  /// No description provided for @classicAndroidNewEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Android {version} · New engine (preview)'**
+  String classicAndroidNewEngine(int version);
+
+  /// No description provided for @classicEngineUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown engine'**
+  String get classicEngineUnknown;
+
+  /// No description provided for @classicOpenViewerTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Live screen; click to interact'**
+  String get classicOpenViewerTip;
+
+  /// No description provided for @classicStartToViewTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the instance to view its screen'**
+  String get classicStartToViewTip;
+
+  /// No description provided for @classicFetchingFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching screen…'**
+  String get classicFetchingFrame;
+
+  /// No description provided for @classicSoftwareRenderer.
+  ///
+  /// In en, this message translates to:
+  /// **'Software rendering: GPU driver unavailable, games may stutter'**
+  String get classicSoftwareRenderer;
+
+  /// No description provided for @classicSoftwareRendererSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Software rendering: games may stutter'**
+  String get classicSoftwareRendererSetting;
+
+  /// No description provided for @classicDiagnosticsMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics mode'**
+  String get classicDiagnosticsMode;
+
   /// No description provided for @language.
   ///
   /// In en, this message translates to:
@@ -5163,6 +5421,8016 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Target instance is {name}'**
   String nextMacInstance(String name);
+
+  /// No description provided for @clUnitSets.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}'**
+  String clUnitSets(int n);
+
+  /// No description provided for @clUnitSetsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} {n, plural, one{instance} other{instances}}'**
+  String clUnitSetsCount(int n);
+
+  /// No description provided for @clUnitApps.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} {n, plural, one{app} other{apps}}'**
+  String clUnitApps(int n);
+
+  /// No description provided for @clUnitCore.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} {n, plural, one{core} other{cores}}'**
+  String clUnitCore(int n);
+
+  /// No description provided for @clUnitFps.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} FPS'**
+  String clUnitFps(int n);
+
+  /// No description provided for @clUnitDef.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get clUnitDef;
+
+  /// No description provided for @clUnitMemLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Below 4 GB (may affect games)'**
+  String get clUnitMemLow;
+
+  /// No description provided for @clUnitMemStd.
+  ///
+  /// In en, this message translates to:
+  /// **'4 GB and above'**
+  String get clUnitMemStd;
+
+  /// No description provided for @clUnitStd.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get clUnitStd;
+
+  /// No description provided for @clUnitHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High frame rate'**
+  String get clUnitHigh;
+
+  /// No description provided for @clTimeSec.
+  ///
+  /// In en, this message translates to:
+  /// **'About {n}s left'**
+  String clTimeSec(int n);
+
+  /// No description provided for @clTimeMin.
+  ///
+  /// In en, this message translates to:
+  /// **'About {n}m left'**
+  String clTimeMin(int n);
+
+  /// No description provided for @clTimeNeedSec.
+  ///
+  /// In en, this message translates to:
+  /// **'About {n}s'**
+  String clTimeNeedSec(int n);
+
+  /// No description provided for @clTimeNeedMin.
+  ///
+  /// In en, this message translates to:
+  /// **'About {n}m'**
+  String clTimeNeedMin(int n);
+
+  /// No description provided for @clDurSec.
+  ///
+  /// In en, this message translates to:
+  /// **'{sec} s'**
+  String clDurSec(int sec);
+
+  /// No description provided for @clDurMinSec.
+  ///
+  /// In en, this message translates to:
+  /// **'{m}m {s}s'**
+  String clDurMinSec(int m, int s);
+
+  /// No description provided for @clDurMin.
+  ///
+  /// In en, this message translates to:
+  /// **'{m} min'**
+  String clDurMin(int m);
+
+  /// No description provided for @clDurHourMin.
+  ///
+  /// In en, this message translates to:
+  /// **'{h}h {m}m'**
+  String clDurHourMin(int h, int m);
+
+  /// No description provided for @clActBoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get clActBoot;
+
+  /// No description provided for @clActStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down'**
+  String get clActStop;
+
+  /// No description provided for @clActReboot.
+  ///
+  /// In en, this message translates to:
+  /// **'Start again'**
+  String get clActReboot;
+
+  /// No description provided for @clActBare.
+  ///
+  /// In en, this message translates to:
+  /// **'Start headless'**
+  String get clActBare;
+
+  /// No description provided for @clActCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get clActCancel;
+
+  /// No description provided for @clActCancelBoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel start'**
+  String get clActCancelBoot;
+
+  /// No description provided for @clActCancelNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel create'**
+  String get clActCancelNew;
+
+  /// No description provided for @clActView.
+  ///
+  /// In en, this message translates to:
+  /// **'View screen'**
+  String get clActView;
+
+  /// No description provided for @clActResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue create'**
+  String get clActResume;
+
+  /// No description provided for @clActMend.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore and start'**
+  String get clActMend;
+
+  /// No description provided for @clActUnbridge.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable and start'**
+  String get clActUnbridge;
+
+  /// No description provided for @clActDel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get clActDel;
+
+  /// No description provided for @clActFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open folder'**
+  String get clActFolder;
+
+  /// No description provided for @clActLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Export logs'**
+  String get clActLog;
+
+  /// No description provided for @clActGetComp.
+  ///
+  /// In en, this message translates to:
+  /// **'Download components'**
+  String get clActGetComp;
+
+  /// No description provided for @clActHow.
+  ///
+  /// In en, this message translates to:
+  /// **'View help'**
+  String get clActHow;
+
+  /// No description provided for @clActWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'View reason'**
+  String get clActWhy;
+
+  /// No description provided for @clActRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get clActRetry;
+
+  /// No description provided for @clActRelink.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get clActRelink;
+
+  /// No description provided for @clActMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get clActMore;
+
+  /// No description provided for @clActForce.
+  ///
+  /// In en, this message translates to:
+  /// **'Force stop'**
+  String get clActForce;
+
+  /// No description provided for @clActDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'View details'**
+  String get clActDetail;
+
+  /// No description provided for @clActGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get clActGot;
+
+  /// No description provided for @clActUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get clActUndo;
+
+  /// No description provided for @clActDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get clActDone;
+
+  /// No description provided for @clActSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get clActSave;
+
+  /// No description provided for @clActDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get clActDiscard;
+
+  /// No description provided for @clActBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get clActBack;
+
+  /// No description provided for @clActFold.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse'**
+  String get clActFold;
+
+  /// No description provided for @clActWin.
+  ///
+  /// In en, this message translates to:
+  /// **'Open window'**
+  String get clActWin;
+
+  /// No description provided for @clActWinOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Run in background'**
+  String get clActWinOff;
+
+  /// No description provided for @clActAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get clActAdd;
+
+  /// No description provided for @clActOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get clActOpen;
+
+  /// No description provided for @clActRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get clActRename;
+
+  /// No description provided for @clActClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clActClear;
+
+  /// No description provided for @clActCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get clActCopy;
+
+  /// No description provided for @clActStopBoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop starting'**
+  String get clActStopBoot;
+
+  /// No description provided for @clValOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get clValOn;
+
+  /// No description provided for @clValOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get clValOff;
+
+  /// No description provided for @clValEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get clValEnabled;
+
+  /// No description provided for @clValDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get clValDisabled;
+
+  /// No description provided for @clValYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get clValYes;
+
+  /// No description provided for @clValPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete'**
+  String get clValPart;
+
+  /// No description provided for @clValNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get clValNo;
+
+  /// No description provided for @clValBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'Unreachable'**
+  String get clValBroken;
+
+  /// No description provided for @clValFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Update failed'**
+  String get clValFailed;
+
+  /// No description provided for @clValUnused.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get clValUnused;
+
+  /// No description provided for @clValNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get clValNoKey;
+
+  /// No description provided for @clStOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get clStOn;
+
+  /// No description provided for @clStOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get clStOff;
+
+  /// No description provided for @clStBoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting'**
+  String get clStBoot;
+
+  /// No description provided for @clStStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Shutting down'**
+  String get clStStop;
+
+  /// No description provided for @clStGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Shutting down in 3s'**
+  String get clStGrace;
+
+  /// No description provided for @clStCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating'**
+  String get clStCreate;
+
+  /// No description provided for @clStCreateN.
+  ///
+  /// In en, this message translates to:
+  /// **'Create incomplete'**
+  String get clStCreateN;
+
+  /// No description provided for @clStFail.
+  ///
+  /// In en, this message translates to:
+  /// **'Start failed'**
+  String get clStFail;
+
+  /// No description provided for @clStBootPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start incomplete'**
+  String get clStBootPart;
+
+  /// No description provided for @clStOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Outdated version'**
+  String get clStOld;
+
+  /// No description provided for @clStBridge.
+  ///
+  /// In en, this message translates to:
+  /// **'Bridge update failed'**
+  String get clStBridge;
+
+  /// No description provided for @clStBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing'**
+  String get clStBusy;
+
+  /// No description provided for @clStLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading screen'**
+  String get clStLoading;
+
+  /// No description provided for @clStLoadBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen failed to load'**
+  String get clStLoadBad;
+
+  /// No description provided for @clPageComp.
+  ///
+  /// In en, this message translates to:
+  /// **'Components'**
+  String get clPageComp;
+
+  /// No description provided for @clPageLic.
+  ///
+  /// In en, this message translates to:
+  /// **'License'**
+  String get clPageLic;
+
+  /// No description provided for @clPageFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback'**
+  String get clPageFeed;
+
+  /// No description provided for @clPageSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get clPageSet;
+
+  /// No description provided for @clPageCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'New instance'**
+  String get clPageCreate;
+
+  /// No description provided for @clPageBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch settings'**
+  String get clPageBatch;
+
+  /// No description provided for @clPageApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps'**
+  String get clPageApps;
+
+  /// No description provided for @clPageImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import games'**
+  String get clPageImport;
+
+  /// No description provided for @clPageKeymap.
+  ///
+  /// In en, this message translates to:
+  /// **'Key mapping'**
+  String get clPageKeymap;
+
+  /// No description provided for @clPageProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'App proxy'**
+  String get clPageProxy;
+
+  /// No description provided for @clPageDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get clPageDisk;
+
+  /// No description provided for @clPageBoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Boss key'**
+  String get clPageBoss;
+
+  /// No description provided for @clPageModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Device model'**
+  String get clPageModel;
+
+  /// No description provided for @clPageClone.
+  ///
+  /// In en, this message translates to:
+  /// **'Clone instance'**
+  String get clPageClone;
+
+  /// No description provided for @clPageRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'App root access'**
+  String get clPageRoot;
+
+  /// No description provided for @clPageKsu.
+  ///
+  /// In en, this message translates to:
+  /// **'KernelSU'**
+  String get clPageKsu;
+
+  /// No description provided for @clPagePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play Store'**
+  String get clPagePlay;
+
+  /// No description provided for @clPageGles.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenGL ES version'**
+  String get clPageGles;
+
+  /// No description provided for @clPageBridge.
+  ///
+  /// In en, this message translates to:
+  /// **'Execution bridge'**
+  String get clPageBridge;
+
+  /// No description provided for @clPageTranslator.
+  ///
+  /// In en, this message translates to:
+  /// **'ARM64 translator'**
+  String get clPageTranslator;
+
+  /// No description provided for @clPageInstaller.
+  ///
+  /// In en, this message translates to:
+  /// **'App installer'**
+  String get clPageInstaller;
+
+  /// No description provided for @clPageInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance info'**
+  String get clPageInfo;
+
+  /// No description provided for @clPageVendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from emulator'**
+  String get clPageVendor;
+
+  /// No description provided for @clPageMacro.
+  ///
+  /// In en, this message translates to:
+  /// **'Macros'**
+  String get clPageMacro;
+
+  /// No description provided for @clTopUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update ready'**
+  String get clTopUpdate;
+
+  /// No description provided for @clTopNewer.
+  ///
+  /// In en, this message translates to:
+  /// **'ModAVD {version} available'**
+  String clTopNewer(String version);
+
+  /// No description provided for @clTopLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get clTopLook;
+
+  /// No description provided for @clTopSys.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get clTopSys;
+
+  /// No description provided for @clTopLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get clTopLight;
+
+  /// No description provided for @clTopDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get clTopDark;
+
+  /// No description provided for @clTopWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Window controls'**
+  String get clTopWindow;
+
+  /// No description provided for @clTopMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimize'**
+  String get clTopMin;
+
+  /// No description provided for @clTopMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximize'**
+  String get clTopMax;
+
+  /// No description provided for @clTopRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get clTopRestore;
+
+  /// No description provided for @clTopClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get clTopClose;
+
+  /// No description provided for @clTopHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Open project homepage in browser'**
+  String get clTopHome;
+
+  /// No description provided for @clTopInst.
+  ///
+  /// In en, this message translates to:
+  /// **'Instances'**
+  String get clTopInst;
+
+  /// No description provided for @clTopLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get clTopLayout;
+
+  /// No description provided for @clTopArrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange windows'**
+  String get clTopArrange;
+
+  /// No description provided for @clTopPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get clTopPick;
+
+  /// No description provided for @clTopFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance limit reached (9)'**
+  String get clTopFull;
+
+  /// No description provided for @clTopFullWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance limit reached (9). Delete an unneeded instance first.'**
+  String get clTopFullWhy;
+
+  /// No description provided for @clLayoutAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto layout'**
+  String get clLayoutAuto;
+
+  /// No description provided for @clLayoutAutoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically adjust card sizes'**
+  String get clLayoutAutoNote;
+
+  /// No description provided for @clLayoutFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom layout'**
+  String get clLayoutFree;
+
+  /// No description provided for @clLayoutFreeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag cards to reorder and resize'**
+  String get clLayoutFreeNote;
+
+  /// No description provided for @clLayoutList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get clLayoutList;
+
+  /// No description provided for @clLayoutListNote.
+  ///
+  /// In en, this message translates to:
+  /// **'One instance per row'**
+  String get clLayoutListNote;
+
+  /// No description provided for @clLayoutAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Set all card sizes'**
+  String get clLayoutAll;
+
+  /// No description provided for @clLayoutGrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to resize'**
+  String get clLayoutGrip;
+
+  /// No description provided for @clLayoutSized.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” card size changed to “{size}”'**
+  String clLayoutSized(String name, String size);
+
+  /// No description provided for @clLayoutMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” moved to position {n}'**
+  String clLayoutMoved(String name, int n);
+
+  /// No description provided for @clLayoutAllSized.
+  ///
+  /// In en, this message translates to:
+  /// **'All card sizes changed to “{size}”'**
+  String clLayoutAllSized(String size);
+
+  /// No description provided for @clLayoutWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Arranged {n} {n, plural, one{window} other{windows}}'**
+  String clLayoutWindows(int n);
+
+  /// No description provided for @clLayoutWindows2.
+  ///
+  /// In en, this message translates to:
+  /// **'Open at least 2 windows on the same monitor to arrange them'**
+  String get clLayoutWindows2;
+
+  /// No description provided for @clSizeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Card size'**
+  String get clSizeTitle;
+
+  /// No description provided for @clSizeS.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get clSizeS;
+
+  /// No description provided for @clSizeM.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get clSizeM;
+
+  /// No description provided for @clSizeL.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get clSizeL;
+
+  /// No description provided for @clSizeX.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra large'**
+  String get clSizeX;
+
+  /// No description provided for @clMultiPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} selected'**
+  String clMultiPicked(int n);
+
+  /// No description provided for @clMultiAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get clMultiAll;
+
+  /// No description provided for @clMultiNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect all'**
+  String get clMultiNone;
+
+  /// No description provided for @clMultiDelOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down before deleting'**
+  String get clMultiDelOn;
+
+  /// No description provided for @clMultiDelBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for current operation to finish'**
+  String get clMultiDelBusy;
+
+  /// No description provided for @clMultiUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get clMultiUnsaved;
+
+  /// No description provided for @clMultiAskOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”?'**
+  String clMultiAskOne(String name);
+
+  /// No description provided for @clMultiAskTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{a}” and “{b}”?'**
+  String clMultiAskTwo(String a, String b);
+
+  /// No description provided for @clMultiAskMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}” and {n} instances?'**
+  String clMultiAskMany(String name, int n);
+
+  /// No description provided for @clMultiAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'All data in the instance will be deleted and cannot be recovered'**
+  String get clMultiAsk;
+
+  /// No description provided for @clMultiAskLive.
+  ///
+  /// In en, this message translates to:
+  /// **'All data will be deleted and cannot be recovered. {n} running will be skipped.'**
+  String clMultiAskLive(int n);
+
+  /// No description provided for @clMultiAskBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'All data will be deleted and cannot be recovered. {n} busy will be skipped.'**
+  String clMultiAskBusy(int n);
+
+  /// No description provided for @clMultiAskBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'All data will be deleted and cannot be recovered. {n} unavailable will be skipped.'**
+  String clMultiAskBoth(int n);
+
+  /// No description provided for @clMultiDeleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting'**
+  String get clMultiDeleting;
+
+  /// No description provided for @clMultiDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {n} {n, plural, one{instance} other{instances}}'**
+  String clMultiDeleted(int n);
+
+  /// No description provided for @clMultiFailedOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete “{name}”'**
+  String clMultiFailedOne(String name);
+
+  /// No description provided for @clMultiFailedMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete {n} instances'**
+  String clMultiFailedMany(int n);
+
+  /// No description provided for @clMultiAllOn.
+  ///
+  /// In en, this message translates to:
+  /// **'All selected instances are already running'**
+  String get clMultiAllOn;
+
+  /// No description provided for @clMultiAllOff.
+  ///
+  /// In en, this message translates to:
+  /// **'All selected instances are already stopped'**
+  String get clMultiAllOff;
+
+  /// No description provided for @clMultiCantOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected instances cannot start right now; check each status'**
+  String get clMultiCantOn;
+
+  /// No description provided for @clMultiCantOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected instances cannot shut down right now; check each status'**
+  String get clMultiCantOff;
+
+  /// No description provided for @clMultiOnSame.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} starting; {rest} already running'**
+  String clMultiOnSame(int n, int rest);
+
+  /// No description provided for @clMultiOnSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} starting; {rest} skipped'**
+  String clMultiOnSkip(int n, int rest);
+
+  /// No description provided for @clMultiOffSame.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} shutting down; {rest} already stopped'**
+  String clMultiOffSame(int n, int rest);
+
+  /// No description provided for @clMultiOffSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} shutting down; {rest} skipped'**
+  String clMultiOffSkip(int n, int rest);
+
+  /// No description provided for @clGateAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot start right now; check Components for details'**
+  String get clGateAny;
+
+  /// No description provided for @clGateGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Required components missing; download first'**
+  String get clGateGet;
+
+  /// No description provided for @clGateImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Android 14 system image missing and no longer available for download'**
+  String get clGateImage;
+
+  /// No description provided for @clGateEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Emulator files incomplete; reinstall or update ModAVD'**
+  String get clGateEngine;
+
+  /// No description provided for @clGateEngineT.
+  ///
+  /// In en, this message translates to:
+  /// **'Emulator files incomplete'**
+  String get clGateEngineT;
+
+  /// No description provided for @clGateEngineX.
+  ///
+  /// In en, this message translates to:
+  /// **'Reinstall or update ModAVD; downloading components alone will not fix this'**
+  String get clGateEngineX;
+
+  /// No description provided for @clSetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get clSetName;
+
+  /// No description provided for @clSetPerf.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance'**
+  String get clSetPerf;
+
+  /// No description provided for @clSetMem.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get clSetMem;
+
+  /// No description provided for @clSetCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Processor'**
+  String get clSetCpu;
+
+  /// No description provided for @clSetFps.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame rate'**
+  String get clSetFps;
+
+  /// No description provided for @clSetFpsBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved frame rate is invalid; choose another'**
+  String get clSetFpsBad;
+
+  /// No description provided for @clSetGpu.
+  ///
+  /// In en, this message translates to:
+  /// **'GPU'**
+  String get clSetGpu;
+
+  /// No description provided for @clSetGpuLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading GPU list'**
+  String get clSetGpuLoading;
+
+  /// No description provided for @clSetGpuLoadingItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved GPU (checking)'**
+  String get clSetGpuLoadingItem;
+
+  /// No description provided for @clSetGpuMissingItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved GPU (unavailable)'**
+  String get clSetGpuMissingItem;
+
+  /// No description provided for @clSetGpuMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved GPU is unavailable; next start will use Auto. Switch to Auto or choose another.'**
+  String get clSetGpuMissing;
+
+  /// No description provided for @clSetGpuNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No physical GPU found; next start will use Auto'**
+  String get clSetGpuNone;
+
+  /// No description provided for @clSetGpuReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to read GPU list; next start will use Auto'**
+  String get clSetGpuReadFailed;
+
+  /// No description provided for @clSetGpuReadFailedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'{error}. Next start will use Auto.'**
+  String clSetGpuReadFailedDetail(String error);
+
+  /// No description provided for @clSetDisp.
+  ///
+  /// In en, this message translates to:
+  /// **'Display'**
+  String get clSetDisp;
+
+  /// No description provided for @clSetRes.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution'**
+  String get clSetRes;
+
+  /// No description provided for @clSetCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get clSetCustom;
+
+  /// No description provided for @clSetWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get clSetWidth;
+
+  /// No description provided for @clSetHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get clSetHeight;
+
+  /// No description provided for @clSetDimensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Width × Height'**
+  String get clSetDimensions;
+
+  /// No description provided for @clSetBadDimensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Width and height must be even integers from 160 to 4096, width >= height'**
+  String get clSetBadDimensions;
+
+  /// No description provided for @clSetResTip.
+  ///
+  /// In en, this message translates to:
+  /// **'If using automation tools, set the same resolution in those tools'**
+  String get clSetResTip;
+
+  /// No description provided for @clSetDpi.
+  ///
+  /// In en, this message translates to:
+  /// **'Display size (DPI)'**
+  String get clSetDpi;
+
+  /// No description provided for @clSetDir.
+  ///
+  /// In en, this message translates to:
+  /// **'Orientation'**
+  String get clSetDir;
+
+  /// No description provided for @clSetLand.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape'**
+  String get clSetLand;
+
+  /// No description provided for @clSetPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait'**
+  String get clSetPort;
+
+  /// No description provided for @clSetSnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get clSetSnd;
+
+  /// No description provided for @clSetSndOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Always on'**
+  String get clSetSndOn;
+
+  /// No description provided for @clSetSndWin.
+  ///
+  /// In en, this message translates to:
+  /// **'When window is open'**
+  String get clSetSndWin;
+
+  /// No description provided for @clSetSndOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get clSetSndOff;
+
+  /// No description provided for @clSetSndTip.
+  ///
+  /// In en, this message translates to:
+  /// **'No audio when running headless'**
+  String get clSetSndTip;
+
+  /// No description provided for @clSetRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Runtime'**
+  String get clSetRun;
+
+  /// No description provided for @clSetKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep apps running'**
+  String get clSetKeep;
+
+  /// No description provided for @clSetKeepNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous apps stay running instead of closing 1 minute after switching away'**
+  String get clSetKeepNote;
+
+  /// No description provided for @clSetSmart.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart memory optimization'**
+  String get clSetSmart;
+
+  /// No description provided for @clSetSmartNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduces memory usage, but games may stutter'**
+  String get clSetSmartNote;
+
+  /// No description provided for @clSetShowFps.
+  ///
+  /// In en, this message translates to:
+  /// **'Show frame rate'**
+  String get clSetShowFps;
+
+  /// No description provided for @clSetPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Window picture'**
+  String get clSetPicture;
+
+  /// No description provided for @clSetFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame generation (Beta)'**
+  String get clSetFrames;
+
+  /// No description provided for @clSetFramesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame generation smooths motion; super resolution upscales display. Affects window only, not Android FPS, screenshots, or scripts.'**
+  String get clSetFramesNote;
+
+  /// No description provided for @clSetFramesDlss.
+  ///
+  /// In en, this message translates to:
+  /// **'DLSS uses ~1.4 GB extra memory and only generates frames while the window is active'**
+  String get clSetFramesDlss;
+
+  /// No description provided for @clSetFramesMiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Download {name} component first'**
+  String clSetFramesMiss(String name);
+
+  /// No description provided for @clSetFramesCant.
+  ///
+  /// In en, this message translates to:
+  /// **'This GPU does not support {name}'**
+  String clSetFramesCant(String name);
+
+  /// No description provided for @clSetTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame multiplier'**
+  String get clSetTimes;
+
+  /// No description provided for @clSetTimesOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}×'**
+  String clSetTimesOf(int n);
+
+  /// No description provided for @clSetLarger.
+  ///
+  /// In en, this message translates to:
+  /// **'Super resolution (Beta)'**
+  String get clSetLarger;
+
+  /// No description provided for @clSetDiag.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics mode'**
+  String get clSetDiag;
+
+  /// No description provided for @clSetDiagNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Records detailed logs that may contain account info'**
+  String get clSetDiagNote;
+
+  /// No description provided for @clSetDiagAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning off will clean {n} log files ({size}) and cannot be undone'**
+  String clSetDiagAsk(int n, String size);
+
+  /// No description provided for @clSetDiagYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off and clean'**
+  String get clSetDiagYes;
+
+  /// No description provided for @clSetDiagDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics off; cleaned {size} of logs'**
+  String clSetDiagDone(String size);
+
+  /// No description provided for @clSetDiagOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics off'**
+  String get clSetDiagOff;
+
+  /// No description provided for @clSetDiagBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read logs to clean; try again later'**
+  String get clSetDiagBad;
+
+  /// No description provided for @clSetSys.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get clSetSys;
+
+  /// No description provided for @clSetGfx.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphics backend'**
+  String get clSetGfx;
+
+  /// No description provided for @clSetGfxNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Choosing OpenGL loads KernelSU and grants adb shell root access'**
+  String get clSetGfxNote;
+
+  /// No description provided for @clSetAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get clSetAuto;
+
+  /// No description provided for @clSetForceOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Available after starting'**
+  String get clSetForceOff;
+
+  /// No description provided for @clSetForceAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Force stop ends the instance immediately and may lose recent seconds of data. Use only if unresponsive.'**
+  String get clSetForceAsk;
+
+  /// No description provided for @clSetDelAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” and all its games, logins, and data will be deleted and cannot be recovered'**
+  String clSetDelAsk(String name);
+
+  /// No description provided for @clSetDelBoot.
+  ///
+  /// In en, this message translates to:
+  /// **'This instance is starting; stop starting before deleting'**
+  String get clSetDelBoot;
+
+  /// No description provided for @clSaveChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} unsaved {n, plural, one{change} other{changes}}'**
+  String clSaveChanged(int n);
+
+  /// No description provided for @clSaveOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get clSaveOk;
+
+  /// No description provided for @clSaveNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved; applies on next start'**
+  String get clSaveNext;
+
+  /// No description provided for @clSaveTagNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies on next start'**
+  String get clSaveTagNext;
+
+  /// No description provided for @clSaveTagWin.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies on next window open'**
+  String get clSaveTagWin;
+
+  /// No description provided for @clInstallerOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Android built-in'**
+  String get clInstallerOwn;
+
+  /// No description provided for @clInstallerOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Will install on next start; first boot restarts once extra'**
+  String get clInstallerOn;
+
+  /// No description provided for @clInstallerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Will uninstall InstallerX and its settings on next start; installed apps stay'**
+  String get clInstallerOff;
+
+  /// No description provided for @clInstallerLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Will install on next start'**
+  String get clInstallerLater;
+
+  /// No description provided for @clInstallerBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Will uninstall InstallerX on next start'**
+  String get clInstallerBack;
+
+  /// No description provided for @clInstallerBoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to start with InstallerX last time; reverted to built-in installer. Select InstallerX again to retry.'**
+  String get clInstallerBoot;
+
+  /// No description provided for @clInstallerBad.
+  ///
+  /// In en, this message translates to:
+  /// **'InstallerX install failed; using built-in installer. Select InstallerX again to retry.'**
+  String get clInstallerBad;
+
+  /// No description provided for @clInstallerWhyKsuOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires KernelSU; using built-in installer'**
+  String get clInstallerWhyKsuOff;
+
+  /// No description provided for @clInstallerWhyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'InstallerX component missing; using built-in installer'**
+  String get clInstallerWhyMissing;
+
+  /// No description provided for @clInstallerWhyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'InstallerX component failed verification; using built-in installer'**
+  String get clInstallerWhyInvalid;
+
+  /// No description provided for @clInstallerWhyDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'InstallerX module disabled in KernelSU; select InstallerX again to re-enable'**
+  String get clInstallerWhyDisabled;
+
+  /// No description provided for @clInstallerWhyBootUnfinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeated incomplete starts; using built-in installer this boot and retrying InstallerX next start'**
+  String get clInstallerWhyBootUnfinished;
+
+  /// No description provided for @clInstallerWhyConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'InstallerX conflicts with another KernelSU module; using built-in installer'**
+  String get clInstallerWhyConflict;
+
+  /// No description provided for @clMenuApk.
+  ///
+  /// In en, this message translates to:
+  /// **'Install APK…'**
+  String get clMenuApk;
+
+  /// No description provided for @clMenuWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Available after start or shutdown completes'**
+  String get clMenuWait;
+
+  /// No description provided for @clMenuTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Available after current operation finishes'**
+  String get clMenuTaken;
+
+  /// No description provided for @clMenuMended.
+  ///
+  /// In en, this message translates to:
+  /// **'Available after restoring execution bridge'**
+  String get clMenuMended;
+
+  /// No description provided for @clMenuKsu.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires KernelSU enabled'**
+  String get clMenuKsu;
+
+  /// No description provided for @clMenuImportOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Start instance before importing'**
+  String get clMenuImportOff;
+
+  /// No description provided for @clPartWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting; available once ready'**
+  String get clPartWait;
+
+  /// No description provided for @clPartSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving data and shutting down'**
+  String get clPartSaving;
+
+  /// No description provided for @clPartCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get clPartCancel;
+
+  /// No description provided for @clPartClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get clPartClose;
+
+  /// No description provided for @clPartRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient disk space'**
+  String get clPartRoom;
+
+  /// No description provided for @clPartRoomOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs {need}, only {left} left on {drive}:. Free space on {drive}: and retry.'**
+  String clPartRoomOn(String need, String left, String drive);
+
+  /// No description provided for @clPartRoomAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs {need}, only {left} left on disk. Free disk space and retry.'**
+  String clPartRoomAny(String need, String left);
+
+  /// No description provided for @clDraftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New instance'**
+  String get clDraftTitle;
+
+  /// No description provided for @clDraftAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All options'**
+  String get clDraftAll;
+
+  /// No description provided for @clDraftName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter name'**
+  String get clDraftName;
+
+  /// No description provided for @clDraftMake.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get clDraftMake;
+
+  /// No description provided for @clDraftMakeN.
+  ///
+  /// In en, this message translates to:
+  /// **'Create {n}'**
+  String clDraftMakeN(int n);
+
+  /// No description provided for @clDraftAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Default name: {name}'**
+  String clDraftAuto(String name);
+
+  /// No description provided for @clDraftLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit {n} GB'**
+  String clDraftLimit(int n);
+
+  /// No description provided for @clDraftEnc.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted'**
+  String get clDraftEnc;
+
+  /// No description provided for @clStorageName.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance location'**
+  String get clStorageName;
+
+  /// No description provided for @clStoragePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave blank for default location'**
+  String get clStoragePlaceholder;
+
+  /// No description provided for @clStorageTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Full path to an existing folder on a local NTFS or ReFS drive outside the ModAVD folder. Each instance uses its own subfolder.'**
+  String get clStorageTip;
+
+  /// No description provided for @clStorageKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'On Windows, instances stored outside the installation folder cannot use or edit key mappings yet'**
+  String get clStorageKeys;
+
+  /// No description provided for @clStorageMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation location changed'**
+  String get clStorageMoved;
+
+  /// No description provided for @clStorageOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Open ModAVD from the original installation folder'**
+  String get clStorageOriginal;
+
+  /// No description provided for @clStorageUnfinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete incomplete'**
+  String get clStorageUnfinished;
+
+  /// No description provided for @clStorageResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue delete'**
+  String get clStorageResume;
+
+  /// No description provided for @clStorageRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Close programs using the instance folder and retry'**
+  String get clStorageRetry;
+
+  /// No description provided for @clStorageResumeAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Will delete “{name}” folder and free its slot; cannot be recovered'**
+  String clStorageResumeAsk(String name);
+
+  /// No description provided for @clStorageForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove entry'**
+  String get clStorageForget;
+
+  /// No description provided for @clStorageAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes “{name}” entry on this PC and frees its slot without touching external files. Cannot auto-restore.'**
+  String clStorageAsk(String name);
+
+  /// No description provided for @clStorageForgetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Removing entry'**
+  String get clStorageForgetting;
+
+  /// No description provided for @clStorageForgotten.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed “{name}” entry'**
+  String clStorageForgotten(String name);
+
+  /// No description provided for @clStorageOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot access instance folder'**
+  String get clStorageOff;
+
+  /// No description provided for @clStorageCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the disk and restore the instance folder to its original location'**
+  String get clStorageCheck;
+
+  /// No description provided for @clStorageTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Used space includes external instances; free space is for the installation drive only'**
+  String get clStorageTotal;
+
+  /// No description provided for @clCreateCant.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot create right now'**
+  String get clCreateCant;
+
+  /// No description provided for @clCreateImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the system image (2.2 GB) before creating'**
+  String get clCreateImage;
+
+  /// No description provided for @clCreateVirt.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable virtualization before creating'**
+  String get clCreateVirt;
+
+  /// No description provided for @clCreateFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete unneeded instances before creating'**
+  String get clCreateFull;
+
+  /// No description provided for @clCreateCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get clCreateCount;
+
+  /// No description provided for @clCreateLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease by 1'**
+  String get clCreateLess;
+
+  /// No description provided for @clCreatePlus.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase by 1'**
+  String get clCreatePlus;
+
+  /// No description provided for @clCreateSeveral.
+  ///
+  /// In en, this message translates to:
+  /// **'Created sequentially with numbers appended to the name'**
+  String get clCreateSeveral;
+
+  /// No description provided for @clCreateMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit'**
+  String get clCreateMax;
+
+  /// No description provided for @clCreateGrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Can only increase after creation'**
+  String get clCreateGrow;
+
+  /// No description provided for @clCreateFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot be changed after creation'**
+  String get clCreateFixed;
+
+  /// No description provided for @clCreateEnc.
+  ///
+  /// In en, this message translates to:
+  /// **'Data encryption'**
+  String get clCreateEnc;
+
+  /// No description provided for @clCreateEncNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypt instance data; cannot be changed after creation'**
+  String get clCreateEncNote;
+
+  /// No description provided for @clCreateTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance and display settings can be changed later. Closing the manager window does not interrupt creation.'**
+  String get clCreateTip;
+
+  /// No description provided for @clBatchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Select instances on the left first'**
+  String get clBatchEmpty;
+
+  /// No description provided for @clBatchCant.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected instances cannot be edited right now; check each status'**
+  String get clBatchCant;
+
+  /// No description provided for @clBatchMixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple values'**
+  String get clBatchMixed;
+
+  /// No description provided for @clBatchLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose again'**
+  String get clBatchLost;
+
+  /// No description provided for @clBatchLostWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Some selected instances do not support the chosen values; choose again: {names}'**
+  String clBatchLostWhy(String names);
+
+  /// No description provided for @clBatchUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo changes to “{name}”'**
+  String clBatchUndo(String name);
+
+  /// No description provided for @clBatchNotOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available for Android 14 instances'**
+  String get clBatchNotOld;
+
+  /// No description provided for @clBatchSum.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} {n, plural, one{instance} other{instances}}: {said}'**
+  String clBatchSum(int n, String said);
+
+  /// No description provided for @clBatchMem.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory {n} GB'**
+  String clBatchMem(String n);
+
+  /// No description provided for @clBatchCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Processor {n} cores'**
+  String clBatchCpu(int n);
+
+  /// No description provided for @clBatchFps.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame rate {n} FPS'**
+  String clBatchFps(int n);
+
+  /// No description provided for @clBatchRes.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution {n}p'**
+  String clBatchRes(int n);
+
+  /// No description provided for @clBatchDpi.
+  ///
+  /// In en, this message translates to:
+  /// **'Display size {n}'**
+  String clBatchDpi(int n);
+
+  /// No description provided for @clBatchLater.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} running; applies on next start'**
+  String clBatchLater(int n);
+
+  /// No description provided for @clBatchDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {n} {n, plural, one{instance} other{instances}}'**
+  String clBatchDone(int n);
+
+  /// No description provided for @clBatchDoneOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {n}, {on} apply after restart'**
+  String clBatchDoneOn(int n, int on);
+
+  /// No description provided for @clBatchFailedOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save settings for “{name}”'**
+  String clBatchFailedOne(String name);
+
+  /// No description provided for @clBatchFailedMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save settings for {n} instances'**
+  String clBatchFailedMany(int n);
+
+  /// No description provided for @clBatchSized.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} cards resized to “{size}”'**
+  String clBatchSized(int n, String size);
+
+  /// No description provided for @clBatchAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart now'**
+  String get clBatchAgain;
+
+  /// No description provided for @clBatchAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart {n} {n, plural, one{instance} other{instances}}'**
+  String clBatchAsk(int n);
+
+  /// No description provided for @clBatchAskSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save game progress first'**
+  String get clBatchAskSave;
+
+  /// No description provided for @clBatchAskTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes a few minutes'**
+  String get clBatchAskTime;
+
+  /// No description provided for @clBatchYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get clBatchYes;
+
+  /// No description provided for @clBatchRestartUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not confirm shutdown for “{name}”'**
+  String clBatchRestartUnknown(String name);
+
+  /// No description provided for @clBatchRestartByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not auto-start. Check status and start manually once stopped.'**
+  String get clBatchRestartByHand;
+
+  /// No description provided for @clRootOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps can request root access'**
+  String get clRootOn;
+
+  /// No description provided for @clRootOnNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose authorized apps in the KernelSU app inside the instance'**
+  String get clRootOnNote;
+
+  /// No description provided for @clRootOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps cannot obtain root access'**
+  String get clRootOff;
+
+  /// No description provided for @clRootSw.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow apps to request root access'**
+  String get clRootSw;
+
+  /// No description provided for @clRootWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps with root access can read and modify all data in this instance'**
+  String get clRootWarn;
+
+  /// No description provided for @clRootAskOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Will revoke all granted root permissions and restart this instance (takes a few minutes). Save game progress first.'**
+  String get clRootAskOn;
+
+  /// No description provided for @clRootAskOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Will revoke all granted root permissions'**
+  String get clRootAskOff;
+
+  /// No description provided for @clRootYesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke and restart'**
+  String get clRootYesOn;
+
+  /// No description provided for @clRootYesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get clRootYesOff;
+
+  /// No description provided for @clRootApp.
+  ///
+  /// In en, this message translates to:
+  /// **'KernelSU app'**
+  String get clRootApp;
+
+  /// No description provided for @clRootAppNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Used to manage root permissions inside the instance'**
+  String get clRootAppNote;
+
+  /// No description provided for @clRootAppBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to verify'**
+  String get clRootAppBad;
+
+  /// No description provided for @clRootUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read config file; current permissions unchanged'**
+  String get clRootUnread;
+
+  /// No description provided for @clRootWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid config; current permissions unchanged'**
+  String get clRootWrong;
+
+  /// No description provided for @clRootWrongLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid config; cannot auto-revoke permissions'**
+  String get clRootWrongLeft;
+
+  /// No description provided for @clRootFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Check next_app_root under [guest] in modavd.toml'**
+  String get clRootFix;
+
+  /// No description provided for @clRootLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Root permissions not yet revoked'**
+  String get clRootLeft;
+
+  /// No description provided for @clRootLeftNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Will be revoked on next start'**
+  String get clRootLeftNote;
+
+  /// No description provided for @clRootAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke root access'**
+  String get clRootAgain;
+
+  /// No description provided for @clRootBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires KernelSU. Set next_kernelsu to on or auto in modavd.toml and restart.'**
+  String get clRootBlocked;
+
+  /// No description provided for @clKsuWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Some games detect root and may fail to run or ban accounts. Enabling slightly reduces performance.'**
+  String get clKsuWarn;
+
+  /// No description provided for @clKsuYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable'**
+  String get clKsuYes;
+
+  /// No description provided for @clKsuNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires 2 restarts, takes a few minutes'**
+  String get clKsuNote;
+
+  /// No description provided for @clKsuAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires shutting down and 2 restarts, takes a few minutes. Save game progress first.'**
+  String get clKsuAsk;
+
+  /// No description provided for @clKsuAskYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down and enable'**
+  String get clKsuAskYes;
+
+  /// No description provided for @clKsuAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'When done, this instance will return to its previous state'**
+  String get clKsuAfter;
+
+  /// No description provided for @clKsuFail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable failed'**
+  String get clKsuFail;
+
+  /// No description provided for @clKsuFailNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverted to previous state; data unaffected'**
+  String get clKsuFailNote;
+
+  /// No description provided for @clKsuNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'KernelSU component not downloaded'**
+  String get clKsuNeed;
+
+  /// No description provided for @clKsuLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'KernelSU app and authorization records remain in this instance'**
+  String get clKsuLeft;
+
+  /// No description provided for @clKsuMods.
+  ///
+  /// In en, this message translates to:
+  /// **'Modules'**
+  String get clKsuMods;
+
+  /// No description provided for @clKsuModNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No modules'**
+  String get clKsuModNone;
+
+  /// No description provided for @clKsuModLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Start instance to view installed modules'**
+  String get clKsuModLater;
+
+  /// No description provided for @clKsuModRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading modules'**
+  String get clKsuModRead;
+
+  /// No description provided for @clKsuModBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load installed modules'**
+  String get clKsuModBad;
+
+  /// No description provided for @clKsuModAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Install modules…'**
+  String get clKsuModAdd;
+
+  /// No description provided for @clKsuModTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Supports multiple .zip files; requires 1 restart. Modules have root access; only install trusted ones.'**
+  String get clKsuModTip;
+
+  /// No description provided for @clKsuModAddOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Will install {n} {n, plural, one{module} other{modules}} and restart once (takes a few minutes). Save game progress first.'**
+  String clKsuModAddOn(int n);
+
+  /// No description provided for @clKsuModAddOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Will install {n} {n, plural, one{module} other{modules}} in headless mode and shut down automatically (takes a few minutes).'**
+  String clKsuModAddOff(int n);
+
+  /// No description provided for @clKsuModAddYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Install and restart'**
+  String get clKsuModAddYes;
+
+  /// No description provided for @clKsuModDel.
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstall {name}'**
+  String clKsuModDel(String name);
+
+  /// No description provided for @clKsuModAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires 1 restart after uninstall (takes a few minutes). Save game progress first.'**
+  String get clKsuModAsk;
+
+  /// No description provided for @clKsuModYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstall and restart'**
+  String get clKsuModYes;
+
+  /// No description provided for @clKsuStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable KernelSU'**
+  String get clKsuStop;
+
+  /// No description provided for @clKsuOffOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires 1 restart (takes a few minutes); apps and data are kept. Save game progress first.'**
+  String get clKsuOffOn;
+
+  /// No description provided for @clKsuOffOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps and data are kept after disabling'**
+  String get clKsuOffOff;
+
+  /// No description provided for @clKsuOffClean.
+  ///
+  /// In en, this message translates to:
+  /// **'Will run headless and shut down automatically (takes a few minutes). Apps and data are kept.'**
+  String get clKsuOffClean;
+
+  /// No description provided for @clKsuOffYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable'**
+  String get clKsuOffYes;
+
+  /// No description provided for @clKsuClean.
+  ///
+  /// In en, this message translates to:
+  /// **'Also delete KernelSU app and authorization records (cannot be undone); modules stay'**
+  String get clKsuClean;
+
+  /// No description provided for @clKsuWipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete retained data'**
+  String get clKsuWipe;
+
+  /// No description provided for @clKsuWipeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Will delete KernelSU app and records (cannot be undone). Requires 1 restart (takes a few minutes). Save game progress first.'**
+  String get clKsuWipeOn;
+
+  /// No description provided for @clKsuWipeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Will delete KernelSU app and records in headless mode and shut down (takes a few minutes).'**
+  String get clKsuWipeOff;
+
+  /// No description provided for @clPlayNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Play Store component not downloaded'**
+  String get clPlayNeed;
+
+  /// No description provided for @clPlayGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Components to download'**
+  String get clPlayGet;
+
+  /// No description provided for @clPlayNeedOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Play Store component not imported'**
+  String get clPlayNeedOwn;
+
+  /// No description provided for @clPlayOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Components to import'**
+  String get clPlayOwn;
+
+  /// No description provided for @clPlayInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get clPlayInstall;
+
+  /// No description provided for @clPlayAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Reinstall'**
+  String get clPlayAgain;
+
+  /// No description provided for @clPlayRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstall'**
+  String get clPlayRemove;
+
+  /// No description provided for @clPlayPartNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Reinstall or uninstall'**
+  String get clPlayPartNote;
+
+  /// No description provided for @clPlayAskOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires 1 restart (takes a few minutes); instance unavailable meanwhile. Save game progress first.'**
+  String get clPlayAskOn;
+
+  /// No description provided for @clPlayAskOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Will run headless and shut down automatically (takes a few minutes)'**
+  String get clPlayAskOff;
+
+  /// No description provided for @clPlayGoneOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Will uninstall Play Store, Play Services and updates; dependent apps may stop working. Requires 1 restart. Save game progress first.'**
+  String get clPlayGoneOn;
+
+  /// No description provided for @clPlayGoneOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Will uninstall Play Store, Play Services and updates in headless mode and shut down (takes a few minutes).'**
+  String get clPlayGoneOff;
+
+  /// No description provided for @clGsfTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'“Device is not certified” on sign-in'**
+  String get clGsfTitle;
+
+  /// No description provided for @clGsfNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Start instance to get device ID'**
+  String get clGsfNeed;
+
+  /// No description provided for @clGsfWay1.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy this instance\'s device ID (GSF ID)'**
+  String get clGsfWay1;
+
+  /// No description provided for @clGsfWay2.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Google registration page and submit this ID with your account'**
+  String get clGsfWay2;
+
+  /// No description provided for @clGsfWay3.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait a few minutes, restart this instance, then sign in'**
+  String get clGsfWay3;
+
+  /// No description provided for @clGsfTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Each instance has a unique ID and must be registered separately'**
+  String get clGsfTip;
+
+  /// No description provided for @clGsfCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get clGsfCopied;
+
+  /// No description provided for @clGsfDec.
+  ///
+  /// In en, this message translates to:
+  /// **'Decimal'**
+  String get clGsfDec;
+
+  /// No description provided for @clGsfHex.
+  ///
+  /// In en, this message translates to:
+  /// **'Hexadecimal'**
+  String get clGsfHex;
+
+  /// No description provided for @clGsfHexCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy hex ID'**
+  String get clGsfHexCopy;
+
+  /// No description provided for @clGsfNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Device ID not obtained yet. Keep network connected and retry in 1–2 minutes.'**
+  String get clGsfNone;
+
+  /// No description provided for @clGsfByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not write to clipboard; copy the ID below manually'**
+  String get clGsfByHand;
+
+  /// No description provided for @clGsfOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration page opened in browser'**
+  String get clGsfOpened;
+
+  /// No description provided for @clGlesNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Current version {v}'**
+  String clGlesNow(String v);
+
+  /// No description provided for @clGlesTip31.
+  ///
+  /// In en, this message translates to:
+  /// **'Only switch to 3.2 if Play Store says a game is incompatible. Rendering still uses 3.1: Vulkan games work, while strict 3.2 games may not launch.'**
+  String get clGlesTip31;
+
+  /// No description provided for @clGlesTip32.
+  ///
+  /// In en, this message translates to:
+  /// **'If Play Store still shows incompatible, clear storage under Settings > Apps > Google Play Store > Storage & cache inside the instance (won\'t sign out).'**
+  String get clGlesTip32;
+
+  /// No description provided for @clGlesAskOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires 1 restart (takes a few minutes). Save game progress first.'**
+  String get clGlesAskOn;
+
+  /// No description provided for @clGlesAskOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Will apply headless and shut down automatically (takes a few minutes)'**
+  String get clGlesAskOff;
+
+  /// No description provided for @clGlesTo32.
+  ///
+  /// In en, this message translates to:
+  /// **'Change to 3.2'**
+  String get clGlesTo32;
+
+  /// No description provided for @clGlesTo31.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore to 3.1'**
+  String get clGlesTo31;
+
+  /// No description provided for @clBridgeOffNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Using built-in system version'**
+  String get clBridgeOffNote;
+
+  /// No description provided for @clBridgeOffTip.
+  ///
+  /// In en, this message translates to:
+  /// **'To reinstall, run modavd bridge from command line'**
+  String get clBridgeOffTip;
+
+  /// No description provided for @clBridgeFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Execution bridge required; run modavd bridge from command line'**
+  String get clBridgeFirst;
+
+  /// No description provided for @clBridgeBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Update failed; this instance cannot start'**
+  String get clBridgeBad;
+
+  /// No description provided for @clBridgeBadNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore previous version to start; apps and data are unaffected'**
+  String get clBridgeBadNote;
+
+  /// No description provided for @clBridgeBadNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable and switch to built-in version to start; apps and data are unaffected'**
+  String get clBridgeBadNext;
+
+  /// No description provided for @clBridgeBadRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart to retry update, or restore previous version. Apps and data are unaffected.'**
+  String get clBridgeBadRetry;
+
+  /// No description provided for @clBridgeTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Execution bridge runs mobile apps on PC. If games fail to launch or crash often, disable to use built-in version.'**
+  String get clBridgeTip;
+
+  /// No description provided for @clBridgeNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down before disabling'**
+  String get clBridgeNeed;
+
+  /// No description provided for @clBridgeNeedMend.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down before restoring'**
+  String get clBridgeNeedMend;
+
+  /// No description provided for @clBridgeAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Once disabled, reinstalling requires command line'**
+  String get clBridgeAsk;
+
+  /// No description provided for @clKeymapNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get clKeymapNone;
+
+  /// No description provided for @clKeymapOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get clKeymapOff;
+
+  /// No description provided for @clKeymapUsing.
+  ///
+  /// In en, this message translates to:
+  /// **'Using “{name}”'**
+  String clKeymapUsing(String name);
+
+  /// No description provided for @clKeymapKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} {n, plural, one{key} other{keys}}'**
+  String clKeymapKeys(int n);
+
+  /// No description provided for @clKeymapBoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies after start'**
+  String get clKeymapBoot;
+
+  /// No description provided for @clKeymapWinLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies when window opens'**
+  String get clKeymapWinLater;
+
+  /// No description provided for @clKeymapNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Start instance to edit keys in emulator window'**
+  String get clKeymapNeed;
+
+  /// No description provided for @clKeymapBareOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Running headless. Shut down and click Start to show window.'**
+  String get clKeymapBareOld;
+
+  /// No description provided for @clKeymapEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit keys in window'**
+  String get clKeymapEdit;
+
+  /// No description provided for @clKeymapEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to emulator window; drag keys on screen'**
+  String get clKeymapEditing;
+
+  /// No description provided for @clKeymapMapOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Positions of {n} keys on screen'**
+  String clKeymapMapOf(int n);
+
+  /// No description provided for @clKeymapStill.
+  ///
+  /// In en, this message translates to:
+  /// **'Window still uses “{name}”; reopen window to switch'**
+  String clKeymapStill(String name);
+
+  /// No description provided for @clKeymapLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Window still uses previous profile; reopen window to update'**
+  String get clKeymapLater;
+
+  /// No description provided for @clKeymapUnsure.
+  ///
+  /// In en, this message translates to:
+  /// **'Check Key Mapping inside the emulator window to verify'**
+  String get clKeymapUnsure;
+
+  /// No description provided for @clKeymapOldWin.
+  ///
+  /// In en, this message translates to:
+  /// **'Current window does not support this profile. Update ModAVD and reopen window.'**
+  String get clKeymapOldWin;
+
+  /// No description provided for @clKeymapRunLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Window is loading profile'**
+  String get clKeymapRunLoading;
+
+  /// No description provided for @clKeymapRunDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Window has not enabled this profile yet'**
+  String get clKeymapRunDisabled;
+
+  /// No description provided for @clKeymapRunPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Mapping paused; resume in emulator window'**
+  String get clKeymapRunPaused;
+
+  /// No description provided for @clKeymapRunGuestStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Emulator paused or disconnected'**
+  String get clKeymapRunGuestStopped;
+
+  /// No description provided for @clKeymapRunEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Editing keys in emulator window'**
+  String get clKeymapRunEditing;
+
+  /// No description provided for @clKeymapRunText.
+  ///
+  /// In en, this message translates to:
+  /// **'Typing text; mapping resumes when done'**
+  String get clKeymapRunText;
+
+  /// No description provided for @clKeymapRunIncompatible.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile viewport differs from instance; click Adapt to Screen in window editor'**
+  String get clKeymapRunIncompatible;
+
+  /// No description provided for @clKeymapRunUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Window could not read profile; reopen window'**
+  String get clKeymapRunUnavailable;
+
+  /// No description provided for @clKeymapWhich.
+  ///
+  /// In en, this message translates to:
+  /// **'Active profile'**
+  String get clKeymapWhich;
+
+  /// No description provided for @clKeymapName.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile name'**
+  String get clKeymapName;
+
+  /// No description provided for @clKeymapReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace from file…'**
+  String get clKeymapReplace;
+
+  /// No description provided for @clKeymapUnreplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo replace'**
+  String get clKeymapUnreplace;
+
+  /// No description provided for @clKeymapPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'View points'**
+  String get clKeymapPoints;
+
+  /// No description provided for @clKeymapFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference viewport'**
+  String get clKeymapFrame;
+
+  /// No description provided for @clKeymapWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference width'**
+  String get clKeymapWidth;
+
+  /// No description provided for @clKeymapHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference height'**
+  String get clKeymapHeight;
+
+  /// No description provided for @clKeymapTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference rotation'**
+  String get clKeymapTurn;
+
+  /// No description provided for @clKeymapFrameBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Width and height must be integers from 1 to 16384'**
+  String get clKeymapFrameBad;
+
+  /// No description provided for @clKeymapExp.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get clKeymapExp;
+
+  /// No description provided for @clKeymapAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'New profile'**
+  String get clKeymapAdd;
+
+  /// No description provided for @clKeymapBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank profile'**
+  String get clKeymapBlank;
+
+  /// No description provided for @clKeymapFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from file…'**
+  String get clKeymapFile;
+
+  /// No description provided for @clKeymapCopyFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy from instance'**
+  String get clKeymapCopyFrom;
+
+  /// No description provided for @clKeymapSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source instance'**
+  String get clKeymapSource;
+
+  /// No description provided for @clKeymapScheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get clKeymapScheme;
+
+  /// No description provided for @clKeymapNoScheme.
+  ///
+  /// In en, this message translates to:
+  /// **'No profiles on source instance'**
+  String get clKeymapNoScheme;
+
+  /// No description provided for @clKeymapDup.
+  ///
+  /// In en, this message translates to:
+  /// **'A profile with this name already exists'**
+  String get clKeymapDup;
+
+  /// No description provided for @clKeymapEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Name cannot be empty'**
+  String get clKeymapEmpty;
+
+  /// No description provided for @clKeymapFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile limit reached (128)'**
+  String get clKeymapFull;
+
+  /// No description provided for @clKeymapOff1.
+  ///
+  /// In en, this message translates to:
+  /// **'Key mapping disabled'**
+  String get clKeymapOff1;
+
+  /// No description provided for @clKeymapSwitched.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to “{name}”'**
+  String clKeymapSwitched(String name);
+
+  /// No description provided for @clKeymapAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Created profile “{name}”'**
+  String clKeymapAdded(String name);
+
+  /// No description provided for @clKeymapHas.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile already exists'**
+  String get clKeymapHas;
+
+  /// No description provided for @clKeymapReplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced “{name}” from file'**
+  String clKeymapReplaced(String name);
+
+  /// No description provided for @clKeymapReplacedUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced “{name}” and disabled key mapping'**
+  String clKeymapReplacedUse(String name);
+
+  /// No description provided for @clKeymapReplaceBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored previous “{name}”'**
+  String clKeymapReplaceBack(String name);
+
+  /// No description provided for @clKeymapDeletedUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted “{name}” and disabled key mapping'**
+  String clKeymapDeletedUse(String name);
+
+  /// No description provided for @clKeymapExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported “{name}”'**
+  String clKeymapExported(String name);
+
+  /// No description provided for @clKeymapNewName.
+  ///
+  /// In en, this message translates to:
+  /// **'New profile'**
+  String get clKeymapNewName;
+
+  /// No description provided for @clKeymapBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Escape action in this profile performs Back on Android 17'**
+  String get clKeymapBack;
+
+  /// No description provided for @clKeymapCursorSwipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe to cursor'**
+  String get clKeymapCursorSwipe;
+
+  /// No description provided for @clKeymapCursorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipes from the start point to the cursor position on key press'**
+  String get clKeymapCursorHint;
+
+  /// No description provided for @clKeymapFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile viewport differs from this instance; check key positions in window'**
+  String get clKeymapFit;
+
+  /// No description provided for @clKeymapOmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped {n} keys when importing from another emulator'**
+  String clKeymapOmitted(int n);
+
+  /// No description provided for @clKeymapLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Open emulator window to enable or change'**
+  String get clKeymapLocked;
+
+  /// No description provided for @clKeymapLockedOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Current emulator version does not support this profile'**
+  String get clKeymapLockedOld;
+
+  /// No description provided for @clKeymapClearWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Older window may not read the last profile. Clear selection and reopen window; profiles are kept.'**
+  String get clKeymapClearWhy;
+
+  /// No description provided for @clKeymapClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get clKeymapClear;
+
+  /// No description provided for @clKeymapDelAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” will be deleted and cannot be recovered'**
+  String clKeymapDelAsk(String name);
+
+  /// No description provided for @clKeymapDelAskUse.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” will be deleted and key mapping disabled; cannot be recovered'**
+  String clKeymapDelAskUse(String name);
+
+  /// No description provided for @clKeymapCheckNew.
+  ///
+  /// In en, this message translates to:
+  /// **'File contents'**
+  String get clKeymapCheckNew;
+
+  /// No description provided for @clKeymapCheckOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile to replace “{name}”'**
+  String clKeymapCheckOver(String name);
+
+  /// No description provided for @clKeymapCheckUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Replacing will disable key mapping; reselect to enable'**
+  String get clKeymapCheckUse;
+
+  /// No description provided for @clKeymapSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} keys, {w} × {h}'**
+  String clKeymapSize(int n, int w, int h);
+
+  /// No description provided for @clKeymapUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Using macros requires upgrading the profile file; existing profiles are backed up. Older ModAVD cannot read upgraded files.'**
+  String get clKeymapUpgrade;
+
+  /// No description provided for @clKeymapUpgradeYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up and upgrade'**
+  String get clKeymapUpgradeYes;
+
+  /// No description provided for @clKeymapOpenMacro.
+  ///
+  /// In en, this message translates to:
+  /// **'Contains macros; open emulator window to import'**
+  String get clKeymapOpenMacro;
+
+  /// No description provided for @clKeymapOpenBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Contains Back action; open emulator window to import'**
+  String get clKeymapOpenBack;
+
+  /// No description provided for @clKeymapOpenCursor.
+  ///
+  /// In en, this message translates to:
+  /// **'Contains Swipe to cursor; open emulator window to import'**
+  String get clKeymapOpenCursor;
+
+  /// No description provided for @clKeymapNoMacro.
+  ///
+  /// In en, this message translates to:
+  /// **'Android 14 instances do not support macros'**
+  String get clKeymapNoMacro;
+
+  /// No description provided for @clKeymapTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get clKeymapTake;
+
+  /// No description provided for @clKeymapOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get clKeymapOver;
+
+  /// No description provided for @clKeymapBig.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile file cannot exceed 8 MB'**
+  String get clKeymapBig;
+
+  /// No description provided for @clKeymapOneOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Replacement file must contain exactly 1 profile'**
+  String get clKeymapOneOnly;
+
+  /// No description provided for @clKeymapImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {n} {n, plural, one{profile} other{profiles}}'**
+  String clKeymapImported(int n);
+
+  /// No description provided for @clKeymapMacrosCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}'**
+  String clKeymapMacrosCount(int n);
+
+  /// No description provided for @clKeymapV1.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore pre-upgrade profiles'**
+  String get clKeymapV1;
+
+  /// No description provided for @clKeymapV1Ask.
+  ///
+  /// In en, this message translates to:
+  /// **'Restores profiles from before first macro use. Current profiles and macros are backed up.'**
+  String get clKeymapV1Ask;
+
+  /// No description provided for @clKeymapV1Yes.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up and restore'**
+  String get clKeymapV1Yes;
+
+  /// No description provided for @clKeymapV1Off.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot verify window support. Disable key mapping and restore, or open emulator window and retry.'**
+  String get clKeymapV1Off;
+
+  /// No description provided for @clKeymapV1OffYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable and restore'**
+  String get clKeymapV1OffYes;
+
+  /// No description provided for @clKeymapV1Done.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored pre-upgrade profiles'**
+  String get clKeymapV1Done;
+
+  /// No description provided for @clKeymapV1DoneOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored pre-upgrade profiles; key mapping disabled'**
+  String get clKeymapV1DoneOff;
+
+  /// No description provided for @clKeymapMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles changed elsewhere and reloaded. Retry.'**
+  String get clKeymapMoved;
+
+  /// No description provided for @clKeymapUnmoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles changed elsewhere; cannot undo'**
+  String get clKeymapUnmoved;
+
+  /// No description provided for @clKeymapBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read key mapping profiles'**
+  String get clKeymapBad;
+
+  /// No description provided for @clVendorLd.
+  ///
+  /// In en, this message translates to:
+  /// **'LDPlayer'**
+  String get clVendorLd;
+
+  /// No description provided for @clVendorSource.
+  ///
+  /// In en, this message translates to:
+  /// **'{brand} · {name}'**
+  String clVendorSource(String brand, String name);
+
+  /// No description provided for @clVendorNr.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance {n}'**
+  String clVendorNr(int n);
+
+  /// No description provided for @clVendorFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Import source'**
+  String get clVendorFrom;
+
+  /// No description provided for @clVendorAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get clVendorAgain;
+
+  /// No description provided for @clVendorReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading import sources'**
+  String get clVendorReading;
+
+  /// No description provided for @clVendorFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose profile file…'**
+  String get clVendorFile;
+
+  /// No description provided for @clVendorFileTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview appears below after choosing a file'**
+  String get clVendorFileTip;
+
+  /// No description provided for @clVendorNoSrc.
+  ///
+  /// In en, this message translates to:
+  /// **'No MuMu or LDPlayer detected; choose a profile file directly'**
+  String get clVendorNoSrc;
+
+  /// No description provided for @clVendorWhich.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile to import'**
+  String get clVendorWhich;
+
+  /// No description provided for @clVendorDef.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get clVendorDef;
+
+  /// No description provided for @clVendorNoScheme.
+  ///
+  /// In en, this message translates to:
+  /// **'No profiles found in this source'**
+  String get clVendorNoScheme;
+
+  /// No description provided for @clVendorLooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading profile'**
+  String get clVendorLooking;
+
+  /// No description provided for @clVendorMumu.
+  ///
+  /// In en, this message translates to:
+  /// **'MuMu profile import is not supported yet; preview only'**
+  String get clVendorMumu;
+
+  /// No description provided for @clVendorOk.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} {n, plural, one{key} other{keys}} ready to import'**
+  String clVendorOk(int n);
+
+  /// No description provided for @clVendorNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No importable keys in this profile'**
+  String get clVendorNone;
+
+  /// No description provided for @clVendorSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} unsupported {n, plural, one{key} other{keys}} will be skipped'**
+  String clVendorSkip(int n);
+
+  /// No description provided for @clVendorQwerty.
+  ///
+  /// In en, this message translates to:
+  /// **'Use US QWERTY layout'**
+  String get clVendorQwerty;
+
+  /// No description provided for @clVendorQwertyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable when both source and this PC use US QWERTY to import letter and digit keys'**
+  String get clVendorQwertyNote;
+
+  /// No description provided for @clVendorBadT.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported keys ({n})'**
+  String clVendorBadT(int n);
+
+  /// No description provided for @clVendorWhyNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not supported yet'**
+  String get clVendorWhyNone;
+
+  /// No description provided for @clVendorDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversion details'**
+  String get clVendorDetail;
+
+  /// No description provided for @clVendorDetailNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Review items, rewrite actions, or inspect LDPlayer macro text'**
+  String get clVendorDetailNote;
+
+  /// No description provided for @clVendorDetailOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspect conversion results'**
+  String get clVendorDetailOnly;
+
+  /// No description provided for @clVendorFoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Added as a new profile; active profile stays unchanged'**
+  String get clVendorFoot;
+
+  /// No description provided for @clVendorYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Import {n} {n, plural, one{key} other{keys}}'**
+  String clVendorYes(int n);
+
+  /// No description provided for @clVendorDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported as “{name}”'**
+  String clVendorDone(String name);
+
+  /// No description provided for @clVendorChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile file or emulator window changed and reloaded. Confirm and import again.'**
+  String get clVendorChanged;
+
+  /// No description provided for @clMacroNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No macros'**
+  String get clMacroNone;
+
+  /// No description provided for @clMacroInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} steps, {s}s'**
+  String clMacroInfo(int n, String s);
+
+  /// No description provided for @clMacroMs.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} ms'**
+  String clMacroMs(int n);
+
+  /// No description provided for @clMacroBind.
+  ///
+  /// In en, this message translates to:
+  /// **'Bind key'**
+  String get clMacroBind;
+
+  /// No description provided for @clMacroRec.
+  ///
+  /// In en, this message translates to:
+  /// **'Press a key'**
+  String get clMacroRec;
+
+  /// No description provided for @clMacroKeyOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Trigger for “{name}”: {key}'**
+  String clMacroKeyOf(String name, String key);
+
+  /// No description provided for @clMacroTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap'**
+  String get clMacroTap;
+
+  /// No description provided for @clMacroWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait'**
+  String get clMacroWait;
+
+  /// No description provided for @clMacroHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold'**
+  String get clMacroHold;
+
+  /// No description provided for @clMacroSwipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe'**
+  String get clMacroSwipe;
+
+  /// No description provided for @clMacroTouchDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch down'**
+  String get clMacroTouchDown;
+
+  /// No description provided for @clMacroTouchMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch move'**
+  String get clMacroTouchMove;
+
+  /// No description provided for @clMacroTouchUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch up'**
+  String get clMacroTouchUp;
+
+  /// No description provided for @clMacroReleaseAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Release all'**
+  String get clMacroReleaseAll;
+
+  /// No description provided for @clMacroFinger.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot {n}'**
+  String clMacroFinger(int n);
+
+  /// No description provided for @clMacroOnPress.
+  ///
+  /// In en, this message translates to:
+  /// **'On key press'**
+  String get clMacroOnPress;
+
+  /// No description provided for @clMacroOnRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'On key release'**
+  String get clMacroOnRelease;
+
+  /// No description provided for @clMacroDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove step'**
+  String get clMacroDrop;
+
+  /// No description provided for @clMacroDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed step {n}'**
+  String clMacroDropped(int n);
+
+  /// No description provided for @clMacroAddStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Add step'**
+  String get clMacroAddStep;
+
+  /// No description provided for @clMacroEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Macro editor'**
+  String get clMacroEditor;
+
+  /// No description provided for @clMacroEditorNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit step positions, preview, scrub timeline, or recover from backup'**
+  String get clMacroEditorNote;
+
+  /// No description provided for @clMacroEditIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit steps'**
+  String get clMacroEditIn;
+
+  /// No description provided for @clMacroUnbind.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear key'**
+  String get clMacroUnbind;
+
+  /// No description provided for @clMacroUnbound.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleared trigger key for “{name}”'**
+  String clMacroUnbound(String name);
+
+  /// No description provided for @clMacroBound.
+  ///
+  /// In en, this message translates to:
+  /// **'Set trigger key for “{name}” to {key}'**
+  String clMacroBound(String name, String key);
+
+  /// No description provided for @clMacroAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'New macro'**
+  String get clMacroAdd;
+
+  /// No description provided for @clMacroBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank macro'**
+  String get clMacroBlank;
+
+  /// No description provided for @clMacroNewName.
+  ///
+  /// In en, this message translates to:
+  /// **'Macro {n}'**
+  String clMacroNewName(int n);
+
+  /// No description provided for @clMacroMade.
+  ///
+  /// In en, this message translates to:
+  /// **'Created macro “{name}”'**
+  String clMacroMade(String name);
+
+  /// No description provided for @clMacroAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Macro imported; assign a trigger key'**
+  String get clMacroAdded;
+
+  /// No description provided for @clMacroFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Macro limit reached (128)'**
+  String get clMacroFull;
+
+  /// No description provided for @clMacroUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{key} is already used by another macro'**
+  String clMacroUsed(String key);
+
+  /// No description provided for @clMacroUsedKey.
+  ///
+  /// In en, this message translates to:
+  /// **'{key} is already used in this profile'**
+  String clMacroUsedKey(String key);
+
+  /// No description provided for @clMacroReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'This shortcut is reserved by Windows'**
+  String get clMacroReserved;
+
+  /// No description provided for @clMacroBadKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot use this key; choose letter, digit, arrow, or space'**
+  String get clMacroBadKey;
+
+  /// No description provided for @clMacroNoScheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an active profile in Key Mapping before assigning a trigger'**
+  String get clMacroNoScheme;
+
+  /// No description provided for @clMacroOtherView.
+  ///
+  /// In en, this message translates to:
+  /// **'Macro viewport differs from profile “{name}”'**
+  String clMacroOtherView(String name);
+
+  /// No description provided for @clMacroFullKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile already has 256 keys'**
+  String get clMacroFullKeys;
+
+  /// No description provided for @clMacroAlso.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes affect other profiles using this macro: {names}'**
+  String clMacroAlso(String names);
+
+  /// No description provided for @clMacroNeedWin.
+  ///
+  /// In en, this message translates to:
+  /// **'Open emulator window to modify macros'**
+  String get clMacroNeedWin;
+
+  /// No description provided for @clMacroOldWin.
+  ///
+  /// In en, this message translates to:
+  /// **'Current window does not support editing macros. Update ModAVD and reopen window.'**
+  String get clMacroOldWin;
+
+  /// No description provided for @clMacroTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Press one key to run a sequence of touch steps'**
+  String get clMacroTip;
+
+  /// No description provided for @clMacroTipOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Press one key to run a sequence of steps. Trigger is saved in “{name}” and must be reassigned if you switch profiles.'**
+  String clMacroTipOf(String name);
+
+  /// No description provided for @clAppIng.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing “{name}”'**
+  String clAppIng(String name);
+
+  /// No description provided for @clAppOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed apps'**
+  String get clAppOwn;
+
+  /// No description provided for @clAppCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}'**
+  String clAppCount(int n);
+
+  /// No description provided for @clAppPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on card'**
+  String get clAppPin;
+
+  /// No description provided for @clAppUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from card'**
+  String get clAppUnpin;
+
+  /// No description provided for @clAppNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No installed apps. Install an APK or import games from MuMu or LDPlayer.'**
+  String get clAppNone;
+
+  /// No description provided for @clAppNoneHere.
+  ///
+  /// In en, this message translates to:
+  /// **'No installed apps'**
+  String get clAppNoneHere;
+
+  /// No description provided for @clAppLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Start instance to view installed apps'**
+  String get clAppLater;
+
+  /// No description provided for @clAppReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading app list'**
+  String get clAppReading;
+
+  /// No description provided for @clAppBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load app list'**
+  String get clAppBad;
+
+  /// No description provided for @clAppSys.
+  ///
+  /// In en, this message translates to:
+  /// **'System apps'**
+  String get clAppSys;
+
+  /// No description provided for @clAppByPkg.
+  ///
+  /// In en, this message translates to:
+  /// **'Open by package name'**
+  String get clAppByPkg;
+
+  /// No description provided for @clAppPkg.
+  ///
+  /// In en, this message translates to:
+  /// **'Package name'**
+  String get clAppPkg;
+
+  /// No description provided for @clAppPkgBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid package format; expected like com.example.game'**
+  String get clAppPkgBad;
+
+  /// No description provided for @clAppBootTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clicking Open on a stopped instance will start it first'**
+  String get clAppBootTip;
+
+  /// No description provided for @clImpChooseFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder'**
+  String get clImpChooseFolder;
+
+  /// No description provided for @clImpManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Find emulator manually'**
+  String get clImpManual;
+
+  /// No description provided for @clImpFolderNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Supports MuMu and LDPlayer only. Choose a trusted installation folder; the manager runs its controller. Raw game folders or backups are not supported.'**
+  String get clImpFolderNote;
+
+  /// No description provided for @clImpAdb.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect via ADB'**
+  String get clImpAdb;
+
+  /// No description provided for @clImpPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Device debug port'**
+  String get clImpPort;
+
+  /// No description provided for @clImpConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect device'**
+  String get clImpConnect;
+
+  /// No description provided for @clImpConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting'**
+  String get clImpConnecting;
+
+  /// No description provided for @clImpPortHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Start source device with ADB debugging enabled, then enter its local port. Primary Android user apps only.'**
+  String get clImpPortHelp;
+
+  /// No description provided for @clImpAdbData.
+  ///
+  /// In en, this message translates to:
+  /// **'Game data is copied as-is. Incompatible formats may require re-downloading resources or lose saves. Back up first.'**
+  String get clImpAdbData;
+
+  /// No description provided for @clImpPortRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a port from 1 to 65535 (excluding 5037)'**
+  String get clImpPortRange;
+
+  /// No description provided for @clImpConnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to source device'**
+  String get clImpConnectFailed;
+
+  /// No description provided for @clImpCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read game data; check source device permissions'**
+  String get clImpCheckFailed;
+
+  /// No description provided for @clImpFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Import source'**
+  String get clImpFrom;
+
+  /// No description provided for @clImpRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get clImpRefresh;
+
+  /// No description provided for @clImpOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get clImpOn;
+
+  /// No description provided for @clImpOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped; will auto-start when selected'**
+  String get clImpOff;
+
+  /// No description provided for @clImpNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot read; enable ADB debugging in source emulator settings and click Refresh'**
+  String get clImpNo;
+
+  /// No description provided for @clImpOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'ModAVD instance'**
+  String get clImpOwn;
+
+  /// No description provided for @clImpLd.
+  ///
+  /// In en, this message translates to:
+  /// **'LDPlayer'**
+  String get clImpLd;
+
+  /// No description provided for @clImpReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading import sources'**
+  String get clImpReading;
+
+  /// No description provided for @clImpNoFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'No sources detected automatically. Connect a running device via ADB.'**
+  String get clImpNoFrom;
+
+  /// No description provided for @clImpBadFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load import sources'**
+  String get clImpBadFrom;
+
+  /// No description provided for @clImpGames.
+  ///
+  /// In en, this message translates to:
+  /// **'Games'**
+  String get clImpGames;
+
+  /// No description provided for @clImpNoGame.
+  ///
+  /// In en, this message translates to:
+  /// **'No importable games found in this source'**
+  String get clImpNoGame;
+
+  /// No description provided for @clImpSizeOf.
+  ///
+  /// In en, this message translates to:
+  /// **'APK and data {size}'**
+  String clImpSizeOf(String size);
+
+  /// No description provided for @clImpDirs.
+  ///
+  /// In en, this message translates to:
+  /// **'Data to import'**
+  String get clImpDirs;
+
+  /// No description provided for @clImpFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Game resources (files)'**
+  String get clImpFiles;
+
+  /// No description provided for @clImpCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache (cache)'**
+  String get clImpCache;
+
+  /// No description provided for @clImpNoDir.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip data'**
+  String get clImpNoDir;
+
+  /// No description provided for @clImpReadingDir.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading folder'**
+  String get clImpReadingDir;
+
+  /// No description provided for @clImpBadDir.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read folder'**
+  String get clImpBadDir;
+
+  /// No description provided for @clImpEmptyDir.
+  ///
+  /// In en, this message translates to:
+  /// **'No files'**
+  String get clImpEmptyDir;
+
+  /// No description provided for @clImpUnfold.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand “{name}”'**
+  String clImpUnfold(String name);
+
+  /// No description provided for @clImpOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Overwrite installed games'**
+  String get clImpOver;
+
+  /// No description provided for @clImpOverNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Same-named files for this game in the instance will be replaced and cannot be undone'**
+  String get clImpOverNote;
+
+  /// No description provided for @clImpTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit the game in both source and target first. Sign-in sessions are not imported.'**
+  String get clImpTip;
+
+  /// No description provided for @clImpCounting.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculating size'**
+  String get clImpCounting;
+
+  /// No description provided for @clImpFootSec.
+  ///
+  /// In en, this message translates to:
+  /// **'{size}, about {n}s'**
+  String clImpFootSec(String size, int n);
+
+  /// No description provided for @clImpFootMin.
+  ///
+  /// In en, this message translates to:
+  /// **'{size}, about {n}m'**
+  String clImpFootMin(String size, int n);
+
+  /// No description provided for @clImpGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get clImpGo;
+
+  /// No description provided for @clImpIng.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing from “{name}”'**
+  String clImpIng(String name);
+
+  /// No description provided for @clImpBg.
+  ///
+  /// In en, this message translates to:
+  /// **'You can continue using other features; progress shows at top'**
+  String get clImpBg;
+
+  /// No description provided for @clImpOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Game imported'**
+  String get clImpOk;
+
+  /// No description provided for @clImpOkNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in session not imported; sign in again after opening'**
+  String get clImpOkNote;
+
+  /// No description provided for @clImpSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Some files could not be read and were skipped'**
+  String get clImpSkipped;
+
+  /// No description provided for @clImpBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed'**
+  String get clImpBad;
+
+  /// No description provided for @clImpDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'A different version or files already exist. Enable Overwrite installed games and retry.'**
+  String get clImpDiffers;
+
+  /// No description provided for @clImpOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open game'**
+  String get clImpOpen;
+
+  /// No description provided for @clImpAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Import more games'**
+  String get clImpAgain;
+
+  /// No description provided for @clImpFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient disk space'**
+  String get clImpFull;
+
+  /// No description provided for @clProxyOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} {n, plural, one{app} other{apps}} using proxy'**
+  String clProxyOn(int n);
+
+  /// No description provided for @clProxyLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected {n} {n, plural, one{app} other{apps}}; applies after start'**
+  String clProxyLater(int n);
+
+  /// No description provided for @clProxyPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected {n} {n, plural, one{app} other{apps}}'**
+  String clProxyPicked(int n);
+
+  /// No description provided for @clProxyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off; all apps connect directly'**
+  String get clProxyOff;
+
+  /// No description provided for @clProxyNoApp.
+  ///
+  /// In en, this message translates to:
+  /// **'No apps selected'**
+  String get clProxyNoApp;
+
+  /// No description provided for @clProxyNoAppNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Select apps below to route through proxy'**
+  String get clProxyNoAppNote;
+
+  /// No description provided for @clProxyBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy unreachable'**
+  String get clProxyBad;
+
+  /// No description provided for @clProxyBadNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} {n, plural, one{app} other{apps}} cannot connect; check proxy'**
+  String clProxyBadNote(int n);
+
+  /// No description provided for @clProxyOdd.
+  ///
+  /// In en, this message translates to:
+  /// **'App proxy not working properly'**
+  String get clProxyOdd;
+
+  /// No description provided for @clProxySw.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable proxy'**
+  String get clProxySw;
+
+  /// No description provided for @clProxyAddr.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy address'**
+  String get clProxyAddr;
+
+  /// No description provided for @clProxySys.
+  ///
+  /// In en, this message translates to:
+  /// **'Use system proxy'**
+  String get clProxySys;
+
+  /// No description provided for @clProxyNoSys.
+  ///
+  /// In en, this message translates to:
+  /// **'System proxy unavailable; enter address manually'**
+  String get clProxyNoSys;
+
+  /// No description provided for @clProxyTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get clProxyTest;
+
+  /// No description provided for @clProxyTesting.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing'**
+  String get clProxyTesting;
+
+  /// No description provided for @clProxyAddrTip.
+  ///
+  /// In en, this message translates to:
+  /// **'SOCKS5 or mixed port recommended. 127.0.0.1 refers to this PC.'**
+  String get clProxyAddrTip;
+
+  /// No description provided for @clProxyGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy works with UDP support'**
+  String get clProxyGood;
+
+  /// No description provided for @clProxyNoUdp.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy works without UDP; some games may not connect'**
+  String get clProxyNoUdp;
+
+  /// No description provided for @clProxyAddrBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid proxy format; expected like socks5://127.0.0.1:7890'**
+  String get clProxyAddrBad;
+
+  /// No description provided for @clProxyTestBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect; check address and ensure proxy is running'**
+  String get clProxyTestBad;
+
+  /// No description provided for @clProxyAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticated proxies are not supported'**
+  String get clProxyAuth;
+
+  /// No description provided for @clProxyWhich.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxied apps ({n} selected)'**
+  String clProxyWhich(int n);
+
+  /// No description provided for @clProxyNotIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed; applies once installed'**
+  String get clProxyNotIn;
+
+  /// No description provided for @clProxyGms.
+  ///
+  /// In en, this message translates to:
+  /// **'Games using Google sign-in also need “Google Play Services” selected'**
+  String get clProxyGms;
+
+  /// No description provided for @clProxyGmsYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get clProxyGmsYes;
+
+  /// No description provided for @clProxyPkg.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter package name'**
+  String get clProxyPkg;
+
+  /// No description provided for @clProxyMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum 64 apps'**
+  String get clProxyMax;
+
+  /// No description provided for @clProxyNoList.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load apps; enter package name manually'**
+  String get clProxyNoList;
+
+  /// No description provided for @clProxyTip.
+  ///
+  /// In en, this message translates to:
+  /// **'When proxy disconnects, selected apps cannot connect and will not fall back to direct'**
+  String get clProxyTip;
+
+  /// No description provided for @clProxyReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading proxy settings'**
+  String get clProxyReading;
+
+  /// No description provided for @clProxyChangedNext.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} unsaved {n, plural, one{change} other{changes}}; applies on next start'**
+  String clProxyChangedNext(int n);
+
+  /// No description provided for @clProxyChangedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} unsaved {n, plural, one{change} other{changes}}; applies immediately'**
+  String clProxyChangedNow(int n);
+
+  /// No description provided for @clProxyOkNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved and applied'**
+  String get clProxyOkNow;
+
+  /// No description provided for @clProxyOkBoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved; applies after start'**
+  String get clProxyOkBoot;
+
+  /// No description provided for @clProxyOkBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved, but failed to apply'**
+  String get clProxyOkBad;
+
+  /// No description provided for @clProxySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{apps} apps → {server}, applies on next start'**
+  String clProxySummary(int apps, String server);
+
+  /// No description provided for @clProxyBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance starting or shutting down'**
+  String get clProxyBusy;
+
+  /// No description provided for @clProxyReadingState.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading status'**
+  String get clProxyReadingState;
+
+  /// No description provided for @clBossPress.
+  ///
+  /// In en, this message translates to:
+  /// **'Click here, then press shortcut'**
+  String get clBossPress;
+
+  /// No description provided for @clBossNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Press shortcut now'**
+  String get clBossNow;
+
+  /// No description provided for @clBossNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Press once to hide window, again to show. Multiple instances can share a shortcut.'**
+  String get clBossNote;
+
+  /// No description provided for @clBossBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcut must include Ctrl, Alt, or Shift'**
+  String get clBossBad;
+
+  /// No description provided for @clBossWin.
+  ///
+  /// In en, this message translates to:
+  /// **'Win key is reserved by system; choose another'**
+  String get clBossWin;
+
+  /// No description provided for @clBossKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Key unsupported; use digits, letters, F1–F24, or numpad digits'**
+  String get clBossKey;
+
+  /// No description provided for @clBossUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcut already taken by another program'**
+  String get clBossUsed;
+
+  /// No description provided for @clBossSameOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with “{name}”; windows will hide or show together'**
+  String clBossSameOne(String name);
+
+  /// No description provided for @clBossSameMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with “{name}” and {n} instances; windows will hide or show together'**
+  String clBossSameMany(String name, int n);
+
+  /// No description provided for @clBossBare.
+  ///
+  /// In en, this message translates to:
+  /// **'Running headless with no window; boss key inactive'**
+  String get clBossBare;
+
+  /// No description provided for @clBossCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Boss key cleared'**
+  String get clBossCleared;
+
+  /// No description provided for @clModelSocMfg.
+  ///
+  /// In en, this message translates to:
+  /// **'SoC manufacturer'**
+  String get clModelSocMfg;
+
+  /// No description provided for @clModelSocModel.
+  ///
+  /// In en, this message translates to:
+  /// **'CPU model (SoC)'**
+  String get clModelSocModel;
+
+  /// No description provided for @clModelGlVendor.
+  ///
+  /// In en, this message translates to:
+  /// **'GPU vendor'**
+  String get clModelGlVendor;
+
+  /// No description provided for @clModelGlRenderer.
+  ///
+  /// In en, this message translates to:
+  /// **'GPU name (OpenGL ES)'**
+  String get clModelGlRenderer;
+
+  /// No description provided for @clModelOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Use image default'**
+  String get clModelOriginal;
+
+  /// No description provided for @clModelFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill selected model names'**
+  String get clModelFill;
+
+  /// No description provided for @clModelClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear names'**
+  String get clModelClear;
+
+  /// No description provided for @clModelNamesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes names read by apps only; blank restores image default on cold start.'**
+  String get clModelNamesNote;
+
+  /// No description provided for @clModelSys.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get clModelSys;
+
+  /// No description provided for @clModelFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Search models'**
+  String get clModelFind;
+
+  /// No description provided for @clModelMiss.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching models'**
+  String get clModelMiss;
+
+  /// No description provided for @clModelNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Device model seen by apps and games. Changing may treat this instance as a new device.'**
+  String get clModelNote;
+
+  /// No description provided for @clModelBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load models; retry later'**
+  String get clModelBad;
+
+  /// No description provided for @clModelNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Current system image does not support changing models'**
+  String get clModelNone;
+
+  /// No description provided for @clDiskLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} free on {drive}:'**
+  String clDiskLeft(String drive, String size);
+
+  /// No description provided for @clDiskLeftAny.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} free on disk'**
+  String clDiskLeftAny(String size);
+
+  /// No description provided for @clDiskSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage capacity'**
+  String get clDiskSize;
+
+  /// No description provided for @clDiskMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit'**
+  String get clDiskMax;
+
+  /// No description provided for @clDiskEnc.
+  ///
+  /// In en, this message translates to:
+  /// **'Data encryption'**
+  String get clDiskEnc;
+
+  /// No description provided for @clDiskEncNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Set at creation; cannot be changed'**
+  String get clDiskEncNote;
+
+  /// No description provided for @clDiskAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-expand'**
+  String get clDiskAuto;
+
+  /// No description provided for @clDiskAutoTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses actual disk space up to 256 GB'**
+  String get clDiskAutoTip;
+
+  /// No description provided for @clDiskFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Set limit'**
+  String get clDiskFix;
+
+  /// No description provided for @clDiskMaxAria.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage limit in GB'**
+  String get clDiskMaxAria;
+
+  /// No description provided for @clDiskBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter {min}–512'**
+  String clDiskBad(int min);
+
+  /// No description provided for @clDiskGrowOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Can only increase'**
+  String get clDiskGrowOnly;
+
+  /// No description provided for @clDiskOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down to modify'**
+  String get clDiskOff;
+
+  /// No description provided for @clDiskTidy.
+  ///
+  /// In en, this message translates to:
+  /// **'Free space'**
+  String get clDiskTidy;
+
+  /// No description provided for @clDiskTidyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Reclaim space from deleted files inside instance'**
+  String get clDiskTidyNote;
+
+  /// No description provided for @clDiskTidyAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires shutting down (takes a few minutes) and restarts automatically. Save game progress first.'**
+  String get clDiskTidyAsk;
+
+  /// No description provided for @clDiskTidyYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down and free space'**
+  String get clDiskTidyYes;
+
+  /// No description provided for @clDiskFreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Freed {size}'**
+  String clDiskFreed(String size);
+
+  /// No description provided for @clDiskFreedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No space available to free'**
+  String get clDiskFreedNone;
+
+  /// No description provided for @clInfoRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get clInfoRun;
+
+  /// No description provided for @clInfoState.
+  ///
+  /// In en, this message translates to:
+  /// **'State'**
+  String get clInfoState;
+
+  /// No description provided for @clInfoUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Running for {time}'**
+  String clInfoUp(String time);
+
+  /// No description provided for @clInfoUpBare.
+  ///
+  /// In en, this message translates to:
+  /// **'Running headless for {time}'**
+  String clInfoUpBare(String time);
+
+  /// No description provided for @clInfoNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than 1 minute'**
+  String get clInfoNow;
+
+  /// No description provided for @clInfoMin.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min'**
+  String clInfoMin(int n);
+
+  /// No description provided for @clInfoHour.
+  ///
+  /// In en, this message translates to:
+  /// **'{h}h {m}m'**
+  String clInfoHour(int h, int m);
+
+  /// No description provided for @clInfoPid.
+  ///
+  /// In en, this message translates to:
+  /// **'Process'**
+  String get clInfoPid;
+
+  /// No description provided for @clInfoNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot'**
+  String get clInfoNo;
+
+  /// No description provided for @clInfoLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get clInfoLink;
+
+  /// No description provided for @clInfoAdb.
+  ///
+  /// In en, this message translates to:
+  /// **'ADB address'**
+  String get clInfoAdb;
+
+  /// No description provided for @clInfoSerial.
+  ///
+  /// In en, this message translates to:
+  /// **'Serial'**
+  String get clInfoSerial;
+
+  /// No description provided for @clInfoPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Ports'**
+  String get clInfoPort;
+
+  /// No description provided for @clInfoPorts.
+  ///
+  /// In en, this message translates to:
+  /// **'Console {console}, gRPC {grpc}'**
+  String clInfoPorts(String console, String grpc);
+
+  /// No description provided for @clInfoServer.
+  ///
+  /// In en, this message translates to:
+  /// **'ADB server port'**
+  String get clInfoServer;
+
+  /// No description provided for @clInfoOs.
+  ///
+  /// In en, this message translates to:
+  /// **'Android version'**
+  String get clInfoOs;
+
+  /// No description provided for @clInfoScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'{w} × {h}, DPI {dpi}'**
+  String clInfoScreen(int w, int h, int dpi);
+
+  /// No description provided for @clInfoGpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphics renderer'**
+  String get clInfoGpu;
+
+  /// No description provided for @clInfoLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Available after starting'**
+  String get clInfoLater;
+
+  /// No description provided for @clInfoUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get clInfoUnknown;
+
+  /// No description provided for @clInfoStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-checked on next start'**
+  String get clInfoStale;
+
+  /// No description provided for @clInfoSoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Configured to run without GPU acceleration'**
+  String get clInfoSoft;
+
+  /// No description provided for @clInfoShm.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared memory capture'**
+  String get clInfoShm;
+
+  /// No description provided for @clInfoYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get clInfoYes;
+
+  /// No description provided for @clInfoLaterHas.
+  ///
+  /// In en, this message translates to:
+  /// **'Available after starting'**
+  String get clInfoLaterHas;
+
+  /// No description provided for @clInfoWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage location'**
+  String get clInfoWhere;
+
+  /// No description provided for @clInfoUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used space'**
+  String get clInfoUsed;
+
+  /// No description provided for @clInfoSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Logical size'**
+  String get clInfoSize;
+
+  /// No description provided for @clInfoReal.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual size'**
+  String get clInfoReal;
+
+  /// No description provided for @clInfoSparse.
+  ///
+  /// In en, this message translates to:
+  /// **'Sparse file'**
+  String get clInfoSparse;
+
+  /// No description provided for @clInfoBacking.
+  ///
+  /// In en, this message translates to:
+  /// **'Backing file'**
+  String get clInfoBacking;
+
+  /// No description provided for @clInfoIsYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get clInfoIsYes;
+
+  /// No description provided for @clInfoIsNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get clInfoIsNo;
+
+  /// No description provided for @clInfoPath.
+  ///
+  /// In en, this message translates to:
+  /// **'File path'**
+  String get clInfoPath;
+
+  /// No description provided for @clInfoCopyAdb.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy ADB address'**
+  String get clInfoCopyAdb;
+
+  /// No description provided for @clInfoCopySerial.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy serial'**
+  String get clInfoCopySerial;
+
+  /// No description provided for @clInfoCopyPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy file path'**
+  String get clInfoCopyPath;
+
+  /// No description provided for @clInfoFilesBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read storage info; retry later'**
+  String get clInfoFilesBad;
+
+  /// No description provided for @clInfoRegional.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid language and time zone config'**
+  String get clInfoRegional;
+
+  /// No description provided for @clInfoRegionalDo.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix regional settings in mas-avd.json and restart'**
+  String get clInfoRegionalDo;
+
+  /// No description provided for @clCloneOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down before cloning'**
+  String get clCloneOff;
+
+  /// No description provided for @clCloneName.
+  ///
+  /// In en, this message translates to:
+  /// **'New instance name'**
+  String get clCloneName;
+
+  /// No description provided for @clCloneIng.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloning as “{name}”'**
+  String clCloneIng(String name);
+
+  /// No description provided for @clCloneFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete unneeded instances before cloning'**
+  String get clCloneFull;
+
+  /// No description provided for @clCloneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies games, logins, and settings ({size} needed). Do not sign in to the same account simultaneously.'**
+  String clCloneNote(String size);
+
+  /// No description provided for @clCardCfg.
+  ///
+  /// In en, this message translates to:
+  /// **'{cpu} cores · {mem} GB · {fps} FPS'**
+  String clCardCfg(String cpu, String mem, String fps);
+
+  /// No description provided for @clCardLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{state} · {cpu} cores {mem} GB'**
+  String clCardLine(String state, String cpu, String mem);
+
+  /// No description provided for @clCardDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Used {size}'**
+  String clCardDisk(String size);
+
+  /// No description provided for @clCardLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage limit {gb} GB'**
+  String clCardLimit(String gb);
+
+  /// No description provided for @clCardProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Using app proxy'**
+  String get clCardProxy;
+
+  /// No description provided for @clCardProxyOf.
+  ///
+  /// In en, this message translates to:
+  /// **'App proxy: {state}'**
+  String clCardProxyOf(String state);
+
+  /// No description provided for @clCardA14.
+  ///
+  /// In en, this message translates to:
+  /// **'Android 14'**
+  String get clCardA14;
+
+  /// No description provided for @clCardEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Unrecognized Android version for this instance'**
+  String get clCardEngine;
+
+  /// No description provided for @clCardKsu.
+  ///
+  /// In en, this message translates to:
+  /// **'KernelSU enabled'**
+  String get clCardKsu;
+
+  /// No description provided for @clCardBare.
+  ///
+  /// In en, this message translates to:
+  /// **'Running headless without window'**
+  String get clCardBare;
+
+  /// No description provided for @clCardBareBoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting headless'**
+  String get clCardBareBoot;
+
+  /// No description provided for @clCardBareWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Start without showing emulator window'**
+  String get clCardBareWhy;
+
+  /// No description provided for @clCardAdb.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy ADB address {address} for scripts and tools'**
+  String clCardAdb(String address);
+
+  /// No description provided for @clCardBootOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Start “{name}”'**
+  String clCardBootOf(String name);
+
+  /// No description provided for @clCardViewOf.
+  ///
+  /// In en, this message translates to:
+  /// **'View screen of “{name}”'**
+  String clCardViewOf(String name);
+
+  /// No description provided for @clCardSwap.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to “{name}”, {state}'**
+  String clCardSwap(String name, String state);
+
+  /// No description provided for @clCardMoreOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings for “{name}”'**
+  String clCardMoreOf(String name);
+
+  /// No description provided for @clCardMoreOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings available after creation completes'**
+  String get clCardMoreOff;
+
+  /// No description provided for @clCardViewOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Start instance to view screen'**
+  String get clCardViewOff;
+
+  /// No description provided for @clCardFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First start initializes Android (~1–2 minutes)'**
+  String get clCardFirst;
+
+  /// No description provided for @clCardOld.
+  ///
+  /// In en, this message translates to:
+  /// **'From an early preview build and no longer supported or migratable. Create a new instance; open folder to back up files before deleting.'**
+  String get clCardOld;
+
+  /// No description provided for @clCardCant.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported in this version'**
+  String get clCardCant;
+
+  /// No description provided for @clCardHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Creation interrupted on first start. Continue creating or delete this instance.'**
+  String get clCardHalf;
+
+  /// No description provided for @clCardLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Log: {path}'**
+  String clCardLog(String path);
+
+  /// No description provided for @clCardUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown reason'**
+  String get clCardUnknown;
+
+  /// No description provided for @clCardDiag.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics mode'**
+  String get clCardDiag;
+
+  /// No description provided for @clCardSoft.
+  ///
+  /// In en, this message translates to:
+  /// **'GPU acceleration unavailable; games may stutter. Update GPU driver and restart.'**
+  String get clCardSoft;
+
+  /// No description provided for @clCardSoftSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Configured without GPU acceleration; games may stutter'**
+  String get clCardSoftSet;
+
+  /// No description provided for @clCardApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on card'**
+  String get clCardApps;
+
+  /// No description provided for @clCardAppMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {n}'**
+  String clCardAppMax(int n);
+
+  /// No description provided for @clCardAppOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Not shown'**
+  String get clCardAppOut;
+
+  /// No description provided for @clCardAppFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Card slots full. Uncheck other apps or resize card larger.'**
+  String get clCardAppFull;
+
+  /// No description provided for @clCardAppOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened “{app}” in “{name}”'**
+  String clCardAppOpen(String name, String app);
+
+  /// No description provided for @clCardAppBoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting; will open “{app}” when ready'**
+  String clCardAppBoot(String app);
+
+  /// No description provided for @clCardApkOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Start instance before installing apps'**
+  String get clCardApkOff;
+
+  /// No description provided for @clStagePreviewFps.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview FPS limit'**
+  String get clStagePreviewFps;
+
+  /// No description provided for @clStagePreviewFpsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview FPS cap (actual rate depends on resolution and hardware; background uses 5 FPS)'**
+  String get clStagePreviewFpsNote;
+
+  /// No description provided for @clStageFpsCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Cap {n} FPS'**
+  String clStageFpsCap(int n);
+
+  /// No description provided for @clStageHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get clStageHome;
+
+  /// No description provided for @clStageWaitingRotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirming screen orientation; try again shortly'**
+  String get clStageWaitingRotation;
+
+  /// No description provided for @clStageRecents.
+  ///
+  /// In en, this message translates to:
+  /// **'Recents'**
+  String get clStageRecents;
+
+  /// No description provided for @clStageShot.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot'**
+  String get clStageShot;
+
+  /// No description provided for @clStageKeyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'On-screen keyboard'**
+  String get clStageKeyboard;
+
+  /// No description provided for @clStageTyping.
+  ///
+  /// In en, this message translates to:
+  /// **'Type text to Android'**
+  String get clStageTyping;
+
+  /// No description provided for @clStageNoField.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap an input field on screen first'**
+  String get clStageNoField;
+
+  /// No description provided for @clStageUnsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Last text may not have been sent; check screen before continuing'**
+  String get clStageUnsent;
+
+  /// No description provided for @clStagePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” screen'**
+  String clStagePicture(String name);
+
+  /// No description provided for @clStageWinTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to “{name}” window'**
+  String clStageWinTo(String name);
+
+  /// No description provided for @clStageWinOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened “{name}” window'**
+  String clStageWinOpen(String name);
+
+  /// No description provided for @clStageWinOff.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” moved to background'**
+  String clStageWinOff(String name);
+
+  /// No description provided for @clStageWinOffWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Close emulator window while instance keeps running'**
+  String get clStageWinOffWhy;
+
+  /// No description provided for @clStageWinOnWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Show emulator window without restarting'**
+  String get clStageWinOnWhy;
+
+  /// No description provided for @clStageShotOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot saved to Pictures folder'**
+  String get clStageShotOk;
+
+  /// No description provided for @clEmptyNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Create first instance'**
+  String get clEmptyNone;
+
+  /// No description provided for @clEmptyWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'Each instance works like a separate Android phone for its own apps and games'**
+  String get clEmptyWhat;
+
+  /// No description provided for @clEmptyBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load instances'**
+  String get clEmptyBad;
+
+  /// No description provided for @clEmptyBadNote.
+  ///
+  /// In en, this message translates to:
+  /// **'ModAVD background service did not respond; retry'**
+  String get clEmptyBadNote;
+
+  /// No description provided for @clStepBoot1.
+  ///
+  /// In en, this message translates to:
+  /// **'Start emulator'**
+  String get clStepBoot1;
+
+  /// No description provided for @clStepBoot2.
+  ///
+  /// In en, this message translates to:
+  /// **'Boot Android'**
+  String get clStepBoot2;
+
+  /// No description provided for @clStepBoot3.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish system setup'**
+  String get clStepBoot3;
+
+  /// No description provided for @clStepWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued to create'**
+  String get clStepWait;
+
+  /// No description provided for @clStepNew1.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare storage'**
+  String get clStepNew1;
+
+  /// No description provided for @clStepNew2.
+  ///
+  /// In en, this message translates to:
+  /// **'First start'**
+  String get clStepNew2;
+
+  /// No description provided for @clStepNew3.
+  ///
+  /// In en, this message translates to:
+  /// **'Initialize system'**
+  String get clStepNew3;
+
+  /// No description provided for @clStepNew4.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish and shut down'**
+  String get clStepNew4;
+
+  /// No description provided for @clStepSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer file'**
+  String get clStepSend;
+
+  /// No description provided for @clStepSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get clStepSetup;
+
+  /// No description provided for @clStepPrep.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare import'**
+  String get clStepPrep;
+
+  /// No description provided for @clStepCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy game data'**
+  String get clStepCopy;
+
+  /// No description provided for @clStepInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install app'**
+  String get clStepInstall;
+
+  /// No description provided for @clStepData.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy data'**
+  String get clStepData;
+
+  /// No description provided for @clStepRebuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Rebuild disk'**
+  String get clStepRebuild;
+
+  /// No description provided for @clStepTrim.
+  ///
+  /// In en, this message translates to:
+  /// **'Reclaim space'**
+  String get clStepTrim;
+
+  /// No description provided for @clStepPack.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact storage'**
+  String get clStepPack;
+
+  /// No description provided for @clStepLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Finalize'**
+  String get clStepLast;
+
+  /// No description provided for @clStepGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get clStepGet;
+
+  /// No description provided for @clStepVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify files'**
+  String get clStepVerify;
+
+  /// No description provided for @clStepUnzip.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract'**
+  String get clStepUnzip;
+
+  /// No description provided for @clStepReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Update app'**
+  String get clStepReplace;
+
+  /// No description provided for @clArchiveOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Available when stopped'**
+  String get clArchiveOff;
+
+  /// No description provided for @clArchiveCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel import'**
+  String get clArchiveCancel;
+
+  /// No description provided for @clArchiveExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported {who}'**
+  String clArchiveExported(String who);
+
+  /// No description provided for @clArchivePath.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup file: {path}'**
+  String clArchivePath(String path);
+
+  /// No description provided for @clArchiveImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported as “{name}”'**
+  String clArchiveImported(String name);
+
+  /// No description provided for @clArchiveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'New instance stays stopped; start to verify games and logins'**
+  String get clArchiveNote;
+
+  /// No description provided for @clArchiveTitleExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export {who}'**
+  String clArchiveTitleExport(String who);
+
+  /// No description provided for @clArchiveWarnShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup contains games and guest data (including logins); do not share publicly.'**
+  String get clArchiveWarnShare;
+
+  /// No description provided for @clArchiveWarnTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'Only import trusted backups. Creates a new instance in a free slot without overwriting existing ones.'**
+  String get clArchiveWarnTrusted;
+
+  /// No description provided for @clArchiveImageNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires the same base system image; new instance stays stopped.'**
+  String get clArchiveImageNote;
+
+  /// No description provided for @clArchiveNewName.
+  ///
+  /// In en, this message translates to:
+  /// **'New instance name (optional)'**
+  String get clArchiveNewName;
+
+  /// No description provided for @clArchivePathLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Local .modavd path'**
+  String get clArchivePathLabel;
+
+  /// No description provided for @clArchiveSaveAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as…'**
+  String get clArchiveSaveAs;
+
+  /// No description provided for @clArchiveChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose backup file…'**
+  String get clArchiveChooseFile;
+
+  /// No description provided for @clJobOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {job}'**
+  String clJobOf(String name, String job);
+
+  /// No description provided for @clJobExportInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Export instance'**
+  String get clJobExportInstance;
+
+  /// No description provided for @clJobImportInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Import instance'**
+  String get clJobImportInstance;
+
+  /// No description provided for @clJobImportGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Import game'**
+  String get clJobImportGame;
+
+  /// No description provided for @clJobInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install APK'**
+  String get clJobInstall;
+
+  /// No description provided for @clJobClone.
+  ///
+  /// In en, this message translates to:
+  /// **'Clone instance'**
+  String get clJobClone;
+
+  /// No description provided for @clJobStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get clJobStart;
+
+  /// No description provided for @clJobStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down'**
+  String get clJobStop;
+
+  /// No description provided for @clJobCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get clJobCreate;
+
+  /// No description provided for @clJobDiskCompact.
+  ///
+  /// In en, this message translates to:
+  /// **'Free space'**
+  String get clJobDiskCompact;
+
+  /// No description provided for @clJobDiskReclaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Free space'**
+  String get clJobDiskReclaim;
+
+  /// No description provided for @clJobAppRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Change app root access'**
+  String get clJobAppRoot;
+
+  /// No description provided for @clJobPlayInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install Play Store'**
+  String get clJobPlayInstall;
+
+  /// No description provided for @clJobPlayUninstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstall Play Store'**
+  String get clJobPlayUninstall;
+
+  /// No description provided for @clJobPlayImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Play Store files'**
+  String get clJobPlayImport;
+
+  /// No description provided for @clJobKsuInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable KernelSU'**
+  String get clJobKsuInstall;
+
+  /// No description provided for @clJobKsuUninstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable KernelSU'**
+  String get clJobKsuUninstall;
+
+  /// No description provided for @clJobKsuImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import KernelSU files'**
+  String get clJobKsuImport;
+
+  /// No description provided for @clJobFramegenFetch.
+  ///
+  /// In en, this message translates to:
+  /// **'Download frame generation'**
+  String get clJobFramegenFetch;
+
+  /// No description provided for @clJobKsuModInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install modules'**
+  String get clJobKsuModInstall;
+
+  /// No description provided for @clJobKsuModRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstall module'**
+  String get clJobKsuModRemove;
+
+  /// No description provided for @clJobBridgeRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore execution bridge'**
+  String get clJobBridgeRestore;
+
+  /// No description provided for @clJobBridgeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable execution bridge'**
+  String get clJobBridgeOff;
+
+  /// No description provided for @clJobGles32.
+  ///
+  /// In en, this message translates to:
+  /// **'Change OpenGL ES version'**
+  String get clJobGles32;
+
+  /// No description provided for @clJobComponents.
+  ///
+  /// In en, this message translates to:
+  /// **'Download components'**
+  String get clJobComponents;
+
+  /// No description provided for @clJobCollectInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Export logs'**
+  String get clJobCollectInfo;
+
+  /// No description provided for @clJobUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update ModAVD'**
+  String get clJobUpdate;
+
+  /// No description provided for @clDoingExportInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting instance'**
+  String get clDoingExportInstance;
+
+  /// No description provided for @clDoingImportInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing instance'**
+  String get clDoingImportInstance;
+
+  /// No description provided for @clDoingImportGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing game'**
+  String get clDoingImportGame;
+
+  /// No description provided for @clDoingInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing APK'**
+  String get clDoingInstall;
+
+  /// No description provided for @clDoingClone.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloning instance'**
+  String get clDoingClone;
+
+  /// No description provided for @clDoingDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Freeing space'**
+  String get clDoingDisk;
+
+  /// No description provided for @clDoingAppRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing app root access'**
+  String get clDoingAppRoot;
+
+  /// No description provided for @clDoingPlayInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing Play Store'**
+  String get clDoingPlayInstall;
+
+  /// No description provided for @clDoingPlayUninstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstalling Play Store'**
+  String get clDoingPlayUninstall;
+
+  /// No description provided for @clDoingKsuInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabling KernelSU'**
+  String get clDoingKsuInstall;
+
+  /// No description provided for @clDoingKsuUninstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabling KernelSU'**
+  String get clDoingKsuUninstall;
+
+  /// No description provided for @clDoingKsuModInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing modules'**
+  String get clDoingKsuModInstall;
+
+  /// No description provided for @clDoingKsuModRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstalling module'**
+  String get clDoingKsuModRemove;
+
+  /// No description provided for @clDoingBridgeRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring execution bridge'**
+  String get clDoingBridgeRestore;
+
+  /// No description provided for @clDoingBridgeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabling execution bridge'**
+  String get clDoingBridgeOff;
+
+  /// No description provided for @clDoingLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting logs'**
+  String get clDoingLog;
+
+  /// No description provided for @clDoingLogOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting other logs; retry when finished'**
+  String get clDoingLogOther;
+
+  /// No description provided for @clDoingGles32.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing OpenGL ES version'**
+  String get clDoingGles32;
+
+  /// No description provided for @clPalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get clPalTitle;
+
+  /// No description provided for @clPalMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More colors'**
+  String get clPalMore;
+
+  /// No description provided for @clPalCoral.
+  ///
+  /// In en, this message translates to:
+  /// **'Coral'**
+  String get clPalCoral;
+
+  /// No description provided for @clPalAmber.
+  ///
+  /// In en, this message translates to:
+  /// **'Amber'**
+  String get clPalAmber;
+
+  /// No description provided for @clPalPine.
+  ///
+  /// In en, this message translates to:
+  /// **'Pine'**
+  String get clPalPine;
+
+  /// No description provided for @clPalLake.
+  ///
+  /// In en, this message translates to:
+  /// **'Lake'**
+  String get clPalLake;
+
+  /// No description provided for @clPalSea.
+  ///
+  /// In en, this message translates to:
+  /// **'Sea'**
+  String get clPalSea;
+
+  /// No description provided for @clPalWist.
+  ///
+  /// In en, this message translates to:
+  /// **'Wisteria'**
+  String get clPalWist;
+
+  /// No description provided for @clPalSakura.
+  ///
+  /// In en, this message translates to:
+  /// **'Sakura'**
+  String get clPalSakura;
+
+  /// No description provided for @clPalGraphite.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphite'**
+  String get clPalGraphite;
+
+  /// No description provided for @clPalOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get clPalOwn;
+
+  /// No description provided for @clPalVivid.
+  ///
+  /// In en, this message translates to:
+  /// **'Vivid #{n}'**
+  String clPalVivid(int n);
+
+  /// No description provided for @clPalSoft.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft #{n}'**
+  String clPalSoft(int n);
+
+  /// No description provided for @clPalPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted #{n}'**
+  String clPalPlain(int n);
+
+  /// No description provided for @clPalCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Hex code'**
+  String get clPalCode;
+
+  /// No description provided for @clStripLinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting'**
+  String get clStripLinking;
+
+  /// No description provided for @clStripDead.
+  ///
+  /// In en, this message translates to:
+  /// **'ModAVD background service unresponsive'**
+  String get clStripDead;
+
+  /// No description provided for @clStripLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection lost'**
+  String get clStripLost;
+
+  /// No description provided for @clStripLostDo.
+  ///
+  /// In en, this message translates to:
+  /// **'Close window and reopen ModAVD'**
+  String get clStripLostDo;
+
+  /// No description provided for @clStripStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing screen and status from before disconnect'**
+  String get clStripStale;
+
+  /// No description provided for @clStripStaleOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost connection to ModAVD background service; showing prior state'**
+  String get clStripStaleOff;
+
+  /// No description provided for @clStripComp.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing components'**
+  String get clStripComp;
+
+  /// No description provided for @clStripCompCant.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot create or start instances'**
+  String get clStripCompCant;
+
+  /// No description provided for @clStripCompWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Download to create and start instances'**
+  String get clStripCompWhy;
+
+  /// No description provided for @clStripCompImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Download system image (2.2 GB) to create and start'**
+  String get clStripCompImage;
+
+  /// No description provided for @clStripCompVirt.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardware virtualization is also off; see Components for steps'**
+  String get clStripCompVirt;
+
+  /// No description provided for @clStripNoVirt.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardware virtualization is off'**
+  String get clStripNoVirt;
+
+  /// No description provided for @clStripVirtWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable virtualization first; see Components for steps'**
+  String get clStripVirtWhy;
+
+  /// No description provided for @clStripNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot start right now'**
+  String get clStripNotReady;
+
+  /// No description provided for @clStripCant.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot start'**
+  String get clStripCant;
+
+  /// No description provided for @clStripCantTail.
+  ///
+  /// In en, this message translates to:
+  /// **', cannot start'**
+  String get clStripCantTail;
+
+  /// No description provided for @clStripBridge.
+  ///
+  /// In en, this message translates to:
+  /// **'Execution bridge update failed. Restore previous version to start; apps and data are safe.'**
+  String get clStripBridge;
+
+  /// No description provided for @clStripBridgeNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Execution bridge update failed. Disable to use built-in version; apps and data are safe. Reinstalling requires command line.'**
+  String get clStripBridgeNext;
+
+  /// No description provided for @clStripMemTail.
+  ///
+  /// In en, this message translates to:
+  /// **', low memory'**
+  String get clStripMemTail;
+
+  /// No description provided for @clStripMemWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough free host memory. Close other apps or lower memory in settings.'**
+  String get clStripMemWhy;
+
+  /// No description provided for @clStripSlowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Android boot timed out while emulator is still running. Retry or shut down and restart.'**
+  String get clStripSlowUp;
+
+  /// No description provided for @clStripDriverWithHave.
+  ///
+  /// In en, this message translates to:
+  /// **'GPU driver outdated ({have}); requires {need}+. Update {gpu} driver and reboot PC.'**
+  String clStripDriverWithHave(String gpu, String have, String need);
+
+  /// No description provided for @clStripDriverNoHave.
+  ///
+  /// In en, this message translates to:
+  /// **'GPU driver outdated; requires {need}+. Update {gpu} driver and reboot PC.'**
+  String clStripDriverNoHave(String gpu, String need);
+
+  /// No description provided for @clStripCard.
+  ///
+  /// In en, this message translates to:
+  /// **'GPU {gpu} is too old. Upgrade GPU or switch to software rendering (see FAQ).'**
+  String clStripCard(String gpu);
+
+  /// No description provided for @clStripDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows denied VM start (often due to anti-cheat games). Close that game or check security software.'**
+  String get clStripDenied;
+
+  /// No description provided for @clStripLogTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Ensure free disk space and retry; export logs if it persists'**
+  String get clStripLogTip;
+
+  /// No description provided for @clStripHalfMem.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient memory during first start. Close other apps and continue creation.'**
+  String get clStripHalfMem;
+
+  /// No description provided for @clStripGetBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Download incomplete'**
+  String get clStripGetBad;
+
+  /// No description provided for @clStripGetOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue download'**
+  String get clStripGetOn;
+
+  /// No description provided for @clStripApkBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Install failed'**
+  String get clStripApkBad;
+
+  /// No description provided for @clStripBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Operation failed'**
+  String get clStripBad;
+
+  /// No description provided for @clStripNoInst.
+  ///
+  /// In en, this message translates to:
+  /// **'Create failed'**
+  String get clStripNoInst;
+
+  /// No description provided for @clStripStuck.
+  ///
+  /// In en, this message translates to:
+  /// **'May be unresponsive'**
+  String get clStripStuck;
+
+  /// No description provided for @clStripStuckWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Android stopped responding. Keep waiting, or force stop (may lose recent seconds).'**
+  String get clStripStuckWhy;
+
+  /// No description provided for @clStripStuckWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Android stopped responding; keep waiting'**
+  String get clStripStuckWait;
+
+  /// No description provided for @clStripWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep waiting'**
+  String get clStripWait;
+
+  /// No description provided for @clStripSoft.
+  ///
+  /// In en, this message translates to:
+  /// **'No GPU acceleration'**
+  String get clStripSoft;
+
+  /// No description provided for @clStripSoftTail.
+  ///
+  /// In en, this message translates to:
+  /// **', games may stutter'**
+  String get clStripSoftTail;
+
+  /// No description provided for @clStripSoftWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'GPU acceleration unavailable. Update GPU driver and restart instance.'**
+  String get clStripSoftWhy;
+
+  /// No description provided for @clStripUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Check usage'**
+  String get clStripUsage;
+
+  /// No description provided for @clStripDriveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{drive}: drive is full; operation stopped. Free space on {drive}: and retry.'**
+  String clStripDriveUp(String drive);
+
+  /// No description provided for @clStripDiskUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Disk is full; operation stopped. Free disk space and retry.'**
+  String get clStripDiskUp;
+
+  /// No description provided for @clStripGroupStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} starting'**
+  String clStripGroupStarting(int n);
+
+  /// No description provided for @clStripGroupCreating.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} creating'**
+  String clStripGroupCreating(int n);
+
+  /// No description provided for @clStripGroupStopping.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} shutting down'**
+  String clStripGroupStopping(int n);
+
+  /// No description provided for @clStripSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} shutting down soon'**
+  String clStripSoon(int n);
+
+  /// No description provided for @clStripVerbStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting'**
+  String get clStripVerbStarting;
+
+  /// No description provided for @clStripVerbCreating.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating'**
+  String get clStripVerbCreating;
+
+  /// No description provided for @clStripVerbStopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Shutting down'**
+  String get clStripVerbStopping;
+
+  /// No description provided for @clStripRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} running'**
+  String clStripRunning(int n);
+
+  /// No description provided for @clStripAllOff.
+  ///
+  /// In en, this message translates to:
+  /// **'All stopped'**
+  String get clStripAllOff;
+
+  /// No description provided for @clStripRam.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory {used} / {total} GB'**
+  String clStripRam(String used, String total);
+
+  /// No description provided for @clStripRest.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} more'**
+  String clStripRest(int n);
+
+  /// No description provided for @clStripRestBad.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} more to review'**
+  String clStripRestBad(int n);
+
+  /// No description provided for @clAdviceLogsSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Android boot timed out. Start again; if it fails, export logs and report feedback.'**
+  String get clAdviceLogsSlow;
+
+  /// No description provided for @clAdviceLogsQuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Emulator exited unexpectedly. Start again; if it fails, export logs and report feedback.'**
+  String get clAdviceLogsQuit;
+
+  /// No description provided for @clAdviceLogsHalfSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Android boot timed out. Continue create; if it fails, export logs and report feedback.'**
+  String get clAdviceLogsHalfSlow;
+
+  /// No description provided for @clAdviceLogsHalfQuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Emulator exited unexpectedly. Continue create; if it fails, export logs and report feedback.'**
+  String get clAdviceLogsHalfQuit;
+
+  /// No description provided for @clAdviceLogsUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry; if it still fails, export logs and report feedback'**
+  String get clAdviceLogsUnknown;
+
+  /// No description provided for @clAdviceNoneSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Android boot timed out. Start again; if it fails, report feedback.'**
+  String get clAdviceNoneSlow;
+
+  /// No description provided for @clAdviceNoneQuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Emulator exited unexpectedly. Start again; if it fails, report feedback.'**
+  String get clAdviceNoneQuit;
+
+  /// No description provided for @clAdviceNoneHalfSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Android boot timed out. Continue create; if it fails, report feedback.'**
+  String get clAdviceNoneHalfSlow;
+
+  /// No description provided for @clAdviceNoneHalfQuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Emulator exited unexpectedly. Continue create; if it fails, report feedback.'**
+  String get clAdviceNoneHalfQuit;
+
+  /// No description provided for @clAdviceNoneUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry; if it still fails, report feedback'**
+  String get clAdviceNoneUnknown;
+
+  /// No description provided for @clBatchCreateKeeps.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed instances are kept; queued ones will not start'**
+  String get clBatchCreateKeeps;
+
+  /// No description provided for @clBatchCreateStopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Canceling'**
+  String get clBatchCreateStopping;
+
+  /// No description provided for @clBatchCreateReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading batch details'**
+  String get clBatchCreateReading;
+
+  /// No description provided for @clBatchCreateUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load batch details'**
+  String get clBatchCreateUnread;
+
+  /// No description provided for @clBatchCreateOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch creation finished'**
+  String get clBatchCreateOver;
+
+  /// No description provided for @clBatchCreateDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} completed'**
+  String clBatchCreateDone(int n);
+
+  /// No description provided for @clBatchCreateCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} canceled'**
+  String clBatchCreateCanceled(int n);
+
+  /// No description provided for @clBatchCreateSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} not started'**
+  String clBatchCreateSkipped(int n);
+
+  /// No description provided for @clBatchCreateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} failed'**
+  String clBatchCreateFailed(int n);
+
+  /// No description provided for @clApkSigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Incompatible signature with installed app. Uninstall the app inside the instance first (its data will be deleted), then install again.'**
+  String get clApkSigned;
+
+  /// No description provided for @clApkOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer version is already installed. Uninstall it inside the instance first (its data will be deleted), then install again.'**
+  String get clApkOlder;
+
+  /// No description provided for @clApkBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'APK file is incomplete or corrupted. Download again and retry.'**
+  String get clApkBroken;
+
+  /// No description provided for @clApkAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'This app does not support Android {v}; choose another version.'**
+  String clApkAndroid(int v);
+
+  /// No description provided for @clApkRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient storage in this instance. Uninstall unneeded apps and retry.'**
+  String get clApkRoom;
+
+  /// No description provided for @clRefusedUnknownFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Select official Google image zip x86_64-34_r14.zip or the 5 extracted files'**
+  String get clRefusedUnknownFile;
+
+  /// No description provided for @clRefusedMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Files do not match Google\'s release (incomplete or modified). Redownload and retry.'**
+  String get clRefusedMismatch;
+
+  /// No description provided for @clRefusedIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all 5 files together or just the image zip archive'**
+  String get clRefusedIncomplete;
+
+  /// No description provided for @clLowOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {n} GB storage left'**
+  String clLowOwn(String n);
+
+  /// No description provided for @clLowSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage capacity will auto-expand on next start'**
+  String get clLowSoon;
+
+  /// No description provided for @clLowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Once full, apps cannot save data. Increase limit in settings or remove unused apps.'**
+  String get clLowMore;
+
+  /// No description provided for @clLowFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Once full, apps cannot save data. Remove unused apps and games.'**
+  String get clLowFull;
+
+  /// No description provided for @clLowDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {n} GB free on {drive}:'**
+  String clLowDrive(String drive, String n);
+
+  /// No description provided for @clLowDriveWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'When {drive}: is full, instances cannot save data. Free space on {drive}:.'**
+  String clLowDriveWhy(String drive);
+
+  /// No description provided for @clLowDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {n} GB free on disk'**
+  String clLowDisk(String n);
+
+  /// No description provided for @clLowDiskWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'When disk is full, instances cannot save data. Free disk space.'**
+  String get clLowDiskWhy;
+
+  /// No description provided for @clCompChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking'**
+  String get clCompChecking;
+
+  /// No description provided for @clCompOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Components ready'**
+  String get clCompOk;
+
+  /// No description provided for @clCompCant.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot start right now'**
+  String get clCompCant;
+
+  /// No description provided for @clCompBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Check failed'**
+  String get clCompBad;
+
+  /// No description provided for @clCompMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing {names}'**
+  String clCompMissing(String names);
+
+  /// No description provided for @clCompFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” check failed'**
+  String clCompFailed(String name);
+
+  /// No description provided for @clCompHow.
+  ///
+  /// In en, this message translates to:
+  /// **'How to fix'**
+  String get clCompHow;
+
+  /// No description provided for @clCompWay1.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Windows Features, check “Windows Hypervisor Platform”, and click OK'**
+  String get clCompWay1;
+
+  /// No description provided for @clCompWay2.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart PC, then click Recheck'**
+  String get clCompWay2;
+
+  /// No description provided for @clCompBios.
+  ///
+  /// In en, this message translates to:
+  /// **'If it still fails, enable virtualization (Intel VT-x or AMD SVM) in BIOS/UEFI.'**
+  String get clCompBios;
+
+  /// No description provided for @clCompOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened Windows Features'**
+  String get clCompOpened;
+
+  /// No description provided for @clCompGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Total {size}; accept license before downloading'**
+  String clCompGet(String size);
+
+  /// No description provided for @clCompMirror.
+  ///
+  /// In en, this message translates to:
+  /// **'Change download source'**
+  String get clCompMirror;
+
+  /// No description provided for @clCompPass.
+  ///
+  /// In en, this message translates to:
+  /// **'All {n} checks passed'**
+  String clCompPass(int n);
+
+  /// No description provided for @clCompRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining {n} checks passed'**
+  String clCompRest(int n);
+
+  /// No description provided for @clCompItemPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Install folder'**
+  String get clCompItemPath;
+
+  /// No description provided for @clCompItemComponents.
+  ///
+  /// In en, this message translates to:
+  /// **'Components'**
+  String get clCompItemComponents;
+
+  /// No description provided for @clCompItemEmulator.
+  ///
+  /// In en, this message translates to:
+  /// **'Emulator'**
+  String get clCompItemEmulator;
+
+  /// No description provided for @clCompItemAcceleration.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardware virtualization'**
+  String get clCompItemAcceleration;
+
+  /// No description provided for @clCompItemVulkan.
+  ///
+  /// In en, this message translates to:
+  /// **'Graphics'**
+  String get clCompItemVulkan;
+
+  /// No description provided for @clCompItemDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Disk'**
+  String get clCompItemDisk;
+
+  /// No description provided for @clCompItemClock.
+  ///
+  /// In en, this message translates to:
+  /// **'System clock'**
+  String get clCompItemClock;
+
+  /// No description provided for @clCompCan.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get clCompCan;
+
+  /// No description provided for @clCompFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get clCompFull;
+
+  /// No description provided for @clCompLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} GB free on {drive}:'**
+  String clCompLeft(String drive, String n);
+
+  /// No description provided for @clCompNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Required components'**
+  String get clCompNeed;
+
+  /// No description provided for @clCompPartTools.
+  ///
+  /// In en, this message translates to:
+  /// **'ADB tools'**
+  String get clCompPartTools;
+
+  /// No description provided for @clCompPartEmulator.
+  ///
+  /// In en, this message translates to:
+  /// **'Emulator'**
+  String get clCompPartEmulator;
+
+  /// No description provided for @clCompPartImage.
+  ///
+  /// In en, this message translates to:
+  /// **'System image'**
+  String get clCompPartImage;
+
+  /// No description provided for @clCompPartClassicImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Android 14 system image'**
+  String get clCompPartClassicImage;
+
+  /// No description provided for @clCompGetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get clCompGetting;
+
+  /// No description provided for @clCompNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded'**
+  String get clCompNo;
+
+  /// No description provided for @clCompLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Required for new instances'**
+  String get clCompLater;
+
+  /// No description provided for @clCompOpt.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional components'**
+  String get clCompOpt;
+
+  /// No description provided for @clCompOptBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load optional components'**
+  String get clCompOptBad;
+
+  /// No description provided for @clCompOwnLauncherName.
+  ///
+  /// In en, this message translates to:
+  /// **'Light launcher'**
+  String get clCompOwnLauncherName;
+
+  /// No description provided for @clCompOwnLauncherDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower-overhead home screen'**
+  String get clCompOwnLauncherDesc;
+
+  /// No description provided for @clCompOwnImeName.
+  ///
+  /// In en, this message translates to:
+  /// **'PC input method'**
+  String get clCompOwnImeName;
+
+  /// No description provided for @clCompOwnImeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Type into Android using your PC IME'**
+  String get clCompOwnImeDesc;
+
+  /// No description provided for @clCompOwnInstallerName.
+  ///
+  /// In en, this message translates to:
+  /// **'App installer'**
+  String get clCompOwnInstallerName;
+
+  /// No description provided for @clCompOwnInstallerDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Install and uninstall apps using InstallerX'**
+  String get clCompOwnInstallerDesc;
+
+  /// No description provided for @clCompUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by {n} {n, plural, one{instance} other{instances}}'**
+  String clCompUsed(int n);
+
+  /// No description provided for @clCompUnused.
+  ///
+  /// In en, this message translates to:
+  /// **'Not used by any instance'**
+  String get clCompUnused;
+
+  /// No description provided for @clCompA14.
+  ///
+  /// In en, this message translates to:
+  /// **'Android 14 instances only'**
+  String get clCompA14;
+
+  /// No description provided for @clCompFramesFsr.
+  ///
+  /// In en, this message translates to:
+  /// **'For frame generation (Beta)'**
+  String get clCompFramesFsr;
+
+  /// No description provided for @clCompFramesXess.
+  ///
+  /// In en, this message translates to:
+  /// **'For frame generation (Beta)'**
+  String get clCompFramesXess;
+
+  /// No description provided for @clCompFramesDlss.
+  ///
+  /// In en, this message translates to:
+  /// **'For frame generation (Beta); requires NVIDIA RTX 40 series or newer'**
+  String get clCompFramesDlss;
+
+  /// No description provided for @clCompFramesFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Total {size}, downloaded from official vendor release'**
+  String clCompFramesFrom(String size);
+
+  /// No description provided for @clCompFramesDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'After uninstalling, instances set to {name} stop frame generation. You can redownload anytime.'**
+  String clCompFramesDrop(String name);
+
+  /// No description provided for @clCompFramesGone.
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstalled {name}'**
+  String clCompFramesGone(String name);
+
+  /// No description provided for @clCompFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose files…'**
+  String get clCompFile;
+
+  /// No description provided for @clCompDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get clCompDown;
+
+  /// No description provided for @clCompFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Required files'**
+  String get clCompFiles;
+
+  /// No description provided for @clCompPack.
+  ///
+  /// In en, this message translates to:
+  /// **'Select image archive {file} or the extracted files below'**
+  String clCompPack(String file);
+
+  /// No description provided for @clCompKernel.
+  ///
+  /// In en, this message translates to:
+  /// **'KernelSU module must match kernel {version}'**
+  String clCompKernel(String version);
+
+  /// No description provided for @clCompOfficial.
+  ///
+  /// In en, this message translates to:
+  /// **'Kernel module matches official release'**
+  String get clCompOfficial;
+
+  /// No description provided for @clCompTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'Kernel module verified against local checksum only'**
+  String get clCompTrusted;
+
+  /// No description provided for @clCompUnreleased.
+  ///
+  /// In en, this message translates to:
+  /// **'KernelSU component not released yet'**
+  String get clCompUnreleased;
+
+  /// No description provided for @clCompSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Transferring {n} {n, plural, one{file} other{files}} ({size})'**
+  String clCompSending(int n, String size);
+
+  /// No description provided for @clCompWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading or importing components; retry when done'**
+  String get clCompWait;
+
+  /// No description provided for @clCompTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at most {n} files at once'**
+  String clCompTooMany(int n);
+
+  /// No description provided for @clCompEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is empty; choose another file'**
+  String clCompEmpty(String name);
+
+  /// No description provided for @clCompAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Recheck'**
+  String get clCompAgain;
+
+  /// No description provided for @clLicSrc.
+  ///
+  /// In en, this message translates to:
+  /// **'Download source'**
+  String get clLicSrc;
+
+  /// No description provided for @clLicAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get clLicAuto;
+
+  /// No description provided for @clLicCn.
+  ///
+  /// In en, this message translates to:
+  /// **'Google China'**
+  String get clLicCn;
+
+  /// No description provided for @clLicTx.
+  ///
+  /// In en, this message translates to:
+  /// **'Tencent'**
+  String get clLicTx;
+
+  /// No description provided for @clLicOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get clLicOwn;
+
+  /// No description provided for @clLicUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Download URL'**
+  String get clLicUrl;
+
+  /// No description provided for @clLicMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple URLs can be separated by commas'**
+  String get clLicMany;
+
+  /// No description provided for @clLicWait.
+  ///
+  /// In en, this message translates to:
+  /// **'License text will appear after entering a URL'**
+  String get clLicWait;
+
+  /// No description provided for @clLicIng.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading license from “{name}”'**
+  String clLicIng(String name);
+
+  /// No description provided for @clLicIngAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading license'**
+  String get clLicIngAuto;
+
+  /// No description provided for @clLicBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load license'**
+  String get clLicBad;
+
+  /// No description provided for @clLicBadNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch download source or retry later'**
+  String get clLicBadNote;
+
+  /// No description provided for @clLicFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From “{source}”'**
+  String clLicFrom(String source);
+
+  /// No description provided for @clLicText.
+  ///
+  /// In en, this message translates to:
+  /// **'Full license text'**
+  String get clLicText;
+
+  /// No description provided for @clLicShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Also download Play Store files'**
+  String get clLicShop;
+
+  /// No description provided for @clLicNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get clLicNo;
+
+  /// No description provided for @clLicYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree and download'**
+  String get clLicYes;
+
+  /// No description provided for @clLicRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start download'**
+  String get clLicRefused;
+
+  /// No description provided for @clLicVendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Check network or retry later'**
+  String get clLicVendor;
+
+  /// No description provided for @clFeedCollect.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect logs'**
+  String get clFeedCollect;
+
+  /// No description provided for @clFeedBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs stay on this PC and are never uploaded automatically'**
+  String get clFeedBefore;
+
+  /// No description provided for @clFeedLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to Desktop (never uploaded automatically). Attach to feedback and review personal info before sharing publicly.'**
+  String get clFeedLocal;
+
+  /// No description provided for @clFeedLocalAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to “{folder}” (never uploaded automatically). Attach to feedback and review personal info first.'**
+  String clFeedLocalAt(String folder);
+
+  /// No description provided for @clFeedBig.
+  ///
+  /// In en, this message translates to:
+  /// **'Exceeds GitHub 25 MB limit. Uncheck some instances under Included instances and export again.'**
+  String get clFeedBig;
+
+  /// No description provided for @clFeedBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Export failed'**
+  String get clFeedBad;
+
+  /// No description provided for @clFeedAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Export again'**
+  String get clFeedAgain;
+
+  /// No description provided for @clFeedInside.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents and privacy note'**
+  String get clFeedInside;
+
+  /// No description provided for @clFeedLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} items could not be collected; see summary.txt inside'**
+  String clFeedLeft(int n);
+
+  /// No description provided for @clFeedNoMas.
+  ///
+  /// In en, this message translates to:
+  /// **'AUTO-MAS not found. If used, attach logs from its debug folder separately.'**
+  String get clFeedNoMas;
+
+  /// No description provided for @clFeedWhich.
+  ///
+  /// In en, this message translates to:
+  /// **'Included instances'**
+  String get clFeedWhich;
+
+  /// No description provided for @clFeedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get clFeedAll;
+
+  /// No description provided for @clFeedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No instances'**
+  String get clFeedNone;
+
+  /// No description provided for @clFeedNoList.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load instance list; export will omit instances'**
+  String get clFeedNoList;
+
+  /// No description provided for @clFeedFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full system report'**
+  String get clFeedFull;
+
+  /// No description provided for @clFeedFullNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger file containing more diagnostic info'**
+  String get clFeedFullNote;
+
+  /// No description provided for @clFeedFullNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Available when at least 1 instance is running'**
+  String get clFeedFullNeed;
+
+  /// No description provided for @clFeedFullPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Include at least 1 running instance to enable'**
+  String get clFeedFullPick;
+
+  /// No description provided for @clFeedCfg.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy config info'**
+  String get clFeedCfg;
+
+  /// No description provided for @clFeedDir.
+  ///
+  /// In en, this message translates to:
+  /// **'Open log folder'**
+  String get clFeedDir;
+
+  /// No description provided for @clFeedCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get clFeedCopied;
+
+  /// No description provided for @clFeedUncopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy automatically; select text below to copy'**
+  String get clFeedUncopied;
+
+  /// No description provided for @clFeedHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback guide'**
+  String get clFeedHow;
+
+  /// No description provided for @clFeedHis.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity history'**
+  String get clFeedHis;
+
+  /// No description provided for @clFeedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No records'**
+  String get clFeedEmpty;
+
+  /// No description provided for @clFeedMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get clFeedMore;
+
+  /// No description provided for @clFeedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now'**
+  String get clFeedNow;
+
+  /// No description provided for @clFeedYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get clFeedYesterday;
+
+  /// No description provided for @clFeedSec.
+  ///
+  /// In en, this message translates to:
+  /// **'{sec}s'**
+  String clFeedSec(int sec);
+
+  /// No description provided for @clFeedNoMem.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient host memory; instance could not start'**
+  String get clFeedNoMem;
+
+  /// No description provided for @clFeedMemTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Close other apps and start again, or lower memory in settings'**
+  String get clFeedMemTip;
+
+  /// No description provided for @clFeedLessMem.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce memory'**
+  String get clFeedLessMem;
+
+  /// No description provided for @clFeedHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Interrupted on first start'**
+  String get clFeedHalf;
+
+  /// No description provided for @clFeedHalfMem.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient host memory; interrupted on first start'**
+  String get clFeedHalfMem;
+
+  /// No description provided for @clFeedHalfMemTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Close other apps, then continue create'**
+  String get clFeedHalfMemTip;
+
+  /// No description provided for @clFeedUndone.
+  ///
+  /// In en, this message translates to:
+  /// **'Creation canceled'**
+  String get clFeedUndone;
+
+  /// No description provided for @clFeedBadWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Operation failed; export logs and report feedback'**
+  String get clFeedBadWhy;
+
+  /// No description provided for @clFeedFreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Freed {size}'**
+  String clFeedFreed(String size);
+
+  /// No description provided for @clFeedCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Canceled'**
+  String get clFeedCanceled;
+
+  /// No description provided for @clFeedTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total time'**
+  String get clFeedTotal;
+
+  /// No description provided for @clFeedWasOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance was already running; only reapplied system settings'**
+  String get clFeedWasOn;
+
+  /// No description provided for @clFeedUnwait.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop waiting'**
+  String get clFeedUnwait;
+
+  /// No description provided for @clFeedUnwaitNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop waiting for startup; instance continues booting'**
+  String get clFeedUnwaitNote;
+
+  /// No description provided for @clFeedGameOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {size}'**
+  String clFeedGameOk(String size);
+
+  /// No description provided for @clFeedGameBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed'**
+  String get clFeedGameBad;
+
+  /// No description provided for @clFeedGamePart.
+  ///
+  /// In en, this message translates to:
+  /// **'Import incomplete'**
+  String get clFeedGamePart;
+
+  /// No description provided for @clFeedGameOther.
+  ///
+  /// In en, this message translates to:
+  /// **'APK differs from source'**
+  String get clFeedGameOther;
+
+  /// No description provided for @clFeedGameFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped {n} unreadable files'**
+  String clFeedGameFiles(int n);
+
+  /// No description provided for @clFeedGameDirs.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped unreadable folders: {list}'**
+  String clFeedGameDirs(String list);
+
+  /// No description provided for @clFeedGameGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported data: {list}'**
+  String clFeedGameGot(String list);
+
+  /// No description provided for @clFeedGameLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Not imported: {list}'**
+  String clFeedGameLeft(String list);
+
+  /// No description provided for @clFeedGameAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry directly; imported APK is kept'**
+  String get clFeedGameAgain;
+
+  /// No description provided for @clFeedGameOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Overwrite installed games before retrying; different APK exists'**
+  String get clFeedGameOver;
+
+  /// No description provided for @clFeedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get clFeedMsg;
+
+  /// No description provided for @clFeedNoMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages'**
+  String get clFeedNoMsg;
+
+  /// No description provided for @clUpdTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get clUpdTitle;
+
+  /// No description provided for @clUpdChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates'**
+  String get clUpdChecking;
+
+  /// No description provided for @clUpdCur.
+  ///
+  /// In en, this message translates to:
+  /// **'Current version {version}'**
+  String clUpdCur(String version);
+
+  /// No description provided for @clUpdAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub released {version}; MirrorChyan not synced yet'**
+  String clUpdAhead(String version);
+
+  /// No description provided for @clUpdCurSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Current {version}, update size {size}'**
+  String clUpdCurSize(String version, String size);
+
+  /// No description provided for @clUpdSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Update size {size}'**
+  String clUpdSize(String size);
+
+  /// No description provided for @clUpdHas.
+  ///
+  /// In en, this message translates to:
+  /// **'Update available: {version}'**
+  String clUpdHas(String version);
+
+  /// No description provided for @clUpdTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Update to {version}'**
+  String clUpdTo(String version);
+
+  /// No description provided for @clUpdLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date'**
+  String get clUpdLatest;
+
+  /// No description provided for @clUpdDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated to {version}'**
+  String clUpdDone(String version);
+
+  /// No description provided for @clUpdCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get clUpdCheck;
+
+  /// No description provided for @clUpdMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Update to {version} first'**
+  String clUpdMin(String version);
+
+  /// No description provided for @clUpdMinNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Afterward you can update to {version}'**
+  String clUpdMinNote(String version);
+
+  /// No description provided for @clUpdPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open download page'**
+  String get clUpdPage;
+
+  /// No description provided for @clUpdCannot.
+  ///
+  /// In en, this message translates to:
+  /// **'This manager does not support auto-update; update via CLI'**
+  String get clUpdCannot;
+
+  /// No description provided for @clUpdManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual update required on this platform'**
+  String get clUpdManual;
+
+  /// No description provided for @clUpdManualRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual update required for this installation'**
+  String get clUpdManualRoot;
+
+  /// No description provided for @clUpdUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check for updates'**
+  String get clUpdUnchecked;
+
+  /// No description provided for @clUpdBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach update source'**
+  String get clUpdBad;
+
+  /// No description provided for @clUpdBadGh.
+  ///
+  /// In en, this message translates to:
+  /// **'Check network or set an update proxy. Public downloads need no GitHub token.'**
+  String get clUpdBadGh;
+
+  /// No description provided for @clUpdBadMir.
+  ///
+  /// In en, this message translates to:
+  /// **'Check network and CDK, or switch update source to GitHub'**
+  String get clUpdBadMir;
+
+  /// No description provided for @clUpdAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating requires shutting down {n} running instances first (save game progress). Takes a few minutes and restarts manager.'**
+  String clUpdAsk(int n);
+
+  /// No description provided for @clUpdYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Shut down and update'**
+  String get clUpdYes;
+
+  /// No description provided for @clUpdLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopening manager'**
+  String get clUpdLeave;
+
+  /// No description provided for @clUpdFail.
+  ///
+  /// In en, this message translates to:
+  /// **'Update failed'**
+  String get clUpdFail;
+
+  /// No description provided for @clUpdFailNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Still on {version}; instance data unaffected'**
+  String clUpdFailNote(String version);
+
+  /// No description provided for @clUpdSrc.
+  ///
+  /// In en, this message translates to:
+  /// **'Update source'**
+  String get clUpdSrc;
+
+  /// No description provided for @clUpdChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Update channel'**
+  String get clUpdChannel;
+
+  /// No description provided for @clUpdChannelStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Stable'**
+  String get clUpdChannelStable;
+
+  /// No description provided for @clUpdChannelBeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get clUpdChannelBeta;
+
+  /// No description provided for @clUpdChannelBetaNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview builds release early and may not be fully tested; back up data first. Switching back waits for a newer stable release.'**
+  String get clUpdChannelBetaNote;
+
+  /// No description provided for @clUpdChannelBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Still on preview {version}; will update when a newer stable releases'**
+  String clUpdChannelBack(String version);
+
+  /// No description provided for @clUpdProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Update proxy'**
+  String get clUpdProxy;
+
+  /// No description provided for @clUpdAddressAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get clUpdAddressAuto;
+
+  /// No description provided for @clUpdProxySet.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get clUpdProxySet;
+
+  /// No description provided for @clUpdProxySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save proxy'**
+  String get clUpdProxySave;
+
+  /// No description provided for @clUpdAddressReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore auto'**
+  String get clUpdAddressReset;
+
+  /// No description provided for @clUpdProxyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Used only for checking and downloading updates; does not affect instances. Supports HTTP, HTTPS, SOCKS5 without auth.'**
+  String get clUpdProxyNote;
+
+  /// No description provided for @clUpdAddressWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for current update check to finish before saving'**
+  String get clUpdAddressWait;
+
+  /// No description provided for @clUpdProxyCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check proxy address or restore automatic proxy'**
+  String get clUpdProxyCheck;
+
+  /// No description provided for @clUpdGithubMirror.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub download mirror'**
+  String get clUpdGithubMirror;
+
+  /// No description provided for @clUpdMirrorOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Official only'**
+  String get clUpdMirrorOff;
+
+  /// No description provided for @clUpdMirrorCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom first'**
+  String get clUpdMirrorCustom;
+
+  /// No description provided for @clUpdMirrorSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save prefix'**
+  String get clUpdMirrorSave;
+
+  /// No description provided for @clUpdMirrorNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Full GitHub update downloads try official first, then built-in mirrors. Third-party mirrors see download URL and IP, never credentials.'**
+  String get clUpdMirrorNotice;
+
+  /// No description provided for @clUpdMirrorNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving an HTTPS prefix tries your custom mirror before official and built-in mirrors.'**
+  String get clUpdMirrorNote;
+
+  /// No description provided for @clUpdMirror.
+  ///
+  /// In en, this message translates to:
+  /// **'MirrorChyan'**
+  String get clUpdMirror;
+
+  /// No description provided for @clUpdCdk.
+  ///
+  /// In en, this message translates to:
+  /// **'MirrorChyan CDK'**
+  String get clUpdCdk;
+
+  /// No description provided for @clUpdToken.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub token (optional for public downloads)'**
+  String get clUpdToken;
+
+  /// No description provided for @clUpdCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleared'**
+  String get clUpdCleared;
+
+  /// No description provided for @clGenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get clGenTitle;
+
+  /// No description provided for @clGenLang.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get clGenLang;
+
+  /// No description provided for @clGenAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow system ({name})'**
+  String clGenAuto(String name);
+
+  /// No description provided for @clGenRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Install folder'**
+  String get clGenRoot;
+
+  /// No description provided for @clGenOpenRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Open install folder'**
+  String get clGenOpenRoot;
+
+  /// No description provided for @clGenStat.
+  ///
+  /// In en, this message translates to:
+  /// **'Send usage stats'**
+  String get clGenStat;
+
+  /// No description provided for @clGenStatNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes environment and a fixed random ID. Turning off clears the local ID.'**
+  String get clGenStatNote;
+
+  /// No description provided for @clGenPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy note'**
+  String get clGenPrivacy;
+
+  /// No description provided for @clGenAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'ModAVD Manager {version}'**
+  String clGenAbout(String version);
+
+  /// No description provided for @clGenHome.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub homepage'**
+  String get clGenHome;
+
+  /// No description provided for @clUsageIng.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning'**
+  String get clUsageIng;
+
+  /// No description provided for @clUsageAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Rescan'**
+  String get clUsageAgain;
+
+  /// No description provided for @clUsageUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get clUsageUsed;
+
+  /// No description provided for @clUsageLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} GB free'**
+  String clUsageLeft(String n);
+
+  /// No description provided for @clUsageInst.
+  ///
+  /// In en, this message translates to:
+  /// **'Instances'**
+  String get clUsageInst;
+
+  /// No description provided for @clUsageProg.
+  ///
+  /// In en, this message translates to:
+  /// **'Programs & components'**
+  String get clUsageProg;
+
+  /// No description provided for @clUsageCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads & cache'**
+  String get clUsageCache;
+
+  /// No description provided for @clUsageLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs'**
+  String get clUsageLog;
+
+  /// No description provided for @clUsageOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get clUsageOther;
+
+  /// No description provided for @clUsageParts.
+  ///
+  /// In en, this message translates to:
+  /// **'Data {data}, system {system}, other {other}'**
+  String clUsageParts(String data, String system, String other);
+
+  /// No description provided for @clUsageUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} unreadable items excluded'**
+  String clUsageUnread(int n);
+
+  /// No description provided for @clUsageLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped {n} links'**
+  String clUsageLinks(int n);
+
+  /// No description provided for @clUsageTip.
+  ///
+  /// In en, this message translates to:
+  /// **'To free space, delete unneeded instances or click Free space under an instance\'s Storage'**
+  String get clUsageTip;
+
+  /// No description provided for @clDoneStartOne.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” started'**
+  String clDoneStartOne(String name);
+
+  /// No description provided for @clDoneStartMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} instances started'**
+  String clDoneStartMany(int n);
+
+  /// No description provided for @clDoneCreateOne.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” created'**
+  String clDoneCreateOne(String name);
+
+  /// No description provided for @clDoneCreateMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} instances created'**
+  String clDoneCreateMany(int n);
+
+  /// No description provided for @clDoneForced.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” force stopped'**
+  String clDoneForced(String name);
+
+  /// No description provided for @clDoneForcedSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Android did not shut down normally; data was saved'**
+  String get clDoneForcedSaved;
+
+  /// No description provided for @clDoneForcedLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Android did not shut down normally; last few seconds may be lost'**
+  String get clDoneForcedLost;
+
+  /// No description provided for @clDoneStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” shut down'**
+  String clDoneStopped(String name);
+
+  /// No description provided for @clDoneStoppedCrashed.
+  ///
+  /// In en, this message translates to:
+  /// **'Android crashed during shutdown; latest changes may be unsaved'**
+  String get clDoneStoppedCrashed;
+
+  /// No description provided for @clDoneSetupLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} system setup items incomplete'**
+  String clDoneSetupLeft(int n);
+
+  /// No description provided for @clDoneNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} notices'**
+  String clDoneNotes(int n);
+
+  /// No description provided for @clDoneStartApp.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” started; opening “{app}”'**
+  String clDoneStartApp(String name, String app);
+
+  /// No description provided for @clDoneAppBad.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” started, but app failed to open'**
+  String clDoneAppBad(String name);
+
+  /// No description provided for @clDoneAppNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'“{app}” is not installed in this instance. Install and retry.'**
+  String clDoneAppNotInstalled(String app);
+
+  /// No description provided for @clDoneAppLaunchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'“{app}” failed to launch. Check screen or reinstall app.'**
+  String clDoneAppLaunchFailed(String app);
+
+  /// No description provided for @clDoneAppTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'“{app}” may still be starting or waiting for permissions/updates. Check screen.'**
+  String clDoneAppTimeout(String app);
+
+  /// No description provided for @clDoneGame.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” launched game'**
+  String clDoneGame(String name);
+
+  /// No description provided for @clDoneGameEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” game session interrupted'**
+  String clDoneGameEnd(String name);
+
+  /// No description provided for @clDoneGameWhyRebooted.
+  ///
+  /// In en, this message translates to:
+  /// **'Android rebooted'**
+  String get clDoneGameWhyRebooted;
+
+  /// No description provided for @clDoneGameWhyStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Emulator exited'**
+  String get clDoneGameWhyStopped;
+
+  /// No description provided for @clDoneGameWhyDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected from instance'**
+  String get clDoneGameWhyDisconnected;
+
+  /// No description provided for @clDoneGameWhyCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Canceled'**
+  String get clDoneGameWhyCanceled;
+
+  /// No description provided for @clDoneGameWait.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” opened app; screen not drawn yet'**
+  String clDoneGameWait(String name);
+
+  /// No description provided for @clDoneGameLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Check in the emulator window'**
+  String get clDoneGameLook;
+
+  /// No description provided for @clDoneGoesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped waiting; “{name}” continues starting'**
+  String clDoneGoesOn(String name);
+
+  /// No description provided for @clDoneBridge.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” restored bridge and started'**
+  String clDoneBridge(String name);
+
+  /// No description provided for @clDoneBridgeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped this update; will auto-update on next release'**
+  String get clDoneBridgeNote;
+
+  /// No description provided for @clDoneBridgeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” disabled bridge and started'**
+  String clDoneBridgeOff(String name);
+
+  /// No description provided for @clDoneComp.
+  ///
+  /// In en, this message translates to:
+  /// **'Components downloaded'**
+  String get clDoneComp;
+
+  /// No description provided for @clDoneLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs exported ({size})'**
+  String clDoneLog(String size);
+
+  /// No description provided for @clDoneDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted “{name}”'**
+  String clDoneDeleted(String name);
+
+  /// No description provided for @clDoneImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Games imported to “{name}”; sign in again after opening'**
+  String clDoneImported(String name);
+
+  /// No description provided for @clDoneImportPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {ok}, {failed} failed'**
+  String clDoneImportPart(int ok, int failed);
+
+  /// No description provided for @clDoneImportSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Games imported to “{name}”; some files unreadable'**
+  String clDoneImportSkip(String name);
+
+  /// No description provided for @clDoneApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed “{app}” to “{name}”'**
+  String clDoneApp(String app, String name);
+
+  /// No description provided for @clDoneFreed.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” freed {size}'**
+  String clDoneFreed(String name, String size);
+
+  /// No description provided for @clDoneFreedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” has no space to free'**
+  String clDoneFreedNone(String name);
+
+  /// No description provided for @clDoneFreedNot.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” could not reclaim deleted file space'**
+  String clDoneFreedNot(String name);
+
+  /// No description provided for @clDoneFreedRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance lacks root access; compacted storage only. Enable KernelSU and restart to reclaim.'**
+  String get clDoneFreedRoot;
+
+  /// No description provided for @clDoneFreedLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Reclaim incomplete; try again later'**
+  String get clDoneFreedLater;
+
+  /// No description provided for @clDoneClone.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloned as “{name}”'**
+  String clDoneClone(String name);
+
+  /// No description provided for @clDoneCloneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloned and original instances share device identity; do not sign in to the same account simultaneously'**
+  String get clDoneCloneNote;
+
+  /// No description provided for @clDoneRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” allowed app root requests'**
+  String clDoneRoot(String name);
+
+  /// No description provided for @clDoneRootNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose authorized apps in KernelSU inside the instance'**
+  String get clDoneRootNote;
+
+  /// No description provided for @clDoneRootOff.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” revoked root access'**
+  String clDoneRootOff(String name);
+
+  /// No description provided for @clDoneRootLater.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” will revoke root access on next start'**
+  String clDoneRootLater(String name);
+
+  /// No description provided for @clDoneRootLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” root access not yet revoked'**
+  String clDoneRootLeft(String name);
+
+  /// No description provided for @clDoneShop.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” installed Play Store'**
+  String clDoneShop(String name);
+
+  /// No description provided for @clDoneShopNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If sign-in says Device not certified, open Play Store in instance settings and copy GSF ID'**
+  String get clDoneShopNote;
+
+  /// No description provided for @clDoneShopPart.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” Play Store install incomplete'**
+  String clDoneShopPart(String name);
+
+  /// No description provided for @clDoneShopPartNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Reinstall or uninstall'**
+  String get clDoneShopPartNote;
+
+  /// No description provided for @clDoneShopGone.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” uninstalled Play Store'**
+  String clDoneShopGone(String name);
+
+  /// No description provided for @clDoneShopLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” Play Store uninstall incomplete'**
+  String clDoneShopLeft(String name);
+
+  /// No description provided for @clDoneFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Component files imported'**
+  String get clDoneFiles;
+
+  /// No description provided for @clDoneFilesSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Component files already complete; no changes made'**
+  String get clDoneFilesSame;
+
+  /// No description provided for @clDoneKsu.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” enabled KernelSU'**
+  String clDoneKsu(String name);
+
+  /// No description provided for @clDoneKsuPart.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” KernelSU partially enabled'**
+  String clDoneKsuPart(String name);
+
+  /// No description provided for @clDoneKsuOff.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” disabled KernelSU'**
+  String clDoneKsuOff(String name);
+
+  /// No description provided for @clDoneMods.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” installed {n} {n, plural, one{module} other{modules}}'**
+  String clDoneMods(String name, int n);
+
+  /// No description provided for @clDoneModGone.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” uninstalled module'**
+  String clDoneModGone(String name);
+
+  /// No description provided for @clDoneGles.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” OpenGL ES version set to {v}'**
+  String clDoneGles(String name, String v);
+
+  /// No description provided for @clDoneGlesNot.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” OpenGL ES version could not be changed'**
+  String clDoneGlesNot(String name);
+
+  /// No description provided for @clDoneAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get clDoneAgain;
+
+  /// No description provided for @clDoneLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnected'**
+  String get clDoneLinked;
+
+  /// No description provided for @clUiDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get clUiDismiss;
+
+  /// No description provided for @clUiTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'ModAVD background service timed out'**
+  String get clUiTimeout;
+
+  /// No description provided for @clUiRetryLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry later'**
+  String get clUiRetryLater;
+
+  /// No description provided for @clUiCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get clUiCopied;
+
+  /// No description provided for @clUiCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy'**
+  String get clUiCopyFailed;
+
+  /// No description provided for @clUiFrameIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete screen pixel data'**
+  String get clUiFrameIncomplete;
+
+  /// No description provided for @clUiStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step'**
+  String get clUiStep;
+
+  /// No description provided for @clUiAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Action'**
+  String get clUiAction;
+
+  /// No description provided for @clUiSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot'**
+  String get clUiSlot;
+
+  /// No description provided for @clUiPositionPct.
+  ///
+  /// In en, this message translates to:
+  /// **'Position (%)'**
+  String get clUiPositionPct;
+
+  /// No description provided for @clUiMillis.
+  ///
+  /// In en, this message translates to:
+  /// **'ms'**
+  String get clUiMillis;
+
+  /// No description provided for @clUiAdjust.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust'**
+  String get clUiAdjust;
+
+  /// No description provided for @clUiPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get clUiPreview;
+
+  /// No description provided for @clUiPausePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get clUiPausePreview;
+
+  /// No description provided for @clUiRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get clUiRedo;
+
+  /// No description provided for @clUiEditCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit commands…'**
+  String get clUiEditCommands;
+
+  /// No description provided for @clUiSaveToInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to instance'**
+  String get clUiSaveToInstance;
+
+  /// No description provided for @clUiExportSelectedMacro.
+  ///
+  /// In en, this message translates to:
+  /// **'Export selected macro'**
+  String get clUiExportSelectedMacro;
+
+  /// No description provided for @clUiExportAllDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Export all drafts'**
+  String get clUiExportAllDraft;
+
+  /// No description provided for @clUiImportMacro.
+  ///
+  /// In en, this message translates to:
+  /// **'Import macro…'**
+  String get clUiImportMacro;
+
+  /// No description provided for @clUiRecoverBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'From backup…'**
+  String get clUiRecoverBackup;
+
+  /// No description provided for @clUiExtractSeq.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract sequences…'**
+  String get clUiExtractSeq;
+
+  /// No description provided for @clUiCopyMacro.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate macro'**
+  String get clUiCopyMacro;
+
+  /// No description provided for @clUiDeleteMacro.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete macro…'**
+  String get clUiDeleteMacro;
+
+  /// No description provided for @clUiBind.
+  ///
+  /// In en, this message translates to:
+  /// **'Bind'**
+  String get clUiBind;
+
+  /// No description provided for @clUiUnbind.
+  ///
+  /// In en, this message translates to:
+  /// **'Unbind'**
+  String get clUiUnbind;
+
+  /// No description provided for @clUiAddReleasePhase.
+  ///
+  /// In en, this message translates to:
+  /// **'Add release phase'**
+  String get clUiAddReleasePhase;
+
+  /// No description provided for @clUiRemoveReleasePhase.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove release phase…'**
+  String get clUiRemoveReleasePhase;
+
+  /// No description provided for @clUiPreviewConversion.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview conversion'**
+  String get clUiPreviewConversion;
+
+  /// No description provided for @clUiCheckMacro.
+  ///
+  /// In en, this message translates to:
+  /// **'Check macro'**
+  String get clUiCheckMacro;
+
+  /// No description provided for @clUiImportProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Import profile'**
+  String get clUiImportProfile;
+
+  /// No description provided for @clUiSaveRewrittenProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Save rewritten profile'**
+  String get clUiSaveRewrittenProfile;
+
+  /// No description provided for @clUiSaveRewrittenMacros.
+  ///
+  /// In en, this message translates to:
+  /// **'Save rewritten macros'**
+  String get clUiSaveRewrittenMacros;
+
+  /// No description provided for @clUiExportReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export report'**
+  String get clUiExportReport;
+
+  /// No description provided for @clUiInspectPositions.
+  ///
+  /// In en, this message translates to:
+  /// **'View convertible points…'**
+  String get clUiInspectPositions;
+
+  /// No description provided for @clUiSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get clUiSpace;
+
+  /// No description provided for @clUiMouseLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left click'**
+  String get clUiMouseLeft;
+
+  /// No description provided for @clUiMouseRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right click'**
+  String get clUiMouseRight;
+
+  /// No description provided for @clUiMouseMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle click'**
+  String get clUiMouseMiddle;
+
+  /// No description provided for @clUiMouseBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Mouse back'**
+  String get clUiMouseBack;
+
+  /// No description provided for @clUiMouseForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Mouse forward'**
+  String get clUiMouseForward;
 }
 
 class _AppLocalizationsDelegate

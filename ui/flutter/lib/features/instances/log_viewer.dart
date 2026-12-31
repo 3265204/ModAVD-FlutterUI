@@ -127,7 +127,7 @@ class _InstanceLogViewState extends State<InstanceLogView> {
                 color: tokens.cardStroke,
                 width: tokens.strokeWidth,
               ),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(tokens.isClassic ? 10 : 8),
               color: tokens.terminalBackground,
             ),
             child: empty || lines.isEmpty

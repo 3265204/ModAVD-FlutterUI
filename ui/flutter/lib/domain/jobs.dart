@@ -15,7 +15,19 @@ extension type JobSnapshot(Json raw) {
     int index when index >= 0 => index,
     _ => null,
   };
+  String get target => val(raw['target']);
+  String get batchId => val(raw['batch_id']);
+  String get batchStage => val(raw['batch_stage']);
+  bool get batchCancelRequested => raw['batch_cancel_requested'] == true;
   Json get progress => obj(raw['progress']);
+  Json? get createEta =>
+      progress['create_eta'] is Json ? obj(progress['create_eta']) : null;
+  double? get remaining =>
+      progress['remaining'] is num ? (progress['remaining'] as num).toDouble() : null;
+  double? get estimate =>
+      progress['estimate'] is num ? (progress['estimate'] as num).toDouble() : null;
+  num? get speed =>
+      progress['speed'] is num ? progress['speed'] as num : null;
   double? get percent {
     final done = progress['done'], total = progress['total'];
     if (state == JobState.queued ||

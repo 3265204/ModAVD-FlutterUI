@@ -74,16 +74,22 @@ class ManagerDialog extends StatelessWidget {
     final winUiDefaults = ContentDialogThemeData(
       decoration: BoxDecoration(
         color: tokens.highContrast ? tokens.flyoutFill : theme.menuColor,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(tokens.dialogRadius),
         border: Border.all(
           color: tokens.flyoutStroke,
           width: tokens.strokeWidth,
         ),
-        boxShadow: tokens.highContrast ? null : kElevationToShadow[6],
+        boxShadow: tokens.highContrast
+            ? null
+            : tokens.isClassic
+            ? tokens.flyoutShadows
+            : kElevationToShadow[6],
       ),
       actionsDecoration: BoxDecoration(
         color: tokens.highContrast
             ? tokens.cardFill
+            : tokens.isClassic
+            ? tokens.cardSecondaryFill
             : theme.micaBackgroundColor,
         border: Border(
           top: BorderSide(
@@ -91,7 +97,9 @@ class ManagerDialog extends StatelessWidget {
             width: tokens.strokeWidth,
           ),
         ),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(tokens.dialogRadius),
+        ),
       ),
       padding: const EdgeInsets.all(24),
       titlePadding: const EdgeInsetsDirectional.only(bottom: 12),
@@ -184,7 +192,7 @@ Widget _dialogTransition(
 ShapeBorder managerMenuShape(BuildContext context) {
   final tokens = context.tokens;
   return RoundedRectangleBorder(
-    borderRadius: const BorderRadius.all(Radius.circular(8)),
+    borderRadius: BorderRadius.all(Radius.circular(tokens.cardRadius)),
     side: BorderSide(color: tokens.flyoutStroke, width: tokens.strokeWidth),
   );
 }

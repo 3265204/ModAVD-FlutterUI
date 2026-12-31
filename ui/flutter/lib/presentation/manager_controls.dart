@@ -56,7 +56,7 @@ ButtonStyle subtleCommand(BuildContext context, {bool selected = false}) {
     }),
     shape: WidgetStatePropertyAll(
       RoundedRectangleBorder(
-        borderRadius: const BorderRadius.all(Radius.circular(4)),
+        borderRadius: BorderRadius.all(Radius.circular(tokens.controlRadius)),
         side: tokens.highContrast && selected
             ? BorderSide(color: tokens.cardStroke, width: tokens.strokeWidth)
             : BorderSide.none,
@@ -101,7 +101,8 @@ Widget surface(Widget child, {double pad = 16}) => Builder(
       decoration: BoxDecoration(
         color: tokens.cardFill,
         border: Border.all(color: tokens.cardStroke, width: tokens.strokeWidth),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(tokens.cardRadius),
+        boxShadow: tokens.cardShadows,
       ),
       child: child,
     );
@@ -138,10 +139,10 @@ class ManagerProgressBar extends StatelessWidget {
     final reduced = reducedMotion ?? MotionSpec.reduced(context);
     final activeColor = tokens.highContrast
         ? theme.accentColor.defaultBrushFor(theme.brightness)
-        : ModAvdBrand.coral;
+        : tokens.progressFill;
     final trackColor = tokens.highContrast
         ? tokens.cardFill
-        : theme.resources.controlStrongFillColorDisabled;
+        : tokens.progressTrack;
 
     Widget bar;
     if (value == null && reduced) {
@@ -365,7 +366,8 @@ class ManagerSettingCard extends StatelessWidget {
                 : tokens.cardStroke,
             width: tokens.strokeWidth,
           ),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(tokens.cardRadius),
+          boxShadow: tokens.cardShadows,
         ),
         child: Row(
           children: [
@@ -547,11 +549,12 @@ class ManagerExpanderState extends State<ManagerExpander>
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(tokens.cardRadius),
         border: Border.all(color: tokens.cardStroke, width: tokens.strokeWidth),
+        boxShadow: tokens.cardShadows,
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(tokens.cardRadius),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -729,7 +732,7 @@ class _FocusAccentFrameState extends State<FocusAccentFrame> {
         if (_focused != value) setState(() => _focused = value);
       },
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(tokens.controlRadius),
         child: Stack(
           fit: widget.expand ? StackFit.expand : StackFit.loose,
           alignment: Alignment.bottomCenter,
